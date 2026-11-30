@@ -5,6 +5,11 @@
 ### Improvements
 - Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
 - The startup wait for the database no longer blocks a thread
+- Invalid settings are now detected before the database is migrated or any startup job runs
+
+### Fixes
+- The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
+- Errors that stop the bot are logged again instead of being hidden behind a follow-up error
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
