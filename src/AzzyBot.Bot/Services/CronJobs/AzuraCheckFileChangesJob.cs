@@ -13,13 +13,13 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.CronJobs;
 
-public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileService, IDbActions dbActions, IDiscordBotService botService) : IJob
+public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileService, IDbActions dbActions, IDiscordBotService botService) : IJob<object?>
 {
     private readonly IAzuraCastFileService _azuraFileService = azuraFileService;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
+    public async Task RunAsync(IJobExecutionContext<object?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
