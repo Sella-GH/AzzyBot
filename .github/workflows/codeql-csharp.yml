@@ -15,13 +15,6 @@ on:
   push:
     branches-ignore:
     - rel/**
-    paths:
-    - "**.cs"
-    - "**.csproj"
-    - "**.json"
-    - "**.props"
-    - "**.sln"
-    - "**.yml"
   schedule:
   # Once a day at 05:00 UTC
   - cron: '0 5 * * *'
