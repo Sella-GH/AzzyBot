@@ -229,7 +229,7 @@ public sealed class WebRequestService : IWebRequestService
                 Method = HttpMethod.Get,
                 HttpVersion = result.Response.Version,
                 StatusCode = result.Response.StatusCode,
-                ReqHeaders = result.Request.Headers,
+                ReqHeaders = result.RequestHeaders,
                 ResHeaders = result.Response.Headers,
                 Retries = result.Retries,
                 Content = responseContent
@@ -366,32 +366,18 @@ public sealed class WebRequestService : IWebRequestService
         int retries = 0;
         while (true)
         {
+            using HttpRequestMessage request = new(HttpMethod.Get, url);
+            PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
+
+            HttpResponseMessage response = await client.SendAsync(request);
+            if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries >= MaxRetries)
+                return new(response, request.Headers, retries);
+
             TimeSpan delay;
-            HttpRequestMessage? request = null;
-            HttpResponseMessage? response = null;
-
-            try
+            using (response)
             {
-                request = new(HttpMethod.Get, url);
-                PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
-                response = await client.SendAsync(request);
-
-                if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries >= MaxRetries)
-                {
-                    AzzyRetriedResponseModel result = new(request, response, retries);
-                    request = null;
-                    response = null;
-
-                    return result;
-                }
-
                 _logger.BotRatelimited(url, retries);
                 delay = GetRetryDelay(response, retries);
-            }
-            finally
-            {
-                response?.Dispose();
-                request?.Dispose();
             }
 
             await Task.Delay(delay);
