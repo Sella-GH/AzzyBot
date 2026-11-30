@@ -2,6 +2,9 @@
 ### Improvements
 - Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
 
+### Fixes
+- The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
+
 ### Dependencies
 - Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.167
 - Removed [EntityFrameworkCore.Exceptions.PostgreSQL](https://github.com/Giorgi/EntityFramework.Exceptions) in version 10.0.2
