@@ -66,7 +66,7 @@ Follow the instructions inside the [wiki](https://github.com/Sella-GH/AzzyBot/wi
 
 ## Built With
 ### Software
-* [.NET 10](https://github.com/dotnet/runtime)
+* [.NET 11](https://github.com/dotnet/runtime)
 * [AzuraCast](https://github.com/AzuraCast/AzuraCast)
 * [Docker](https://docker.com/)
 * [Docker Compose](https://docker.com/)

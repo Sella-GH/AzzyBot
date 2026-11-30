@@ -193,6 +193,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Critical, "An exception occurred: ")]
     public static partial void ExceptionOccurred(this ILogger<DiscordBotService> logger, Exception ex);
 
+    [LoggerMessage(LogLevel.Critical, "The host terminated unexpectedly: ")]
+    public static partial void HostTerminated(this ILogger logger, Exception ex);
+
     [LoggerMessage(LogLevel.Critical, "I'm not inside the server with the id {id} - please invite me to my hometown or I won't start!")]
     public static partial void NotInHomeGuild(this ILogger<DiscordGuildsHandler> logger, ulong id);
 

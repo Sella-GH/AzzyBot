@@ -2,10 +2,10 @@
 
 ## Repository Overview
 
-AzzyBot is a Discord music bot written in C# using .NET 10 and DSharpPlus. It's specifically designed to integrate with AzuraCast (internet radio station management software) and provides music streaming capabilities through Lavalink. The bot supports Discord slash commands, file uploads, server management, and various AzuraCast-specific features.
+AzzyBot is a Discord music bot written in C# using .NET 11 and DSharpPlus. It's specifically designed to integrate with AzuraCast (internet radio station management software) and provides music streaming capabilities through Lavalink. The bot supports Discord slash commands, file uploads, server management, and various AzuraCast-specific features.
 
 **Key Statistics:**
-- **Language**: C# (.NET 10.0)
+- **Language**: C# (.NET 11.0)
 - **Project Type**: Multi-project Discord bot solution
 - **Architecture**: 3-tier (Bot, Core, Data)
 - **Database**: PostgreSQL with Entity Framework Core
@@ -15,7 +15,7 @@ AzzyBot is a Discord music bot written in C# using .NET 10 and DSharpPlus. It's 
 ## Build Instructions & Environment Setup
 
 ### Prerequisites
-1. **.NET 10 SDK**
+1. **.NET 11 SDK**
 2. **Git**
 3. **PostgreSQL** (for local development) or Docker
 4. **Lavalink** server (for music streaming features)
@@ -45,8 +45,8 @@ dotnet build ./src/AzzyBot.Bot/AzzyBot.Bot.csproj -c Debug --no-incremental --no
 
 ### Common Build Issues & Solutions
 
-**Issue**: `NETSDK1045: The current .NET SDK does not support targeting .NET 10.0`
-- **Solution**: Install .NET 10 SDK according to global.json. **Do not downgrade the target framework.**
+**Issue**: `NETSDK1045: The current .NET SDK does not support targeting .NET 11.0`
+- **Solution**: Install .NET 11 SDK according to global.json. **Do not downgrade the target framework.**
 
 **Issue**: Package restore failures
 - **Solution**: Use the `--configfile ./Nuget.config` parameter and ensure you have internet connectivity
@@ -202,7 +202,7 @@ The project uses extensive static analysis:
 - **CodeQL**: Security vulnerability scanning
 
 ### Coding Standards
-- **C# Version**: Modern C# with .NET 10 features
+- **C# Version**: Modern C# with .NET 11 features
 - **Nullable Reference Types**: Enabled (`<Nullable>enable</Nullable>`)
 - **Code Style**: File-scoped namespaces, expression-bodied members, pattern matching
 - **Architecture**: Clean separation between Bot, Core, and Data layers
@@ -272,7 +272,7 @@ dotnet ef database update --project src/AzzyBot.Data --startup-project src/AzzyB
 ## Troubleshooting Guide
 
 ### "Project failed to restore"
-1. Ensure .NET 10 SDK is installed: `dotnet --list-sdks`
+1. Ensure .NET 11 SDK is installed: `dotnet --list-sdks`
 2. Clear NuGet cache: `dotnet nuget locals all --clear`
 3. Use correct restore command with `--configfile ./Nuget.config`
 
