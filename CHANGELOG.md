@@ -8,6 +8,7 @@
 - Invalid settings are now detected before the database is migrated or any startup job runs
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
 - Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well
+- HTTP/3 is enabled again
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path

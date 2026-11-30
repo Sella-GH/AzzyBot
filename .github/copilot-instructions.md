@@ -217,7 +217,7 @@ The project uses extensive static analysis:
 - **NuGetAuditMode**: `all` (enables NuGet package vulnerability auditing)
 
 ### Runtime Configuration
-- **HTTP/3 Support**: Explicitly disabled (`System.Net.SocketsHttpHandler.Http3Support = false`)
+- **HTTP/3 Support**: Enabled (runtime default, needs libmsquic in the Docker images)
 - **JIT Settings**: TieredCompilation, QuickJit, and TieredPGO enabled for optimal performance
 - **Garbage Collection**: Server GC with concurrent collection and adaptive mode
 - **Globalization**: InvariantGlobalization disabled (full globalization support)
