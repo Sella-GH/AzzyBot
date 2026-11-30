@@ -88,7 +88,6 @@ updates:
       Database:
         applies-to: version-updates
         patterns:
-        - "EntityFrameworkCore.Exceptions.PostgreSQL"
         - "Npgsql"
         - "Npgsql.EntityFrameworkCore.PostgreSQL"
         update-types:
@@ -100,7 +99,6 @@ updates:
         - "DSharpPlus"
         - "DSharpPlus.Commands"
         - "DSharpPlus.Interactivity"
-        - "EntityFrameworkCore.Exceptions.PostgreSQL"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
         - "Microsoft.Extensions.Http"

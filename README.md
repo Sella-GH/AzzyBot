@@ -77,7 +77,6 @@ Follow the instructions inside the [wiki](https://github.com/Sella-GH/AzzyBot/wi
 ### Dependencies
 * [Dameng.SepEx](https://github.com/dameng324/Dameng.SepEx)
 * [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus)
-* [EntityFrameworkCore.Exceptions.PostgreSQL](https://github.com/Giorgi/EntityFramework.Exceptions)
 * [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET)
 * [Microsoft.EntityFrameworkCore](https://github.com/dotnet/efcore)
 * [Microsoft.Extensions.X Libs](https://github.com/dotnet/runtime)

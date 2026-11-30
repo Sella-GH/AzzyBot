@@ -4,6 +4,7 @@
 
 ### Dependencies
 - Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.167
+- Removed [EntityFrameworkCore.Exceptions.PostgreSQL](https://github.com/Giorgi/EntityFramework.Exceptions) in version 10.0.2
 - Updated [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus) to version 5.0.0-nightly-02599
 - Updated [Lavalink4NET](https://github.com/lavalink4net/Lavalink4NET) to version 4.2.2
 - Updated [Microsoft.EntityFrameworkCore.Tools](https://github.com/dotnet/efcore) to version 10.0.11

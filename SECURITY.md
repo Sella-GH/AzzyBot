@@ -44,7 +44,6 @@ AzzyBot is not responsible for the development or maintenance of several pieces 
 * [Docker](https://docker.com/)
 * [Docker Compose](https://docker.com/)
 * [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus)
-* [EntityFrameworkCore.Exceptions.PostgreSQL](https://github.com/Giorgi/EntityFramework.Exceptions)
 * [Lavalink](https://github.com/lavalink-devs/Lavalink)
 * [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET)
 * [Microsoft.EntityFrameworkCore](https://github.com/dotnet/efcore)
