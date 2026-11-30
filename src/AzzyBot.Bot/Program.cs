@@ -115,7 +115,7 @@ public static class Program
         app.ApplyDbMigrations();
         await app.UseNCronJobAsync();
 
-        // StartAsync and WaitForShutdownAsync instead of RunAsync, because RunAsync disposes the host and its services before the catch could log
+        // RunAsync disposes the host before the catch block could log
         try
         {
             await app.StartAsync();
@@ -123,7 +123,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            // Startup failures like invalid options and, since .NET 11, failing background services end up here: log them and rethrow so the process exits with a failure code
+            // Since .NET 11 a failing background service ends up here as well
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
             throw;
         }
