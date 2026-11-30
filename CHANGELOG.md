@@ -4,11 +4,16 @@
 
 ### Improvements
 - Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
+- The startup wait for the database no longer blocks a thread
+- Invalid settings are now detected before the database is migrated or any startup job runs
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
 - The file change check and the file upload work again for AzuraCast files without an album, genre or ISRC
 - Errors while reading AzuraCast responses now log the actual cause instead of a misleading error message
+- The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
+- Errors that stop the bot are logged again instead of being hidden behind a follow-up error
+- Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
 
 ### Dependencies
 - Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.167

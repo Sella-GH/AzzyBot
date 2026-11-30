@@ -6,6 +6,7 @@ using System.IO;
 #if DEBUG || RELEASE
 using System.Linq;
 #endif
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Extensions;
@@ -30,6 +31,17 @@ public static class Program
     public static async Task Main()
 #endif
     {
+        #region Local Methods
+
+        static void ShowSettingsError(OptionsValidationException ex)
+        {
+            Console.WriteLine(ex.Message);
+            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
+                Console.ReadKey();
+        }
+
+        #endregion Local Methods
+
         #region Parse arguments
 
 #if DEBUG || RELEASE
@@ -102,30 +114,51 @@ public static class Program
         }
         catch (OptionsValidationException ex)
         {
-            Console.WriteLine(ex.Message);
-            if (!HardwareStats.CheckIfLinuxOs)
-                Console.ReadKey();
+            ShowSettingsError(ex);
 
             return;
         }
 
         #endregion Add services
 
-        using IHost app = appBuilder.Build();
-        app.ApplyDbMigrations();
-        await app.UseNCronJobAsync();
+        #region Run host
 
-        // RunAsync disposes the host before the catch block could log
+        IHost app = appBuilder.Build();
         try
         {
-            await app.StartAsync();
-            await app.WaitForShutdownAsync();
+            // Validate the settings before the database or any job is touched
+            try
+            {
+                await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
+            }
+            catch (OptionsValidationException ex)
+            {
+                ShowSettingsError(ex);
+
+                return;
+            }
+
+            await app.ApplyDbMigrationsAsync();
+            await app.UseNCronJobAsync();
+
+            // RunAsync disposes the host before the catch block could log
+            try
+            {
+                await app.StartAsync();
+                await app.WaitForShutdownAsync();
+            }
+            catch (Exception ex)
+            {
+                // Since .NET 11 a failing background service ends up here as well
+                app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
+                throw;
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            // Since .NET 11 a failing background service ends up here as well
-            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
-            throw;
+            await app.DisposeSafelyAsync();
         }
+
+        #endregion Run host
     }
 }

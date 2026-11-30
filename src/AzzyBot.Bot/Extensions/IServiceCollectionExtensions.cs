@@ -152,13 +152,13 @@ public static class IServiceCollectionExtensions
 
         public void AddAppSettings(string settingsFile)
         {
-            services.AddSingleton<IValidateOptions<AzzyBotSettings>, AzzyBotSettingsValidator>()
-                .AddOptionsWithValidateOnStart<AzzyBotSettings>()
+            services.AddOptionsWithValidateOnStart<AzzyBotSettings>()
+                .Validate<AzzyBotSettingsValidator>()
                 .BindConfiguration(nameof(AzzyBotSettings))
                 .Configure(c => c.SettingsFile = settingsFile);
 
-            services.AddSingleton<IValidateOptions<DatabaseSettings>, DatabaseSettingsValidator>()
-                .AddOptionsWithValidateOnStart<DatabaseSettings>()
+            services.AddOptionsWithValidateOnStart<DatabaseSettings>()
+                .Validate<DatabaseSettingsValidator>()
                 .BindConfiguration(nameof(DatabaseSettings));
 
             IServiceProvider sp = services.BuildServiceProvider();
@@ -166,20 +166,20 @@ public static class IServiceCollectionExtensions
             if (!string.IsNullOrWhiteSpace(dbSettings.NewEncryptionKey) && dbSettings.NewEncryptionKey.Length is not 32)
                 throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!");
 
-            services.AddSingleton<IValidateOptions<DiscordStatusSettings>, DiscordStatusSettingsValidator>()
-                .AddOptionsWithValidateOnStart<DiscordStatusSettings>()
+            services.AddOptionsWithValidateOnStart<DiscordStatusSettings>()
+                .Validate<DiscordStatusSettingsValidator>()
                 .BindConfiguration(nameof(DiscordStatusSettings));
 
-            services.AddSingleton<IValidateOptions<MusicStreamingSettings>, MusicStreamingSettingsValidator>()
-                .AddOptionsWithValidateOnStart<MusicStreamingSettings>()
+            services.AddOptionsWithValidateOnStart<MusicStreamingSettings>()
+                .Validate<MusicStreamingSettingsValidator>()
                 .BindConfiguration(nameof(MusicStreamingSettings));
 
-            services.AddSingleton<IValidateOptions<CoreUpdaterSettings>, CoreUpdaterValidator>()
-                .AddOptionsWithValidateOnStart<CoreUpdaterSettings>()
+            services.AddOptionsWithValidateOnStart<CoreUpdaterSettings>()
+                .Validate<CoreUpdaterValidator>()
                 .BindConfiguration(nameof(CoreUpdaterSettings));
 
-            services.AddSingleton<IValidateOptions<AppStats>, AppStatsValidator>()
-                .AddOptionsWithValidateOnStart<AppStats>()
+            services.AddOptionsWithValidateOnStart<AppStats>()
+                .Validate<AppStatsValidator>()
                 .BindConfiguration(nameof(AppStats));
         }
 
