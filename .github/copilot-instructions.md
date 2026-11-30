@@ -154,7 +154,7 @@ The bot uses a modular architecture with two main modules:
 7. **Dependabot Integration**:
    - Daily dependency checks for NuGet packages, GitHub Actions, and .NET SDK
    - Auto-formatting of dependabot PRs
-   - Auto-merge capability for minor/patch updates
+   - Auto-merge is enabled for every Dependabot PR, major updates included, and merges once the required checks pass
 8. **Backports**: Automated backporting to release branches when needed
 
 ### Build Matrix
