@@ -209,9 +209,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
                     return default;
                 }
             }
-            catch (JsonException errorEx)
+            catch (JsonException)
             {
-                throw new InvalidOperationException($"Failed to deserialize body: {body}", errorEx);
+                // The body is no error model either, so report the original deserialization failure
+                throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
             }
 
             throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
@@ -243,9 +244,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
                     return default;
                 }
             }
-            catch (JsonException errorEx)
+            catch (JsonException)
             {
-                throw new InvalidOperationException($"Failed to deserialize body: {body}", errorEx);
+                // The body is no error model either, so report the original deserialization failure
+                throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
             }
 
             throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
@@ -525,7 +527,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             UniqueId = song.UniqueId,
             SongId = song.SongId,
             Length = song.Length,
-            Album = song.Album,
+            Album = song.Album ?? string.Empty,
             Artist = song.Artist,
             Title = song.Title,
             Text = $"{song.Title} - {song.Artist}",
