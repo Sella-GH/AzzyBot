@@ -112,7 +112,7 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using RetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, noCache);
+            using AzzyRetriedResponseModel result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, noCache);
             HttpResponseMessage response = result.Response;
             response.EnsureSuccessStatusCode();
 
@@ -186,7 +186,7 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using RetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, noCache);
+            using AzzyRetriedResponseModel result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, noCache);
             HttpStatusCode status = result.Response.StatusCode;
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
@@ -220,7 +220,7 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using RetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, noCache: true);
+            using AzzyRetriedResponseModel result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, noCache: true);
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
             return new()
@@ -361,7 +361,7 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    private async Task<RetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool noCache)
+    private async Task<AzzyRetriedResponseModel> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool noCache)
     {
         int retries = 0;
         while (true)
@@ -378,7 +378,7 @@ public sealed class WebRequestService : IWebRequestService
 
                 if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries >= MaxRetries)
                 {
-                    RetriedResponse result = new(request, response, retries);
+                    AzzyRetriedResponseModel result = new(request, response, retries);
                     request = null;
                     response = null;
 
@@ -433,19 +433,6 @@ public sealed class WebRequestService : IWebRequestService
         foreach (KeyValuePair<string, string> header in headers)
         {
             request.Headers.Add(header.Key, header.Value);
-        }
-    }
-
-    private sealed class RetriedResponse(HttpRequestMessage request, HttpResponseMessage response, int retries) : IDisposable
-    {
-        public HttpRequestMessage Request { get; } = request;
-        public HttpResponseMessage Response { get; } = response;
-        public int Retries { get; } = retries;
-
-        public void Dispose()
-        {
-            Response.Dispose();
-            Request.Dispose();
         }
     }
 }
