@@ -42,6 +42,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked,id=apk-runner-releas
 
 # Add environment variables
 ENV PATH="/usr/local/zstd:${PATH}" \
+    DOTNET_EnableCrashReport=1 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
     LC_ALL=en.US.UTF-8 \
     LANG=en.US.UTF-8

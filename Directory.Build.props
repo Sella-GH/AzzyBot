@@ -69,15 +69,10 @@
 
   <PropertyGroup>
     <!-- JIT Settings -->
-    <TieredCompilation>True</TieredCompilation>
-    <TieredCompilationQuickJit>True</TieredCompilationQuickJit>
     <TieredCompilationQuickJitForLoops>True</TieredCompilationQuickJitForLoops>
-    <TieredPGO>True</TieredPGO>
 
     <!-- Garbage Collection -->
     <ServerGarbageCollection>True</ServerGarbageCollection>
-    <ConcurrentGarbageCollection>True</ConcurrentGarbageCollection>
-    <GarbageCollectionAdaptationMode>1</GarbageCollectionAdaptationMode>
 
     <!-- Globalization -->
     <InvariantGlobalization>False</InvariantGlobalization>
