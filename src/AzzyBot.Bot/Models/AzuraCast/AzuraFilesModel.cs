@@ -42,7 +42,7 @@ public record class AzuraFilesModel
     /// The song album
     /// </summary>
     [JsonPropertyName("album")]
-    public string Album { get; init; } = string.Empty;
+    public string? Album { get; init; }
 
     /// <summary>
     /// The song duration in seconds.
@@ -72,13 +72,13 @@ public sealed record class AzuraFilesDetailedModel : AzuraFilesModel
     /// The song genre
     /// </summary>
     [JsonPropertyName("genre")]
-    public required string Genre { get; init; }
+    public string? Genre { get; init; }
 
     /// <summary>
     /// The International Standard Recording Code (ISRC) of the file.
     /// </summary>
     [JsonPropertyName("isrc")]
-    public required string Isrc { get; init; }
+    public string? Isrc { get; init; }
 }
 
 /// <summary>

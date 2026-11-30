@@ -4,6 +4,8 @@
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
+- The file change check and the file upload work again for AzuraCast files without an album, genre or ISRC
+- Errors while reading AzuraCast responses now log the actual cause instead of a misleading error message
 
 ### Dependencies
 - Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.167
