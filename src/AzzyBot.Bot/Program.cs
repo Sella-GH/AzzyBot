@@ -2,7 +2,6 @@ using System;
 #if DOCKER_DEBUG || DOCKER
 using System.Globalization;
 #endif
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 #if DEBUG || RELEASE
 using System.Linq;
@@ -25,7 +24,6 @@ namespace AzzyBot.Bot;
 
 public static class Program
 {
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every host failure is logged and reported through the exit code.")]
 #if DEBUG || RELEASE
     public static async Task Main(string[] args)
 #else
@@ -123,9 +121,9 @@ public static class Program
         }
         catch (Exception ex)
         {
-            // .NET 11 throws from RunAsync when a BackgroundService fails, report it and signal the failure to the container restart policy
+            // .NET 11 throws from RunAsync when a BackgroundService fails, log it and rethrow so the process exits with a failure code for the container restart policy
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
-            Environment.ExitCode = 1;
+            throw;
         }
     }
 }
