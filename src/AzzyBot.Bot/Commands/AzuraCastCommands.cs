@@ -1388,7 +1388,7 @@ public sealed class AzuraCastCommands
             string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-            string filePath = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{fileName}"));
+            string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{fileName}"));
             await _webRequest.DownloadAsync(new(file.Url), filePath);
 
             AzuraFileComplianceModel compliance = await AzuraFileChecker.FileIsCompliantAsync(filePath);
