@@ -449,7 +449,7 @@ public sealed class ConfigCommands
             {
                 await _dbActions.UpdateAzuraCastStationPreferencesAsync(context.Guild.Id, station, adminGroup?.Id, djGroup?.Id, uploadChannel?.Id, nowPlayingEmbedChannelId: null, nowPlayingEmbedMessageId: null, requestsChannel?.Id, uploadPath, showPlaylistInEmbed);
 
-                List<ulong> channels = new(2);
+                List<ulong> channels = [with(2)];
                 if (requestsChannel is not null)
                     channels.Add(requestsChannel.Id);
 
@@ -607,9 +607,9 @@ public sealed class ConfigCommands
 
                 if (ac.IsOnline)
                 {
-                    List<AzzyStationRoleStruct> stationRoles = new(ac.Stations.Count * 2);
-                    Dictionary<int, string> stationNames = new(ac.Stations.Count);
-                    Dictionary<int, int> stationRequests = new(ac.Stations.Count);
+                    List<AzzyStationRoleStruct> stationRoles = [with(ac.Stations.Count * 2)];
+                    Dictionary<int, string> stationNames = [with(ac.Stations.Count)];
+                    Dictionary<int, int> stationRequests = [with(ac.Stations.Count)];
                     foreach (AzuraCastStationEntity station in ac.Stations)
                     {
                         DiscordRole? stationAdminRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationAdminRoleId);

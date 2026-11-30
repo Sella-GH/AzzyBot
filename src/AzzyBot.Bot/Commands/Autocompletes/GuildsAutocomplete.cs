@@ -29,7 +29,7 @@ public sealed class GuildsAutocomplete(IOptions<AzzyBotSettings> settings, IDisc
 
         string commandName = context.Command.Name;
         string? search = context.UserInput;
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (DiscordGuild guild in guilds.Values)
         {
             if (results.Count is 25)

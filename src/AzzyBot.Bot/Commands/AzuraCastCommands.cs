@@ -1158,7 +1158,7 @@ public sealed class AzuraCastCommands
 
             // Calculate the position of the artwork id
             string artUri = nowPlaying.NowPlaying.Song.Art;
-            int artPos = artUri.LastIndexOf('/') + 1;
+            int artPos = artUri.LastIndexOf('/', StringComparison.Ordinal) + 1;
             string artId = artUri[artPos..];
 
             // Create and then replace the file path, because we don't know if it's only .jpg or else
@@ -1166,7 +1166,7 @@ public sealed class AzuraCastCommands
             filePath = await _azuraCast.DownloadSongArtworkAsync(new(artUri), apiKey, filePath);
 
             // Get the file type from the path
-            int filePos = filePath.LastIndexOf('.') + 1;
+            int filePos = filePath.LastIndexOf('.', StringComparison.Ordinal) + 1;
             string fileType = filePath[filePos..];
             string fileName = $"{artId}.{fileType}";
 

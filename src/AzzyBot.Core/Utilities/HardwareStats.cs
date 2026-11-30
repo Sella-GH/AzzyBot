@@ -90,7 +90,7 @@ public static class HardwareStats
         Dictionary<int, long[]> prevCpuTimes = await ReadCpuTimesAsync();
         await Task.Delay(delayInMs);
         Dictionary<int, long[]> currCpuTimes = await ReadCpuTimesAsync();
-        Dictionary<int, double> coreUsages = new(prevCpuTimes.Count);
+        Dictionary<int, double> coreUsages = [with(prevCpuTimes.Count)];
 
         foreach (KeyValuePair<int, long[]> kvp in prevCpuTimes)
         {
@@ -112,7 +112,7 @@ public static class HardwareStats
         if (!Directory.Exists(typeFolderPath))
             return new Dictionary<string, double>(StringComparer.Ordinal);
 
-        Dictionary<string, double> result = [];
+        Dictionary<string, double> result = [with(StringComparer.Ordinal)];
         foreach (string folder in Directory.GetDirectories(typeFolderPath))
         {
             string typeFilePath = Path.Combine(folder, "type");
@@ -206,7 +206,7 @@ public static class HardwareStats
         static async Task<Dictionary<string, AppNetworkStatsModel>> ReadNetworkStatsAsync()
         {
             string[] lines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "net", "dev"));
-            Dictionary<string, AppNetworkStatsModel> networkStats = [];
+            Dictionary<string, AppNetworkStatsModel> networkStats = [with(StringComparer.Ordinal)];
 
             for (int i = 2; i < lines.Length; i++)
             {

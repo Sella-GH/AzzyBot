@@ -56,7 +56,7 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
         string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.AzuraCast.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
         StringBuilder songResult = new();
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         void AddResultsFromSong<T>(IEnumerable<T> songs)
         {
             foreach (T song in songs)

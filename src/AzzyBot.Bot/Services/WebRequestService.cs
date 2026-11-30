@@ -50,7 +50,7 @@ public sealed class WebRequestService : IWebRequestService
 
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
-        List<bool> results = new(urls.Count);
+        List<bool> results = [with(urls.Count)];
         foreach (Uri url in urls)
         {
             bool success = false;

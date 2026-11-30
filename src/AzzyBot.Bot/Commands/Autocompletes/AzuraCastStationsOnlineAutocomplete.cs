@@ -49,7 +49,7 @@ public sealed class AzuraCastStationsOnlineAutocomplete(ILogger<AzuraCastStation
 
         IEnumerable<AzuraAdminStationConfigModel> stations = stationsOnline.Where(o => !stationsInDb.Any(s => s.StationId == o.Id));
         string? search = context.UserInput;
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (AzuraAdminStationConfigModel station in stations)
         {
             if (results.Count is 25)

@@ -65,12 +65,13 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
         string apiUrl = $"{baseUrl}api"; // Omit the trailing slash because it's an Uri
         string adminApiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
-        List<Uri> apis = new(4)
-        {
+        List<Uri> apis =
+        [
+            with(4),
             new($"{apiUrl}/{AzuraApiEndpoints.Admin}/{AzuraApiEndpoints.Logs}"),
             new($"{apiUrl}/{AzuraApiEndpoints.Admin}/{AzuraApiEndpoints.Server}/{AzuraApiEndpoints.Stats}"),
             new($"{apiUrl}/{AzuraApiEndpoints.Admin}/{AzuraApiEndpoints.Stations}")
-        };
+        ];
 
         if (azuraCast.Checks.Updates)
             apis.Add(new($"{apiUrl}/{AzuraApiEndpoints.Admin}/{AzuraApiEndpoints.Updates}"));
@@ -101,14 +102,15 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         if (config is null)
             return;
 
-        List<Uri> apis = new(7)
-        {
+        List<Uri> apis =
+        [
+            with(7),
             new(string.Create(CultureInfo.InvariantCulture, $"{apiUrl}/{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.History}")),
             new(string.Create(CultureInfo.InvariantCulture, $"{apiUrl}/{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Playlists}")),
             new(string.Create(CultureInfo.InvariantCulture, $"{apiUrl}/{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Queue}")),
             new(string.Create(CultureInfo.InvariantCulture, $"{apiUrl}/{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Status}")),
             new(string.Create(CultureInfo.InvariantCulture, $"{apiUrl}/{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Logs}"))
-        };
+        ];
 
         if (config.EnableRequests)
             apis.Add(new(string.Create(CultureInfo.InvariantCulture, $"{apiUrl}/{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Reports}/{AzuraApiEndpoints.Requests}")));
@@ -140,7 +142,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(apis.Count);
 
         IReadOnlyList<bool> checks = await _webService.CheckForApiPermissionsAsync(apis, CreateHeader(apiKey));
-        List<string> missing = new(apis.Count);
+        List<string> missing = [with(apis.Count)];
         for (int i = 0; i < checks.Count; i++)
         {
             if (!checks[i])
@@ -699,7 +701,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Files}/{AzuraApiEndpoints.Batch}");
 
         // Get the last slash to separate the path from the song
-        int lastSlash = songPath.LastIndexOf('/');
+        int lastSlash = songPath.LastIndexOf('/', StringComparison.Ordinal);
         if (lastSlash is -1)
             throw new InvalidOperationException($"Invalid song path: {songPath}");
 
@@ -813,7 +815,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         if (playlists is null)
             return null;
 
-        List<AzuraPlaylistStateModel> states = new(1);
+        List<AzuraPlaylistStateModel> states = [with(1)];
 
         if (removeOld)
         {
