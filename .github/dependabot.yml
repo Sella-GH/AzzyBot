@@ -77,7 +77,7 @@ updates:
         - "DSharpPlus"
         - "DSharpPlus.Commands"
         - "DSharpPlus.Interactivity"
-        - "LavaLink4NET.DSharpPlus.Nightly"
+        - "Lavalink4NET.DSharpPlus.Nightly"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
         - "Microsoft.Extensions.Http"
@@ -88,9 +88,8 @@ updates:
       Database:
         applies-to: version-updates
         patterns:
-        - "EntityFrameworkCore.Exceptions.PostgreSQL"
         - "Npgsql"
-        - "Npgsql.Npgsql.EntityFrameworkCore.PostgreSQL"
+        - "Npgsql.EntityFrameworkCore.PostgreSQL"
         update-types:
         - "minor"
         - "patch"
@@ -100,13 +99,12 @@ updates:
         - "DSharpPlus"
         - "DSharpPlus.Commands"
         - "DSharpPlus.Interactivity"
-        - "EntityFrameworkCore.Exceptions.PostgreSQL"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
         - "Microsoft.Extensions.Http"
-        - "LavaLink4NET.DSharpPlus.Nightly"
+        - "Lavalink4NET.DSharpPlus.Nightly"
         - "Npgsql"
-        - "Npgsql.Npgsql.EntityFrameworkCore.PostgreSQL"
+        - "Npgsql.EntityFrameworkCore.PostgreSQL"
         - "NReco.Logging.File"
         - "Roslynator.Analyzers"
         - "Roslynator.CodeAnalysis.Analyzers"

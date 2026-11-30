@@ -8,8 +8,6 @@ using AzzyBot.Data.Services;
 using AzzyBot.Data.Services.Interfaces;
 using AzzyBot.Data.Settings;
 
-using EntityFramework.Exceptions.PostgreSQL;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -63,9 +61,9 @@ public static class IServiceCollectionExtensions
 
             string connectionString = GetConnectionString(settings.Host, settings.Port, settings.User, settings.Password, settings.DatabaseName, settings.UseSsl, settings.SslMode, settings.SslNegotiation, settings.SslRootCert, settings.SslCert, settings.SslPassword);
 #if DEBUG || DOCKER_DEBUG
-            services.AddPooledDbContextFactory<AzzyDbContext>(o => o.UseNpgsql(connectionString, o => o.EnableRetryOnFailure().SetPostgresVersion(settings.DatabaseVersion)).UseExceptionProcessor().EnableSensitiveDataLogging(true));
+            services.AddPooledDbContextFactory<AzzyDbContext>(o => o.UseNpgsql(connectionString, o => o.EnableRetryOnFailure().SetPostgresVersion(settings.DatabaseVersion)).EnableSensitiveDataLogging(true));
 #else
-            services.AddPooledDbContextFactory<AzzyDbContext>(o => o.UseNpgsql(connectionString, o => o.EnableRetryOnFailure().SetPostgresVersion(settings.DatabaseVersion)).UseExceptionProcessor());
+            services.AddPooledDbContextFactory<AzzyDbContext>(o => o.UseNpgsql(connectionString, o => o.EnableRetryOnFailure().SetPostgresVersion(settings.DatabaseVersion)));
 #endif
             services.AddSingleton<IDbActions, DbActions>();
             services.AddSingleton<IDbMaintenance, DbMaintenance>();
