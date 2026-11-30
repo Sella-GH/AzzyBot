@@ -211,7 +211,7 @@ The project uses extensive static analysis:
 - **WarningsAsErrors**: `nullable` (null reference warnings become errors)
 - **AnalysisLevel**: `latest-all` (maximum analysis coverage)
 - **EnforceCodeStyleInBuild**: Enabled for strict code style enforcement
-- **Features**: `Strict` (enables strict compiler mode for more safety)
+- **Features**: `Strict` (enables strict compiler mode for more safety) and `runtime-async=on` (the runtime handles async methods)
 - **CheckForOverflowUnderflow**: Enabled for arithmetic safety
 - **UseArtifactsOutput**: Enabled (uses new artifacts output structure)
 - **NuGetAuditMode**: `all` (enables NuGet package vulnerability auditing)
