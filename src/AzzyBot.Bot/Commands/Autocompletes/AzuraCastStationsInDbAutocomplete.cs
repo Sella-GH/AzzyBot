@@ -51,7 +51,7 @@ public sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStationsI
         string? search = context.UserInput;
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
         string adminApiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (AzuraCastStationEntity station in stationsInDb)
         {
             if (results.Count is 25)

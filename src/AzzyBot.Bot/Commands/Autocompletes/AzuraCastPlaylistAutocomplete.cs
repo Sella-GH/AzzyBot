@@ -74,7 +74,7 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
             return [];
         }
 
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (AzuraPlaylistModel playlist in playlists)
         {
             if (results.Count is 25)

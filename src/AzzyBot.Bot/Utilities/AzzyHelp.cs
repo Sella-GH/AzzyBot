@@ -69,11 +69,11 @@ public static class AzzyHelp
 
     private static List<AzzyHelpModel> GetCommands(IReadOnlyList<Command> commands, string subCommand = "", bool singleCommand = false)
     {
-        List<AzzyHelpModel> models = new(commands.Count);
+        List<AzzyHelpModel> models = [with(commands.Count)];
         foreach (Command command in commands)
         {
             string description = command.Description ?? "No description provided.";
-            Dictionary<string, string> parameters = [];
+            Dictionary<string, string> parameters = [with(StringComparer.Ordinal)];
             if (singleCommand)
                 parameters = GetCommandParameters(command);
 

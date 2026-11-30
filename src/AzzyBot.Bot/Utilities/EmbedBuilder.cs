@@ -668,13 +668,13 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(stationRoles);
 
         const string stationTitle = "AzuraCast Stations";
-        Dictionary<ulong, string> roleMap = new(stationRoles.Count);
+        Dictionary<ulong, string> roleMap = [with(stationRoles.Count)];
         foreach (AzzyStationRoleStruct role in stationRoles)
         {
             roleMap.TryAdd(role.Id, role.Name);
         }
 
-        List<DiscordEmbed> embeds = new(azuraCast.Stations.Count);
+        List<DiscordEmbed> embeds = [with(azuraCast.Stations.Count)];
         foreach (AzuraCastStationEntity station in azuraCast.Stations)
         {
             string stationName = stationNames.FirstOrDefault(x => x.Key == station.Id).Value;

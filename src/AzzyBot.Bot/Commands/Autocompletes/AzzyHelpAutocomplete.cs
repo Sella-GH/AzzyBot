@@ -33,7 +33,7 @@ public sealed class AzzyHelpAutocomplete(IOptions<AzzyBotSettings> settings) : I
         bool adminServer = botOwners.Any(u => u.Id == context.User.Id && member.Permissions.HasPermission(DiscordPermission.Administrator) && guildId == _settings.ServerId);
         bool approvedDebug = guildId == _settings.ServerId;
         string? search = context.UserInput;
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (List<AzzyHelpModel> kvp in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member).Select(static k => k.Value))
         {
             if (results.Count is 25)

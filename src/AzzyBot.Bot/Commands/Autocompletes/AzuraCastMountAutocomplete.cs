@@ -78,7 +78,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
         // List all available mounts
         string? search = context.UserInput;
         int maxMounts = (stationModel.HlsEnabled) ? 24 : 25;
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (AzuraStationMountModel mount in stationModel.Mounts)
         {
             if (results.Count == maxMounts)

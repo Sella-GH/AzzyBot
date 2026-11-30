@@ -67,7 +67,7 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
         }
 
         string? search = context.UserInput;
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (AzuraSystemLogEntryModel log in stationLogs)
         {
             if (results.Count is 25)

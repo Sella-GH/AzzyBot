@@ -20,7 +20,7 @@ public sealed class AzzyViewLogsAutocomplete : IAutoCompleteProvider
         ArgumentNullException.ThrowIfNull(context);
 
         string? search = context.UserInput;
-        List<DiscordAutoCompleteChoice> results = new(25);
+        List<DiscordAutoCompleteChoice> results = [with(25)];
         foreach (string file in FileOperations.GetFilesInDirectory("Logs").OrderDescending(StringComparer.Ordinal))
         {
             if (results.Count is 25)

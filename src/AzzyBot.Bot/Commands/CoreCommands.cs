@@ -78,7 +78,7 @@ public sealed class CoreCommands
 
             bool adminServer = botOwners.Any(u => u.Id == context.User.Id && member.Permissions.HasPermission(DiscordPermission.Administrator) && guildId == _settings.ServerId);
             bool approvedDebug = guildId == _settings.ServerId;
-            List<DiscordEmbed> embeds = new(10);
+            List<DiscordEmbed> embeds = [with(10)];
             if (string.IsNullOrWhiteSpace(command))
             {
                 foreach (KeyValuePair<string, List<AzzyHelpModel>> kvp in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member))

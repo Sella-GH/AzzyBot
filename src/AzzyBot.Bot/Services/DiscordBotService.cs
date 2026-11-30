@@ -224,7 +224,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             bool messageSent;
             if (!string.IsNullOrWhiteSpace(ex.StackTrace))
             {
-                List<string> filePaths = new(2);
+                List<string> filePaths = [with(2)];
                 SerializableExceptionsModel serEx = new(ex);
                 string fileTimestamp = timestampString.Replace(" ", "_", StringComparison.OrdinalIgnoreCase).Replace(":", "-", StringComparison.OrdinalIgnoreCase);
                 string jsonEx = JsonSerializer.Serialize(serEx, JsonSourceGen.Default.SerializableExceptionsModel);
@@ -669,7 +669,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (mentions is not null)
             builder.WithAllowedMentions([.. mentions.Value.Span]);
 
-        List<FileStream> streams = new(10);
+        List<FileStream> streams = [with(10)];
         if (filePaths?.Count > 0)
         {
             const int maxFileSize = FileSizes.DiscordFileSize;

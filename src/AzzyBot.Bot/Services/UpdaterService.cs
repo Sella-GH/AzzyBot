@@ -93,10 +93,11 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
 
         _logger.UpdateAvailable(updateVersion);
 
-        List<DiscordEmbed> embeds = new(3)
-        {
+        List<DiscordEmbed> embeds =
+        [
+            with(3),
             EmbedBuilder.BuildAzzyUpdatesAvailableEmbed(updateVersion, in releaseDate, _latestUrl)
-        };
+        ];
 
         if (_updaterSettings.DisplayChangelog && !string.IsNullOrEmpty(changelog))
             embeds.Add(EmbedBuilder.BuildAzzyUpdatesChangelogEmbed(changelog, _latestUrl));

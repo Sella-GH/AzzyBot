@@ -83,10 +83,11 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
 
         await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateNotificationCounter: checks.UpdateNotificationCounter + 1, updateLastUpdateCheck: true);
 
-        List<DiscordEmbed> embeds = new(2)
-        {
+        List<DiscordEmbed> embeds =
+        [
+            with(2),
             EmbedBuilder.BuildAzuraCastUpdatesAvailableEmbed(update)
-        };
+        ];
 
         if (azuraCast.Checks.UpdatesShowChangelog)
         {
