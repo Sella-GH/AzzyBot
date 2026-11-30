@@ -6,6 +6,7 @@ using System.IO;
 #if DEBUG || RELEASE
 using System.Linq;
 #endif
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Extensions;
@@ -103,7 +104,7 @@ public static class Program
         catch (OptionsValidationException ex)
         {
             Console.WriteLine(ex.Message);
-            if (!HardwareStats.CheckIfLinuxOs)
+            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
                 Console.ReadKey();
 
             return;
@@ -112,6 +113,21 @@ public static class Program
         #endregion Add services
 
         using IHost app = appBuilder.Build();
+
+        // Validate every setting before the database is migrated or any startup job runs, so a broken configuration never touches the data
+        try
+        {
+            await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
+        }
+        catch (OptionsValidationException ex)
+        {
+            Console.WriteLine(ex.Message);
+            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
+                Console.ReadKey();
+
+            return;
+        }
+
         await app.ApplyDbMigrationsAsync();
         await app.UseNCronJobAsync();
 
