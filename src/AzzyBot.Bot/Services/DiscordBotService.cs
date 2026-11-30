@@ -59,7 +59,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return false;
         }
 
-        return channel.PermissionsFor(member).HasAllPermissions(permissions);
+        return (await channel.GetPermissionsForMemberAsync(member)).HasAllPermissions(permissions);
     }
 
     public async Task CheckPermissionsAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds)
@@ -394,7 +394,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 return;
             }
 
-            if (!channel.PermissionsFor(dMember).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
+            if (!(await channel.GetPermissionsForMemberAsync(dMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
             {
                 _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
                 return;
@@ -555,7 +555,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 continue;
             }
 
-            if (!channel.PermissionsFor(member).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
+            if (!(await channel.GetPermissionsForMemberAsync(member)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
                 channelNotAccessible.Add(channelId);
         }
 

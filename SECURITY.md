@@ -38,7 +38,7 @@ You can report any vulnerabilities directly to us if they relate to the core Azz
 ## Out of Scope
 
 AzzyBot is not responsible for the development or maintenance of several pieces of "upstream" software that we incorporate into our own product. This list of software includes, but is not limited to:
-* [.NET 10](https://github.com/dotnet/runtime/)
+* [.NET 11](https://github.com/dotnet/runtime/)
 * [AzuraCast](https://github.com/AzuraCast/AzuraCast)
 * [Dameng.SepEx](https://github.com/dameng324/Dameng.SepEx)
 * [Docker](https://docker.com/)

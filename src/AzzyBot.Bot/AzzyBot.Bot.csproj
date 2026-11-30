@@ -67,6 +67,9 @@
 
   <ItemGroup>
     <PackageReference Include="Lavalink4NET.DSharpPlus.Nightly" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

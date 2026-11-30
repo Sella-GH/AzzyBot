@@ -9,9 +9,11 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Extensions;
+using AzzyBot.Bot.Logging;
 using AzzyBot.Core.Extensions;
 using AzzyBot.Core.Utilities;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -112,6 +114,18 @@ public static class Program
         using IHost app = appBuilder.Build();
         app.ApplyDbMigrations();
         await app.UseNCronJobAsync();
-        await app.RunAsync();
+
+        // RunAsync disposes the host before the catch block could log
+        try
+        {
+            await app.StartAsync();
+            await app.WaitForShutdownAsync();
+        }
+        catch (Exception ex)
+        {
+            // Since .NET 11 a failing background service ends up here as well
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
+            throw;
+        }
     }
 }

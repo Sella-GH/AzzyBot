@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:labs
 
 # BUILD IMAGE
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 USER root
 
 RUN --mount=type=cache,target=/var/cache/apk,sharing=locked,id=apk-build-dev \
@@ -31,7 +31,7 @@ RUN dotnet build ./src/AzzyBot.Bot/AzzyBot.Bot.csproj -c $CONFIG --no-incrementa
   && dotnet publish ./src/AzzyBot.Bot/AzzyBot.Bot.csproj -c $CONFIG --no-build --no-restore --no-self-contained -o out --ucr
 
 # RUNNER IMAGE
-FROM mcr.microsoft.com/dotnet/runtime:10.0-alpine AS runner
+FROM mcr.microsoft.com/dotnet/runtime:11.0-alpine AS runner
 USER root
 
 # Upgrade internal tools and packages first

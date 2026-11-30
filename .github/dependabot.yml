@@ -58,6 +58,11 @@ updates:
     labels:
       - "area-dependencies"
     groups:
+      DSharpPlus:
+        applies-to: version-updates
+        patterns:
+        - "DSharpPlus"
+        - "DSharpPlus.*"
       Analyzers:
         applies-to: version-updates
         patterns:
@@ -74,9 +79,6 @@ updates:
       Core:
         applies-to: version-updates
         patterns:
-        - "DSharpPlus"
-        - "DSharpPlus.Commands"
-        - "DSharpPlus.Interactivity"
         - "Lavalink4NET.DSharpPlus.Nightly"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
@@ -88,7 +90,6 @@ updates:
       Database:
         applies-to: version-updates
         patterns:
-        - "Npgsql"
         - "Npgsql.EntityFrameworkCore.PostgreSQL"
         update-types:
         - "minor"
@@ -97,13 +98,11 @@ updates:
         applies-to: version-updates
         exclude-patterns:
         - "DSharpPlus"
-        - "DSharpPlus.Commands"
-        - "DSharpPlus.Interactivity"
+        - "DSharpPlus.*"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
         - "Microsoft.Extensions.Http"
         - "Lavalink4NET.DSharpPlus.Nightly"
-        - "Npgsql"
         - "Npgsql.EntityFrameworkCore.PostgreSQL"
         - "NReco.Logging.File"
         - "Roslynator.Analyzers"
