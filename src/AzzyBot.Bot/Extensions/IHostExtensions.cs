@@ -46,12 +46,11 @@ public static class IHostExtensions
             }
         }
 
-        [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Errors while disposing must not crash a clean shutdown.")]
         public async Task DisposeSafelyAsync()
         {
             ArgumentNullException.ThrowIfNull(app);
 
-            // DSharpPlus throws when it disposes the already disconnected client
+            // DSharpPlus throws when it disposes the already disconnected client, .NET 11 collects several errors into an AggregateException
             try
             {
                 if (app is IAsyncDisposable asyncApp)
@@ -63,7 +62,7 @@ public static class IHostExtensions
                     app.Dispose();
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (string.Equals(ex.Source, "DSharpPlus", StringComparison.Ordinal) || ex is AggregateException)
             {
                 await Console.Error.WriteLineAsync($"Ignored an error while disposing the services: {ex.Message}");
             }
