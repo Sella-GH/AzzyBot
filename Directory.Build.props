@@ -68,16 +68,11 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- JIT Settings -->
-    <TieredCompilation>True</TieredCompilation>
-    <TieredCompilationQuickJit>True</TieredCompilationQuickJit>
-    <TieredCompilationQuickJitForLoops>True</TieredCompilationQuickJitForLoops>
-    <TieredPGO>True</TieredPGO>
+    <!-- JIT Settings: tiered compilation, quick JIT and dynamic PGO are runtime defaults -->
+    <TieredCompilationQuickJitForLoops>True</TieredCompilationQuickJitForLoops> <!-- Kept explicit, the docs still describe the default as disabled -->
 
-    <!-- Garbage Collection -->
+    <!-- Garbage Collection: background GC and DATAS (dynamic adaptation for Server GC) are runtime defaults -->
     <ServerGarbageCollection>True</ServerGarbageCollection>
-    <ConcurrentGarbageCollection>True</ConcurrentGarbageCollection>
-    <GarbageCollectionAdaptationMode>1</GarbageCollectionAdaptationMode>
 
     <!-- Globalization -->
     <InvariantGlobalization>False</InvariantGlobalization>

@@ -53,6 +53,7 @@ RUN --mount=type=bind,from=build,source=/packages-microsoft-prod.deb,target=/tmp
 
 # Add environment variables
 ENV PATH="/usr/local/zstd:${PATH}" \
+    DOTNET_EnableCrashReport=1 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
     LC_ALL=en.US.UTF-8 \
     LANG=en.US.UTF-8
