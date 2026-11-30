@@ -115,13 +115,15 @@ public static class Program
         app.ApplyDbMigrations();
         await app.UseNCronJobAsync();
 
+        // StartAsync and WaitForShutdownAsync instead of RunAsync, because RunAsync disposes the host and its services before the catch could log
         try
         {
-            await app.RunAsync();
+            await app.StartAsync();
+            await app.WaitForShutdownAsync();
         }
         catch (Exception ex)
         {
-            // .NET 11 throws from RunAsync when a BackgroundService fails, log it and rethrow so the process exits with a failure code for the container restart policy
+            // Startup failures like invalid options and, since .NET 11, failing background services end up here: log them and rethrow so the process exits with a failure code
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
             throw;
         }
