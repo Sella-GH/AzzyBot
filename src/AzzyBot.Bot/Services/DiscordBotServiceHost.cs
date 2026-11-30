@@ -33,10 +33,6 @@ public sealed class DiscordBotServiceHost(ILogger<DiscordBotServiceHost> logger,
         _logger.InviteUrl(invite);
     }
 
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        await _client.DisconnectAsync();
-    }
+    public Task StopAsync(CancellationToken cancellationToken)
+        => Task.CompletedTask;
 }
