@@ -15,9 +15,6 @@ on:
   push:
     branches-ignore:
     - rel/**
-    paths:
-    - "**.props"
-    - "**.yml"
   schedule:
   # once a day at 04:00 UTC
   - cron: '0 4 * * *'
