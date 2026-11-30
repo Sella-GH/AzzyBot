@@ -112,7 +112,7 @@ public static class Program
         #endregion Add services
 
         using IHost app = appBuilder.Build();
-        app.ApplyDbMigrations();
+        await app.ApplyDbMigrationsAsync();
         await app.UseNCronJobAsync();
 
         // RunAsync disposes the host before the catch block could log

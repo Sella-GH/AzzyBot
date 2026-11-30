@@ -18,28 +18,28 @@ public static class IHostExtensions
 {
     extension(IHost app)
     {
-        public void ApplyDbMigrations()
+        public async Task ApplyDbMigrationsAsync()
         {
             ArgumentNullException.ThrowIfNull(app);
 
-            using IServiceScope scope = app.Services.CreateScope();
+            await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
             IDbContextFactory<AzzyDbContext> factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AzzyDbContext>>();
-            using AzzyDbContext db = factory.CreateDbContext();
+            await using AzzyDbContext db = await factory.CreateDbContextAsync();
 
             bool isOnline = false;
             while (!isOnline)
             {
                 try
                 {
-                    if (db.Database.GetPendingMigrations().Any())
-                        db.Database.Migrate();
+                    if ((await db.Database.GetPendingMigrationsAsync()).Any())
+                        await db.Database.MigrateAsync();
 
                     isOnline = true;
                 }
                 catch (NpgsqlException)
                 {
-                    Console.Out.WriteLine("Database is not online yet. Retrying in 5 seconds...");
-                    Task.Delay(TimeSpan.FromSeconds(5)).Wait();
+                    await Console.Out.WriteLineAsync("Database is not online yet. Retrying in 5 seconds...");
+                    await Task.Delay(TimeSpan.FromSeconds(5));
                 }
             }
         }

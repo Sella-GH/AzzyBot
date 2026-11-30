@@ -4,6 +4,7 @@
 
 ### Improvements
 - Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
+- The startup wait for the database no longer blocks a thread
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
