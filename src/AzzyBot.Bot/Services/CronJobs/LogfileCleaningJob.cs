@@ -14,12 +14,12 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.CronJobs;
 
-public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDiscordBotService botService) : IJob
+public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDiscordBotService botService) : IJob<int?>
 {
     private readonly ILogger<LogfileCleaningJob> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
+    public async Task RunAsync(IJobExecutionContext<int?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -31,7 +31,7 @@ public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDisc
                 Directory.CreateDirectory("Logs");
 
             if (context.Parameter is not int logDays)
-                throw new InvalidOperationException($"{nameof(LogfileCleaningJob)} requires a parameter of type int. context.Parameter is {context.Parameter!.GetType()}");
+                throw new InvalidOperationException($"{nameof(LogfileCleaningJob)} requires a parameter of type int.");
 
             List<string> files = [.. Directory.EnumerateFiles("Logs").Where(f => f.Contains("AzzyBot_", StringComparison.OrdinalIgnoreCase) && DateTimeOffset.UtcNow - new DateTimeOffset(File.GetLastWriteTimeUtc(f)) > TimeSpan.FromDays(logDays))];
             foreach (string file in files)

@@ -12,12 +12,12 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.CronJobs;
 
-public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBotService botService) : IJob
+public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBotService botService) : IJob<AzzyCheckPermissionsStruct?>
 {
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
+    public async Task RunAsync(IJobExecutionContext<AzzyCheckPermissionsStruct?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 

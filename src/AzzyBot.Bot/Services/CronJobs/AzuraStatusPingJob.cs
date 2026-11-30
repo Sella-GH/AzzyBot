@@ -13,13 +13,13 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.CronJobs;
 
-public sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbActions dbActions, IDiscordBotService botService) : IJob
+public sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbActions dbActions, IDiscordBotService botService) : IJob<AzuraCastEntity?>
 {
     private readonly IAzuraCastPingService _pingService = pingService;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
+    public async Task RunAsync(IJobExecutionContext<AzuraCastEntity?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
