@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 #if DOCKER_DEBUG || DOCKER
 using System.Globalization;
 #endif
@@ -112,7 +113,8 @@ public static class Program
 
         #endregion Add services
 
-        using IHost app = appBuilder.Build();
+        IHost app = appBuilder.Build();
+        await using HostDisposer hostDisposer = new(app);
 
         // Validate every setting before the database is migrated or any startup job runs, so a broken configuration never touches the data
         try
@@ -142,6 +144,36 @@ public static class Program
             // Since .NET 11 a failing background service ends up here as well
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Disposes the host at the end of <see cref="Main"/> without letting a failing service turn a clean shutdown into a crash.
+    /// </summary>
+    /// <remarks>
+    /// DSharpPlus disconnects the gateway a second time while the DI container disposes the DiscordClient and throws, because it is already disconnected.
+    /// Since .NET 11 the container also collects every disposal error into an <see cref="AggregateException"/>, which would replace the original exception of a failed start.
+    /// </remarks>
+    private sealed class HostDisposer(IHost host) : IAsyncDisposable
+    {
+        [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Disposal errors at process exit must not hide the real outcome, they are reported on stderr.")]
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                if (host is IAsyncDisposable asyncHost)
+                {
+                    await asyncHost.DisposeAsync();
+                }
+                else
+                {
+                    host.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                await Console.Error.WriteLineAsync($"Ignored an error while disposing the services: {ex.Message}");
+            }
         }
     }
 }

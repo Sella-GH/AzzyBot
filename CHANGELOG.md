@@ -10,6 +10,7 @@
 ### Fixes
 - The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
 - Errors that stop the bot are logged again instead of being hidden behind a follow-up error
+- Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
