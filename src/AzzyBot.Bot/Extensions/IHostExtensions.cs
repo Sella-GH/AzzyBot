@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AzzyBot.Data.Services;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -36,7 +37,7 @@ public static class IHostExtensions
 
                     isOnline = true;
                 }
-                catch (NpgsqlException)
+                catch (Exception ex) when (ex is NpgsqlException or RetryLimitExceededException) // EnableRetryOnFailure wraps connection errors after its own retries
                 {
                     await Console.Out.WriteLineAsync("Database is not online yet. Retrying in 5 seconds...");
                     await Task.Delay(TimeSpan.FromSeconds(5));
