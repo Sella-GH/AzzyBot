@@ -8,7 +8,7 @@
     <DebugType>embedded</DebugType>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator> <!-- Source Generator for IOptions -->
     <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
-    <Features>Strict;runtime-async=on</Features> <!-- Strict: stricter compiler checks for more safety. runtime-async: let the .NET 11 runtime run async methods instead of compiler-generated state machines -->
+    <Features>Strict;runtime-async=on</Features> <!-- Enables the strict mode of the compiler, guaranteeing more safety, and runtime async -->
     <GenerateDocumentationFile>True</GenerateDocumentationFile> <!-- Workaround for https://github.com/dotnet/roslyn/issues/41640 -->
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPublishable>True</IsPublishable>
