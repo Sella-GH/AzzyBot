@@ -37,11 +37,35 @@ public static class IHostExtensions
 
                     isOnline = true;
                 }
-                catch (Exception ex) when (ex is NpgsqlException or RetryLimitExceededException) // EnableRetryOnFailure wraps connection errors after its own retries
+                catch (Exception ex) when (ex is NpgsqlException or RetryLimitExceededException)
                 {
+                    // EnableRetryOnFailure wraps the NpgsqlException after its own retries
                     await Console.Out.WriteLineAsync("Database is not online yet. Retrying in 5 seconds...");
                     await Task.Delay(TimeSpan.FromSeconds(5));
                 }
+            }
+        }
+
+        [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Errors while disposing must not crash a clean shutdown.")]
+        public async Task DisposeSafelyAsync()
+        {
+            ArgumentNullException.ThrowIfNull(app);
+
+            // DSharpPlus throws when it disposes the already disconnected client
+            try
+            {
+                if (app is IAsyncDisposable asyncApp)
+                {
+                    await asyncApp.DisposeAsync();
+                }
+                else
+                {
+                    app.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                await Console.Error.WriteLineAsync($"Ignored an error while disposing the services: {ex.Message}");
             }
         }
     }

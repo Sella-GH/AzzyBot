@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 #if DOCKER_DEBUG || DOCKER
 using System.Globalization;
 #endif
@@ -32,6 +31,17 @@ public static class Program
     public static async Task Main()
 #endif
     {
+        #region Local Methods
+
+        static void ShowSettingsError(OptionsValidationException ex)
+        {
+            Console.WriteLine(ex.Message);
+            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
+                Console.ReadKey();
+        }
+
+        #endregion Local Methods
+
         #region Parse arguments
 
 #if DEBUG || RELEASE
@@ -104,76 +114,51 @@ public static class Program
         }
         catch (OptionsValidationException ex)
         {
-            Console.WriteLine(ex.Message);
-            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
-                Console.ReadKey();
+            ShowSettingsError(ex);
 
             return;
         }
 
         #endregion Add services
 
+        #region Run host
+
         IHost app = appBuilder.Build();
-        await using HostDisposer hostDisposer = new(app);
-
-        // Validate every setting before the database is migrated or any startup job runs, so a broken configuration never touches the data
         try
         {
-            await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
-        }
-        catch (OptionsValidationException ex)
-        {
-            Console.WriteLine(ex.Message);
-            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
-                Console.ReadKey();
-
-            return;
-        }
-
-        await app.ApplyDbMigrationsAsync();
-        await app.UseNCronJobAsync();
-
-        // RunAsync disposes the host before the catch block could log
-        try
-        {
-            await app.StartAsync();
-            await app.WaitForShutdownAsync();
-        }
-        catch (Exception ex)
-        {
-            // Since .NET 11 a failing background service ends up here as well
-            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Disposes the host at the end of <see cref="Main"/> without letting a failing service turn a clean shutdown into a crash.
-    /// </summary>
-    /// <remarks>
-    /// DSharpPlus disconnects the gateway a second time while the DI container disposes the DiscordClient and throws, because it is already disconnected.
-    /// Since .NET 11 the container also collects every disposal error into an <see cref="AggregateException"/>, which would replace the original exception of a failed start.
-    /// </remarks>
-    private sealed class HostDisposer(IHost host) : IAsyncDisposable
-    {
-        [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Disposal errors at process exit must not hide the real outcome, they are reported on stderr.")]
-        public async ValueTask DisposeAsync()
-        {
+            // Validate the settings before the database or any job is touched
             try
             {
-                if (host is IAsyncDisposable asyncHost)
-                {
-                    await asyncHost.DisposeAsync();
-                }
-                else
-                {
-                    host.Dispose();
-                }
+                await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
+            }
+            catch (OptionsValidationException ex)
+            {
+                ShowSettingsError(ex);
+
+                return;
+            }
+
+            await app.ApplyDbMigrationsAsync();
+            await app.UseNCronJobAsync();
+
+            // RunAsync disposes the host before the catch block could log
+            try
+            {
+                await app.StartAsync();
+                await app.WaitForShutdownAsync();
             }
             catch (Exception ex)
             {
-                await Console.Error.WriteLineAsync($"Ignored an error while disposing the services: {ex.Message}");
+                // Since .NET 11 a failing background service ends up here as well
+                app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
+                throw;
             }
         }
+        finally
+        {
+            await app.DisposeSafelyAsync();
+        }
+
+        #endregion Run host
     }
 }
