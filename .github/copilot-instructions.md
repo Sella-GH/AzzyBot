@@ -123,8 +123,16 @@ The bot uses a modular architecture with two main modules:
 - **tag-creation.yml**: Automated tag creation workflow (reusable)
 - **backports.yml**: Automated backporting of changes to release branches
 
+### Action Pinning
+- Every `uses:` of an external action or reusable workflow is pinned to a full commit SHA, with the version or branch in a comment (for example `# v6.1.0` or `# main`)
+- The repository's Actions allowlist permits the `dotnet/arcade` reusable workflows with `@*`, so a new SHA needs no settings change
+
 ### CI/CD Process
-1. **Code Push** triggers workflows on paths: `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.sln`, `**.yml`
+1. **Triggers**:
+   - CodeQL for C# and for GitHub Actions run on every push except to `rel/**`, because both checks (`Analyze (csharp)`, `Analyze (actions)`) are required on `main`
+   - SonarCloud runs on pushes that change `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.sln` or `**.yml`
+   - Docker builds run on pushes to `dev/**`, `main` and `rel/**` that change code, `CHANGELOG.md` or a Dockerfile
+   - HCL AppScan CodeSweep runs on pull requests
 2. **Build Process**:
         ```bash
         # Checkout
@@ -151,7 +159,7 @@ The bot uses a modular architecture with two main modules:
 
 ### Build Matrix
 - **Platforms**: linux/amd64, linux/arm64
-- **OS Images**: Ubuntu 24.04 (default), Alpine (lightweight)
+- **OS Images**: Ubuntu 26.04 "resolute" (default), Alpine (lightweight)
 - **Runners**:
   - `ubuntu-24.04` for standard builds
   - `ubuntu-slim` for metadata extraction
@@ -261,7 +269,8 @@ dotnet ef database update --project src/AzzyBot.Data --startup-project src/AzzyB
 1. Add to `Directory.Packages.props` (centralized version management)
 2. Reference in appropriate `.csproj` file (without version - version is managed centrally)
 3. If the package should not be auto-updated by Dependabot, add it to the ignore list in `.github/dependabot.yml`
-4. Consider which Dependabot group it belongs to (Analyzers, Microsoft, or Others)
+4. Consider which Dependabot group it belongs to (DSharpPlus, Analyzers, Core, Database or Others)
+5. DSharpPlus, DSharpPlus.Commands and DSharpPlus.Interactivity always move to the same nightly together; the `DSharpPlus` Dependabot group does this
 
 ### Modifying Build Configuration
 1. **Global changes**: Edit `Directory.Build.props`

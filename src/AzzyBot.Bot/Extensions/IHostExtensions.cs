@@ -45,27 +45,5 @@ public static class IHostExtensions
                 }
             }
         }
-
-        public async Task DisposeSafelyAsync()
-        {
-            ArgumentNullException.ThrowIfNull(app);
-
-            // DSharpPlus throws when it disposes the already disconnected client, .NET 11 collects several errors into an AggregateException
-            try
-            {
-                if (app is IAsyncDisposable asyncApp)
-                {
-                    await asyncApp.DisposeAsync();
-                }
-                else
-                {
-                    app.Dispose();
-                }
-            }
-            catch (Exception ex) when (string.Equals(ex.Source, "DSharpPlus", StringComparison.Ordinal) || ex is AggregateException)
-            {
-                await Console.Error.WriteLineAsync($"Ignored an error while disposing the services: {ex.Message}");
-            }
-        }
     }
 }

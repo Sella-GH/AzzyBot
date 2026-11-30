@@ -14,7 +14,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: dotnet/arcade/.github/workflows/backport-base.yml@main
+    uses: dotnet/arcade/.github/workflows/backport-base.yml@a41280025cf493207b2c676e03ff5e4f1ce17683 # main
     with:
       pr_title_template: '[Backport] #%source_pr_number% to %target_branch%'
       pr_description_template: |
