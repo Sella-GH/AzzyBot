@@ -123,40 +123,34 @@ public static class Program
 
         #region Run host
 
-        IHost app = appBuilder.Build();
+        using IHost app = appBuilder.Build();
+
+        // Validate the settings before the database or any job is touched
         try
         {
-            // Validate the settings before the database or any job is touched
-            try
-            {
-                await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
-            }
-            catch (OptionsValidationException ex)
-            {
-                ShowSettingsError(ex);
-
-                return;
-            }
-
-            await app.ApplyDbMigrationsAsync();
-            await app.UseNCronJobAsync();
-
-            // RunAsync disposes the host before the catch block could log
-            try
-            {
-                await app.StartAsync();
-                await app.WaitForShutdownAsync();
-            }
-            catch (Exception ex)
-            {
-                // Since .NET 11 a failing background service ends up here as well
-                app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
-                throw;
-            }
+            await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
         }
-        finally
+        catch (OptionsValidationException ex)
         {
-            await app.DisposeSafelyAsync();
+            ShowSettingsError(ex);
+
+            return;
+        }
+
+        await app.ApplyDbMigrationsAsync();
+        await app.UseNCronJobAsync();
+
+        // RunAsync disposes the host before the catch block could log
+        try
+        {
+            await app.StartAsync();
+            await app.WaitForShutdownAsync();
+        }
+        catch (Exception ex)
+        {
+            // Since .NET 11 a failing background service ends up here as well
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
+            throw;
         }
 
         #endregion Run host
