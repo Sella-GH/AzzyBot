@@ -4,9 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-#if DEBUG || DOCKER_DEBUG
 using System.Net.Http.Headers;
-#endif
 using System.Net.Mime;
 using System.Net.NetworkInformation;
 using System.Net.Quic;
@@ -33,6 +31,8 @@ public sealed class WebRequestService : IWebRequestService
     private readonly IHttpClientFactory _factory;
     private readonly ILogger<WebRequestService> _logger;
     private const string MediaTypeJson = MediaTypeNames.Application.Json;
+    private const int MaxRetries = 7;
+    private const double MaxRetryDelaySeconds = 60;
     private static readonly string HttpClientName = SoftwareStats.GetAppName;
 
     public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger)
@@ -112,10 +112,8 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using HttpRequestMessage request = new(HttpMethod.Get, url);
-            PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
-
-            using HttpResponseMessage response = await client.SendAsync(request);
+            using RetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, noCache);
+            HttpResponseMessage response = result.Response;
             response.EnsureSuccessStatusCode();
 
             string contentType = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
@@ -153,26 +151,11 @@ public sealed class WebRequestService : IWebRequestService
 
     public async Task<AzzyIpAddressModel> GetIpAddressesAsync()
     {
-        string ipv4 = string.Empty;
-        string ipv6 = string.Empty;
+        using HttpClient client = _factory.CreateClient(HttpClientName);
 
-        try
-        {
-            using HttpClient client = _factory.CreateClient(HttpClientName);
+        string[] addresses = await Task.WhenAll(GetIpAddressAsync(client, UriStrings.GetIpv4Uri, "IPv4"), GetIpAddressAsync(client, UriStrings.GetIpv6Uri, "IPv6"));
 
-            ipv4 = await client.GetStringAsync(new Uri(UriStrings.GetIpv4Uri));
-            ipv6 = await client.GetStringAsync(new Uri(UriStrings.GetIpv6Uri));
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            if (string.IsNullOrEmpty(ipv4))
-                _logger.WebRequestFailed(HttpMethod.Get, "Failed to get IPv4 address", new(UriStrings.GetIpv4Uri));
-
-            if (string.IsNullOrEmpty(ipv6))
-                _logger.WebRequestFailed(HttpMethod.Get, "Failed to get IPv6 address", new(UriStrings.GetIpv6Uri));
-        }
-
-        return new(ipv4, ipv6);
+        return new(addresses[0], addresses[1]);
     }
 
     public async Task<long> GetPingAsync(Uri uri)
@@ -203,32 +186,9 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            HttpStatusCode status;
-            string? responseContent;
-            using (HttpRequestMessage request = new(HttpMethod.Get, url))
-            {
-                PrepareRequests(request, headers, acceptJson: acceptJson, noCache: noCache);
-                using HttpResponseMessage response = await client.SendAsync(request);
-                status = response.StatusCode;
-                responseContent = await response.Content.ReadAsStringAsync();
-            }
-
-            const int maxRetries = 7;
-            int retryCount = 0;
-            while (status is HttpStatusCode.TooManyRequests && retryCount is < maxRetries)
-            {
-                _logger.BotRatelimited(url, retryCount);
-
-                await Task.Delay(TimeSpan.FromSeconds(Math.Pow(2, retryCount)));
-                retryCount++;
-
-                using HttpRequestMessage retryRequest = new(HttpMethod.Get, url);
-                PrepareRequests(retryRequest, headers, acceptJson: acceptJson, noCache: noCache);
-
-                using HttpResponseMessage response = await client.SendAsync(retryRequest);
-                status = response.StatusCode;
-                responseContent = await response.Content.ReadAsStringAsync();
-            }
+            using RetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, noCache);
+            HttpStatusCode status = result.Response.StatusCode;
+            string responseContent = await result.Response.Content.ReadAsStringAsync();
 
             int statusCode = Convert.ToInt32(status, CultureInfo.InvariantCulture);
             return statusCode switch
@@ -243,13 +203,6 @@ public sealed class WebRequestService : IWebRequestService
         catch (InvalidOperationException)
         {
             _logger.WebInvalidUri(url);
-            throw;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            if (!noLogging)
-                _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
-
             throw;
         }
         catch (Exception ex)
@@ -267,62 +220,24 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            HttpStatusCode status;
-            Version httpVersion;
-            HttpRequestHeaders reqHeaders;
-            HttpResponseHeaders resHeaders;
-            string? responseContent;
-            using (HttpRequestMessage request = new(HttpMethod.Get, url))
-            {
-                PrepareRequests(request, headers: null, acceptJson: true, noCache: true);
-                using HttpResponseMessage response = await client.SendAsync(request);
-                httpVersion = response.Version;
-                status = response.StatusCode;
-                reqHeaders = request.Headers;
-                resHeaders = response.Headers;
-                responseContent = await response.Content.ReadAsStringAsync();
-            }
-
-            const int maxRetries = 7;
-            int retryCount = 0;
-            while (status is HttpStatusCode.TooManyRequests && retryCount is < maxRetries)
-            {
-                _logger.BotRatelimited(url, retryCount);
-
-                await Task.Delay(TimeSpan.FromSeconds(Math.Pow(2, retryCount)));
-                retryCount++;
-
-                using HttpRequestMessage retryRequest = new(HttpMethod.Get, url);
-                PrepareRequests(retryRequest, headers: null, acceptJson: true, noCache: true);
-
-                using HttpResponseMessage response = await client.SendAsync(retryRequest);
-                httpVersion = response.Version;
-                status = response.StatusCode;
-                reqHeaders = retryRequest.Headers;
-                resHeaders = response.Headers;
-                responseContent = await response.Content.ReadAsStringAsync();
-            }
+            using RetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, noCache: true);
+            string responseContent = await result.Response.Content.ReadAsStringAsync();
 
             return new()
             {
                 RequestUri = url,
                 Method = HttpMethod.Get,
-                HttpVersion = httpVersion,
-                StatusCode = status,
-                ReqHeaders = reqHeaders,
-                ResHeaders = resHeaders,
-                Retries = retryCount,
+                HttpVersion = result.Response.Version,
+                StatusCode = result.Response.StatusCode,
+                ReqHeaders = result.Request.Headers,
+                ResHeaders = result.Response.Headers,
+                Retries = result.Retries,
                 Content = responseContent
             };
         }
         catch (InvalidOperationException)
         {
             _logger.WebInvalidUri(url);
-            throw;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
             throw;
         }
         catch (Exception ex)
@@ -399,7 +314,7 @@ public sealed class WebRequestService : IWebRequestService
     {
         try
         {
-            byte[] fileBytes = await FileOperations.GetBase64BytesFromFileAsync(file);
+            byte[] fileBytes = await File.ReadAllBytesAsync(file);
             string base64String = Convert.ToBase64String(fileBytes);
             string json = JsonSerializer.Serialize(new($"{filePath}/{fileName}", base64String), JsonSourceGen.Default.AzuraFileUploadModel);
 
@@ -432,6 +347,67 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
+    private async Task<string> GetIpAddressAsync(HttpClient client, string uri, string family)
+    {
+        try
+        {
+            return await client.GetStringAsync(new Uri(uri));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.WebRequestFailed(HttpMethod.Get, $"Failed to get {family} address", new(uri));
+
+            return string.Empty;
+        }
+    }
+
+    private async Task<RetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool noCache)
+    {
+        int retries = 0;
+        while (true)
+        {
+            TimeSpan delay;
+            HttpRequestMessage? request = null;
+            HttpResponseMessage? response = null;
+
+            try
+            {
+                request = new(HttpMethod.Get, url);
+                PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
+                response = await client.SendAsync(request);
+
+                if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries >= MaxRetries)
+                {
+                    RetriedResponse result = new(request, response, retries);
+                    request = null;
+                    response = null;
+
+                    return result;
+                }
+
+                _logger.BotRatelimited(url, retries);
+                delay = GetRetryDelay(response, retries);
+            }
+            finally
+            {
+                response?.Dispose();
+                request?.Dispose();
+            }
+
+            await Task.Delay(delay);
+            retries++;
+        }
+    }
+
+    private static TimeSpan GetRetryDelay(HttpResponseMessage response, int retries)
+    {
+        RetryConditionHeaderValue? retryAfter = response.Headers.RetryAfter;
+        TimeSpan? requested = retryAfter?.Delta ?? (retryAfter?.Date - DateTimeOffset.UtcNow);
+        double seconds = requested?.TotalSeconds ?? Math.Pow(2, retries);
+
+        return TimeSpan.FromSeconds(Math.Clamp(seconds, 0, MaxRetryDelaySeconds));
+    }
+
     private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool noCache = true)
     {
         request.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
@@ -457,6 +433,19 @@ public sealed class WebRequestService : IWebRequestService
         foreach (KeyValuePair<string, string> header in headers)
         {
             request.Headers.Add(header.Key, header.Value);
+        }
+    }
+
+    private sealed class RetriedResponse(HttpRequestMessage request, HttpResponseMessage response, int retries) : IDisposable
+    {
+        public HttpRequestMessage Request { get; } = request;
+        public HttpResponseMessage Response { get; } = response;
+        public int Retries { get; } = retries;
+
+        public void Dispose()
+        {
+            Response.Dispose();
+            Request.Dispose();
         }
     }
 }

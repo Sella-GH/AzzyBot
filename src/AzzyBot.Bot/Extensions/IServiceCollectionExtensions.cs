@@ -65,12 +65,18 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IDiscordBotServiceHost, DiscordBotServiceHost>().AddHostedService(static s => s.GetRequiredService<IDiscordBotServiceHost>());
             services.AddSingleton<ICoreService, CoreService>();
 
-            services.AddHttpClient(SoftwareStats.GetAppName, static c =>
+            IHttpClientBuilder httpClient = services.AddHttpClient(SoftwareStats.GetAppName, static c =>
             {
                 c.DefaultRequestHeaders.UserAgent.Add(new(SoftwareStats.GetAppName, SoftwareStats.GetAppVersion));
                 c.DefaultRequestVersion = HttpVersion.Version11;
                 c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
                 c.Timeout = TimeSpan.FromSeconds(30);
+            });
+            httpClient.ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler()
+            {
+                AutomaticDecompression = DecompressionMethods.All,
+                ConnectTimeout = TimeSpan.FromSeconds(5),
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5)
             });
             services.AddSingleton<IWebRequestService, WebRequestService>();
             services.AddSingleton<IUpdaterService, UpdaterService>();

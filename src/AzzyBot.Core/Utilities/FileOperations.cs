@@ -96,13 +96,6 @@ public static class FileOperations
         }
     }
 
-    public static async Task<byte[]> GetBase64BytesFromFileAsync(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        return await File.ReadAllBytesAsync(path);
-    }
-
     public static async Task<string> GetFileContentAsync(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

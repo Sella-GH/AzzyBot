@@ -6,6 +6,8 @@
 - Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
 - The startup wait for the database no longer blocks a thread
 - Invalid settings are now detected before the database is migrated or any startup job runs
+- Unreachable servers are detected faster because connection attempts now time out after 5 seconds
+- Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
@@ -14,6 +16,7 @@
 - The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
 - Errors that stop the bot are logged again instead of being hidden behind a follow-up error
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
+- The IPv6 address lookup is no longer skipped when the IPv4 lookup fails
 
 ### Dependencies
 - Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.167
