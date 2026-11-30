@@ -61,12 +61,6 @@
     <Version>2.11.1</Version>
   </PropertyGroup>
 
-  <!-- Runtimeconfig settings -->
-  <ItemGroup>
-    <!-- Exclude HTTP/3 on purpose until .NET fixes it -->
-    <RuntimeHostConfigurationOption Value="false" Include="System.Net.SocketsHttpHandler.Http3Support" />
-  </ItemGroup>
-
   <PropertyGroup>
     <!-- JIT Settings -->
     <TieredCompilationQuickJitForLoops>True</TieredCompilationQuickJitForLoops>
