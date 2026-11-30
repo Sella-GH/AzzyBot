@@ -42,48 +42,44 @@ public sealed record class AzuraHardwareStatsModel
 /// <summary>
 /// Represents the cpu data for an AzuraCast instance.
 /// </summary>
+[JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public sealed record class AzuraCpuData
 {
     /// <summary>
     /// The total cpu data for the server.
     /// </summary>
-    [JsonPropertyName("total")]
     public required AzuraCpuTotalData Total { get; init; }
 
     /// <summary>
     /// The cpu data per core for the server.
     /// </summary>
-    [JsonPropertyName("cores")]
     public required IReadOnlyList<AzuraCoreData> Cores { get; init; }
 
     /// <summary>
     /// The load data for the server.
     /// </summary>
-    [JsonPropertyName("load")]
     public required IReadOnlyList<double> Load { get; init; }
 }
 
 /// <summary>
 /// Represents the total cpu data for an AzuraCast instance.
 /// </summary>
+[JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public record class AzuraCpuTotalData
 {
     /// <summary>
     /// The total cpu usage for the server.
     /// </summary>
-    [JsonPropertyName("usage")]
     public required string Usage { get; init; }
 
     /// <summary>
     /// The total cpu waiting for io time for the server.
     /// </summary>
-    [JsonPropertyName("io_wait")]
     public required string IoWait { get; init; }
 
     /// <summary>
     /// The total cpu steal time for the server.
     /// </summary>
-    [JsonPropertyName("steal")]
     public required string Steal { get; init; }
 }
 
@@ -91,6 +87,7 @@ public record class AzuraCpuTotalData
 /// Represents the cpu data per core for an AzuraCast instance.
 /// </summary>
 [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "Required for deserialization.")]
+[JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public sealed record class AzuraCoreData : AzuraCpuTotalData;
 
 /// <summary>
@@ -132,24 +129,22 @@ public record class AzuraDiskData
 /// <summary>
 /// Represents the network data for an AzuraCast instance.
 /// </summary>
+[JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public sealed record class AzuraNetworkData
 {
     /// <summary>
     /// The interface name for the network data.
     /// </summary>
-    [JsonPropertyName("interface_name")]
     public required string InterfaceName { get; set; }
 
     /// <summary>
     /// The received data for the network.
     /// </summary>
-    [JsonPropertyName("received")]
     public required AzuraTransmissionData Received { get; set; }
 
     /// <summary>
     /// The transmitted data for the network.
     /// </summary>
-    [JsonPropertyName("transmitted")]
     public required AzuraTransmissionData Transmitted { get; set; }
 }
 

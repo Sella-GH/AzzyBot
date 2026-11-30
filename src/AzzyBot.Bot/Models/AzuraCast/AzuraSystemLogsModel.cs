@@ -6,30 +6,29 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the system logs available.
 /// </summary>
+[JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public sealed record class AzuraSystemLogsModel
 {
     /// <summary>
     /// The list of logs available.
     /// </summary>
-    [JsonPropertyName("logs")]
     public required IReadOnlyList<AzuraSystemLogEntryModel> Logs { get; init; }
 }
 
 /// <summary>
 /// Represents a system log entry.
 /// </summary>
+[JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public sealed record class AzuraSystemLogEntryModel
 {
     /// <summary>
     /// The name of the log.
     /// </summary>
-    [JsonPropertyName("name")]
     public required string Name { get; init; }
 
     /// <summary>
     /// The internal name (key) of the log.
     /// </summary>
-    [JsonPropertyName("key")]
     public required string Key { get; init; }
 }
 
