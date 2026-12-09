@@ -1271,7 +1271,7 @@ public sealed class AzuraCastCommands
             bool isRequested;
             bool isPlayed = false;
 
-            if (stationConfig.RequestThreshold is not 0)
+            if (stationConfig.RequestThreshold is int requestThreshold and > 0)
             {
                 IEnumerable<AzuraRequestQueueItemModel>? requestsPlayed = await _azuraCast.GetStationRequestItemsAsync(baseUrl, apiKey, station, history: true);
                 if (requestsPlayed is null)
@@ -1281,7 +1281,7 @@ public sealed class AzuraCastCommands
                     return;
                 }
 
-                long threshold = DateTimeOffset.UtcNow.AddMinutes(-stationConfig.RequestThreshold).ToUnixTimeSeconds();
+                long threshold = DateTimeOffset.UtcNow.AddMinutes(-requestThreshold).ToUnixTimeSeconds();
                 isPlayed = requestsPlayed.Any(r => (string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) || string.Equals(r.Track.UniqueId, songRequest.Song.UniqueId, StringComparison.OrdinalIgnoreCase)) && r.Timestamp.ToUnixTimeSeconds() >= threshold);
             }
 
