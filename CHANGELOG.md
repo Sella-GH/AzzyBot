@@ -14,6 +14,7 @@
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
 - The file change check and the file upload work again for AzuraCast files without an album, genre or ISRC
 - Errors while reading AzuraCast responses now log the actual cause instead of a misleading error message
+- Adding a station lists the AzuraCast stations again when a station has no song request threshold set
 - The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
 - Errors that stop the bot are logged again instead of being hidden behind a follow-up error
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139

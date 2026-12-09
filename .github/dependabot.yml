@@ -80,6 +80,7 @@ updates:
         applies-to: version-updates
         patterns:
         - "Lavalink4NET.DSharpPlus.Nightly"
+        - "Microsoft.EntityFrameworkCore.Design"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
         - "Microsoft.Extensions.Http"
@@ -99,6 +100,7 @@ updates:
         exclude-patterns:
         - "DSharpPlus"
         - "DSharpPlus.*"
+        - "Microsoft.EntityFrameworkCore.Design"
         - "Microsoft.EntityFrameworkCore.Tools"
         - "Microsoft.Extensions.Hosting"
         - "Microsoft.Extensions.Http"
