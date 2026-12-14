@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Sep" />
   </ItemGroup>
 
 </Project>
