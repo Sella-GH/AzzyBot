@@ -130,6 +130,8 @@ The bot uses a modular architecture with two main modules:
 ### CI/CD Process
 1. **Triggers**:
    - CodeQL for C# and for GitHub Actions run on every push except to `rel/**`, because both checks (`Analyze (csharp)`, `Analyze (actions)`) are required on `main`
+   - The CodeQL workflows have no scheduled run cleanup: deleting a run deletes its check runs, and a pull request without the required checks cannot merge
+   - Dependabot auto-merge runs on `pull_request`, not `pull_request_target`, which GitHub blocks on public repositories by default
    - SonarCloud runs on pushes that change `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.sln` or `**.yml`
    - Docker builds run on pushes to `dev/**`, `main` and `rel/**` that change code, `CHANGELOG.md` or a Dockerfile
    - HCL AppScan CodeSweep runs on pull requests

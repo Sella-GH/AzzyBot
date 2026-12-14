@@ -1,7 +1,9 @@
 name: Dependabot Auto-Merge
 
 on:
-  pull_request_target:
+  # GitHub blocks pull_request_target on public repositories by default.
+  # A Dependabot pull_request run gets a read-only token, which the job's permissions raise.
+  pull_request:
     types: [opened, synchronize, reopened]
   schedule:
     # once a day at 00:00 UTC to cleanup old runs
@@ -13,11 +15,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
-      - name: Get PR URL
-        run: echo "PR_URL=${{ github.event.pull_request.html_url }}" >> $GITHUB_ENV
-        
       - name: Enable auto-merge for Dependabot PRs
         run: gh pr merge --auto --delete-branch --squash "$PR_URL"
         env:
