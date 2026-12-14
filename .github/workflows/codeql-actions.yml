@@ -53,7 +53,7 @@ jobs:
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v3.29.5
+      uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
       with:
         config-file: ./.github/codeql/codeql-config.yml
         languages: ${{ matrix.language }}
@@ -74,15 +74,6 @@ jobs:
     # 📚 See https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsrun
     - if: matrix.language == 'actions'
       name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v3.29.5
+      uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
       with:
         category: "/language:${{matrix.language}}"
-
-  cleanup:
-    name: Cleanup Runs
-    if: ${{ github.event_name == 'schedule' }}
-    permissions:
-      actions: write
-    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@a60c8d24dda9115f7b259c8e3a189343e80e88ee # main
-    with:
-      repository_owners: ${{ github.repository_owner }}

@@ -19,6 +19,8 @@ on:
 jobs:
   build:
     name: Build And Analyze
+    # Dependabot runs only get Dependabot secrets, so SONAR_TOKEN is empty there
+    if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
