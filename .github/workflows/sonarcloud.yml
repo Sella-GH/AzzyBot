@@ -75,6 +75,6 @@ jobs:
     if: ${{ github.event_name == 'schedule' }}
     permissions:
       actions: write
-    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@a60c8d24dda9115f7b259c8e3a189343e80e88ee # main
+    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@968ba7c4e3384d3d2b8737ae9cb95930507be099 # main
     with:
       repository_owners: ${{ github.repository_owner }}
