@@ -23,6 +23,6 @@
     <PackageVersion Include="Roslynator.Refactorings" Version="5.1.0" />
     <PackageVersion Include="Sep" Version="0.19.0" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
-    <PackageVersion Include="TagLibSharp2" Version="0.6.0" />
+    <PackageVersion Include="TagLibSharp2" Version="0.7.0" />
   </ItemGroup>
 </Project>
