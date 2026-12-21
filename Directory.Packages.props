@@ -8,7 +8,7 @@
     <PackageVersion Include="DSharpPlus.Commands" Version="5.0.0-nightly-02624" />
     <PackageVersion Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02624" />
     <PackageVersion Include="Lavalink4NET.DSharpPlus.Nightly" Version="4.2.2" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.357" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.359" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
