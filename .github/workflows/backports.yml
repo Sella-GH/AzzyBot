@@ -7,16 +7,58 @@ on:
     # once a day at 01:00 UTC to cleanup old runs
     - cron: '0 1 * * *'
 
+permissions:
+  contents: read
+
 jobs:
-  backport:
+  cleanup:
+    name: Cleanup Runs
+    if: ${{ github.event_name == 'schedule' }}
     permissions:
       actions: write
-      contents: write
-      issues: write
-      pull-requests: write
-    uses: dotnet/arcade/.github/workflows/backport-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main
+    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main
     with:
-      pr_title_template: '[Backport] #%source_pr_number% to %target_branch%'
-      pr_description_template: |
-        Backport of #%source_pr_number% to %target_branch%
       repository_owners: ${{ github.repository_owner }}
+
+  backport:
+    name: Backport the pull request
+    # Everyone can comment in a public repository, and the job may write
+    if: >-
+      ${{ github.event_name == 'issue_comment'
+      && github.event.issue.pull_request
+      && startsWith(github.event.comment.body, '/backport to rel/')
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes the branch of the backport
+      pull-requests: write # opens its pull request and answers the comment
+    steps:
+      - name: Read the release branch
+        id: target
+        env:
+          # An environment variable, so that the comment never becomes part of the script text
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          line="${COMMENT%%$'\n'*}"
+          line="${line%$'\r'}"
+          if [[ ! "$line" =~ ^/backport\ to\ (rel/[0-9A-Za-z][0-9A-Za-z._-]*)[[:space:]]*$ ]]; then
+            echo "::error::The comment names no release branch. Write /backport to rel/<version> on its first line."
+            exit 1
+          fi
+          echo "branch=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The next step pushes with the credentials of the checkout
+          persist-credentials: true
+
+      - name: Open the backport
+        uses: korthout/backport-action@9dce6d167545b056008566103faa694b173d3b3f # v5.1.0
+        with:
+          target_branches: ${{ steps.target.outputs.branch }}
+          # Only the comment chooses a branch, never a label
+          label_pattern: ''
+          pull_title: '[Backport] #${pull_number} to ${target_branch}'
+          pull_description: Backport of #${pull_number} to ${target_branch}
