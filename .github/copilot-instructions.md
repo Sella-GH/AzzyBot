@@ -121,11 +121,11 @@ The bot uses a modular architecture with two main modules:
 - **dependabot-formatting.yml**: Auto-formatting for Dependabot PRs
 - **release.yml**: Automated releases with tagging and artifact building
 - **tag-creation.yml**: Automated tag creation workflow (reusable)
-- **backports.yml**: Automated backporting of changes to release branches
+- **backports.yml**: Backports a merged pull request when the owner, a member or a collaborator comments `/backport to rel/<version>` on it
 
 ### Action Pinning
 - Every `uses:` of an external action or reusable workflow is pinned to a full commit SHA, with the version or branch in a comment (for example `# v6.1.0` or `# main`)
-- The repository's Actions allowlist permits the `dotnet/arcade` reusable workflows with `@*`, so a new SHA needs no settings change
+- The repository's Actions allowlist permits `korthout/backport-action` and the `dotnet/arcade` clean-up workflow with `@*`, so a new SHA needs no settings change
 
 ### CI/CD Process
 1. **Triggers**:
@@ -157,7 +157,7 @@ The bot uses a modular architecture with two main modules:
    - Daily dependency checks for NuGet packages, GitHub Actions, and .NET SDK
    - Auto-formatting of dependabot PRs
    - Auto-merge is enabled for every Dependabot PR, major updates included, and merges once the required checks pass
-8. **Backports**: Automated backporting to release branches when needed
+8. **Backports**: A comment on a merged pull request opens a second one against the release branch, with `korthout/backport-action`
 
 ### Build Matrix
 - **Platforms**: linux/amd64, linux/arm64
