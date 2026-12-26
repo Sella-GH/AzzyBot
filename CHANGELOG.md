@@ -32,7 +32,7 @@
 - Updated [NCronJob](https://github.com/NCronJob-Dev/NCronJob) to version 5.0.1
 - Updated [Npgsql.EntityFrameworkCore.PostgreSQL](https://github.com/npgsql/efcore.pg) to version 11.0.0
 - Updated [Nreco.Logging.File](https://github.com/nreco/logging) to version 1.4.0
-- Updated [Roslynator](https://github.com/dotnet/roslynator) to version 5.1.0
+- Updated [Roslynator](https://github.com/dotnet/roslynator) to version 5.1.1
 - Updated [Sep](https://github.com/nietras/Sep) to version 0.19.0
 - Updated [SonarAnalyzer.CSharp](https://github.com/SonarSource/sonar-dotnet) to version 10.38.0.16364
 
