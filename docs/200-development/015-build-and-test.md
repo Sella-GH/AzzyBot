@@ -3,7 +3,7 @@ title: Build and test
 type: reference
 summary: The four build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
 audience: [agent, human]
-covers: [AzzyBot.slnx, Directory.Build.props, src/AzzyBot.Bot/AzzyBot.Bot.csproj, src/AzzyBot.Bot/Modules/Core/Files/AppStats.json, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
+covers: [AzzyBot.slnx, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, src/AzzyBot.Bot/Modules/Core/Files/AppStats.json, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -39,9 +39,13 @@ dotnet build AzzyBot.slnx -c Debug
 ```
 
 The output lies in `artifacts/`, not in a `bin` folder beside each project.
-The analysers of [Directory.Build.props](../../Directory.Build.props) run in every build.
+The analysers of [Directory.Packages.props](../../Directory.Packages.props) and those in [src/CodeRules.Analyzers](../../src/CodeRules.Analyzers) run in every build.
+The rules that the code does not follow yet are switched off at the end of [.editorconfig](../../.editorconfig), each with its count, and a change that corrects the code switches its rule on again.
 
-The [local check](../500-operations/030-local-check.md) restores and builds all four configurations and fails on every warning:
+[Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) hold the general settings.
+What only the bot needs is in [Directory.Build.props](../../Directory.Build.props), whose values win.
+
+The [local check](../500-operations/030-local-check.md) restores and builds all four configurations, fails on every warning and runs the tests:
 
 ```bash
 pwsh scripts/Invoke-LocalCheck.ps1 -Part build
@@ -56,10 +60,9 @@ The bot has no unit tests, so prove a change of its behaviour with a run of the 
 
 | What | Command |
 |---|---|
+| The analysers for the code rules | `dotnet test --solution AzzyBot.slnx -c Release` |
 | The scripts of the repository, with [Pester](https://pester.dev/) | `pwsh scripts/Invoke-ScriptTest.ps1` |
 | The Git hooks | `bash tests/githooks/test.sh` |
-
-The tests in [tests/CodeRules.Analyzers.Tests](../../tests/CodeRules.Analyzers.Tests) are not part of the solution, and no step runs them.
 
 ## When a build fails
 

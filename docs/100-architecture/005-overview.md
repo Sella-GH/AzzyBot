@@ -3,7 +3,7 @@ title: Architecture overview
 type: architecture
 summary: The three projects of AzzyBot, how it starts, its services, commands, database, music through Lavalink, encrypted values, scheduled jobs and the reasons for runtime choices.
 audience: [agent, human]
-covers: [src/AzzyBot.Bot/Program.cs, src/AzzyBot.Bot/Extensions/**, src/AzzyBot.Bot/Services/**, src/AzzyBot.Core/Utilities/Crypto.cs, src/AzzyBot.Data/Extensions/**, src/AzzyBot.Data/Services/**, Directory.Build.props]
+covers: [src/AzzyBot.Bot/Program.cs, src/AzzyBot.Bot/Extensions/**, src/AzzyBot.Bot/Services/**, src/AzzyBot.Core/Utilities/Crypto.cs, src/AzzyBot.Data/Extensions/**, src/AzzyBot.Data/Services/**, Directory.Build.props, Shared.Build.*]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -129,7 +129,7 @@ A `Debug` build runs them every few minutes, so their effect shows while you wor
 
 ## Runtime choices
 
-The settings are in [Directory.Build.props](../../Directory.Build.props), the project files and the Dockerfiles.
+The settings are in [Directory.Build.props](../../Directory.Build.props), [Shared.Build.props](../../Shared.Build.props), [Shared.Build.targets](../../Shared.Build.targets), the project files and the Dockerfiles.
 
 | Choice | Reason |
 |---|---|

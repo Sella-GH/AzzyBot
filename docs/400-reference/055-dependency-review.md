@@ -3,7 +3,7 @@ title: Dependency review
 type: reference
 summary: This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds.
 audience: [agent, human]
-covers: [Directory.Packages.props, Directory.Build.props, global.json, release.Dockerfile, release.alpine.Dockerfile, dev.Dockerfile, dev.alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
+covers: [Directory.Packages.props, Shared.Build.*, global.json, release.Dockerfile, release.alpine.Dockerfile, dev.Dockerfile, dev.alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -36,7 +36,7 @@ Read [AGENTS.md](../../AGENTS.md) first, then [the code rules of the bot](../000
 | `Lavalink4NET.DSharpPlus.Nightly` | `Directory.Packages.props` | DSharpPlus, when the new version asks for a newer nightly |
 | `Microsoft.EntityFrameworkCore.*`, `Microsoft.Extensions.*` | `Directory.Packages.props` | Each other, and the `dotnet-ef` tool on your machine |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `Directory.Packages.props` | The major version of Entity Framework Core |
-| The analysers | Versions in `Directory.Packages.props`, references for every project in [Directory.Build.props](../../Directory.Build.props) | The `Roslynator` packages with each other |
+| The analysers | `Directory.Packages.props`, as `GlobalPackageReference` for every project | The `Roslynator` packages with each other |
 | Every other package | `Directory.Packages.props` | Nothing |
 | The .NET SDK | [global.json](../../global.json) | The tags of the base images, on a new major version |
 | The base images of .NET | The four Dockerfiles | The major version of .NET |
@@ -56,7 +56,7 @@ An item that needs one of these does not apply, however convenient.
 | Unit tests of the bot | A change is proven with a run of the bot ([test](../200-development/015-build-and-test.md#test)) |
 | A web server or an HTTP endpoint of its own | The bot only calls out, to Discord, AzuraCast, Lavalink and GitHub |
 | Native AOT or trimming | The images run the framework-dependent output on the .NET runtime |
-| Reflection-based JSON | `Directory.Build.props` switches it off, so every serialised type has generated code |
+| Reflection-based JSON | [Shared.Build.targets](../../Shared.Build.targets) switches it off, so every serialised type has generated code |
 | A user interface besides Discord | Everything a person sees is a message of the bot |
 
 ## Workarounds
@@ -65,7 +65,7 @@ The commands that find the workarounds are in the [runbook](../500-operations/03
 
 | Workaround | Where | Removal condition |
 |---|---|---|
-| `GenerateDocumentationFile` is on | `Directory.Build.props` | [roslyn issue 41640](https://github.com/dotnet/roslyn/issues/41640) is fixed |
+| `GenerateDocumentationFile` is on | [Shared.Build.props](../../Shared.Build.props) | [roslyn issue 41640](https://github.com/dotnet/roslyn/issues/41640) is fixed |
 | `CA1034` is suppressed on the classes with extension blocks | The `Extensions` folders under [src/](../../src) | [sdk issue 51681](https://github.com/dotnet/sdk/issues/51681) is fixed |
 | `StopAsync` of the Discord host does nothing | [src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs](../../src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs) | `DiscordClient.Dispose` no longer throws after a disconnect |
 
