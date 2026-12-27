@@ -1520,8 +1520,6 @@ dotnet_diagnostic.MA0136.severity = none
 
 # editorconfig.org
 
-# top-most EditorConfig file
-root = true
 
 # Default settings:
 # A newline ending every file
@@ -1711,24 +1709,7 @@ dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_other_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_other_operators = always_for_clarity
 
-# Analyzers
-## CA1515: Consider making public types internal
-dotnet_diagnostic.CA1515.severity = none
-
-## CA2007: Do not directly await a Task
-dotnet_diagnostic.CA2007.severity = none
-
-## CS1591: Missing XML comment for publicly visible type or member
-dotnet_diagnostic.CS1591.severity = none
-
-## IDE0046: Use conditional expression for return
-dotnet_diagnostic.IDE0046.severity = none
-
-## IDE0047: Remove unnecessary parentheses
-dotnet_diagnostic.IDE0047.severity = none
-
-## IDE0058: Expression value is never used
-dotnet_diagnostic.IDE0058.severity = none
+# Analysers
 
 ## IDE0320: Make anonymous function static
 dotnet_diagnostic.IDE0320.severity = suggestion
@@ -1775,7 +1756,7 @@ roslynator_use_collection_expression = true
 roslynator_use_var = never
 roslynator_use_var_instead_of_implicit_object_creation = false
 
-# Roslynator Analyzers
+# Roslynator Analysers
 ## Add blank line after embedded statement
 dotnet_diagnostic.rcs0001.severity = warning
 
@@ -1806,15 +1787,6 @@ dotnet_diagnostic.rcs0010.severity = warning
 ## Add/remove blank line between single-line accessors
 dotnet_diagnostic.rcs0011.severity = warning
 
-## Add blank line between single-line declarations
-dotnet_diagnostic.rcs0012.severity = none
-
-## Add blank line between single-line declarations of different kind
-dotnet_diagnostic.rcs0013.severity = none
-
-## Add/remove blank line between using directives
-dotnet_diagnostic.rcs0015.severity = none
-
 ## Put attribute list on its own line
 dotnet_diagnostic.rcs0016.severity = warning
 
@@ -1838,9 +1810,6 @@ dotnet_diagnostic.rcs0027.severity = warning
 
 ## Place new line after/before '?:' operator
 dotnet_diagnostic.rcs0028.severity = warning
-
-## Put constructor initializer on its own line
-dotnet_diagnostic.rcs0029.severity = none
 
 ## Put embedded statement on its own line
 dotnet_diagnostic.rcs0030.severity = warning
@@ -1872,14 +1841,8 @@ dotnet_diagnostic.rcs0042.severity = warning
 ## Use carriage return + linefeed as new line
 dotnet_diagnostic.rcs0044.severity = warning
 
-## Use linefeed as new line
-dotnet_diagnostic.rcs0045.severity = none
-
 ## Use spaces instead of tab
 dotnet_diagnostic.rcs0046.severity = warning
-
-## Put initializer on a single line
-dotnet_diagnostic.rcs0048.severity = none
 
 ## Add blank line after top comment
 dotnet_diagnostic.rcs0049.severity = warning
@@ -1893,17 +1856,11 @@ dotnet_diagnostic.rcs0051.severity = warning
 ## Place new line after/before equals token
 dotnet_diagnostic.rcs0052.severity = warning
 
-## Fix formatting of a list
-dotnet_diagnostic.rcs0053.severity = none
-
 ## Fix formatting of a call chain
 dotnet_diagnostic.rcs0054.severity = warning
 
 ## Fix formatting of a binary expression chain
 dotnet_diagnostic.rcs0055.severity = warning
-
-## A line is too long
-dotnet_diagnostic.rcs0056.severity = none
 
 ## Normalize whitespace at the beginning of a file
 dotnet_diagnostic.rcs0057.severity = warning
@@ -1929,23 +1886,14 @@ dotnet_diagnostic.rcs0063.severity = warning
 ## Add braces (when expression spans over multiple lines)
 dotnet_diagnostic.rcs1001.severity = warning
 
-## Remove braces
-dotnet_diagnostic.rcs1002.severity = none
-
 ## Add braces to if-else (when expression spans over multiple lines)
 dotnet_diagnostic.rcs1003.severity = warning
-
-## Remove braces from if-else
-dotnet_diagnostic.rcs1004.severity = none
 
 ## Simplify nested using statement
 dotnet_diagnostic.rcs1005.severity = warning
 
 ## Merge 'else' with nested 'if'
 dotnet_diagnostic.rcs1006.severity = warning
-
-## Add braces
-dotnet_diagnostic.rcs1007.severity = none
 
 ## Use predefined type
 dotnet_diagnostic.rcs1013.severity = warning
@@ -1956,22 +1904,11 @@ dotnet_diagnostic.rcs1014.severity = warning
 ## Use nameof operator
 dotnet_diagnostic.rcs1015.severity = warning
 
-## Use block body or expression body
-## This one is doubled
-dotnet_diagnostic.rcs1016.severity = none
-
 ## Add/remove accessibility modifiers
 dotnet_diagnostic.rcs1018.severity = warning
 
-## Order modifiers
-dotnet_diagnostic.rcs1019.severity = none
-
 ## Simplify Nullable<T> to T?
 dotnet_diagnostic.rcs1020.severity = warning
-
-## Convert lambda expression body to expression body
-## This one is doubled
-dotnet_diagnostic.rcs1021.severity = none
 
 ## Remove unnecessary braces in switch section
 dotnet_diagnostic.rcs1031.severity = warning
@@ -2018,9 +1955,6 @@ dotnet_diagnostic.rcs1050.severity = warning
 ## Add/remove parentheses from condition in conditional operator
 dotnet_diagnostic.rcs1051.severity = warning
 
-## Declare each attribute separately
-dotnet_diagnostic.rcs1052.severity = none
-
 ## Unnecessary semicolon at the end of declaration
 dotnet_diagnostic.rcs1055.severity = warning
 
@@ -2032,9 +1966,6 @@ dotnet_diagnostic.rcs1058.severity = warning
 
 ## Avoid locking on publicly accessible instance
 dotnet_diagnostic.rcs1059.severity = warning
-
-## Declare each type in separate file
-dotnet_diagnostic.rcs1060.severity = none
 
 ## Merge 'if' with nested 'if'
 dotnet_diagnostic.rcs1061.severity = warning
@@ -2051,10 +1982,6 @@ dotnet_diagnostic.rcs1070.severity = warning
 ## Remove redundant base constructor call
 dotnet_diagnostic.rcs1071.severity = warning
 
-## Convert 'if' to 'return' statement
-## This one is doubled
-dotnet_diagnostic.rcs1073.severity = none
-
 ## Remove redundant constructor
 dotnet_diagnostic.rcs1074.severity = warning
 
@@ -2070,10 +1997,6 @@ dotnet_diagnostic.rcs1078.severity = warning
 ## Throwing of new NotImplementedException
 dotnet_diagnostic.rcs1079.severity = warning
 
-## Use 'Count/Length' property instead of 'Any' method
-## This one is doubled
-dotnet_diagnostic.rcs1080.severity = none
-
 ## Split variable declaration
 dotnet_diagnostic.rcs1081.severity = warning
 
@@ -2085,9 +2008,6 @@ dotnet_diagnostic.rcs1085.severity = warning
 
 ## Use --/++ operator instead of assignment
 dotnet_diagnostic.rcs1089.severity = warning
-
-## Add/remove 'ConfigureAwait(false)' call
-dotnet_diagnostic.rcs1090.severity = none
 
 ## File contains no code
 dotnet_diagnostic.rcs1093.severity = warning
@@ -2113,10 +2033,6 @@ dotnet_diagnostic.rcs1102.severity = warning
 ## Convert 'if' to assignment
 dotnet_diagnostic.rcs1103.severity = warning
 
-## Simplify conditional expression
-## This one is doubled
-dotnet_diagnostic.rcs1104.severity = none
-
 ## Unnecessary interpolation
 dotnet_diagnostic.rcs1105.severity = warning
 
@@ -2128,9 +2044,6 @@ dotnet_diagnostic.rcs1108.severity = warning
 
 ## Declare type inside namespace
 dotnet_diagnostic.rcs1110.severity = warning
-
-## Add braces to switch section with multiple statements
-dotnet_diagnostic.rcs1111.severity = none
 
 ## Combine 'Enumerable.Where' method chain
 dotnet_diagnostic.rcs1112.severity = warning
@@ -2155,10 +2068,6 @@ dotnet_diagnostic.rcs1126.severity = warning
 
 ## Use coalesce expression
 dotnet_diagnostic.rcs1128.severity = warning
-
-## Remove redundant field initialization
-## This one is doubled
-dotnet_diagnostic.rcs1129.severity = none
 
 ## Bitwise operation on enum without Flags attribute
 dotnet_diagnostic.rcs1130.severity = warning
@@ -2186,9 +2095,6 @@ dotnet_diagnostic.rcs1139.severity = warning
 
 ## Add exception to documentation comment
 dotnet_diagnostic.rcs1140.severity = warning
-
-## Add 'param' element to documentation comment
-dotnet_diagnostic.rcs1141.severity = none
 
 ## Add 'typeparam' element to documentation comment
 dotnet_diagnostic.rcs1142.severity = warning
@@ -2226,15 +2132,8 @@ dotnet_diagnostic.rcs1159.severity = warning
 ## Abstract type should not have public constructors
 dotnet_diagnostic.rcs1160.severity = warning
 
-## Enum should declare explicit values
-dotnet_diagnostic.rcs1161.severity = none
-
 ## Avoid chain of assignments
 dotnet_diagnostic.rcs1162.severity = warning
-
-## Unused parameter
-## This one is doubled
-dotnet_diagnostic.rcs1163.severity = none
 
 ## Unused type parameter
 dotnet_diagnostic.rcs1164.severity = warning
@@ -2248,10 +2147,6 @@ dotnet_diagnostic.rcs1166.severity = warning
 ## Parameter name differs from base name
 dotnet_diagnostic.rcs1168.severity = warning
 
-## Make field read-only
-## This one is doubled
-dotnet_diagnostic.rcs1169.severity = none
-
 ## Use read-only auto-implemented property
 dotnet_diagnostic.rcs1170.severity = warning
 
@@ -2263,9 +2158,6 @@ dotnet_diagnostic.rcs1172.severity = warning
 
 ## Use coalesce expression instead of 'if'
 dotnet_diagnostic.rcs1173.severity = warning
-
-## Remove redundant async/await
-dotnet_diagnostic.rcs1174.severity = none
 
 ## Unused 'this' parameter
 dotnet_diagnostic.rcs1175.severity = warning
@@ -2318,17 +2210,11 @@ dotnet_diagnostic.rcs1196.severity = warning
 ## Optimize StringBuilder.Append/AppendLine call
 dotnet_diagnostic.rcs1197.severity = warning
 
-## Avoid unnecessary boxing of value type
-dotnet_diagnostic.rcs1198.severity = none
-
 ## Unnecessary null check
 dotnet_diagnostic.rcs1199.severity = warning
 
 ## Call 'Enumerable.ThenBy' instead of 'Enumerable.OrderBy'
 dotnet_diagnostic.rcs1200.severity = warning
-
-## Use method chaining
-dotnet_diagnostic.rcs1201.severity = none
 
 ## Avoid NullReferenceException
 dotnet_diagnostic.rcs1202.severity = warning
@@ -2363,10 +2249,6 @@ dotnet_diagnostic.rcs1211.severity = warning
 ## Remove redundant assignment
 dotnet_diagnostic.rcs1212.severity = warning
 
-## Remove unused member declaration
-## This one is doubled
-dotnet_diagnostic.rcs1213.severity = none
-
 ## Unnecessary interpolated string
 dotnet_diagnostic.rcs1214.severity = warning
 
@@ -2390,9 +2272,6 @@ dotnet_diagnostic.rcs1221.severity = warning
 
 ## Merge preprocessor directives
 dotnet_diagnostic.rcs1222.severity = warning
-
-## Mark publicly visible type with DebuggerDisplay attribute
-dotnet_diagnostic.rcs1223.severity = none
 
 ## Make method an extension method
 dotnet_diagnostic.rcs1224.severity = warning
@@ -2466,10 +2345,6 @@ dotnet_diagnostic.rcs1248.severity = warning
 ## Unnecessary null-forgiving operator
 dotnet_diagnostic.rcs1249.severity = warning
 
-## Use implicit/explicit object creation
-## This is doubled
-dotnet_diagnostic.rcs1250.severity = none
-
 ## Remove unnecessary braces from record declaration
 dotnet_diagnostic.rcs1251.severity = warning
 
@@ -2508,10 +2383,6 @@ dotnet_diagnostic.rcs1262.severity = warning
 
 ## Invalid reference in a documentation comment
 dotnet_diagnostic.rcs1263.severity = warning
-
-## Use 'var' or explicit type
-## This one is doubled
-dotnet_diagnostic.rcs1264.severity = none
 
 ## Remove redundant catch block
 dotnet_diagnostic.rcs1265.severity = warning
@@ -2559,13 +2430,8 @@ dotnet_diagnostic.rcs9010.severity = warning
 dotnet_diagnostic.rcs9011.severity = warning
 
 # SonarLinting
-## S1116: Empty statements should be removed
-dotnet_diagnostic.S1116.severity = none
 
-## S1135: Track uses of "TODO" tags
-dotnet_diagnostic.S1135.severity = none
-
-# DSharpPlus Analyzers
+# DSharpPlus Analysers
 ## DSP0006: DiscordPermissions.HasPermission should always be preferred over bitwise operations.
 dotnet_diagnostic.DSP0006.severity = warning
 
@@ -2591,51 +2457,61 @@ dotnet_diagnostic.DSP1002.severity = warning
 dotnet_diagnostic.DSP1003.severity = warning
 
 # Meziantou.Analyzer
-## MA0004: Use Task.ConfigureAwait(false) if the current SynchronizationContext is not needed.
-dotnet_diagnostic.MA0004.severity = none
-
-## MA0007: Add comma after the last value.
-dotnet_diagnostic.MA0007.severity = none
-
-## MA0015: Specify the parameter name in ArgumentException
-dotnet_diagnostic.MA0015.severity = none
-
-## MA0032: Use an overload with a CancellationToken
-dotnet_diagnostic.MA0032.severity = none
-
-## MA0038: Make method static (deprecated, use CA1822 instead)
-dotnet_diagnostic.MA0038.severity = none
-
-## MA0041 - Make property static (deprecated, use CA1822 instead)
-dotnet_diagnostic.MA0041.severity = none
-
-## MA0048: File name must match type name
-dotnet_diagnostic.MA0048.severity = none
-
-## MA0051: Method is too long
-dotnet_diagnostic.MA0051.severity = none
-
-## MA0136: Raw String contains an implicit end of line character
-dotnet_diagnostic.MA0136.severity = none
-
-## MA0155: Do not use async void methods
-dotnet_diagnostic.MA0155.severity = none
-
-## MA0157: Do not use 'Async' suffix when a method returns IAsyncEnumerable<T>
-dotnet_diagnostic.MA0157.severity = none
 
 ## MA0167: Use an overload with a TimeProvider argument
 ### We won't ever have an own TimeProvider to use it!
 dotnet_diagnostic.MA0167.severity = none
 
-## MA0175: Record should not be declared with explicit 'class' keyword
-dotnet_diagnostic.MA0175.severity = none
+# Rules that the code does not follow yet
+# Each one is switched on again with the change that corrects the code.
 
-## MA0177: Use single-line XML comment syntax when possible
-dotnet_diagnostic.MA0177.severity = none
+## CA1502: Avoid excessive complexity
+## Off until the code is corrected (2026-12-27): 3 methods are over the limit.
+dotnet_diagnostic.CA1502.severity = none
 
-## MA0215: Return the task instead of awaiting it
-dotnet_diagnostic.MA0215.severity = none
+## CA1506: Avoid excessive class coupling
+## Off until the code is corrected (2026-12-27): 18 types and methods are over the limit.
+dotnet_diagnostic.CA1506.severity = none
+
+## CA1515: Consider making public types internal
+## Off until the code is corrected (2026-12-27): 175 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
+dotnet_diagnostic.CA1515.severity = none
+
+## IDE0010: Add missing cases to switch statement
+## Off until the code is corrected (2026-12-27): 3 places.
+dotnet_diagnostic.IDE0010.severity = none
+
+## IDE0391: Make method synchronous
+## Off until the code is corrected (2026-12-27): 10 places.
+dotnet_diagnostic.IDE0391.severity = none
+
+## IDE1006: Naming styles
+## Off until the code is corrected (2026-12-27): 53 names.
+dotnet_diagnostic.IDE1006.severity = none
+
+## MA0015: Specify the parameter name in ArgumentException
+## Off until the code is corrected (2026-12-27): 84 places.
+dotnet_diagnostic.MA0015.severity = none
+
+## MA0032: Use an overload with a CancellationToken argument
+## Off until the code is corrected (2026-12-27): 34 calls.
+dotnet_diagnostic.MA0032.severity = none
+
+## MA0048: File name must match type name
+## Off until the code is corrected (2026-12-27): 39 types share a file with another one.
+dotnet_diagnostic.MA0048.severity = none
+
+## RCS0029: Put constructor initializer on its own line
+## Off until the code is corrected (2026-12-27): 1 place.
+dotnet_diagnostic.RCS0029.severity = none
+
+## RCS1052: Declare each attribute separately
+## Off until the code is corrected (2026-12-27): 154 lists of attributes.
+dotnet_diagnostic.RCS1052.severity = none
+
+## RCS1060: Declare each type in separate file
+## Off until the code is corrected (2026-12-27): 49 files.
+dotnet_diagnostic.RCS1060.severity = none
 
 # Json files
 [*.{json,JSON}]
@@ -2664,8 +2540,6 @@ indent_size = 2
 [*.{yml,yaml}]
 indent_size = 2
 
-# Shell scripts
-[*.sh]
-end_of_line = crlf
+# Windows scripts
 [*.{cmd,bat}]
 end_of_line = crlf
