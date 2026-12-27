@@ -33,14 +33,17 @@ namespace AzzyBot.Bot.Commands;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 public static class DebugCommands
 {
-    [Command("debug"), RequireGuild, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+    [Command("debug")]
+    [RequireGuild]
+    [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
     public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService)
     {
         private readonly ILogger<DebugGroup> _logger = logger;
         private readonly IDbActions _dbActions = dbActions;
         private readonly IWebRequestService _webRequestService = webRequestService;
 
-        [Command("cluster-logging"), Description("Test the logging file rotation feature of the bot.")]
+        [Command("cluster-logging")]
+        [Description("Test the logging file rotation feature of the bot.")]
         public async ValueTask DebugClusterLoggingAsync
         (
             SlashCommandContext context,
@@ -61,11 +64,12 @@ public static class DebugCommands
         }
 
         [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Debug test")]
-        [Command("database-concurrency"), Description("Test the database concurrency feature of the bot.")]
+        [Command("database-concurrency")]
+        [Description("Test the database concurrency feature of the bot.")]
         public async ValueTask DebugDatabaseConcurrencyAsync
         (
             SlashCommandContext context,
-            [Description("Select the Guild to test the concurrency."), SlashAutoCompleteProvider<GuildsAutocomplete>] string serverId
+            [Description("Select the Guild to test the concurrency.")][SlashAutoCompleteProvider<GuildsAutocomplete>] string serverId
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -127,11 +131,12 @@ public static class DebugCommands
             await context.EditResponseAsync(sb.ToString());
         }
 
-        [Command("encrypt-decrypt"), Description("Test the encryption and decryption features of the bot.")]
+        [Command("encrypt-decrypt")]
+        [Description("Test the encryption and decryption features of the bot.")]
         public async ValueTask DebugEncryptDecryptAsync
         (
             SlashCommandContext context,
-            [Description("Enter the text which should be encrypted and decrypted again."), MinMaxLength(0, 1000)] string text
+            [Description("Enter the text which should be encrypted and decrypted again.")][MinMaxLength(0, 1000)] string text
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -146,12 +151,13 @@ public static class DebugCommands
             await context.EditResponseAsync($"Original: {text}\nEncrypted: {encrypted}\nDecrypted: {decrypted}");
         }
 
-        [Command("trigger-exception"), Description("Triggers an InvalidOperationException to test if the error reporting system works.")]
+        [Command("trigger-exception")]
+        [Description("Triggers an InvalidOperationException to test if the error reporting system works.")]
         public async ValueTask DebugTriggerExceptionAsync
         (
             SlashCommandContext context,
-            [Description("Enable to defer the message before throwing the exception."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int throwAfterDefering = 0,
-            [Description("Enable to throw the exception after a reply was already made."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int afterReply = 0
+            [Description("Enable to defer the message before throwing the exception.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int throwAfterDefering = 0,
+            [Description("Enable to throw the exception after a reply was already made.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int afterReply = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -167,10 +173,11 @@ public static class DebugCommands
             if (afterReply is 1 && throwAfterDefering is 1)
                 await context.EditResponseAsync("This is a debug reply edit");
 
-            throw new InvalidOperationException("This is a debug exception");
+            throw new InvalidOperationException("This is a debug exception.");
         }
 
-        [Command("webservice-tests"), Description("Test if the bot is able to resolve connections to external websites.")]
+        [Command("webservice-tests")]
+        [Description("Test if the bot is able to resolve connections to external websites.")]
         public async ValueTask DebugWebServiceTestsAsync
         (
             SlashCommandContext context,

@@ -22,14 +22,13 @@ public static class HardwareStats
 
     public static async Task<IReadOnlyDictionary<int, double>> GetSystemCpuAsync()
     {
-        // Declare some variable stuff
-        const int idleTime = 3;
-        const double percentage = 100.0;
-        const int delayInMs = 1000;
+        const int IdleTime = 3;
+        const double Percentage = 100.0;
+        const int DelayInMs = 1000;
 
         #region Declare local methods
 
-        static double CalculateCpuUsage(long prevIdle, long currIdle, long prevTotal, long currTotal) => (1.0 - (double.CreateChecked(currIdle - prevIdle) / (currTotal - prevTotal))) * percentage;
+        static double CalculateCpuUsage(long prevIdle, long currIdle, long prevTotal, long currTotal) => (1.0 - (double.CreateChecked(currIdle - prevIdle) / (currTotal - prevTotal))) * Percentage;
 
         static long CalculateTimes(long[] times)
         {
@@ -54,7 +53,7 @@ public static class HardwareStats
             for (int i = 1; i < values.Length; i++)
             {
                 if (!long.TryParse(parts[i], CultureInfo.InvariantCulture, out values[i - 1]))
-                    throw new InvalidOperationException("Could not convert string to long");
+                    throw new InvalidOperationException("Could not convert string to long.");
             }
 
             return values;
@@ -65,13 +64,13 @@ public static class HardwareStats
             string[] statLines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "stat"));
             Dictionary<int, long[]> cpuTimes = new()
             {
-                // Index 0 is the aggregate of all cores
+                // Index 0 is the aggregate of all cores.
                 [0] = ConvertToLongArray(statLines[0])
             };
 
             for (int i = 1; i < statLines.Length; i++)
             {
-                // Starting from index 1, each line represents a core
+                // Starting from index 1, each line represents a core.
                 if (statLines[i].StartsWith("cpu", StringComparison.OrdinalIgnoreCase))
                 {
                     cpuTimes.Add(i, ConvertToLongArray(statLines[i]));
@@ -88,7 +87,7 @@ public static class HardwareStats
         #endregion Declare local methods
 
         Dictionary<int, long[]> prevCpuTimes = await ReadCpuTimesAsync();
-        await Task.Delay(delayInMs);
+        await Task.Delay(DelayInMs);
         Dictionary<int, long[]> currCpuTimes = await ReadCpuTimesAsync();
         Dictionary<int, double> coreUsages = [with(prevCpuTimes.Count)];
 
@@ -98,7 +97,7 @@ public static class HardwareStats
             long[] prevCoreTimes = kvp.Value;
             long[] currCoreTimes = currCpuTimes[coreIndex];
 
-            double coreUsage = CalculateCpuUsage(prevCoreTimes[idleTime], currCoreTimes[idleTime], CalculateTimes(prevCoreTimes), CalculateTimes(currCoreTimes));
+            double coreUsage = CalculateCpuUsage(prevCoreTimes[IdleTime], currCoreTimes[IdleTime], CalculateTimes(prevCoreTimes), CalculateTimes(currCoreTimes));
 
             coreUsages.Add(coreIndex, Math.Round(coreUsage, 2, MidpointRounding.ToEven));
         }
@@ -121,7 +120,6 @@ public static class HardwareStats
 
             string content = await File.ReadAllTextAsync(typeFilePath);
 
-            // This can be extendend when needed
             string type = content switch
             {
                 string c when c.StartsWith("pch_", StringComparison.OrdinalIgnoreCase) => "Chipset",
@@ -173,7 +171,9 @@ public static class HardwareStats
 
             string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            return (long.TryParse(parts[1], CultureInfo.InvariantCulture, out long value)) ? value : throw new InvalidOperationException("Could not parse value");
+            return (long.TryParse(parts[1], CultureInfo.InvariantCulture, out long value))
+                ? value
+                : throw new InvalidOperationException("Could not parse value.");
         }
 
         foreach (string line in memoryInfoLines)
@@ -186,7 +186,7 @@ public static class HardwareStats
             {
                 memFreeKb = ParseValue(line);
             }
-            else if (memTotalKb > 0 && memFreeKb > 0)
+            else if (memTotalKb is > 0 && memFreeKb is > 0)
             {
                 break;
             }
@@ -200,8 +200,8 @@ public static class HardwareStats
 
     public static async Task<IReadOnlyDictionary<string, AppNetworkSpeedModel>> GetSystemNetworkUsageAsync()
     {
-        const int delayInMs = 1000;
-        const int bytesPerKbit = 125;
+        const int DelayInMs = 1000;
+        const int BytesPerKbit = 125;
 
         static async Task<Dictionary<string, AppNetworkStatsModel>> ReadNetworkStatsAsync()
         {
@@ -212,7 +212,7 @@ public static class HardwareStats
             {
                 string[] parts = lines[i].Split([' ', ':'], StringSplitOptions.RemoveEmptyEntries);
 
-                if (parts.Length >= 10)
+                if (parts.Length is >= 10)
                 {
                     string networkName = parts[0];
                     long rxBytes = long.Parse(parts[1], CultureInfo.InvariantCulture);
@@ -226,15 +226,15 @@ public static class HardwareStats
         }
 
         Dictionary<string, AppNetworkStatsModel> prevNetworkStats = await ReadNetworkStatsAsync();
-        await Task.Delay(delayInMs);
+        await Task.Delay(DelayInMs);
         Dictionary<string, AppNetworkStatsModel> currNetworkStats = await ReadNetworkStatsAsync();
 
         Dictionary<string, AppNetworkSpeedModel> networkSpeeds = new(prevNetworkStats.Count, StringComparer.Ordinal);
         foreach (KeyValuePair<string, AppNetworkStatsModel> kvp in prevNetworkStats)
         {
             string networkName = kvp.Key;
-            double rxSpeedKbits = (currNetworkStats[networkName].Received - kvp.Value.Received) * 8.0 / bytesPerKbit / (delayInMs / 1000.0);
-            double txSpeedKbits = (currNetworkStats[networkName].Transmitted - kvp.Value.Transmitted) * 8.0 / bytesPerKbit / (delayInMs / 1000.0);
+            double rxSpeedKbits = (currNetworkStats[networkName].Received - kvp.Value.Received) * 8.0 / BytesPerKbit / (DelayInMs / 1000.0);
+            double txSpeedKbits = (currNetworkStats[networkName].Transmitted - kvp.Value.Transmitted) * 8.0 / BytesPerKbit / (DelayInMs / 1000.0);
 
             networkSpeeds.Add(networkName, new(Math.Round(rxSpeedKbits, 2, MidpointRounding.ToEven), Math.Round(txSpeedKbits, 2, MidpointRounding.ToEven)));
         }

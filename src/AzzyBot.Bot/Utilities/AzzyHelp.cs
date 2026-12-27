@@ -45,18 +45,18 @@ public static class AzzyHelp
 
         string[] parts = commandName.Split(' ');
 
-        return GetCommandGroups(commands, adminServer, approvedDebug, member, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException($"Command not found: {commandName}");
+        return GetCommandGroups(commands, adminServer, approvedDebug, member, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException($"Command not found: {commandName}.");
     }
 
     private static Dictionary<string, List<AzzyHelpModel>> GetCommandGroups(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member, bool singleCommand = false)
     {
-        List<string> commandGroups = [.. commands.Where(c => c.Value.Subcommands.Count > 0 && CheckIfMemberHasPermission(adminServer, approvedDebug, member, c.Value.Name)).Select(static c => c.Value.Name)];
+        List<string> commandGroups = [.. commands.Where(c => c.Value.Subcommands.Count is > 0 && CheckIfMemberHasPermission(adminServer, approvedDebug, member, c.Value.Name)).Select(static c => c.Value.Name)];
         Dictionary<string, List<AzzyHelpModel>> groupedCommands = new(commands.Count, StringComparer.Ordinal);
         foreach (string group in commandGroups)
         {
             Command command = commands[group];
             List<AzzyHelpModel> subCommands = GetCommands([.. command.Subcommands.Where(static c => c.Description is not "No description provided.")], command.Name, singleCommand);
-            foreach (Command subCommand in command.Subcommands.Where(static c => c.Subcommands.Count > 0))
+            foreach (Command subCommand in command.Subcommands.Where(static c => c.Subcommands.Count is > 0))
             {
                 subCommands.AddRange(GetCommands(subCommand.Subcommands, command.Name, singleCommand));
             }

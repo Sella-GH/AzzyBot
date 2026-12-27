@@ -45,7 +45,7 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
 
             await _botService.CheckPermissionsAsync(guilds);
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or TaskCanceledException))
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
         }

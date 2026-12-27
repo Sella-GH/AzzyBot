@@ -42,7 +42,7 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
                 await UpdateNowPlayingEmbedAsync(stream);
             }
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or TaskCanceledException))
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
         }
@@ -66,7 +66,7 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
         TimeSpan? trackPosition = _musicStreaming.GetCurrentPosition(stream.Guild.UniqueId);
         if (track is null)
         {
-            // Fail-fast: If there's no message to delete, we can skip directly to the end
+            // Fail-fast: If there's no message to delete, we can skip directly to the end.
             if (stream.NowPlayingEmbedMessageId is <= 0)
                 return;
 
@@ -108,7 +108,7 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
             }
         }
 
-        // This should only be reached if the message does not exist
+        // This should only be reached if the message does not exist.
         DiscordMessage? sMsg = await channel.SendMessageAsync(embed: embed);
         await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: sMsg.Id);
     }

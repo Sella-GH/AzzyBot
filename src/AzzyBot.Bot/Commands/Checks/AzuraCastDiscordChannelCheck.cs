@@ -62,8 +62,6 @@ public sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannel
                 return null;
         }
 
-        return (context.Channel.Id != channelId)
-            ? channelId.ToString(CultureInfo.InvariantCulture)
-            : null;
+        return (context.Channel.Id != channelId) ? channelId.ToString(CultureInfo.InvariantCulture) : null;
     }
 }

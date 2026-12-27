@@ -41,17 +41,25 @@ public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotS
         => _jobRegistry.RunInstantJob<AzuraStatusPingJob>(azuraCast);
 
     public void RunAzzyBotCheckPermissionsJob(DiscordGuild guild, ReadOnlySpan<ulong> guildIds)
-        => _jobRegistry.RunInstantJob<AzzyBotCheckPermissionsJob>(new AzzyCheckPermissionsStruct()
+    {
+        AzzyCheckPermissionsStruct parameter = new()
         {
             DiscordGuild = guild,
             DiscordGuildIds = [.. guildIds]
-        });
+        };
+
+        _jobRegistry.RunInstantJob<AzzyBotCheckPermissionsJob>(parameter);
+    }
 
     public void RunAzzyBotCheckPermissionsJob(GuildEntity guild)
-        => _jobRegistry.RunInstantJob<AzzyBotCheckPermissionsJob>(new AzzyCheckPermissionsStruct()
+    {
+        AzzyCheckPermissionsStruct parameter = new()
         {
             GuildEntity = guild
-        });
+        };
+
+        _jobRegistry.RunInstantJob<AzzyBotCheckPermissionsJob>(parameter);
+    }
 
     public void RunAzzyBotInactiveGuildJob()
         => _jobRegistry.RunInstantJob<AzzyBotInactiveGuildJob>();

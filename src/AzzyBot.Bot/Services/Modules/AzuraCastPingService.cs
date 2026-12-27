@@ -32,7 +32,7 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
         {
             status = await _azuraCast.GetInstanceStatusAsync(uri);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             string message = $"AzuraCast instance **{uri}** is **down**!";
             if (ex.InnerException is AuthenticationException)

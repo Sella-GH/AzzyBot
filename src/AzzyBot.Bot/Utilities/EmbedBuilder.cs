@@ -41,7 +41,7 @@ public static class EmbedBuilder
     private const string NotSetString = "Not set.";
     private const string StationString = "Station";
     private const string TitleString = "Title";
-    private const string DateTimeString = @"hh\:mm\:ss";
+    private const string DateTimeString = """hh\:mm\:ss""";
 
     #endregion Constants
 
@@ -98,7 +98,7 @@ public static class EmbedBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(stationName);
 
-        const string title = "File Changes";
+        const string Title = "File Changes";
         string addedFiles = "**No** files were added.";
         string removedFiles = "**No** files were removed.";
 
@@ -127,20 +127,20 @@ public static class EmbedBuilder
             ["Removed"] = new(removedFiles)
         };
 
-        return CreateBasicEmbed(title, color: DiscordColor.Orange, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Orange, fields: fields);
     }
 
     public static DiscordEmbed BuildAzuraCastHardwareStatsEmbed(AzuraHardwareStatsModel stats)
     {
         ArgumentNullException.ThrowIfNull(stats);
 
-        const string title = "AzuraCast Hardware Stats";
+        const string Title = "AzuraCast Hardware Stats";
         StringBuilder cpuUsage = new();
         StringBuilder cpuLoads = new();
         StringBuilder memoryUsage = new();
         StringBuilder diskUsage = new();
 
-        // 5 is the initial count of fields which are def added
+        // 5 is the initial count of fields which are def added.
         int init = 5 + ((stats.Network.Count is > 20) ? 20 : stats.Network.Count);
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(init, StringComparer.Ordinal)
         {
@@ -182,14 +182,14 @@ public static class EmbedBuilder
             fields.Add($"Interface: {network.InterfaceName}", new($"Received: **{network.Received.Speed}**\nTransmitted: **{network.Transmitted.Speed}**", isInline: true));
         }
 
-        return CreateBasicEmbed(title, color: DiscordColor.Orange, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
     }
 
     public static DiscordEmbed BuildAzuraCastMusicNowPlayingEmbed(AzuraNowPlayingDataModel data, string? playlistName = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        const string title = "Now Playing";
+        const string Title = "Now Playing";
         string? message = null;
         string thumbnailUrl = (!string.IsNullOrEmpty(data.Live.Art)) ? data.Live.Art : data.NowPlaying.Song.Art;
 
@@ -201,27 +201,31 @@ public static class EmbedBuilder
 
         if (!string.IsNullOrEmpty(data.NowPlaying.Song.Artist))
         {
-            fields.Add(ArtistString, new(data.NowPlaying.Song.Artist
+            string artist = data.NowPlaying.Song.Artist
                 .Replace(",", " &", StringComparison.Ordinal)
-                .Replace(";", " & ", StringComparison.Ordinal), isInline: true));
+                .Replace(";", " & ", StringComparison.Ordinal);
+
+            fields.Add(ArtistString, new(artist, isInline: true));
         }
 
         if (!string.IsNullOrEmpty(data.NowPlaying.Song.Album))
         {
-            fields.Add(AlbumString, new(data.NowPlaying.Song.Album
+            string album = data.NowPlaying.Song.Album
                 .Replace(",", " &", StringComparison.Ordinal)
-                .Replace(";", " & ", StringComparison.Ordinal), isInline: true));
+                .Replace(";", " & ", StringComparison.Ordinal);
+
+            fields.Add(AlbumString, new(album, isInline: true));
         }
 
         if (!string.IsNullOrEmpty(data.NowPlaying.Song.Genre))
             fields.Add(GenreString, new(data.NowPlaying.Song.Genre, isInline: true));
 
         bool isLive = data.Live.IsLive;
-        bool isIcecastLive = data.NowPlaying.Duration is 0; // Fix for #305 because you can also stream over Icecast
+        // Fix for #305 because you can also stream over Icecast.
+        bool isIcecastLive = data.NowPlaying.Duration is 0;
 
         if (isLive)
         {
-            // Calculate the streaming time before we use it
             DateTimeOffset streamStart = (data.Live.BroadcastStart is not null)
                 ? DateTimeOffset.FromUnixTimeSeconds(data.Live.BroadcastStart.Value)
                 : DateTimeOffset.Now;
@@ -250,15 +254,15 @@ public static class EmbedBuilder
             fields.Add("Duration", new($"{progressBar} `[{songElapsed} / {songDuration}]`"));
         }
 
-        return CreateBasicEmbed(title, message, DiscordColor.Aquamarine, thumbnailUrl: new(thumbnailUrl), fields: fields);
+        return CreateBasicEmbed(Title, message, DiscordColor.Aquamarine, thumbnailUrl: new(thumbnailUrl), fields: fields);
     }
 
     public static DiscordEmbed BuildAzuraCastMusicSearchSongEmbed(AzuraRequestModel song, bool isQueued, bool isPlayed)
     {
         ArgumentNullException.ThrowIfNull(song);
 
-        const string title = "Song Search";
-        const string description = "Here is the song you requested.";
+        const string Title = "Song Search";
+        const string Description = "Here is the song you requested.";
         string? footerText = null;
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(5, StringComparer.Ordinal)
@@ -282,14 +286,14 @@ public static class EmbedBuilder
         if (isPlayed)
             footerText = "This song was played in the last couple of minutes. Give it a break!";
 
-        return CreateBasicEmbed(title, description, DiscordColor.Aquamarine, thumbnailUrl: new(song.Song.Art), footerText: footerText, fields: fields);
+        return CreateBasicEmbed(Title, Description, DiscordColor.Aquamarine, thumbnailUrl: new(song.Song.Art), footerText: footerText, fields: fields);
     }
 
     public static DiscordEmbed BuildAzuraCastUpdatesAvailableEmbed(AzuraUpdateModel update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
-        const string title = "AzuraCast Updates Available";
+        const string Title = "AzuraCast Updates Available";
         string updateDesc = (update.RollingUpdatesAvailable is 1) ? "update" : "updates";
         string description = (update.NeedsRollingUpdate)
             ? string.Create(CultureConstants.UserText, $"Your AzuraCast installation needs **{update.RollingUpdatesAvailable}** {updateDesc}.")
@@ -310,21 +314,24 @@ public static class EmbedBuilder
         if (update.CanSwitchToStable)
             fields.Add("Stable Switch Available?", new("Yes"));
 
-        return CreateBasicEmbed(title, description, DiscordColor.White, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
+        return CreateBasicEmbed(Title, description, DiscordColor.White, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
     }
 
     public static DiscordEmbed BuildAzuraCastUpdatesChangelogEmbed(bool isRolling, string? onlineChangelog = null)
     {
-        const string title = "AzuraCast Updates Changelog";
+        const string Title = "AzuraCast Updates Changelog";
 
         StringBuilder body = new();
         if (!string.IsNullOrEmpty(onlineChangelog))
             body.AppendLine(onlineChangelog);
 
-        if (body.Length is > 4096 || title.Length + body.Length is > 6000)
-            body = new($"The changelog is too big to display it in an Embed, you can view it [here]({((isRolling) ? AzuraCastRollingUrl : AzuraCastStableUrl)}).");
+        if (body.Length is > 4096 || Title.Length + body.Length is > 6000)
+        {
+            Uri changelogUrl = (isRolling) ? AzuraCastRollingUrl : AzuraCastStableUrl;
+            body = new($"The changelog is too big to display it in an Embed, you can view it [here]({changelogUrl}).");
+        }
 
-        return CreateBasicEmbed(title, body.ToString(), DiscordColor.White);
+        return CreateBasicEmbed(Title, body.ToString(), DiscordColor.White);
     }
 
     public static DiscordEmbed BuildAzuraCastUploadFileEmbed(AzuraFilesDetailedModel file, int fileSize, string stationName, string stationArt)
@@ -332,8 +339,8 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(file);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fileSize);
 
-        const string title = "File Uploaded";
-        const string description = "Your song was uploaded successfully.";
+        const string Title = "File Uploaded";
+        const string Description = "Your song was uploaded successfully.";
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(8, StringComparer.Ordinal)
         {
@@ -355,20 +362,20 @@ public static class EmbedBuilder
 
         fields.Add("File Size", new(string.Create(CultureConstants.UserText, $"{Math.Round(fileSize / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB")));
 
-        return CreateBasicEmbed(title, description, DiscordColor.SpringGreen, thumbnailUrl: new(stationArt), fields: fields);
+        return CreateBasicEmbed(Title, Description, DiscordColor.SpringGreen, thumbnailUrl: new(stationArt), fields: fields);
     }
 
     public static DiscordEmbed BuildAzzyAddedEmbed()
     {
-        const string title = "Thanks For Adding Me To Your Server!";
-        const string description = GeneralStrings.GuildJoinLegals;
+        const string Title = "Thanks For Adding Me To Your Server!";
+        const string Description = GeneralStrings.GuildJoinLegals;
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(1, StringComparer.Ordinal)
         {
             ["Setup Instructions"] = new($"[GitHub Wiki]({SetupInstructions})")
         };
 
-        return CreateBasicEmbed(title, description, DiscordColor.SpringGreen, fields: fields);
+        return CreateBasicEmbed(Title, Description, DiscordColor.SpringGreen, fields: fields);
     }
 
     [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
@@ -376,7 +383,7 @@ public static class EmbedBuilder
     {
         ArgumentNullException.ThrowIfNull(guild);
 
-        const string title = "Configuration Reminder";
+        const string Title = "Configuration Reminder";
         long timestamp;
         if (leaveDate != DateTimeOffset.MinValue)
         {
@@ -384,7 +391,9 @@ public static class EmbedBuilder
         }
         else
         {
-            timestamp = (legals) ? DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds() : DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds();
+            timestamp = (legals)
+                ? DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds()
+                : DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds();
         }
 
         StringBuilder message = new();
@@ -411,13 +420,13 @@ public static class EmbedBuilder
             Name = guild.Name
         };
 
-        return CreateBasicEmbed(title, message.ToString(), DiscordColor.Orange, author: author);
+        return CreateBasicEmbed(Title, message.ToString(), DiscordColor.Orange, author: author);
     }
 
     public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avaUrl, int ping, bool isRunningInContainer)
     {
-        const string title = "AzzyBot Hardware Stats";
-        const string notLinux = "To display more information you need to have a linux os.";
+        const string Title = "AzzyBot Hardware Stats";
+        const string NotLinux = "To display more information you need to have a linux os.";
         string os = HardwareStats.GetSystemOs;
         string osArch = HardwareStats.GetSystemOsArch;
         long uptime = HardwareStats.GetSystemUptime.ToUnixTimeSeconds();
@@ -435,7 +444,7 @@ public static class EmbedBuilder
             fields.Add("Discord Ping", new(string.Create(CultureConstants.UserText, $"{ping} ms"), isInline: true));
 
         if (!HardwareStats.CheckIfLinuxOs)
-            return CreateBasicEmbed(title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, footerText: notLinux, fields: fields);
+            return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, footerText: NotLinux, fields: fields);
 
         IReadOnlyDictionary<int, double> cpuUsage = await HardwareStats.GetSystemCpuAsync();
         IReadOnlyDictionary<string, double> cpuTemp = await HardwareStats.GetSystemCpuTempAsync();
@@ -503,7 +512,7 @@ public static class EmbedBuilder
             }
         }
 
-        return CreateBasicEmbed(title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
     }
 
     public static DiscordEmbed BuildAzzyHelpEmbed(AzzyHelpModel command)
@@ -527,7 +536,6 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(commands.Count);
 
-        // Make the first letter an uppercase one and append the rest
         string title = $"Command List For {string.Concat(commands[0].SubCommand[0].ToString().ToUpperInvariant(), commands[0].SubCommand.AsSpan(1))} Group";
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(commands.Count, StringComparer.Ordinal);
@@ -541,15 +549,15 @@ public static class EmbedBuilder
 
     public static DiscordEmbed BuildAzzyHelpSetupEmbed()
     {
-        const string title = "Setup Help";
+        const string Title = "Setup Help";
         string description = $"If you need help on how to setup the bot on your server, please check out the following URL:\n\n[Setup description (GitHub)]({SetupInstructions})";
 
-        return CreateBasicEmbed(title, description, DiscordColor.Blurple);
+        return CreateBasicEmbed(Title, description, DiscordColor.Blurple);
     }
 
     public static DiscordEmbed BuildAzzyInfoStatsEmbed(Uri avaUrl, string dspVersion, string commit, in DateTimeOffset compileDate, int loc)
     {
-        const string title = "AzzyBot Informational Stats";
+        const string Title = "AzzyBot Informational Stats";
         string[] authors = SoftwareStats.GetAppAuthors.Split(',');
         string sourceCode = string.Create(CultureConstants.UserText, $"{loc} lines");
         string formattedAuthors = $"- [{authors[0].Trim()}]({UriStrings.GitHubCreatorUri})\n- [{authors[1].Trim()}]({UriStrings.GitHubRepoContribUri})";
@@ -577,15 +585,15 @@ public static class EmbedBuilder
             ["Privacy Policy"] = new($"[Privacy Policy]({UriStrings.GitHubRepoPrivacyPolicyUrl})", isInline: true)
         };
 
-        return CreateBasicEmbed(title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
     }
 
     public static DiscordEmbed BuildAzzyUpdatesAvailableEmbed(string version, in DateTimeOffset updateDate, Uri url)
     {
         ArgumentNullException.ThrowIfNull(version);
 
-        const string title = "Azzy Updates Available";
-        const string description = "Update now to get the latest bug fixes, features and improvements!";
+        const string Title = "Azzy Updates Available";
+        const string Description = "Update now to get the latest bug fixes, features and improvements!";
         string yourVersion = SoftwareStats.GetAppVersion;
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal)
@@ -595,29 +603,29 @@ public static class EmbedBuilder
             ["New Version"] = new(version)
         };
 
-        return CreateBasicEmbed(title, description, DiscordColor.White, url: url, fields: fields);
+        return CreateBasicEmbed(Title, Description, DiscordColor.White, url: url, fields: fields);
     }
 
     public static DiscordEmbed BuildAzzyUpdatesChangelogEmbed(string changelog, Uri url)
     {
-        // This should never be null or empty but to satisfy the analyser
+        // This should never be null or empty but to satisfy the analyser.
         ArgumentException.ThrowIfNullOrEmpty(changelog);
 
-        const string title = "Changelog";
+        const string Title = "Changelog";
         string description = changelog;
 
-        if (title.Length + description.Length is > 6000)
+        if (Title.Length + description.Length is > 6000)
             description = $"The changelog is too big to display it in an Embed, you can view it [here]({url}).";
 
-        return CreateBasicEmbed(title, description, DiscordColor.White);
+        return CreateBasicEmbed(Title, description, DiscordColor.White);
     }
 
     public static DiscordEmbed BuildAzzyUpdatesInstructionsEmbed()
     {
-        const string title = "Update Instructions";
-        const string description = "Please follow the instructions inside the [wiki](https://github.com/Sella-GH/AzzyBot/wiki/Azzy-2.0.0-Updating).";
+        const string Title = "Update Instructions";
+        const string Description = "Please follow the instructions inside the [wiki](https://github.com/Sella-GH/AzzyBot/wiki/Azzy-2.0.0-Updating).";
 
-        return CreateBasicEmbed(title, description, DiscordColor.White);
+        return CreateBasicEmbed(Title, Description, DiscordColor.White);
     }
 
     public static DiscordEmbed BuildGetSettingsGuildEmbed(string serverName, GuildEntity guild, string adminRole)
@@ -625,38 +633,63 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(guild);
         ArgumentException.ThrowIfNullOrWhiteSpace(serverName);
 
-        const string title = "Settings Overview";
+        const string Title = "Settings Overview";
         string description = $"Here are all settings which are currently set for **{serverName}**";
+
+        string adminRoleName = (!string.IsNullOrEmpty(adminRole?.Trim()) && adminRole.Trim() is not "()")
+            ? adminRole.Trim()
+            : NotSetString;
+
+        string adminNotifyChannel = (guild.Preferences.AdminNotifyChannelId is > 0)
+            ? $"<#{guild.Preferences.AdminNotifyChannelId}>"
+            : NotSetString;
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(5, StringComparer.Ordinal)
         {
             ["Configuration Complete"] = new(Misc.GetReadableBool(guild.ConfigSet, ReadableBools.YesNo)),
             ["Legals Accepted"] = new(Misc.GetReadableBool(guild.LegalsAccepted, ReadableBools.YesNo)),
             ["Server ID"] = new(guild.UniqueId.ToString(CultureConstants.UserText)),
-            ["Admin Role"] = new((!string.IsNullOrEmpty(adminRole?.Trim()) && adminRole.Trim() is not "()") ? adminRole.Trim() : NotSetString),
-            ["Admin Notify Channel"] = new((guild.Preferences.AdminNotifyChannelId is > 0) ? $"<#{guild.Preferences.AdminNotifyChannelId}>" : NotSetString)
+            ["Admin Role"] = new(adminRoleName),
+            ["Admin Notify Channel"] = new(adminNotifyChannel)
         };
 
-        return CreateBasicEmbed(title, description, DiscordColor.White, fields: fields);
+        return CreateBasicEmbed(Title, description, DiscordColor.White, fields: fields);
     }
 
     public static DiscordEmbed BuildGetSettingsAzuraInstanceEmbed(AzuraCastEntity azuraCast, string instanceRole)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
-        const string title = "AzuraCast Settings";
+        const string Title = "AzuraCast Settings";
+        string baseUrl = (!string.IsNullOrEmpty(azuraCast.BaseUrl)) ? Crypto.Decrypt(azuraCast.BaseUrl) : NotSetString;
+        string adminApiKey = (!string.IsNullOrEmpty(azuraCast.AdminApiKey))
+            ? Crypto.Decrypt(azuraCast.AdminApiKey)
+            : NotSetString;
+
+        string instanceRoleName = (!string.IsNullOrEmpty(instanceRole?.Trim()) && instanceRole.Trim() is not "()")
+            ? instanceRole.Trim()
+            : NotSetString;
+
+        string notificationChannel = (azuraCast.Preferences.NotificationChannelId is > 0)
+            ? $"<#{azuraCast.Preferences.NotificationChannelId}>"
+            : NotSetString;
+
+        string outagesChannel = (azuraCast.Preferences.OutagesChannelId is > 0)
+            ? $"<#{azuraCast.Preferences.OutagesChannelId}>"
+            : NotSetString;
+
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(7, StringComparer.Ordinal)
         {
-            ["Base Url"] = new($"||{((!string.IsNullOrEmpty(azuraCast.BaseUrl)) ? Crypto.Decrypt(azuraCast.BaseUrl) : NotSetString)}||"),
-            ["Admin Api Key"] = new($"||{((!string.IsNullOrEmpty(azuraCast.AdminApiKey)) ? Crypto.Decrypt(azuraCast.AdminApiKey) : NotSetString)}||"),
+            ["Base Url"] = new($"||{baseUrl}||"),
+            ["Admin Api Key"] = new($"||{adminApiKey}||"),
             ["Instance Online"] = new(Misc.GetReadableBool(azuraCast.IsOnline, ReadableBools.EnabledDisabled)),
-            ["Instance Admin Role"] = new((!string.IsNullOrEmpty(instanceRole?.Trim()) && instanceRole.Trim() is not "()") ? instanceRole.Trim() : NotSetString),
-            ["Notification Channel"] = new((azuraCast.Preferences.NotificationChannelId is > 0) ? $"<#{azuraCast.Preferences.NotificationChannelId}>" : NotSetString),
-            ["Outages Channel"] = new((azuraCast.Preferences.OutagesChannelId is > 0) ? $"<#{azuraCast.Preferences.OutagesChannelId}>" : NotSetString),
+            ["Instance Admin Role"] = new(instanceRoleName),
+            ["Notification Channel"] = new(notificationChannel),
+            ["Outages Channel"] = new(outagesChannel),
             ["Automatic Checks"] = new($"- Server Status: {Misc.GetReadableBool(azuraCast.Checks.ServerStatus, ReadableBools.EnabledDisabled)}\n- Updates: {Misc.GetReadableBool(azuraCast.Checks.Updates, ReadableBools.EnabledDisabled)}\n- Updates Changelog: {Misc.GetReadableBool(azuraCast.Checks.UpdatesShowChangelog, ReadableBools.EnabledDisabled)}")
         };
 
-        return CreateBasicEmbed(title, color: DiscordColor.White, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.White, fields: fields);
     }
 
     public static IEnumerable<DiscordEmbed> BuildGetSettingsAzuraStationsEmbed(AzuraCastEntity azuraCast, IReadOnlyList<AzzyStationRoleStruct> stationRoles, IReadOnlyDictionary<int, string> stationNames, IReadOnlyDictionary<int, int> stationRequests)
@@ -664,7 +697,7 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(azuraCast);
         ArgumentNullException.ThrowIfNull(stationRoles);
 
-        const string stationTitle = "AzuraCast Stations";
+        const string StationTitle = "AzuraCast Stations";
         Dictionary<ulong, string> roleMap = [with(stationRoles.Count)];
         foreach (AzzyStationRoleStruct role in stationRoles)
         {
@@ -676,7 +709,8 @@ public static class EmbedBuilder
         {
             string stationName = stationNames.FirstOrDefault(x => x.Key == station.Id).Value;
             string stationId = station.StationId.ToString(CultureConstants.UserText);
-            string stationApiKey = $"||{((!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : NotSetString)}||";
+            string apiKey = (!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : NotSetString;
+            string stationApiKey = $"||{apiKey}||";
 
             string stationAdminRole = (station.Preferences.StationAdminRoleId is > 0 && roleMap.TryGetValue(station.Preferences.StationAdminRoleId, out string? adminName))
                 ? $"{adminName} ({station.Preferences.StationAdminRoleId})"
@@ -686,10 +720,22 @@ public static class EmbedBuilder
                 ? $"{djName} ({station.Preferences.StationDjRoleId})"
                 : NotSetString;
 
-            string fileUploadChannel = (station.Preferences.FileUploadChannelId is > 0) ? $"<#{station.Preferences.FileUploadChannelId}>" : NotSetString;
-            string fileUploadPath = (!string.IsNullOrEmpty(station.Preferences.FileUploadPath)) ? station.Preferences.FileUploadPath : NotSetString;
-            string nowPlayingChannel = (station.Preferences.NowPlayingEmbedChannelId is > 0) ? $"<#{station.Preferences.NowPlayingEmbedChannelId}>" : NotSetString;
-            string requestsChannel = (station.Preferences.RequestsChannelId is > 0) ? $"<#{station.Preferences.RequestsChannelId}>" : NotSetString;
+            string fileUploadChannel = (station.Preferences.FileUploadChannelId is > 0)
+                ? $"<#{station.Preferences.FileUploadChannelId}>"
+                : NotSetString;
+
+            string fileUploadPath = (!string.IsNullOrEmpty(station.Preferences.FileUploadPath))
+                ? station.Preferences.FileUploadPath
+                : NotSetString;
+
+            string nowPlayingChannel = (station.Preferences.NowPlayingEmbedChannelId is > 0)
+                ? $"<#{station.Preferences.NowPlayingEmbedChannelId}>"
+                : NotSetString;
+
+            string requestsChannel = (station.Preferences.RequestsChannelId is > 0)
+                ? $"<#{station.Preferences.RequestsChannelId}>"
+                : NotSetString;
+
             int requestCount = stationRequests.FirstOrDefault(x => x.Key == station.Id).Value;
             string showPlaylist = Misc.GetReadableBool(station.Preferences.ShowPlaylistInNowPlaying, ReadableBools.EnabledDisabled);
             string fileChanges = Misc.GetReadableBool(station.Checks.FileChanges, ReadableBools.EnabledDisabled);
@@ -710,7 +756,7 @@ public static class EmbedBuilder
                 ["Automatic Checks"] = new($"- File Changes: {fileChanges}")
             };
 
-            embeds.Add(CreateBasicEmbed(stationTitle, color: DiscordColor.White, fields: fields));
+            embeds.Add(CreateBasicEmbed(StationTitle, color: DiscordColor.White, fields: fields));
         }
 
         return embeds;
@@ -721,7 +767,10 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(guild);
 
         string title = (getInfo) ? "Guild Information" : "Guild Added";
-        string description = (getInfo) ? $"Here is everything I know about **{guild.Name}**" : $"I was added to **{guild.Name}**.";
+        string description = (getInfo)
+            ? $"Here is everything I know about **{guild.Name}**"
+            : $"I was added to **{guild.Name}**.";
+
         DiscordMember owner = await guild.GetGuildOwnerAsync();
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(4, StringComparer.Ordinal)
@@ -739,7 +788,7 @@ public static class EmbedBuilder
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(guildId);
 
-        const string title = "Guild Removed";
+        const string Title = "Guild Removed";
         string description = $"I was removed from **{((!string.IsNullOrEmpty(guild?.Name)) ? guild.Name : guildId)}**.";
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal);
@@ -750,7 +799,7 @@ public static class EmbedBuilder
             fields.Add("Owner", new(guild.OwnerId.ToString(CultureConstants.UserText)));
         }
 
-        return CreateBasicEmbed(title, description, DiscordColor.Gold, fields: fields);
+        return CreateBasicEmbed(Title, description, DiscordColor.Gold, fields: fields);
     }
 
     public static DiscordEmbed BuildMusicStreamingHistoryEmbed(IEnumerable<ITrackQueueItem> history, bool isQueue = false)
@@ -761,17 +810,17 @@ public static class EmbedBuilder
         int count = 0;
         foreach (LavalinkTrack item in history.Where(static i => i.Track is not null).Select(static i => i.Track!))
         {
-            if (title.Length + builder.Length > 6000)
+            if (title.Length + builder.Length is > 6000)
                 break;
 
             if (isQueue)
             {
-                builder.AppendLine(CultureConstants.UserText, $"- [{count}] **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureConstants.UserText)})");
+                builder.AppendLine(CultureConstants.UserText, $"- [{count}] **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(DateTimeString, CultureConstants.UserText)})");
                 count++;
             }
             else
             {
-                builder.AppendLine(CultureConstants.UserText, $"- **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureConstants.UserText)})");
+                builder.AppendLine(CultureConstants.UserText, $"- **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(DateTimeString, CultureConstants.UserText)})");
             }
         }
 
@@ -784,7 +833,7 @@ public static class EmbedBuilder
         if (elapsed is null)
             throw new ArgumentNullException(nameof(elapsed), "Elapsed time cannot be null.");
 
-        const string title = "Now Playing";
+        const string Title = "Now Playing";
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(4, StringComparer.Ordinal)
         {
@@ -793,15 +842,12 @@ public static class EmbedBuilder
             [ArtistString] = new(track.Author, isInline: true)
         };
 
-        // Evalute this once there is a bug
-        // As of 2024-09-26 this should work flawlessly
-        // Specificially the *elapsed.Value* variable
         string songDuration = track.Duration.ToString(DateTimeString, CultureConstants.UserText);
         string songElapsed = elapsed.Value.ToString(DateTimeString, CultureConstants.UserText);
         string progressBar = Misc.GetProgressBar(14, elapsed.Value.TotalSeconds, track.Duration.TotalSeconds);
 
         fields.Add("Duration", new($"{progressBar} `[{songElapsed} / {songDuration}]`"));
 
-        return CreateBasicEmbed(title, color: DiscordColor.Aquamarine, thumbnailUrl: track.ArtworkUri?.OriginalString ?? string.Empty, url: track.Uri, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Aquamarine, thumbnailUrl: track.ArtworkUri?.OriginalString ?? string.Empty, url: track.Uri, fields: fields);
     }
 }

@@ -49,7 +49,10 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
             return [];
 
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.AzuraCast.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
+        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
+            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
+            : Crypto.Decrypt(station.ApiKey);
+
         IEnumerable<AzuraSystemLogEntryModel>? stationLogs;
         try
         {

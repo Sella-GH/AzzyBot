@@ -1958,9 +1958,6 @@ dotnet_diagnostic.rcs1068.severity = warning
 ## Remove unnecessary case label
 dotnet_diagnostic.rcs1069.severity = warning
 
-## Remove redundant default switch section
-dotnet_diagnostic.rcs1070.severity = warning
-
 ## Remove redundant base constructor call
 dotnet_diagnostic.rcs1071.severity = warning
 
@@ -2450,24 +2447,12 @@ dotnet_diagnostic.MA0167.severity = none
 dotnet_diagnostic.CA1502.severity = none
 
 ## CA1506: Avoid excessive class coupling
-## Off until the code is corrected (2026-12-27): 18 types and methods are over the limit.
+## Off until the code is corrected (2026-12-27): 19 types and methods are over the limit.
 dotnet_diagnostic.CA1506.severity = none
 
 ## CA1515: Consider making public types internal
 ## Off until the code is corrected (2026-12-27): 175 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
 dotnet_diagnostic.CA1515.severity = none
-
-## IDE0010: Add missing cases to switch statement
-## Off until the code is corrected (2026-12-27): 3 places.
-dotnet_diagnostic.IDE0010.severity = none
-
-## IDE0391: Make method synchronous
-## Off until the code is corrected (2026-12-27): 10 places.
-dotnet_diagnostic.IDE0391.severity = none
-
-## IDE1006: Naming styles
-## Off until the code is corrected (2026-12-27): 52 names.
-dotnet_diagnostic.IDE1006.severity = none
 
 ## MA0015: Specify the parameter name in ArgumentException
 ## Off until the code is corrected (2026-12-27): 84 places.
@@ -2481,69 +2466,25 @@ dotnet_diagnostic.MA0032.severity = none
 ## Off until the code is corrected (2026-12-27): 39 types share a file with another one.
 dotnet_diagnostic.MA0048.severity = none
 
-## RCS0029: Put constructor initializer on its own line
-## Off until the code is corrected (2026-12-27): 1 place.
-dotnet_diagnostic.RCS0029.severity = none
-
-## RCS1052: Declare each attribute separately
-## Off until the code is corrected (2026-12-27): 154 lists of attributes.
-dotnet_diagnostic.RCS1052.severity = none
-
 ## RCS1060: Declare each type in separate file
 ## Off until the code is corrected (2026-12-27): 49 files.
 dotnet_diagnostic.RCS1060.severity = none
 
 ## RS0030: Do not use banned APIs
-## Off until the code is corrected (2026-12-27): 98 places, most of them the clock and Math.
+## Off until the code is corrected (2026-12-27): 101 places, most of them the clock and Math.
 dotnet_diagnostic.RS0030.severity = none
-
-## RUL0001: Braces around a body that is not one line
-## Off until the code is corrected (2026-12-27): 2 places.
-dotnet_diagnostic.RUL0001.severity = none
-
-## RUL0002: Comparisons as a pattern
-## Off until the code is corrected (2026-12-27): 15 places.
-dotnet_diagnostic.RUL0002.severity = none
 
 ## RUL0003: No mutable collection in a public signature
 ## Off until the code is corrected (2026-12-27): 4 properties.
 dotnet_diagnostic.RUL0003.severity = none
 
-## RUL0004: A new object gets a name
-## Off until the code is corrected (2026-12-27): 5 places.
-dotnet_diagnostic.RUL0004.severity = none
-
-## RUL0006: The parentheses of a multi-line list on their own lines
-## Off until the code is corrected (2026-12-27): 5 places.
-dotnet_diagnostic.RUL0006.severity = none
-
-## RUL0008: A conditional expression over three lines
-## Off until the code is corrected (2026-12-27): 135 places.
-dotnet_diagnostic.RUL0008.severity = none
-
 ## RUL0010: An argument is checked before the async part
-## Off until the code is corrected (2026-12-27): 184 methods.
+## Off until the code is corrected (2026-12-27): 180 methods.
 dotnet_diagnostic.RUL0010.severity = none
 
 ## RUL0013: A catch names the exceptions that it handles
 ## Off until the code is corrected (2026-12-27): 13 places.
 dotnet_diagnostic.RUL0013.severity = none
-
-## RUL0014: OperationCanceledException instead of TaskCanceledException
-## Off until the code is corrected (2026-12-27): 23 places.
-dotnet_diagnostic.RUL0014.severity = none
-
-## RUL0017: The message of an exception ends with a full stop
-## Off until the code is corrected (2026-12-27): 24 messages.
-dotnet_diagnostic.RUL0017.severity = none
-
-## RUL0023: The form of a comment
-## Off until the code is corrected (2026-12-27): 71 comments.
-dotnet_diagnostic.RUL0023.severity = none
-
-## RUL0024: A raw string literal instead of escapes
-## Off until the code is corrected (2026-12-27): 4 strings.
-dotnet_diagnostic.RUL0024.severity = none
 
 ## RUL0025: Not more than one bool parameter
 ## Off until the code is corrected (2026-12-27): 22 methods.

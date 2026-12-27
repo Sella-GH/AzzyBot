@@ -17,14 +17,14 @@ namespace AzzyBot.Bot.Utilities;
     RespectNullableAnnotations = true,
     RespectRequiredConstructorParameters = true
 )]
-// Serialization
+// Serialisation.
 [JsonSerializable(typeof(AppSettingsModel))]
 [JsonSerializable(typeof(AzuraAdminStationConfigModel))]
 [JsonSerializable(typeof(AzuraFileUploadModel))]
 [JsonSerializable(typeof(IEnumerable<AzuraFilesModel>))]
 [JsonSerializable(typeof(AzuraInternalRequestModel))]
 [JsonSerializable(typeof(SerializableExceptionsModel))]
-// Deserialization
+// Deserialisation.
 [JsonSerializable(typeof(AzuraAdminStationConfigModel))]
 [JsonSerializable(typeof(IEnumerable<AzuraAdminStationConfigModel>))]
 [JsonSerializable(typeof(AzuraErrorModel))]

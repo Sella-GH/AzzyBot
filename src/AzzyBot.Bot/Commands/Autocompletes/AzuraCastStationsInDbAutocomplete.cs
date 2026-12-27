@@ -57,7 +57,9 @@ public sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStationsI
             if (results.Count is 25)
                 break;
 
-            string stationApiKey = (string.IsNullOrEmpty(station.ApiKey)) ? adminApiKey : Crypto.Decrypt(station.ApiKey);
+            string stationApiKey = (string.IsNullOrEmpty(station.ApiKey))
+                ? adminApiKey
+                : Crypto.Decrypt(station.ApiKey);
 
             AzuraStationModel? azuraStation;
             try

@@ -42,13 +42,13 @@ public static class Program
 
         #region Parse arguments
 
-        // The .NET base images set this variable in every container
+        // The .NET base images set this variable in every container.
         bool isRunningInContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
 
 #if DEBUG
-        const string defaultLogLevel = "Debug";
+        const string DefaultLogLevel = "Debug";
 #else
-        const string defaultLogLevel = "Information";
+        const string DefaultLogLevel = "Information";
 #endif
 
         LogLevel logLevel;
@@ -59,14 +59,14 @@ public static class Program
             logLevel = Enum.Parse<LogLevel>(Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information", ignoreCase: true);
             logDays = int.Parse(Environment.GetEnvironmentVariable("LOG_RETENTION_DAYS") ?? "7", NumberStyles.Integer, CultureInfo.InvariantCulture);
 
-            // Give the database time to start up
+            // Give the database time to start up.
             if (!skipWaiting)
                 await Task.Delay(TimeSpan.FromSeconds(30));
         }
         else
         {
             string? logLevelArg = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
-            logLevel = Enum.Parse<LogLevel>(logLevelArg ?? defaultLogLevel, ignoreCase: true);
+            logLevel = Enum.Parse<LogLevel>(logLevelArg ?? DefaultLogLevel, ignoreCase: true);
             logDays = 7;
         }
 
@@ -97,11 +97,11 @@ public static class Program
         #region Add configuration
 
 #if DEBUG
-        const string settingsFile = "AzzyBotSettings-Dev.json";
+        string settingsFilePath = Path.Join("Settings", "AzzyBotSettings-Dev.json");
 #else
         string settingsFile = (isRunningInContainer) ? "AzzyBotSettings-Docker.json" : "AzzyBotSettings.json";
+        string settingsFilePath = Path.Join("Settings", settingsFile);
 #endif
-        string settingsFilePath = Path.Combine("Settings", settingsFile);
 
         appBuilder.Configuration.AddAppConfiguration(settingsFilePath);
 
@@ -109,7 +109,7 @@ public static class Program
 
         #region Add services
 
-        // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production
+        // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production.
         bool usesFastSchedule = appBuilder.Environment.IsDevelopment() && !isRunningInContainer;
 
         try
@@ -130,9 +130,9 @@ public static class Program
 
         using IHost app = appBuilder.Build();
 
-        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(settingsFile);
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(Path.GetFileName(settingsFilePath));
 
-        // Validate the settings before the database or any job is touched
+        // Validate the settings before the database or any job is touched.
         try
         {
             await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
@@ -147,7 +147,7 @@ public static class Program
         await app.ApplyDbMigrationsAsync();
         await app.UseNCronJobAsync();
 
-        // RunAsync disposes the host before the catch block could log
+        // RunAsync disposes the host before the catch block could log.
         try
         {
             await app.StartAsync();
@@ -155,7 +155,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            // Since .NET 11 a failing background service ends up here as well
+            // Since .NET 11 a failing background service ends up here as well.
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
             throw;
         }

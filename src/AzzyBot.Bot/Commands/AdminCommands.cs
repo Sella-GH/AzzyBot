@@ -36,7 +36,10 @@ namespace AzzyBot.Bot.Commands;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 public static class AdminCommands
 {
-    [Command("admin"), RequireGuild, RequireApplicationOwner, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+    [Command("admin")]
+    [RequireGuild]
+    [RequireApplicationOwner]
+    [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
     public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService)
     {
         private readonly ILogger<AdminGroup> _logger = logger;
@@ -44,15 +47,16 @@ public static class AdminCommands
         private readonly IDbActions _dbActions = dbActions;
         private readonly IDiscordBotService _botService = botService;
 
-        [Command("change-bot-status"), Description("Change the global bot status according to your likes.")]
+        [Command("change-bot-status")]
+        [Description("Change the global bot status according to your likes.")]
         public async ValueTask ChangeStatusAsync
         (
             SlashCommandContext context,
-            [Description("Choose the activity type which the bot should have."), SlashChoiceProvider<BotActivityProvider>] int activity,
-            [Description("Choose the status type which the bot should have."), SlashChoiceProvider<BotStatusProvider>] int status,
-            [Description("Enter a custom doing which is added after the activity type."), MinMaxLength(0, 128)] string doing,
+            [Description("Choose the activity type which the bot should have.")][SlashChoiceProvider<BotActivityProvider>] int activity,
+            [Description("Choose the status type which the bot should have.")][SlashChoiceProvider<BotStatusProvider>] int status,
+            [Description("Enter a custom doing which is added after the activity type.")][MinMaxLength(0, 128)] string doing,
             [Description("Enter a custom url. Only usable when having activity type streaming or watching!")] Uri? url = null,
-            [Description("Reset the bot status to default."), SlashChoiceProvider<BooleanYesNoStateProvider>] int reset = 0
+            [Description("Reset the bot status to default.")][SlashChoiceProvider<BooleanYesNoStateProvider>] int reset = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -73,11 +77,12 @@ public static class AdminCommands
             }
         }
 
-        [Command("get-joined-server"), Description("Displays all servers the bot is in.")]
+        [Command("get-joined-server")]
+        [Description("Displays all servers the bot is in.")]
         public async ValueTask GetJoinedGuildsAsync
         (
             SlashCommandContext context,
-            [Description("Select the server you want to get more information about."), SlashAutoCompleteProvider<GuildsAutocomplete>] string? serverId = null
+            [Description("Select the server you want to get more information about.")][SlashAutoCompleteProvider<GuildsAutocomplete>] string? serverId = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -96,14 +101,14 @@ public static class AdminCommands
             if (string.IsNullOrWhiteSpace(serverId))
             {
                 // If no server id is provided, show all servers the bot is in.
-                const string tooManyServers = "... and more!";
+                const string TooManyServers = "... and more!";
                 StringBuilder stringBuilder = new();
                 stringBuilder.AppendLine("I am in the following servers:");
                 foreach (DiscordGuild guild in guilds.Values)
                 {
-                    if (stringBuilder.Length + tooManyServers.Length > 2000)
+                    if (stringBuilder.Length + TooManyServers.Length is > 2000)
                     {
-                        stringBuilder.AppendLine(tooManyServers);
+                        stringBuilder.AppendLine(TooManyServers);
                         break;
                     }
 
@@ -114,12 +119,10 @@ public static class AdminCommands
             }
             else if (!ulong.TryParse(serverId, out ulong guildIdValue))
             {
-                // If an invalid server id is provided error out
                 await context.EditResponseAsync(GeneralStrings.GuildIdInvalid);
             }
             else if (guildIdValue is not 0)
             {
-                // If a valid server id is provided, show detailed information about that server
                 if (!guilds.TryGetValue(guildIdValue, out DiscordGuild? guild))
                 {
                     _logger.DiscordItemNotFound(nameof(DiscordGuild), guildIdValue);
@@ -132,11 +135,12 @@ public static class AdminCommands
             }
         }
 
-        [Command("remove-joined-server"), Description("Removes the bot from a server.")]
+        [Command("remove-joined-server")]
+        [Description("Removes the bot from a server.")]
         public async ValueTask RemoveJoinedGuildAsync
         (
             SlashCommandContext context,
-            [Description("Select the server you want to remove."), SlashAutoCompleteProvider<GuildsAutocomplete>] string serverId
+            [Description("Select the server you want to remove.")][SlashAutoCompleteProvider<GuildsAutocomplete>] string serverId
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -170,7 +174,8 @@ public static class AdminCommands
             await context.EditResponseAsync($"I left **{guild.Name}** ({guild.Id}).");
         }
 
-        [Command("reset-legals"), Description("Resets the legals for all guilds where the bot is in.")]
+        [Command("reset-legals")]
+        [Description("Resets the legals for all guilds where the bot is in.")]
         public async ValueTask ResetLegalsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -193,11 +198,12 @@ public static class AdminCommands
             await context.EditResponseAsync(GeneralStrings.MessageSentToAll);
         }
 
-        [Command("send-bot-wide-message"), Description("Sends a message to all servers the bot is in.")]
+        [Command("send-bot-wide-message")]
+        [Description("Sends a message to all servers the bot is in.")]
         public async ValueTask SendBotWideMessageAsync
         (
             SlashCommandContext context,
-            [Description("The message you want to send."), MinMaxLength(1, 2000)] string message
+            [Description("The message you want to send.")][MinMaxLength(1, 2000)] string message
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -224,11 +230,12 @@ public static class AdminCommands
             await context.EditResponseAsync(GeneralStrings.MessageSentToAll);
         }
 
-        [Command("view-logs"), Description("View the logs of the bot.")]
+        [Command("view-logs")]
+        [Description("View the logs of the bot.")]
         public async ValueTask ViewLogsAsync
         (
             SlashCommandContext context,
-            [Description("The log file you want to read."), SlashAutoCompleteProvider<AzzyViewLogsAutocomplete>] string? logfile = null
+            [Description("The log file you want to read.")][SlashAutoCompleteProvider<AzzyViewLogsAutocomplete>] string? logfile = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -250,7 +257,10 @@ public static class AdminCommands
 
             await using FileStream fileStream = new(logfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             DiscordMessageBuilder builder = new();
-            string shownDate = (DateOnly.TryParseExact(fileDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date)) ? date.ToString("d", CultureConstants.UserText) : fileDate;
+            string shownDate = (DateOnly.TryParseExact(fileDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+                ? date.ToString("d", CultureConstants.UserText)
+                : fileDate;
+
             builder.WithContent($"Here are the logs from **{shownDate}**.");
             builder.AddFile($"{fileDate}.log", fileStream);
             await context.EditResponseAsync(builder);
@@ -258,8 +268,8 @@ public static class AdminCommands
 
         private async ValueTask SendMessageAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, string message)
         {
-            const string dmAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
-            string newMessage = message.Replace("\\n", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
+            const string DmAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
+            string newMessage = message.Replace("""\n""", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
             IReadOnlyList<GuildEntity> dbGuilds = await _dbActions.ReadGuildsAsync(loadGuildPrefs: true);
             foreach (DiscordGuild guild in guilds.Values)
             {
@@ -270,8 +280,6 @@ public static class AdminCommands
                     continue;
                 }
 
-                // If there is a notification channel set we use that
-                // Otherwise we send a DM to the owner
                 if (guildEntity.ConfigSet && guildEntity.Preferences.AdminNotifyChannelId is not 0)
                 {
                     await _botService.SendMessageAsync(guildEntity.Preferences.AdminNotifyChannelId, newMessage);
@@ -280,8 +288,8 @@ public static class AdminCommands
                 {
                     DiscordMember owner = await guild.GetGuildOwnerAsync();
                     string ownerMessage = newMessage;
-                    if (newMessage.Length < 2000 - dmAddition.Length)
-                        ownerMessage += dmAddition;
+                    if (newMessage.Length < 2000 - DmAddition.Length)
+                        ownerMessage += DmAddition;
 
                     await owner.SendMessageAsync(ownerMessage);
                 }

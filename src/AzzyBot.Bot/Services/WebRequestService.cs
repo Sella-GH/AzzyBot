@@ -68,7 +68,7 @@ public sealed class WebRequestService : IWebRequestService
                 _logger.WebInvalidUri(url);
                 success = false;
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
             {
                 _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
                 success = false;
@@ -100,7 +100,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Delete, ex.Message, uri);
             throw;
@@ -142,7 +142,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
             throw;
@@ -174,7 +174,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception ex) when (ex is PingException or TaskCanceledException)
+        catch (Exception ex) when (ex is PingException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Get, ex.Message, uri);
             throw;
@@ -272,7 +272,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Post, ex.Message, url);
             throw;
@@ -303,7 +303,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Put, ex.Message, url);
             throw;
@@ -340,7 +340,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Post, ex.Message, url);
             throw;
@@ -353,7 +353,7 @@ public sealed class WebRequestService : IWebRequestService
         {
             return await client.GetStringAsync(new Uri(uri));
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Get, $"Failed to get {family} address", new(uri));
 
@@ -370,7 +370,7 @@ public sealed class WebRequestService : IWebRequestService
             PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
 
             HttpResponseMessage response = await client.SendAsync(request);
-            if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries >= MaxRetries)
+            if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries is >= MaxRetries)
                 return new(response, request.Headers, retries);
 
             TimeSpan delay;
@@ -401,8 +401,9 @@ public sealed class WebRequestService : IWebRequestService
         if (acceptImage && acceptJson)
             throw new ArgumentException("Cannot accept both image and JSON content types.");
 
+        // Manual to allow all image types.
         if (acceptImage)
-            request.Headers.Accept.Add(new("image/*")); // Manual to allow all image types
+            request.Headers.Accept.Add(new("image/*"));
 
         if (acceptJson)
             request.Headers.Accept.Add(new(MediaTypeJson));

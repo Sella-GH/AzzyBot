@@ -50,11 +50,10 @@ public static class IServiceCollectionExtensions
             AzzyBotSettings botSettings = serviceProvider.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
             MusicStreamingSettings musicSettings = serviceProvider.GetRequiredService<IOptions<MusicStreamingSettings>>().Value;
 
-            // Need to register as Singleton first
-            // Otherwise DI doesn't work properly
+            // Need to register as Singleton first.
+            // Otherwise DI doesn't work properly.
             services.AddSingleton<ICoreServiceHost, CoreServiceHost>().AddHostedService(static s => s.GetRequiredService<ICoreServiceHost>());
 
-            // Register the database services
             services.AzzyBotDataServices(dbSettings);
 
             services.DiscordClient(botSettings.BotToken);
@@ -87,7 +86,7 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IAzuraCastUpdateService, AzuraCastUpdateService>();
             services.AddNCronJob(o =>
             {
-                const string everyMinute = "* * * * *";
+                const string EveryMinute = "* * * * *";
                 string every15Minutes = (usesFastSchedule) ? "*/2 * * * *" : "*/15 * * * *";
                 string everyHour = (usesFastSchedule) ? "*/3 * * * *" : "0 * * * *";
                 string every6Hours = (usesFastSchedule) ? "*/4 * * * *" : "0 */6 * * *";
@@ -96,22 +95,27 @@ public static class IServiceCollectionExtensions
                 o.AddJob<AzuraCheckApiPermissionsJob>(j => j.WithName(nameof(AzuraCheckApiPermissionsJob)).WithCronExpression(every12Hours));
                 o.AddJob<AzuraCheckFileChangesJob>(j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
                 o.AddJob<AzuraCheckUpdatesJob>(j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));
-                o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(everyMinute));
-                o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob))); // This job is not intended to be run at a certain time, it will only be requested!
+                o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
+                // This job is not intended to be run at a certain time, it will only be requested!
+                o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob)));
                 o.AddJob<AzuraStatusPingJob>(j => j.WithName(nameof(AzuraStatusPingJob)).WithCronExpression(every15Minutes));
                 o.AddJob<AzzyBotCheckPermissionsJob>(j => j.WithName(nameof(AzzyBotCheckPermissionsJob)).WithCronExpression(every12Hours));
                 o.AddJob<AzzyBotInactiveGuildJob>(j => j.WithName(nameof(AzzyBotInactiveGuildJob)).WithCronExpression(everyDay));
                 o.AddJob<AzzyBotUpdateCheckJob>(j => j.WithName(nameof(AzzyBotUpdateCheckJob)).WithCronExpression(every6Hours));
                 o.AddJob<DatabaseCleaningJob>(j => j.WithName(nameof(DatabaseCleaningJob)).WithCronExpression(everyDay).RunAtStartup());
                 o.AddJob<LogfileCleaningJob>(j => j.WithName(nameof(LogfileCleaningJob)).WithCronExpression(everyDay).WithParameter(logDays).RunAtStartup());
-                o.AddJob<MusicStreamingPersistentNowPlayingJob>(static j => j.WithName(nameof(MusicStreamingPersistentNowPlayingJob)).WithCronExpression(everyMinute));
+                o.AddJob<MusicStreamingPersistentNowPlayingJob>(static j => j.WithName(nameof(MusicStreamingPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
             });
             services.AddSingleton<ICronJobManager, CronJobManager>();
 
             services.AddLavalink();
             services.ConfigureLavalink(config =>
             {
-                Uri baseAddress = new((botSettings.IsRunningInContainer) ? "http://AzzyBot-Ms:2333" : "http://localhost:2333");
+                string defaultAddress = (botSettings.IsRunningInContainer)
+                    ? "http://AzzyBot-Ms:2333"
+                    : "http://localhost:2333";
+
+                Uri baseAddress = new(defaultAddress);
                 if (musicSettings is not null)
                 {
                     if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
@@ -186,47 +190,54 @@ public static class IServiceCollectionExtensions
         private void DiscordClientCommands(AzzyBotSettings settings)
         {
             services.AddSingleton<DiscordCommandsErrorHandler>();
-            services.AddCommandsExtension((sp, c) =>
-            {
-                DiscordCommandsErrorHandler handler = sp.GetRequiredService<DiscordCommandsErrorHandler>();
-
-                c.CommandErrored += handler.CommandErroredAsync;
-
-                // Only add admin commands to the main server
-                c.AddCommand(typeof(AdminCommands.AdminGroup), settings.ServerId);
-
-                // These commands are for every server
-                c.AddCommand(typeof(AzuraCastCommands.AzuraCastGroup));
-                c.AddCommand(typeof(AzuraCastCommands.DjGroup));
-                c.AddCommand(typeof(AzuraCastCommands.MusicGroup));
-                c.AddCommand(typeof(ConfigCommands.ConfigGroup));
-                c.AddCommand(typeof(ConfigCommands.LegalsGroup));
-                c.AddCommand(typeof(CoreCommands.CoreGroup));
-                c.AddCommand(typeof(MusicStreamingCommands.PlayerGroup));
-
-#if DEBUG
-                c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
-#endif
-
-                c.AddCheck<AzuraCastDiscordChannelCheck>();
-                c.AddCheck<AzuraCastDiscordPermCheck>();
-                c.AddCheck<AzuraCastOnlineCheck>();
-                c.AddCheck<FeatureAvailableCheck>();
-                c.AddCheck<ModuleActivatedCheck>();
-
-                SlashCommandProcessor slashCommandProcessor = new(new SlashCommandConfiguration()
-                {
-                    NamingPolicy = new KebabCaseNamingPolicy()
-                });
-                slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
-
-                c.AddProcessor(slashCommandProcessor);
-            },
-            new CommandsConfiguration()
+            CommandsConfiguration commandsConfiguration = new()
             {
                 RegisterDefaultCommandProcessors = false,
                 UseDefaultCommandErrorHandler = false
-            });
+            };
+
+            services.AddCommandsExtension
+            (
+                (sp, c) =>
+                {
+                    DiscordCommandsErrorHandler handler = sp.GetRequiredService<DiscordCommandsErrorHandler>();
+
+                    c.CommandErrored += handler.CommandErroredAsync;
+
+                    // Only add admin commands to the main server.
+                    c.AddCommand(typeof(AdminCommands.AdminGroup), settings.ServerId);
+
+                    // These commands are for every server.
+                    c.AddCommand(typeof(AzuraCastCommands.AzuraCastGroup));
+                    c.AddCommand(typeof(AzuraCastCommands.DjGroup));
+                    c.AddCommand(typeof(AzuraCastCommands.MusicGroup));
+                    c.AddCommand(typeof(ConfigCommands.ConfigGroup));
+                    c.AddCommand(typeof(ConfigCommands.LegalsGroup));
+                    c.AddCommand(typeof(CoreCommands.CoreGroup));
+                    c.AddCommand(typeof(MusicStreamingCommands.PlayerGroup));
+
+#if DEBUG
+                    c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
+#endif
+
+                    c.AddCheck<AzuraCastDiscordChannelCheck>();
+                    c.AddCheck<AzuraCastDiscordPermCheck>();
+                    c.AddCheck<AzuraCastOnlineCheck>();
+                    c.AddCheck<FeatureAvailableCheck>();
+                    c.AddCheck<ModuleActivatedCheck>();
+
+                    SlashCommandConfiguration slashCommandConfiguration = new()
+                    {
+                        NamingPolicy = new KebabCaseNamingPolicy()
+                    };
+
+                    SlashCommandProcessor slashCommandProcessor = new(slashCommandConfiguration);
+                    slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
+
+                    c.AddProcessor(slashCommandProcessor);
+                },
+                commandsConfiguration
+            );
         }
 
         private void DiscordClientInteractivity()

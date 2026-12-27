@@ -45,7 +45,10 @@ namespace AzzyBot.Bot.Commands;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 public static class AzuraCastCommands
 {
-    [Command("azuracast"), RequireGuild, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator]), ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
+    [Command("azuracast")]
+    [RequireGuild]
+    [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+    [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
     public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IMusicStreamingService musicStreaming)
     {
         private readonly ILogger<AzuraCastGroup> _logger = logger;
@@ -55,13 +58,16 @@ public static class AzuraCastCommands
         private readonly IDiscordBotService _botService = botService;
         private readonly IMusicStreamingService _musicStreaming = musicStreaming;
 
-        [Command("export-playlists"), Description("Export all playlists from the selected AzuraCast station into a zip file."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("export-playlists")]
+        [Description("Export all playlists from the selected AzuraCast station into a zip file.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask ExportPlaylistsAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to export the playlists."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("Choose if you want to export the playlist in M3U or PLS format."), SlashChoiceProvider<AzuraExportPlaylistProvider>] string format,
-            [Description("Select the playlist you want to export."), SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int? userPlaylist = null
+            [Description("The station of which you want to export the playlists.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("Choose if you want to export the playlist in M3U or PLS format.")][SlashChoiceProvider<AzuraExportPlaylistProvider>] string format,
+            [Description("Select the playlist you want to export.")][SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int? userPlaylist = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -85,7 +91,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
             string tempDir = Path.Combine(_azuraCastApi.FilePath, "Temp");
             if (!Directory.Exists(tempDir))
@@ -104,7 +113,10 @@ public static class AzuraCastCommands
             {
                 foreach (AzuraPlaylistModel playlist in playlists)
                 {
-                    Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal)) ? playlist.Links.Export.M3U : playlist.Links.Export.PLS;
+                    Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
+                        ? playlist.Links.Export.M3U
+                        : playlist.Links.Export.PLS;
+
                     string fileName = Path.Combine(tempDir, string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-{acStation.Id}-{playlist.ShortName}.{format}"));
                     filePaths.Add(fileName);
                     await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
@@ -119,13 +131,17 @@ public static class AzuraCastCommands
                     return;
                 }
 
-                Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal)) ? playlist.Links.Export.M3U : playlist.Links.Export.PLS;
+                Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
+                    ? playlist.Links.Export.M3U
+                    : playlist.Links.Export.PLS;
+
                 string fileName = Path.Combine(tempDir, string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-{acStation.Id}-{playlist.ShortName}.{format}"));
                 filePaths.Add(fileName);
                 await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
             }
 
-            string zFileName = string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-{acStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{((filePaths.Count > 1) ? "Playlists" : "Playlist")}_{format}.zip");
+            string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
+            string zFileName = string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-{acStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
             await FileOperations.CreateZipFileAsync(zFileName, _azuraCastApi.FilePath, tempDir);
             filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zFileName));
 
@@ -139,18 +155,22 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string message = ((filePaths.Count > 1) ? "Here are the playlists " : "Here is your desired playlist ") + $"from station **{azuraStation.Name}**";
+            string introduction = (filePaths.Count is > 1) ? "Here are the playlists" : "Here is your desired playlist";
+            string message = $"{introduction} from station **{azuraStation.Name}**";
             builder.WithContent(message).AddFile(zFileName, fileStream, AddFileOptions.CloseStream);
             await context.EditResponseAsync(builder);
 
             FileOperations.DeleteFiles(filePaths);
         }
 
-        [Command("force-api-permission-check"), Description("Force the bot to check if the entered api key has access to all required permissions."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("force-api-permission-check")]
+        [Description("Force the bot to check if the entered api key has access to all required permissions.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask ForceApiPermissionCheckAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to check the api key."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int? station = null
+            [Description("The station of which you want to check the api key.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int? station = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -186,11 +206,14 @@ public static class AzuraCastCommands
             await context.EditResponseAsync("I initiated the permission check.\nThere won't be another message if your permissions are set correctly.");
         }
 
-        [Command("force-cache-refresh"), Description("Force the bot to refresh its local song cache for a specific station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("force-cache-refresh")]
+        [Description("Force the bot to refresh its local song cache for a specific station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask ForceCacheRefreshAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to refresh the cache."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int? station = null
+            [Description("The station of which you want to refresh the cache.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int? station = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -228,7 +251,9 @@ public static class AzuraCastCommands
                 : "I initiated the cache refresh for all stations.");
         }
 
-        [Command("force-online-check"), Description("Force the bot to check if the AzuraCast instance is online."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("force-online-check")]
+        [Description("Force the bot to check if the AzuraCast instance is online.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask ForceOnlineCheckAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -248,7 +273,10 @@ public static class AzuraCastCommands
             await context.EditResponseAsync("I initiated the online check for the AzuraCast instance.");
         }
 
-        [Command("force-update-check"), Description("Force the bot to search for AzuraCast Updates."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("force-update-check")]
+        [Description("Force the bot to search for AzuraCast Updates.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask ForceUpdateCheckAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -268,11 +296,14 @@ public static class AzuraCastCommands
             await context.EditResponseAsync("I initiated the check for AzuraCast Updates.\nThere won't be another message if there are no updates available.");
         }
 
-        [Command("get-system-logs"), Description("Get the system logs of the AzuraCast instance."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("get-system-logs")]
+        [Description("Get the system logs of the AzuraCast instance.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask GetSystemLogsAsync
         (
             SlashCommandContext context,
-            [Description("The system log you want to see."), SlashAutoCompleteProvider<AzuraCastSystemLogAutocomplete>] string logName
+            [Description("The system log you want to see.")][SlashAutoCompleteProvider<AzuraCastSystemLogAutocomplete>] string logName
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -310,12 +341,15 @@ public static class AzuraCastCommands
             FileOperations.DeleteFile(filePath);
         }
 
-        [Command("get-station-logs"), Description("Get the station logs of the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("get-station-logs")]
+        [Description("Get the station logs of the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask GetStationLogsAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to see the logs."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("The station log you want to see."), SlashAutoCompleteProvider<AzuraCastStationLogAutocomplete>] string logName
+            [Description("The station of which you want to see the logs.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The station log you want to see.")][SlashAutoCompleteProvider<AzuraCastStationLogAutocomplete>] string logName
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -339,7 +373,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
             AzuraSystemLogModel? stationLog = await _azuraCastApi.GetStationLogAsync(baseUrl, apiKey, station, logName);
             if (stationLog is null)
@@ -361,7 +398,9 @@ public static class AzuraCastCommands
             FileOperations.DeleteFile(filePath);
         }
 
-        [Command("hardware-stats"), Description("Get the hardware stats of the running server."), AzuraCastOnlineCheck]
+        [Command("hardware-stats")]
+        [Description("Get the hardware stats of the running server.")]
+        [AzuraCastOnlineCheck]
         public async ValueTask GetHardwareStatsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -393,11 +432,14 @@ public static class AzuraCastCommands
             await context.EditResponseAsync(embed);
         }
 
-        [Command("start-station"), Description("Start the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("start-station")]
+        [Description("Start the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask StartStationAsync
         (
             SlashCommandContext context,
-            [Description("The station you want to start."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+            [Description("The station you want to start.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -421,7 +463,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             await _azuraCastApi.StartStationAsync(baseUrl, apiKey, station, context);
@@ -437,11 +482,14 @@ public static class AzuraCastCommands
             await context.FollowupAsync($"I started the station **{azuraStation.Name}**.");
         }
 
-        [Command("station-nowplaying-embed"), Description("Configure the channel where the now playing embed should be sent. Leave empty to remove it."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("station-nowplaying-embed")]
+        [Description("Configure the channel where the now playing embed should be sent. Leave empty to remove it.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask SetStationNowPlayingEmbedAsync
         (
             SlashCommandContext context,
-            [Description("The station you want to set the now playing embed for."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The station you want to set the now playing embed for.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
             [Description("The channel where the now playing embed should be sent.")] DiscordChannel? channel = null
         )
         {
@@ -499,11 +547,14 @@ public static class AzuraCastCommands
             await context.EditResponseAsync(response);
         }
 
-        [Command("stop-station"), Description("Stop the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("stop-station")]
+        [Description("Stop the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask StopStationAsync
         (
             SlashCommandContext context,
-            [Description("The station you want to stop."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+            [Description("The station you want to stop.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -527,7 +578,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
             AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
             if (azuraStation is null)
@@ -564,11 +618,14 @@ public static class AzuraCastCommands
             }
         }
 
-        [Command("toggle-song-requests"), Description("Enable or disable song requests for the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("toggle-song-requests")]
+        [Description("Enable or disable song requests for the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask ToggleSongRequestsAsync
         (
             SlashCommandContext context,
-            [Description("The station you want to toggle song requests for."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+            [Description("The station you want to toggle song requests for.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -592,7 +649,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             AzuraAdminStationConfigModel? stationConfig = await _azuraCastApi.GetStationAdminConfigAsync(baseUrl, apiKey, station);
@@ -609,7 +669,10 @@ public static class AzuraCastCommands
             await context.EditResponseAsync($"I {Misc.GetReadableBool(stationConfig.EnableRequests, ReadableBools.EnabledDisabled, lower: true)} song requests for station **{stationConfig.Name}**.");
         }
 
-        [Command("update-instance"), Description("Update the AzuraCast instance to the latest version."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
+        [Command("update-instance")]
+        [Description("Update the AzuraCast instance to the latest version.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [AzuraCastOnlineCheck]
         public async ValueTask UpdateInstanceAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -643,7 +706,7 @@ public static class AzuraCastCommands
             }
             catch (JsonException ex)
             {
-                AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}", ex);
+                AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
                 await context.EditResponseAsync(GeneralStrings.InstanceUpdateError);
                 await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, $"Failed to check for updates: {errorModel.FormattedMessage}");
                 return;
@@ -670,7 +733,10 @@ public static class AzuraCastCommands
         }
     }
 
-    [Command("dj"), RequireGuild, ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast]), AzuraCastOnlineCheck]
+    [Command("dj")]
+    [RequireGuild]
+    [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
+    [AzuraCastOnlineCheck]
     public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService botService)
     {
         private readonly ILogger<DjGroup> _logger = logger;
@@ -678,12 +744,14 @@ public static class AzuraCastCommands
         private readonly IDbActions _dbActions = dbActions;
         private readonly IDiscordBotService _botService = botService;
 
-        [Command("add-internal-song-request"), Description("Adds an internal song request which will be played ASAP. This bypasses the usual api."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("add-internal-song-request")]
+        [Description("Adds an internal song request which will be played ASAP. This bypasses the usual api.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask AddInternalSongRequestAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to add the song request."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("The song you want to request."), SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] string song
+            [Description("The station of which you want to add the song request.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The song you want to request.")][SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] string song
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -707,7 +775,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             AzuraAdminStationConfigModel? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
@@ -753,12 +824,14 @@ public static class AzuraCastCommands
             await context.EditResponseAsync($"You're sneaky! I slid in the song **{songData.Title}** by **{songData.Artist}**.");
         }
 
-        [Command("delete-song-request"), Description("Delete a song request from the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("delete-song-request")]
+        [Description("Delete a song request from the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask DeleteSongRequestAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to delete the song request."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("The request id of the song you want to delete."), SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] int requestId = 0
+            [Description("The station of which you want to delete the song request.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The request id of the song you want to delete.")][SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] int requestId = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -782,7 +855,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             await _azuraCast.DeleteStationSongRequestAsync(baseUrl, apiKey, station, requestId);
@@ -796,11 +872,13 @@ public static class AzuraCastCommands
             await context.EditResponseAsync(string.Create(CultureConstants.UserText, $"I deleted the song request with the id **{requestId}**."));
         }
 
-        [Command("skip-song"), Description("Skips the current song of the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("skip-song")]
+        [Description("Skips the current song of the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask SkipSongAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to skip the song."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+            [Description("The station of which you want to skip the song.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -830,14 +908,17 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             AzuraNowPlayingDataModel? nowPlaying;
             try
             {
                 nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
-                    ?? throw new HttpRequestException("NowPlaying is null");
+                    ?? throw new HttpRequestException("NowPlaying is null.");
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
             {
@@ -852,13 +933,15 @@ public static class AzuraCastCommands
             await context.EditResponseAsync($"I skipped **{nowPlaying.NowPlaying.Song.Title}** by **{nowPlaying.NowPlaying.Song.Artist}**.");
         }
 
-        [Command("switch-playlist"), Description("Switch the current playlist of the selected station."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("switch-playlist")]
+        [Description("Switch the current playlist of the selected station.")]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask SwitchPlaylistAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to switch the playlist."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("The playlist you want to switch to."), SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int playlistId,
-            [Description("Choose if you want to disable all other active playlists from the station. Defaults to Yes."), SlashChoiceProvider<BooleanYesNoStateProvider>] int removeOld = 0
+            [Description("The station of which you want to switch the playlist.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The playlist you want to switch to.")][SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int playlistId,
+            [Description("Choose if you want to disable all other active playlists from the station. Defaults to Yes.")][SlashChoiceProvider<BooleanYesNoStateProvider>] int removeOld = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -882,7 +965,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
             AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
             if (azuraStation is null)
@@ -901,7 +987,8 @@ public static class AzuraCastCommands
             }
 
             StringBuilder message = new();
-            message.AppendLine(CultureConstants.UserText, $"I switched the {((states.Count is 1) ? "playlist" : "playlists")} for **{azuraStation.Name}**.");
+            string playlistWord = (states.Count is 1) ? "playlist" : "playlists";
+            message.AppendLine(CultureConstants.UserText, $"I switched the {playlistWord} for **{azuraStation.Name}**.");
             foreach (AzuraPlaylistStateModel state in states)
             {
                 message.AppendLine(CultureConstants.UserText, $"**{state.PlaylistName}** is now **{Misc.GetReadableBool(state.PlaylistState, ReadableBools.EnabledDisabled, lower: true)}**.");
@@ -911,7 +998,10 @@ public static class AzuraCastCommands
         }
     }
 
-    [Command("music"), RequireGuild, ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast]), AzuraCastOnlineCheck]
+    [Command("music")]
+    [RequireGuild]
+    [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
+    [AzuraCastOnlineCheck]
     public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCast, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webRequest)
     {
         private readonly ILogger<MusicGroup> _logger = logger;
@@ -921,11 +1011,12 @@ public static class AzuraCastCommands
         private readonly IDiscordBotService _botService = botService;
         private readonly IWebRequestService _webRequest = webRequest;
 
-        [Command("get-song-history"), Description("Get the song history of the selected station.")]
+        [Command("get-song-history")]
+        [Description("Get the song history of the selected station.")]
         public async ValueTask GetSongHistoryAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to see the song history."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The station of which you want to see the song history.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
             [Description("The date of which you want to see the song history in the format DD/MM/YYYY.")] string? date = null
         )
         {
@@ -962,7 +1053,10 @@ public static class AzuraCastCommands
             }
 
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             string dateString = dateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             string dateStringFile = dateTime.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
             string dateText = dateTime.ToString("d", CultureConstants.UserText);
@@ -1015,12 +1109,13 @@ public static class AzuraCastCommands
             FileOperations.DeleteFile(filePath);
         }
 
-        [Command("get-songs-in-playlist"), Description("Get all songs in the selected playlist.")]
+        [Command("get-songs-in-playlist")]
+        [Description("Get all songs in the selected playlist.")]
         public async ValueTask GetSongsInPlaylistAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to see the songs in the playlist."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("The playlist you want to see the songs from."), SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int playlistId
+            [Description("The station of which you want to see the songs in the playlist.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The playlist you want to see the songs from.")][SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int playlistId
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -1045,7 +1140,9 @@ public static class AzuraCastCommands
             }
 
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
 
             AzuraPlaylistModel? playlist;
             try
@@ -1089,11 +1186,12 @@ public static class AzuraCastCommands
             FileOperations.DeleteFile(filePath);
         }
 
-        [Command("now-playing"), Description("Get the currently playing song on the selected station.")]
+        [Command("now-playing")]
+        [Description("Get the currently playing song on the selected station.")]
         public async ValueTask GetNowPlayingAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to see what's played."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+            [Description("The station of which you want to see what's played.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -1117,14 +1215,17 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             AzuraNowPlayingDataModel? nowPlaying;
             try
             {
                 nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
-                    ?? throw new HttpRequestException("NowPlaying is null");
+                    ?? throw new HttpRequestException("NowPlaying is null.");
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
             {
@@ -1150,7 +1251,6 @@ public static class AzuraCastCommands
             DiscordEmbed embed;
             if (nowPlaying.Station.IsPublic)
             {
-                // This is the easy way because we just grab and smack it
                 embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, playlistName);
                 builder.AddEmbed(embed);
                 await context.EditResponseAsync(builder);
@@ -1158,16 +1258,14 @@ public static class AzuraCastCommands
                 return;
             }
 
-            // Calculate the position of the artwork id
             string artUri = nowPlaying.NowPlaying.Song.Art;
             int artPos = artUri.LastIndexOf('/', StringComparison.Ordinal) + 1;
             string artId = artUri[artPos..];
 
-            // Create and then replace the file path, because we don't know if it's only .jpg or else
+            // Create and then replace the file path, because we don't know if it's only .jpg or else.
             string filePath = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{artId}"));
             filePath = await _azuraCast.DownloadSongArtworkAsync(new(artUri), apiKey, filePath);
 
-            // Get the file type from the path
             int filePos = filePath.LastIndexOf('.', StringComparison.Ordinal) + 1;
             string fileType = filePath[filePos..];
             string fileName = $"{artId}.{fileType}";
@@ -1175,7 +1273,7 @@ public static class AzuraCastCommands
             FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
             builder.AddFile(fileName, artStream);
 
-            // Also replace it in the embed to get the right file name
+            // Also replace it in the embed to get the right file name.
             nowPlaying.NowPlaying.Song.Art = $"attachment://{fileName}";
             embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, playlistName);
             builder.AddEmbed(embed);
@@ -1186,12 +1284,14 @@ public static class AzuraCastCommands
             FileOperations.DeleteFile(filePath);
         }
 
-        [Command("search-song"), Description("Search for a song on the selected station."), AzuraCastDiscordChannelCheck]
+        [Command("search-song")]
+        [Description("Search for a song on the selected station.")]
+        [AzuraCastDiscordChannelCheck]
         public async ValueTask SearchSongAsync
         (
             SlashCommandContext context,
-            [Description("The station of which you want to search for a song."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("The song you want to search for."), SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] string song
+            [Description("The station of which you want to search for a song.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The song you want to search for.")][SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] string song
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -1215,7 +1315,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             AzuraAdminStationConfigModel? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
@@ -1238,9 +1341,6 @@ public static class AzuraCastCommands
             }
             else
             {
-                // First we check if the instance is online
-                // If not we check if the station allows file changes
-                // If not we return that the we can't search
                 AzuraSongDataModel? songData = null;
                 if (ac.IsOnline)
                 {
@@ -1297,7 +1397,8 @@ public static class AzuraCastCommands
             }
 
             isQueued = stationQueue.Any(q => string.Equals(q.Song.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(q.Song.UniqueId, songRequest.Song.UniqueId, StringComparison.OrdinalIgnoreCase));
-            isRequested = requestsPending.Any(r => string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(r.Track.UniqueId, songRequest.RequestId, StringComparison.OrdinalIgnoreCase)); // Need to use RequestId because those are the same... dunno why
+            // Need to use RequestId because those are the same... dunno why.
+            isRequested = requestsPending.Any(r => string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(r.Track.UniqueId, songRequest.RequestId, StringComparison.OrdinalIgnoreCase));
 
             DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(songRequest, isQueued || isRequested, isPlayed);
             if (!stationConfig.IsEnabled || !stationConfig.EnableRequests || isQueued || isRequested || isPlayed)
@@ -1331,11 +1432,15 @@ public static class AzuraCastCommands
             await context.EditResponseAsync(embed);
         }
 
-        [Command("upload-files"), Description("Upload a file to the selected station."), RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.AttachFiles]), FeatureAvailableCheck(AzuraCastFeatures.FileUploading), AzuraCastDiscordChannelCheck]
+        [Command("upload-files")]
+        [Description("Upload a file to the selected station.")]
+        [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.AttachFiles])]
+        [FeatureAvailableCheck(AzuraCastFeatures.FileUploading)]
+        [AzuraCastDiscordChannelCheck]
         public async ValueTask UploadFilesAsync
         (
             SlashCommandContext context,
-            [Description("The station you want to upload the file to."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("The station you want to upload the file to.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
             [Description("The file you want to upload.")] DiscordAttachment file
         )
         {
@@ -1350,7 +1455,7 @@ public static class AzuraCastCommands
                 return;
             }
 
-            // The name comes from the user, so drop any directory parts
+            // The name comes from the user, so drop any directory parts.
             string fileName = Path.GetFileName(file.FileName);
             if (string.IsNullOrWhiteSpace(fileName))
             {
@@ -1387,7 +1492,10 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
+            string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+                ? Crypto.Decrypt(acStation.ApiKey)
+                : Crypto.Decrypt(ac.AdminApiKey);
+
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
             string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{fileName}"));
@@ -1409,7 +1517,9 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string uploadPath = (string.IsNullOrEmpty(acStation.Preferences.FileUploadPath)) ? "/" : acStation.Preferences.FileUploadPath;
+            string uploadPath = (string.IsNullOrEmpty(acStation.Preferences.FileUploadPath))
+                ? "/"
+                : acStation.Preferences.FileUploadPath;
 
             AzuraFilesDetailedModel? uploadedFile = await _azuraCast.UploadFileAsync(baseUrl, apiKey, station, filePath, fileName, uploadPath, JsonSourceGen.Default.AzuraFilesDetailedModel);
             AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);

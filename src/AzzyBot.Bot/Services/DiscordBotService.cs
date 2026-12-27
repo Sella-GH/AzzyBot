@@ -181,7 +181,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         _logger.ExceptionOccurred(ex);
 
-        // Handle the special case when it's a command exception
         string timestampString = timestamp.ToString("G", CultureConstants.UserText);
         DiscordEmbed embed;
         if (ctx is not null)
@@ -293,6 +292,9 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 case ModuleCheckMessages.ModuleNotFound:
                     reply = "The requested module was not found, what have you done?";
                     break;
+
+                default:
+                    break;
             }
 
             builder.WithContent(reply);
@@ -340,7 +342,11 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 }
                 else if (string.Equals(info[0], "DJ", StringComparison.Ordinal))
                 {
-                    message = message.Replace("{0}", $"<@&{((station.Preferences.StationDjRoleId is 0) ? station.Preferences.StationAdminRoleId : station.Preferences.StationDjRoleId)}>", StringComparison.OrdinalIgnoreCase);
+                    ulong djRoleId = (station.Preferences.StationDjRoleId is 0)
+                        ? station.Preferences.StationAdminRoleId
+                        : station.Preferences.StationDjRoleId;
+
+                    message = message.Replace("{0}", $"<@&{djRoleId}>", StringComparison.OrdinalIgnoreCase);
                 }
             }
 
@@ -379,56 +385,64 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
 
-        return await SendMessageCoreAsync(async builder =>
-        {
-            DiscordChannel? channel = await GetDiscordChannelAsync(channelId);
-            if (channel is null)
+        return await SendMessageCoreAsync
+        (
+            async builder =>
             {
-                _logger.UnableToSendMessage($"{nameof(channel)} is null");
-                return;
-            }
+                DiscordChannel? channel = await GetDiscordChannelAsync(channelId);
+                if (channel is null)
+                {
+                    _logger.UnableToSendMessage($"{nameof(channel)} is null");
+                    return;
+                }
 
-            DiscordMember? dMember = await GetDiscordMemberAsync(channel.Guild.Id);
-            if (dMember is null)
-            {
-                _logger.UnableToSendMessage($"Bot is not a member of server: {channel.Guild.Name} ({channel.Guild.Id})");
-                return;
-            }
+                DiscordMember? dMember = await GetDiscordMemberAsync(channel.Guild.Id);
+                if (dMember is null)
+                {
+                    _logger.UnableToSendMessage($"Bot is not a member of server: {channel.Guild.Name} ({channel.Guild.Id})");
+                    return;
+                }
 
-            if (!(await channel.GetPermissionsForMemberAsync(dMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
-            {
-                _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
-                return;
-            }
+                if (!(await channel.GetPermissionsForMemberAsync(dMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
+                {
+                    _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
+                    return;
+                }
 
-            await channel.SendMessageAsync(builder);
-        }, content, embeds, filePaths, mentions);
+                await channel.SendMessageAsync(builder);
+            },
+            content, embeds, filePaths, mentions
+        );
     }
 
     public async Task<bool> SendMessageToOwnerAsync(ulong guildId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(guildId);
 
-        return await SendMessageCoreAsync(async builder =>
-        {
-            DiscordGuild? guild = GetDiscordGuild(guildId);
-            if (guild is null)
+        return await SendMessageCoreAsync
+        (
+            async builder =>
             {
-                _logger.UnableToSendMessage($"{nameof(guildId)} is null");
-                return;
-            }
+                DiscordGuild? guild = GetDiscordGuild(guildId);
+                if (guild is null)
+                {
+                    _logger.UnableToSendMessage($"{nameof(guildId)} is null");
+                    return;
+                }
 
-            DiscordMember? dMember = await GetDiscordMemberAsync(guildId);
-            if (dMember is null)
-            {
-                _logger.UnableToSendMessage($"Bot is not a member of server: {guild.Name} ({guildId})");
-                return;
-            }
+                DiscordMember? dMember = await GetDiscordMemberAsync(guildId);
+                if (dMember is null)
+                {
+                    _logger.UnableToSendMessage($"Bot is not a member of server: {guild.Name} ({guildId})");
+                    return;
+                }
 
-            DiscordUser owner = await guild.GetGuildOwnerAsync();
+                DiscordUser owner = await guild.GetGuildOwnerAsync();
 
-            await owner.SendMessageAsync(builder);
-        }, content, embeds, filePaths);
+                await owner.SendMessageAsync(builder);
+            },
+            content, embeds, filePaths
+        );
     }
 
     public async Task SetBotStatusAsync(int status, int type, string doing, Uri? url = null, bool reset = false)
@@ -522,7 +536,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 return await ctx.FollowupAsync(builder);
 
             default:
-                throw new InvalidOperationException("Unknown response state");
+                throw new InvalidOperationException("Unknown response state.");
         }
     }
 
@@ -591,10 +605,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         string botVersion = SoftwareStats.GetAppVersion;
         string botIconUrl = _client.CurrentUser.AvatarUrl;
 
+        string description = (values.Exception.Message.Length is <= 4096)
+            ? values.Exception.Message
+            : "Description too big for embed.";
+
         DiscordEmbedBuilder builder = new()
         {
             Title = values.Exception.GetType().Name,
-            Description = (values.Exception.Message.Length is <= 4096) ? values.Exception.Message : "Description too big for embed.",
+            Description = description,
             Color = DiscordColor.Red
         };
 
@@ -656,7 +674,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         if (embeds?.Count > 0)
         {
-            if (embeds.Count > 10)
+            if (embeds.Count is > 10)
             {
                 _logger.TooManyEmbeds(embeds.Count);
                 builder.AddEmbeds(embeds.Take(10));
@@ -673,13 +691,13 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         List<FileStream> streams = [with(10)];
         if (filePaths?.Count > 0)
         {
-            const int maxFileSize = FileSizes.DiscordFileSize;
+            const int MaxFileSize = FileSizes.DiscordFileSize;
             long allFileSize = 0;
 
             foreach (string path in filePaths)
             {
                 FileInfo fileInfo = new(path);
-                if (fileInfo.Length > maxFileSize || allFileSize > maxFileSize)
+                if (fileInfo.Length is > MaxFileSize || allFileSize is > MaxFileSize)
                     break;
 
                 allFileSize += fileInfo.Length;
@@ -701,7 +719,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             _logger.UnableToSendMessage(e.Message);
         }
 
-        // If filePaths are provided, the streams are automatically there too
+        // If filePaths are provided, the streams are automatically there too.
         if (filePaths is { Count: > 0 })
         {
             foreach (FileStream stream in streams)
