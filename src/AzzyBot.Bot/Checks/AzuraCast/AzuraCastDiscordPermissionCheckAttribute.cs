@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using AzzyBot.Bot.Enums.AzuraCast;
 
@@ -11,5 +12,5 @@ namespace AzzyBot.Bot.Checks.AzuraCast;
 public sealed class AzuraCastDiscordPermissionCheckAttribute(AzuraCastDiscordPermission[] permissions) : ContextCheckAttribute
 #pragma warning restore MA0109 // Consider adding an overload with a Span<T> or Memory<T>
 {
-    public AzuraCastDiscordPermission[] Permissions { get; private init; } = permissions;
+    public IReadOnlyList<AzuraCastDiscordPermission> Permissions { get; private init; } = permissions;
 }

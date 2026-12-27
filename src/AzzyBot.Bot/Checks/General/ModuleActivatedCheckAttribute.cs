@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using AzzyBot.Bot.Enums.General;
 
@@ -11,5 +12,5 @@ namespace AzzyBot.Bot.Checks.General;
 public sealed class ModuleActivatedCheckAttribute(AzzyModules[] modules) : ContextCheckAttribute
 #pragma warning restore MA0109 // Consider adding an overload with a Span<T> or Memory<T>
 {
-    public AzzyModules[] Modules { get; } = modules;
+    public IReadOnlyList<AzzyModules> Modules { get; } = modules;
 }

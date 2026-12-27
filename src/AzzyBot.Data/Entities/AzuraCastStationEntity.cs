@@ -10,6 +10,11 @@ namespace AzzyBot.Data.Entities;
 public sealed class AzuraCastStationEntity
 {
     /// <summary>
+    /// The list behind <see cref="Requests"/>, which Entity Framework Core finds by its name and fills.
+    /// </summary>
+    private readonly List<AzuraCastStationRequestEntity> _requests = [];
+
+    /// <summary>
     /// The database id.
     /// </summary>
     public int Id { get; set; }
@@ -37,7 +42,8 @@ public sealed class AzuraCastStationEntity
     /// <summary>
     /// A list of the associated <see cref="AzuraCastStationRequestEntity"/> database items.
     /// </summary>
-    public ICollection<AzuraCastStationRequestEntity> Requests { get; } = [];
+    public IReadOnlyCollection<AzuraCastStationRequestEntity> Requests
+        => _requests;
 
     /// <summary>
     /// The UTC time when a song was last skipped.

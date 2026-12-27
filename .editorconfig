@@ -2468,10 +2468,6 @@ dotnet_diagnostic.MA0032.severity = none
 ## Off until the code is corrected (2026-12-27): 90 places, most of them the clock and Math.
 dotnet_diagnostic.RS0030.severity = none
 
-## RUL0003: No mutable collection in a public signature
-## Off until the code is corrected (2026-12-27): 4 properties.
-dotnet_diagnostic.RUL0003.severity = none
-
 ## RUL0013: A catch names the exceptions that it handles
 ## Off until the code is corrected (2026-12-27): 13 places.
 dotnet_diagnostic.RUL0013.severity = none

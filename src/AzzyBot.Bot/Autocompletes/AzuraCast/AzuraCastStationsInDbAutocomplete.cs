@@ -51,7 +51,7 @@ public sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStationsI
         if (!azuraCast.IsOnline)
             return [];
 
-        ICollection<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
+        IReadOnlyCollection<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
         if (stationsInDb.Count is 0)
             return [];
 

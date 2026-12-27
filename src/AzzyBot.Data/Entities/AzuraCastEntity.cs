@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
@@ -11,6 +10,11 @@ namespace AzzyBot.Data.Entities;
 [SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "Entity Framework Core is unable to handle Uri")]
 public sealed class AzuraCastEntity
 {
+    /// <summary>
+    /// The list behind <see cref="Stations"/>, which Entity Framework Core finds by its name and fills.
+    /// </summary>
+    private readonly List<AzuraCastStationEntity> _stations = [];
+
     /// <summary>
     /// The database id.
     /// </summary>
@@ -42,9 +46,10 @@ public sealed class AzuraCastEntity
     public AzuraCastPreferencesEntity Preferences { get; set; } = new();
 
     /// <summary>
-    /// A <see cref="ICollection"/> of the associated <see cref="AzuraCastStationEntity"/> database items.
+    /// The associated <see cref="AzuraCastStationEntity"/> database items.
     /// </summary>
-    public ICollection<AzuraCastStationEntity> Stations { get; } = [];
+    public IReadOnlyCollection<AzuraCastStationEntity> Stations
+        => _stations;
 
     /// <summary>
     /// The concurrency token for optimistic concurrency checks.
