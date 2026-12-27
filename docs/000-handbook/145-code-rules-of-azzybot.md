@@ -34,7 +34,7 @@ Where one of them differs from another page, it says which rule it changes and w
    A group that is missing there never appears in Discord ([add a command](../300-guides/015-add-a-command.md)).
 2. **A new or renamed command goes into every list that names commands.**
    The [context checks](../../src/AzzyBot.Bot/Commands/Checks) and the [help](../../src/AzzyBot.Bot/Utilities/AzzyHelp.cs) find a command by its name in text, so no build reports a missing one.
-3. **[DebugCommands.cs](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) compiles only in `Debug`.**
+3. **[DebugGroup.cs](../../src/AzzyBot.Bot/Commands/DebugGroup.cs) compiles only in `Debug`.**
    Code elsewhere that uses it stands inside `#if DEBUG`, because `Release` removes the file.
 4. **What differs in a container is decided at run time,** with `IsRunningInContainer` of [AzzyBotSettings](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.cs) and never with a configuration of its own, so that every build compiles the same code.
 

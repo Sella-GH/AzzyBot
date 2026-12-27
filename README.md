@@ -20,7 +20,7 @@ It is made for use with AzuraCast and does not work to its full glory without it
 
 ### Features
 
-The features of [AzuraCast](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Commands/AzuraCastCommands.cs):
+The features of [AzuraCast](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Commands/AzuraCastGroup.cs):
 
 - Create, manage and work with your station directly from Discord.
 - Check whether new files have been added to your station.
@@ -41,7 +41,7 @@ The features of [AzuraCast](https://github.com/Sella-GH/AzzyBot/blob/main/src/Az
 - Allow users to upload files in a specific channel.
 - View your AzuraCast system logs.
 
-The features of [music streaming](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Commands/MusicStreamingCommands.cs):
+The features of [music streaming](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Commands/PlayerGroup.cs):
 
 - Listen to songs, with SoundCloud as the one provider that you can choose.
 - Clear your upcoming song queue, or only one song from it.

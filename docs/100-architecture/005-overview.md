@@ -67,12 +67,12 @@ The bot has slash commands only, made with DSharpPlus.Commands, and their names 
 
 | Group | Class | Where it is registered |
 |---|---|---|
-| `admin` | [AdminCommands](../../src/AzzyBot.Bot/Commands/AdminCommands.cs) | The home server only |
-| `azuracast`, `dj`, `music` | [AzuraCastCommands](../../src/AzzyBot.Bot/Commands/AzuraCastCommands.cs) | Every server |
-| `config`, `legals` | [ConfigCommands](../../src/AzzyBot.Bot/Commands/ConfigCommands.cs) | Every server |
-| `core` | [CoreCommands](../../src/AzzyBot.Bot/Commands/CoreCommands.cs) | Every server |
-| `player` | [MusicStreamingCommands](../../src/AzzyBot.Bot/Commands/MusicStreamingCommands.cs) | Every server |
-| `debug` | [DebugCommands](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) | The home server, in `Debug` |
+| `admin` | [AdminGroup](../../src/AzzyBot.Bot/Commands/AdminGroup.cs) | The home server only |
+| `azuracast`, `dj`, `music` | [AzuraCastGroup](../../src/AzzyBot.Bot/Commands/AzuraCastGroup.cs) | Every server |
+| `config`, `legals` | [ConfigGroup](../../src/AzzyBot.Bot/Commands/ConfigGroup.cs) | Every server |
+| `core` | [CoreGroup](../../src/AzzyBot.Bot/Commands/CoreGroup.cs) | Every server |
+| `player` | [PlayerGroup](../../src/AzzyBot.Bot/Commands/PlayerGroup.cs) | Every server |
+| `debug` | [DebugGroup](../../src/AzzyBot.Bot/Commands/DebugGroup.cs) | The home server, in `Debug` |
 
 Before a command runs, its [context checks](../../src/AzzyBot.Bot/Commands/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
 A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
