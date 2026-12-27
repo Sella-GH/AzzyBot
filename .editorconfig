@@ -2451,7 +2451,7 @@ dotnet_diagnostic.CA1502.severity = none
 dotnet_diagnostic.CA1506.severity = none
 
 ## CA1515: Consider making public types internal
-## Off until the code is corrected (2026-12-27): 175 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
+## Off until the code is corrected (2026-12-27): 169 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
 dotnet_diagnostic.CA1515.severity = none
 
 ## MA0015: Specify the parameter name in ArgumentException
@@ -2463,7 +2463,7 @@ dotnet_diagnostic.MA0015.severity = none
 dotnet_diagnostic.MA0032.severity = none
 
 ## RS0030: Do not use banned APIs
-## Off until the code is corrected (2026-12-27): 101 places, most of them the clock and Math.
+## Off until the code is corrected (2026-12-27): 90 places, most of them the clock and Math.
 dotnet_diagnostic.RS0030.severity = none
 
 ## RUL0003: No mutable collection in a public signature
