@@ -65,6 +65,6 @@ The tests in [tests/CodeRules.Analyzers.Tests](../../tests/CodeRules.Analyzers.T
 
 | What you see | What to do |
 |---|---|
-| `NETSDK1045`, or a message that no SDK fits `global.json` | Install the SDK that [global.json](../../global.json) names. Never lower the version in the file to fit your machine |
+| `NETSDK1045`, or a message that no SDK fits [global.json](../../global.json) | Install the SDK that `global.json` names. Never lower the version in the file to fit your machine |
 | A restore that finds no package | Restore with `--configfile Nuget.config`, which holds the source |
 | A warning that only one configuration shows | Look for `#if` around the reported line |

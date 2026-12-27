@@ -66,7 +66,7 @@ The commands that find the workarounds are in the [runbook](../500-operations/03
 | Workaround | Where | Removal condition |
 |---|---|---|
 | `GenerateDocumentationFile` is on | `Directory.Build.props` | [roslyn issue 41640](https://github.com/dotnet/roslyn/issues/41640) is fixed |
-| `CA1034` is suppressed on the classes with extension blocks | The `Extensions` folders under `src/` | [sdk issue 51681](https://github.com/dotnet/sdk/issues/51681) is fixed |
+| `CA1034` is suppressed on the classes with extension blocks | The `Extensions` folders under [src/](../../src) | [sdk issue 51681](https://github.com/dotnet/sdk/issues/51681) is fixed |
 | `StopAsync` of the Discord host does nothing | [src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs](../../src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs) | `DiscordClient.Dispose` no longer throws after a disconnect |
 
 ## Notes
