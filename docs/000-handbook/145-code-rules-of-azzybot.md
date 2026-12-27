@@ -55,7 +55,7 @@ Where one of them differs from another page, it says which rule it changes and w
 
 ## Projects and files
 
-1. **A new project gets its own `COPY` line in all four Dockerfiles,** because the restore layer of each names the project files one by one.
+1. **A new project gets its own `COPY` line in both Dockerfiles,** because the restore layer of each names the project files one by one.
    A pull request builds no image, so the mistake shows only when the images are built.
 2. **The headings of the changelog have no brackets:** `## Unreleased` and `## <version> - <YYYY-MM-DD>`.
    This changes the form on the page [community files](090-community-files.md#the-changelog), because [New-ReleasePlan.ps1](../../scripts/New-ReleasePlan.ps1) reads the headings in this form.

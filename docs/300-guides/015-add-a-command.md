@@ -74,7 +74,7 @@ Add the command under `## Unreleased` in [CHANGELOG.md](../../CHANGELOG.md), and
 
 ## Check the result
 
-Build all four [configurations](../200-development/015-build-and-test.md#the-configurations), then start the bot and try the command on your server:
+Build both [configurations](../200-development/015-build-and-test.md#the-configurations), then start the bot and try the command on your server:
 
 ```bash
 cd src/AzzyBot.Bot

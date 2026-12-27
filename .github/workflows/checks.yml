@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     name: Build and test
-    # More speed than ubuntu-slim has: the solution is built four times
+    # More speed than ubuntu-slim has: the solution is built twice
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
