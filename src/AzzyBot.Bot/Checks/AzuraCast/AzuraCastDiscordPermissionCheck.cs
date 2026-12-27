@@ -21,12 +21,8 @@ using Microsoft.Extensions.Logging;
 namespace AzzyBot.Bot.Checks.AzuraCast;
 
 /// <summary>
-/// Represents a context check that validates whether a user of a Discord command has the necessary permissions to execute it.
+/// Fails a command whose user lacks the permission that the database preferences ask for, and returns a message.
 /// </summary>
-/// <remarks>
-/// This check ensures that specific commands are executed with specific permissions only defined in the database preferences.
-/// If the command is executed by an unauthorized user it returns a string and fails.
-/// </remarks>
 public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastDiscordPermissionCheckAttribute>
 {
     private readonly ILogger<AzuraCastDiscordPermissionCheck> _logger = logger;

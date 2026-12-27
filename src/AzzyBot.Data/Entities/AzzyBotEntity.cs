@@ -4,11 +4,8 @@ using System.ComponentModel.DataAnnotations;
 namespace AzzyBot.Data.Entities;
 
 /// <summary>
-/// The base entity for AzzyBot.
+/// The base entity for AzzyBot, which holds what the bot itself needs to remember.
 /// </summary>
-/// <remarks>
-/// This entity contains information used by the bot.
-/// </remarks>
 public sealed class AzzyBotEntity
 {
     /// <summary>
@@ -17,27 +14,18 @@ public sealed class AzzyBotEntity
     public int Id { get; set; }
 
     /// <summary>
-    /// The last saved <see cref="DateTimeOffset"/> timestamp when the database was cleaned up.
+    /// The UTC time when the database was last cleaned up.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastDatabaseCleanup { get; set; } = DateTimeOffset.MinValue;
 
     /// <summary>
-    /// The last saved <see cref="DateTimeOffset"/> timestamp when the bot checked for inactive guilds.
+    /// The UTC time when the bot last checked for inactive guilds.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastGuildReminderCheck { get; set; } = DateTimeOffset.MinValue;
 
     /// <summary>
-    /// The last saved <see cref="DateTimeOffset"/> timestamp when the bot checked for updates.
+    /// The UTC time when the bot last checked for updates.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastUpdateCheck { get; set; } = DateTimeOffset.MinValue;
 
     /// <summary>

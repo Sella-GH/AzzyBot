@@ -14,19 +14,13 @@ public sealed class AzuraCastStationChecksEntity
     public int Id { get; set; }
 
     /// <summary>
-    /// The state of the check if files have been changed.
+    /// Whether the station is checked for changed files, which also enables file caching.
     /// </summary>
-    /// <remarks>
-    /// This also enables file caching.
-    /// </remarks>
     public bool FileChanges { get; set; }
 
     /// <summary>
-    /// The <see cref="DateTimeOffset"/> of the last file changes check.
+    /// The UTC time of the last file changes check.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastFileChangesCheck { get; set; }
 
     /// <summary>

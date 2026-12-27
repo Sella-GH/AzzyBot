@@ -19,11 +19,8 @@ public sealed class AzuraCastStationRequestEntity
     public string SongId { get; set; } = string.Empty;
 
     /// <summary>
-    /// The timestamp when the request was scheduled.
+    /// The UTC time when the request was scheduled.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset Timestamp { get; set; }
 
     /// <summary>

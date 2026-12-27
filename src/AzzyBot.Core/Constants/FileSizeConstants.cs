@@ -3,18 +3,12 @@ namespace AzzyBot.Core.Constants;
 public static class FileSizeConstants
 {
     /// <summary>
-    /// The maximum file size for the file which is supposed to be uploaded to AzuraCast.
+    /// The maximum size in bytes, about 49.9 MB, of a file that is uploaded to AzuraCast.
     /// </summary>
-    /// <remarks>
-    /// 52323942 bytes (~49.9 MB)
-    /// </remarks>
     public const int AzuraFileSize = 52323942;
 
     /// <summary>
-    /// The maximum file size for the file which is supposed to be uploaded to Discord.
+    /// The maximum size in bytes, about 9.9 MB, of a file that is uploaded to Discord.
     /// </summary>
-    /// <remarks>
-    /// 10380902 bytes (~9.9 MB)
-    /// </remarks>
     public const int DiscordFileSize = 10380902;
 }
