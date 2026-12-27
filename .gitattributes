@@ -1,5 +1,30 @@
+# Shared settings: start
+# Git normalises the line endings of every text file
+* text=auto
+
+# Shells run these files, and a carriage return breaks them
+*.sh text eol=lf
+.githooks/* text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+
+# The command prompt of Windows needs CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.woff2 binary
+
+# CRLF on every checkout, because RCS0044 asks for it and a build on Linux reads the same files
+*.cs text eol=crlf
+*.snk binary
+# Shared settings: end
+
 ###############################################################################
-# Set default behavior to automatically normalize line endings.
+# Set default behaviour to automatically normalise line endings.
 ###############################################################################
 *.cs text eol=crlf
 *.json text eol=crlf
@@ -11,7 +36,7 @@
 .* text eol=crlf
 
 ###############################################################################
-# Set default behavior for command prompt diff.
+# Set default behaviour for command prompt diff.
 #
 # This is need for earlier builds of msysgit that does not have it on by
 # default for csharp files.
@@ -43,7 +68,7 @@
 #*.wwaproj   merge=binary
 
 ###############################################################################
-# behavior for image files
+# behaviour for image files
 #
 # image files are treated as binary by default.
 ###############################################################################
@@ -52,7 +77,7 @@
 #*.gif   binary
 
 ###############################################################################
-# diff behavior for common document formats
+# diff behaviour for common document formats
 # 
 # Convert binary document formats to text before diffing them. This feature
 # is only available from the command line. Turn it on by uncommenting the 

@@ -1,4 +1,6 @@
-# Checks a pull request. It reads the repository only and gets no secret, because anybody can open one.
+# Runs the parts of the local check that a pull request needs, also for one from a fork (docs/500-operations/030-local-check.md).
+# It runs the code of the pull request, so it never gets a secret or a write permission and never starts on pull_request_target.
+# A rule of the repository requires the job by its name, so a new name goes into that rule at the same moment.
 name: Pull request
 
 on:
@@ -12,8 +14,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Checks
-    permissions:
-      contents: read
-    uses: $/.github/workflows/checks.yml
+  check:
+    name: Pull request check
+    # Docker, and more speed than ubuntu-slim has: the solution is built four times
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The checks compare the change with its base
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Run the local check
+        shell: pwsh
+        env:
+          # gh asks about each changed pin of an action (docs/500-operations/120-pins-of-the-actions.md). This token only reads
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_BASE_REF -Part auto -Strict

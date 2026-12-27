@@ -1,16 +1,23 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
+# Dependabot version updates, every Wednesday, in as few pull requests as possible.
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2
+
 updates:
   - package-ecosystem: "github-actions"
+    # The first folder stands for .github/workflows, and an action of the repository is found only when its folder is named
     directories:
-      - "/.github/workflows"
-      - "/.github/actions"
+      - "/"
+      - "/.github/actions/*"
+    # This project does not change these general workflows, and their next version brings the new pins
+    exclude-paths:
+      - ".github/workflows/backports.yml"
+      - ".github/workflows/links.yml"
+      - ".github/workflows/pull-request-text.yml"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
     assignees:
       - "Sella-GH"
     commit-message:
@@ -20,20 +27,19 @@ updates:
       - "area-ci"
       - "area-dependencies"
     groups:
-      CodeQL:
+      actions:
         applies-to: version-updates
         patterns:
-          - "github/codeql-action"
-          - "github/codeql-action/*"
-        update-types:
-          - "major"
-          - "minor"
-          - "patch"
+          - "*"
 
+  # The SDK of global.json. A new major version is a move of its own.
   - package-ecosystem: "dotnet-sdk"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
     assignees:
       - "Sella-GH"
     commit-message:
@@ -44,12 +50,22 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types:
-          - "version-update:semver-major" # We only want minor and patch releases of the newest SDK(s)
+          - "version-update:semver-major"
 
+  # One pull request for DSharpPlus, one for the patches and one for the minor versions, each of which is reviewed as a task of its own.
+  # A package with both a new patch and a new minor version comes only in the second one, so raise its patch by hand while that one waits.
   - package-ecosystem: "nuget"
-    directory: "/"
+    # The folder of every project, and of each new one, or its packages stay as they are. The versions of a Directory.Packages.props in the root are found from there.
+    # Only the general analysers and their tests are missing, because their next version brings the new packages. exclude-paths has no effect for NuGet.
+    directories:
+      - "/src/AzzyBot.Bot"
+      - "/src/AzzyBot.Core"
+      - "/src/AzzyBot.Data"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
     assignees:
       - "Sella-GH"
     commit-message:
@@ -57,71 +73,48 @@ updates:
       include: "scope"
     labels:
       - "area-dependencies"
+    # A package that moves with something else by hand gets an entry here, with the reason
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+      # The packages of the general analysers, which Dependabot also finds from a project that references those
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      - dependency-name: "PolySharp"
     groups:
+      # All DSharpPlus packages move to the same nightly build together.
+      # This group has no update-types, because a new nightly build changes no major, minor or patch number, and Dependabot leaves such an update out of every group that names types.
       DSharpPlus:
         applies-to: version-updates
         patterns:
-        - "DSharpPlus"
-        - "DSharpPlus.*"
-      Analyzers:
+          - "DSharpPlus"
+          - "DSharpPlus.*"
+      patch:
         applies-to: version-updates
         patterns:
-        - "Roslynator.Analyzers"
-        - "Roslynator.CodeAnalysis.Analyzers"
-        - "Roslynator.CodeFixes"
-        - "Roslynator.Formatting.Analyzers"
-        - "Roslynator.Refactorings"
-        - "SonarAnalyzer.CSharp"
-        update-types:
-        - "major"
-        - "minor"
-        - "patch"
-      Core:
-        applies-to: version-updates
-        patterns:
-        - "Lavalink4NET.DSharpPlus.Nightly"
-        - "Microsoft.EntityFrameworkCore.Design"
-        - "Microsoft.EntityFrameworkCore.Tools"
-        - "Microsoft.Extensions.Hosting"
-        - "Microsoft.Extensions.Http"
-        - "NReco.Logging.File"
-        update-types:
-        - "minor"
-        - "patch"
-      Database:
-        applies-to: version-updates
-        patterns:
-        - "Npgsql.EntityFrameworkCore.PostgreSQL"
-        update-types:
-        - "minor"
-        - "patch"
-      Others:
-        applies-to: version-updates
+          - "*"
         exclude-patterns:
-        - "DSharpPlus"
-        - "DSharpPlus.*"
-        - "Microsoft.EntityFrameworkCore.Design"
-        - "Microsoft.EntityFrameworkCore.Tools"
-        - "Microsoft.Extensions.Hosting"
-        - "Microsoft.Extensions.Http"
-        - "Lavalink4NET.DSharpPlus.Nightly"
-        - "Npgsql.EntityFrameworkCore.PostgreSQL"
-        - "NReco.Logging.File"
-        - "Roslynator.Analyzers"
-        - "Roslynator.CodeAnalysis.Analyzers"
-        - "Roslynator.CodeFixes"
-        - "Roslynator.Formatting.Analyzers"
-        - "Roslynator.Refactorings"
-        - "SonarAnalyzer.CSharp"
+          - "DSharpPlus"
+          - "DSharpPlus.*"
         update-types:
-        - "major"
-        - "minor"
-        - "patch"
+          - "patch"
+      minor:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "DSharpPlus"
+          - "DSharpPlus.*"
+        update-types:
+          - "minor"
 
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
     assignees:
       - "Sella-GH"
     commit-message:
@@ -130,3 +123,12 @@ updates:
     labels:
       - "area-docker"
       - "area-dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+    groups:
+      docker:
+        applies-to: version-updates
+        patterns:
+          - "*"

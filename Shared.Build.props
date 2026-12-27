@@ -1,0 +1,50 @@
+<Project>
+  <!-- The build settings that every project shares. Directory.Build.props imports this file first, so its own values win. -->
+  <PropertyGroup>
+    <!-- Never preview in shipped code -->
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Throw on integer overflow instead of wrapping silently -->
+    <CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
+    <!-- Compiler strict mode, which reports code that the compiler otherwise accepts for compatibility: https://www.meziantou.net/csharp-compiler-strict-mode.htm -->
+    <Features>$(Features);strict</Features>
+    <!-- Reproducible builds: the flag normalises the source paths. See https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#continuousintegrationbuild -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true' Or '$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- One artifacts/ folder for every output: https://learn.microsoft.com/dotnet/core/sdk/artifacts-output -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+    <!-- Source generator for Configuration.Get and Bind calls, needed for trimming and AOT -->
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <!-- Keeps the commit hash out of the informational version, so the version does not change with every commit -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- A published folder holds no XML documentation, neither of the project nor of its references: https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#publishdocumentationfiles -->
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <!-- Reports an SDK with a known vulnerability (NETSDK1238), one out of support (NETSDK1239) and one whose feature band gets no more releases (NETSDK1240): https://learn.microsoft.com/dotnet/core/tools/sdk-errors/netsdk1238 -->
+    <CheckSdkVulnerabilities>true</CheckSdkVulnerabilities>
+  </PropertyGroup>
+
+  <!-- A project whose name ends in .Tests or .IntegrationTests is a test project. The name decides, because the SDK reads the output type before Directory.Build.targets. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or $(MSBuildProjectName.EndsWith('.IntegrationTests'))">
+    <IsTestProject>true</IsTestProject>
+    <!-- xunit v3 runs a test project as a program -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+
+  <!-- The analysers -->
+  <PropertyGroup>
+    <!-- Every rule of the newest analysis level, see .editorconfig for the severities: https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#analysislevel -->
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
+    <!-- The compiler reports an unnecessary using directive (IDE0005) only with this file: https://github.com/dotnet/roslyn/issues/41640 -->
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <!-- Every Meziantou.Analyzer rule as a warning, see .editorconfig for the rules turned off: https://github.com/meziantou/Meziantou.Analyzer -->
+    <MeziantouAnalysisMode>all-warnings</MeziantouAnalysisMode>
+    <!-- Report vulnerable direct and transitive packages: https://learn.microsoft.com/nuget/concepts/auditing-packages -->
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- Nullable warnings and the NuGet audit findings (low to critical severity) fail the build -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable;NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

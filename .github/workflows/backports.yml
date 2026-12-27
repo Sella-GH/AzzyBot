@@ -1,6 +1,10 @@
+# Backports a merged pull request to a release branch when a maintainer comments "/backport to release/<version>" on it.
+# Every other comment skips the job, so it starts no runner. docs/500-operations/025-releases.md also shows the local way.
+# workflow-form: allow-concurrency - each comment asks for a backport of its own, and a group drops a run that waits when the next one comes
 name: Backports
 
 on:
+  # zizmor: ignore[dangerous-triggers] the job starts only for a comment of the owner, a member or a collaborator, and runs no code of the pull request
   issue_comment:
     types: [created]
 
@@ -13,7 +17,7 @@ jobs:
     # Everyone can comment in a public repository, and the job may write
     if: >-
       ${{ github.event.issue.pull_request
-      && startsWith(github.event.comment.body, '/backport to rel/')
+      && startsWith(github.event.comment.body, '/backport to release/')
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) }}
     runs-on: ubuntu-slim
     timeout-minutes: 10
@@ -24,21 +28,21 @@ jobs:
       - name: Read the release branch
         id: target
         env:
-          # An environment variable, so that the comment never becomes part of the script text
+          # An environment variable, so that the comment never becomes part of the script text.
           COMMENT: ${{ github.event.comment.body }}
         run: |
           line="${COMMENT%%$'\n'*}"
           line="${line%$'\r'}"
-          if [[ ! "$line" =~ ^/backport\ to\ (rel/[0-9A-Za-z][0-9A-Za-z._-]*)[[:space:]]*$ ]]; then
-            echo "::error::The comment names no release branch. Write /backport to rel/<version> on its first line."
+          if [[ ! "${line}" =~ ^/backport\ to\ (release/[0-9A-Za-z][0-9A-Za-z._-]*)[[:space:]]*$ ]]; then
+            printf '::error::The comment names no release branch. Write /backport to release/<version> on its first line.\n' >&2
             exit 1
           fi
-          echo "branch=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          printf 'branch=%s\n' "${BASH_REMATCH[1]}" >> "${GITHUB_OUTPUT}"
 
       - name: Checkout
+        # workflow-form: allow-credentials - the next step pushes with the credentials of the checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The next step pushes with the credentials of the checkout
           persist-credentials: true
 
       - name: Open the backport
@@ -48,4 +52,16 @@ jobs:
           # Only the comment chooses a branch, never a label
           label_pattern: ''
           pull_title: '[Backport] #${pull_number} to ${target_branch}'
-          pull_description: Backport of #${pull_number} to ${target_branch}
+          pull_description: |
+            ## What and why
+
+            Backport of #${pull_number} to ${target_branch}
+
+            ## Validation
+
+            The backport ran no check of its own, so the checks of this pull request decide.
+            Framework first: none needed - the change was reviewed in #${pull_number}
+
+            ## Documentation
+
+            Documentation: none needed - the documents were reviewed in #${pull_number}

@@ -8,3 +8,11 @@ contact_links :
   - name : Azzy Wiki
     url : https://github.com/Sella-GH/AzzyBot/wiki
     about : "Check out the wiki for a guide on how to prepare and set-up the discord bot."
+
+  - name : Read the documentation
+    url : https://github.com/Sella-GH/AzzyBot/blob/main/docs/README.md
+    about : "Find the reference pages and the rules of the repository."
+
+  - name : Report a vulnerability
+    url : https://github.com/Sella-GH/AzzyBot/security/policy
+    about : "Report a security problem privately, never in a public issue."

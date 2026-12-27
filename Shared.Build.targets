@@ -1,0 +1,98 @@
+<Project>
+  <!-- The build settings that depend on what a project file sets, so Directory.Build.targets imports this file. -->
+
+  <!-- Runtime async compiles async methods without compiler-generated state machines, so stack traces name the method itself. It needs the runtime of .NET 11. -->
+  <PropertyGroup Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+
+  <!-- System.Text.Json uses the source-generated contexts and never reflection. A library leaves the mode to its consumer. -->
+  <PropertyGroup Condition="('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe') And '$(JsonSerializerIsReflectionEnabledByDefault)' == ''">
+    <JsonSerializerIsReflectionEnabledByDefault>False</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <!-- A null or a missing value that the type does not allow fails the read, also in a source-generated context that does not say so. A library sets both in its contexts, because these switches belong to the program: https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/nullable-annotations -->
+  <ItemGroup Condition="'$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe'">
+    <RuntimeHostConfigurationOption Include="System.Text.Json.Serialization.RespectNullableAnnotationsDefault" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.Text.Json.Serialization.RespectRequiredConstructorParametersDefault" Value="true" />
+  </ItemGroup>
+
+  <!-- The compiled files name their sources under /_/ instead of the folder of the repository, so no path of a machine ships, also not from a local publish. The SDK writes the same names into Source Link, so a debugger still finds the source of a package. A Debug build keeps the real paths, because a debugger finds no breakpoint without them: https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-options/advanced#pathmap -->
+  <PropertyGroup Condition="'$(DeterministicSourcePaths)' == '' And '$(Configuration)' != 'Debug'">
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+  </PropertyGroup>
+  <!-- The SDK takes the folder from Git and compares it letter by letter. So it maps nothing without the Git history, such as in a container, or when Windows gives the drive letter once as s: and once as S:. These two entries cover both, and they give the name that the SDK gives, because another one would break Source Link. -->
+  <PropertyGroup Condition="'$(DeterministicSourcePaths)' == 'true'">
+    <_RepositoryPath>$(MSBuildThisFileDirectory.Replace(',', ',,').Replace('=', '=='))</_RepositoryPath>
+    <PathMap>$(_RepositoryPath.Substring(0, 1).ToUpperInvariant())$(_RepositoryPath.Substring(1))=/_/,$(_RepositoryPath.Substring(0, 1).ToLowerInvariant())$(_RepositoryPath.Substring(1))=/_/,$(PathMap)</PathMap>
+  </PropertyGroup>
+
+  <!-- The banned-symbol list applies to every project except tests, and the second one only to a project that is compatible with native AOT: https://github.com/dotnet/roslyn/blob/main/src/RoslynAnalyzers/Microsoft.CodeAnalysis.BannedApiAnalyzers/BannedApiAnalyzers.Help.md -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
+    <UseBannedSymbols>true</UseBannedSymbols>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseBannedSymbols)' == 'true'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Aot.txt" Condition="'$(IsAotCompatible)' == 'true' Or '$(PublishAot)' == 'true'" />
+  </ItemGroup>
+
+  <!-- Without its analyser the list does nothing and nobody notices. The project references the package itself, so that Dependabot can move its version. -->
+  <Target Name="RequireBannedSymbolAnalyser" BeforeTargets="CoreCompile" Condition="'$(UseBannedSymbols)' == 'true' And '$(RunAnalyzers)' != 'false' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_BannedSymbolAnalyser Include="@(Analyzer)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.CSharp.BannedApiAnalyzers'" />
+    </ItemGroup>
+    <Error Condition="'@(_BannedSymbolAnalyser)' == ''" Text="BannedSymbols.txt applies to this project, but its analyser is missing. Add the package Microsoft.CodeAnalysis.BannedApiAnalyzers." />
+  </Target>
+
+  <!-- The analysers in src/CodeRules.Analyzers run in every project that imports this file. RUL0003, RUL0005 and RUL0010 skip a test project themselves, and a project reference delivers no props file, so the property that they read is made visible here. The analysers run in the compiler of this machine, so they are built for AnyCPU and not for the platform of the project: the compiler of an x64 machine cannot load an assembly for Arm64 (CS8034), and a publish then runs without the rules. The value is the one that a solution builds them with, so a build of the solution compiles them once. A project that must build without them sets UseCodeRules to false. -->
+  <ItemGroup Condition="'$(UseCodeRules)' != 'false'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/CodeRules.Analyzers/CodeRules.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetPlatform="Platform=AnyCPU" PrivateAssets="all" />
+    <CompilerVisibleProperty Include="IsTestProject" />
+  </ItemGroup>
+
+  <!-- Trimming and native AOT warnings are errors in the build of every AOT-compatible project, so a plain dotnet build fails on them. The list is every identifier of the trim (IL2xxx) and AOT (IL3xxx) analysers, because MSBuild has no pattern for it. -->
+  <PropertyGroup Condition="'$(IsAotCompatible)' == 'true' Or '$(PublishAot)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);IL2001;IL2002;IL2003;IL2004;IL2005;IL2006;IL2007;IL2008;IL2009;IL2010;IL2011;IL2012;IL2013;IL2014;IL2015;IL2016;IL2017;IL2018;IL2019;IL2020;IL2021;IL2022;IL2023;IL2024;IL2025;IL2026;IL2027;IL2028;IL2029;IL2030;IL2031;IL2032;IL2033;IL2034;IL2035;IL2036;IL2037;IL2038;IL2039;IL2040;IL2041;IL2042;IL2043;IL2044;IL2045;IL2046;IL2047;IL2048;IL2049;IL2050;IL2051;IL2052;IL2053;IL2054;IL2055;IL2056;IL2057;IL2058;IL2059;IL2060;IL2061;IL2062;IL2063;IL2064;IL2065;IL2066;IL2067;IL2068;IL2069;IL2070;IL2071;IL2072;IL2073;IL2074;IL2075;IL2076;IL2077;IL2078;IL2079;IL2080;IL2081;IL2082;IL2083;IL2084;IL2085;IL2086;IL2087;IL2088;IL2089;IL2090;IL2091;IL2092;IL2093;IL2094;IL2095;IL2096;IL2097;IL2098;IL2099;IL2100;IL2101;IL2102;IL2103;IL2104;IL2105;IL2106;IL2107;IL2108;IL2109;IL2110;IL2111;IL2112;IL2113;IL2114;IL2115;IL2116;IL2117;IL2118;IL2119;IL2120;IL2121;IL2122;IL2123;IL2124;IL2125;IL2126;IL2127;IL3000;IL3001;IL3002;IL3003;IL3004;IL3005;IL3050;IL3051;IL3052;IL3053;IL3054;IL3055;IL3056;IL3057;IL3058</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- A native AOT program for Windows loads the libraries of its import table only from the system folder, so a planted bcrypt.dll beside it is not loaded: https://learn.microsoft.com/cpp/build/reference/dependentloadflag. Only the linker of Windows knows the switch. A program that needs such a library from its own folder sets LoadImportsFromSystemFolder to false. -->
+  <ItemGroup Condition="'$(PublishAot)' == 'true' And $(RuntimeIdentifier.StartsWith('win-')) And '$(LoadImportsFromSystemFolder)' != 'false'">
+    <LinkerArg Include="/DEPENDENTLOADFLAG:0x800" />
+  </ItemGroup>
+  <!-- The linker writes the full path of the .pdb file into the program, which PathMap does not change. %_PDB% leaves its name only, and a debugger looks beside the program first: https://learn.microsoft.com/cpp/build/reference/pdbaltpath-use-alternate-pdb-path -->
+  <ItemGroup Condition="'$(PublishAot)' == 'true' And $(RuntimeIdentifier.StartsWith('win-'))">
+    <LinkerArg Include="/PDBALTPATH:%25_PDB%25" />
+  </ItemGroup>
+
+  <!-- The compiler writes the XML documentation only for its own checks (see GenerateDocumentationFile), so nothing but a package keeps the file in its output folder. IsPackable is read before the SDK sets its default, which is true for a program too. -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'false' Or ('$(IsPackable)' == '' And ('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe'))">
+    <RemoveDocumentationFile>true</RemoveDocumentationFile>
+    <!-- The documentation of a referenced project is not copied beside its library. Replace returns the list with escaped semicolons, which makes it one entry that matches no file, so Unescape turns it back into a list. Without it a WinUI application loses the .pri files of its packages, and their controls appear without a template. -->
+    <AllowedReferenceRelatedFileExtensions>$([MSBuild]::Unescape($(AllowedReferenceRelatedFileExtensions.Replace('.xml;', ''))))</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+  <Target Name="RemoveDocumentationFileFromOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(RemoveDocumentationFile)' == 'true'">
+    <Delete Files="@(FinalDocFile)" />
+  </Target>
+
+  <!-- Every date in the build comes from the commit and never from the clock, so two builds of one commit are identical. SOURCE_DATE_EPOCH (https://reproducible-builds.org/docs/source-date-epoch/) wins over the commit, for a build without the Git history such as one in a container. Without both it is 1 January 2026.
+       SourceDateEpoch holds the seconds since 1970, SourceDateTime the same as a text in UTC and SourceYear its year. {year} in Copyright becomes the year. A target that needs one of them depends on this one. -->
+  <Target Name="ResolveSourceDate" BeforeTargets="GetAssemblyAttributes;GenerateNuspec">
+    <PropertyGroup>
+      <SourceDateEpoch Condition="'$(SourceDateEpoch)' == ''">$(SOURCE_DATE_EPOCH)</SourceDateEpoch>
+    </PropertyGroup>
+    <!-- rev-list prints "<seconds> <hash>" and needs no format with a percent sign, which the shells of Windows and Linux escape differently -->
+    <Exec Condition="'$(SourceDateEpoch)' == ''" Command="git rev-list --timestamp --max-count=1 HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_SourceCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="_SourceCommitExitCode" />
+    </Exec>
+    <PropertyGroup>
+      <SourceDateEpoch Condition="'$(SourceDateEpoch)' == '' And '$(_SourceCommitExitCode)' == '0'">$(_SourceCommit.Split(' ')[0])</SourceDateEpoch>
+      <SourceDateEpoch Condition="'$(SourceDateEpoch)' == ''">1767225600</SourceDateEpoch>
+      <SourceDateTime>$([System.DateTimeOffset]::FromUnixTimeSeconds($(SourceDateEpoch)).UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss'))</SourceDateTime>
+      <SourceYear>$(SourceDateTime.Substring(0, 4))</SourceYear>
+      <Copyright>$(Copyright.Replace('{year}', '$(SourceYear)'))</Copyright>
+      <!-- The files in a package get this time, because two packs of one commit otherwise differ: https://learn.microsoft.com/nuget/create-packages/deterministic-packages -->
+      <DeterministicTimestamp Condition="'$(DeterministicTimestamp)' == ''">$(SourceDateEpoch)</DeterministicTimestamp>
+    </PropertyGroup>
+  </Target>
+</Project>

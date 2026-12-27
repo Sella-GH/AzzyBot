@@ -1,0 +1,2 @@
+T:System.ComponentModel.DescriptionAttribute;Read an enum's display data through a switch expression instead of a DescriptionAttribute lookup, which needs reflection.
+T:System.Linq.Enumerable;Use loops and pre-sized collections instead of LINQ in an AOT-compatible project.

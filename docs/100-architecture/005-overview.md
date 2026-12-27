@@ -1,0 +1,153 @@
+---
+title: Architecture overview
+type: architecture
+summary: The three projects of AzzyBot, how it starts, its services, commands, database, music through Lavalink, encrypted values, scheduled jobs and the reasons for runtime choices.
+audience: [agent, human]
+covers: [src/AzzyBot.Bot/Program.cs, src/AzzyBot.Bot/Extensions/**, src/AzzyBot.Bot/Services/**, src/AzzyBot.Core/Utilities/Crypto.cs, src/AzzyBot.Data/Extensions/**, src/AzzyBot.Data/Services/**, Directory.Build.props]
+last_reviewed: 2026-12-27
+status: current
+---
+
+# Architecture overview
+
+AzzyBot is one program that connects to Discord, answers slash commands, watches AzuraCast instances and plays music in voice channels through Lavalink.
+
+## Parts
+
+| Project | Job | Uses |
+|---|---|---|
+| [AzzyBot.Bot](../../src/AzzyBot.Bot) | The program with its commands, services, jobs and settings | Core and Data |
+| [AzzyBot.Core](../../src/AzzyBot.Core) | [Encryption](../../src/AzzyBot.Core/Utilities/Crypto.cs), [logging](../../src/AzzyBot.Core/Extensions/ILoggingBuilderExtensions.cs), files and system statistics | Nothing of the others |
+| [AzzyBot.Data](../../src/AzzyBot.Data) | Entities, migrations and database access with Entity Framework Core | Core |
+
+Outside the program there are Discord, a PostgreSQL database, a Lavalink server and the AzuraCast instances of the servers that use the bot.
+The bot reads the releases of its own repository on GitHub to announce a newer version.
+
+## How it starts
+
+[Program.cs](../../src/AzzyBot.Bot/Program.cs) does these steps in this order:
+
+1. It reads the log level.
+   `Debug` and `Release` take the argument `-LogLevel=<level>`, and the two Docker configurations the variables `LOG_LEVEL` and `LOG_RETENTION_DAYS`.
+2. A Docker build waits 30 seconds for the database, unless `SKIP_WAITING` is `true`.
+3. It builds an empty host and adds the logging to the console and to a file for each day in `Logs/`.
+4. It reads the settings file of the configuration from `Settings/` below the current folder ([the configurations](../200-development/015-build-and-test.md#the-configurations)).
+5. It registers the services and validates every section of the settings.
+   An invalid section ends the program with its message.
+6. It applies the pending migrations, and it waits for as long as the database does not answer.
+7. It starts the jobs that run at start, then the hosted services.
+
+The first hosted service, [CoreServiceHost](../../src/AzzyBot.Bot/Services/Modules/CoreServiceHost.cs), creates the row of the bot in the database and changes the encryption key when a new one is set.
+[DiscordBotServiceHost](../../src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs) then connects to Discord with the status of the settings and logs the address that invites the bot.
+
+The bot has one home server, the one of the setting `ServerId`, and it ends itself when it is not a member of it ([DiscordGuildsHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordGuildsHandler.cs)).
+
+## Services
+
+The services are singletons, registered in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs).
+
+| Service | Job |
+|---|---|
+| [DiscordBotService](../../src/AzzyBot.Bot/Services/DiscordBotService.cs) | Sends messages, checks channel permissions and reports errors to the error channel |
+| [WebRequestService](../../src/AzzyBot.Bot/Services/WebRequestService.cs) | Every HTTP request, with one named client and retries |
+| [UpdaterService](../../src/AzzyBot.Bot/Services/UpdaterService.cs) | Looks for a newer release of the bot |
+| [CoreService](../../src/AzzyBot.Bot/Services/Modules/CoreService.cs) | Reminds and then removes servers that do not use the bot |
+| [AzuraCastApiService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastApiService.cs) | The calls of the AzuraCast API |
+| [AzuraCastFileService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastFileService.cs) | Finds added and removed files of a station |
+| [AzuraCastPingService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastPingService.cs) | Finds out whether an instance is online |
+| [AzuraCastUpdateService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastUpdateService.cs) | Looks for updates of an instance |
+| [MusicStreamingService](../../src/AzzyBot.Bot/Services/Modules/MusicStreamingService.cs) | The player of a server |
+| [CronJobManager](../../src/AzzyBot.Bot/Services/CronJobManager.cs) | Starts a job at once and takes the exceptions of the jobs |
+
+The bot asks Discord for the intents of servers and of voice states only.
+
+## Commands
+
+The bot has slash commands only, made with DSharpPlus.Commands, and their names are written with hyphens (kebab case).
+
+| Group | Class | Where it is registered |
+|---|---|---|
+| `admin` | [AdminCommands](../../src/AzzyBot.Bot/Commands/AdminCommands.cs) | The home server only |
+| `azuracast`, `dj`, `music` | [AzuraCastCommands](../../src/AzzyBot.Bot/Commands/AzuraCastCommands.cs) | Every server |
+| `config`, `legals` | [ConfigCommands](../../src/AzzyBot.Bot/Commands/ConfigCommands.cs) | Every server |
+| `core` | [CoreCommands](../../src/AzzyBot.Bot/Commands/CoreCommands.cs) | Every server |
+| `player` | [MusicStreamingCommands](../../src/AzzyBot.Bot/Commands/MusicStreamingCommands.cs) | Every server |
+| `debug` | [DebugCommands](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) | The home server, in `Debug` and `Docker-debug` |
+
+Before a command runs, its [context checks](../../src/AzzyBot.Bot/Commands/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
+A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
+
+## Database
+
+PostgreSQL holds what each server has set up.
+[AzzyDbContext](../../src/AzzyBot.Data/Services/AzzyDbContext.cs) comes from a pooled factory, and the commands and jobs read and write through [DbActions](../../src/AzzyBot.Data/Services/DbActions.cs).
+
+| Entity | Holds |
+|---|---|
+| `GuildEntity` and its preferences | A server, the acceptance of the legal terms and its general settings |
+| `AzuraCastEntity`, its checks and preferences | The AzuraCast instance of a server |
+| `AzuraCastStationEntity`, its checks, preferences and requests | A station of an instance |
+| `MusicStreamingEntity` | The volume and the now playing message of the player |
+| `AzzyBotEntity` | When the bot last cleaned up, reminded and looked for updates |
+
+The connection settings are in the section `DatabaseSettings`, with an optional TLS connection and an optional server version.
+[Change the database](../300-guides/005-change-the-database.md) says how the schema changes.
+
+## Music through Lavalink
+
+The bot sends no audio itself.
+[Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET) tells a [Lavalink](https://github.com/lavalink-devs/Lavalink) server what to play, and that server streams into the voice channel.
+The address and the password come from `MusicStreamingSettings`.
+Without an address the bot takes port 2333 on the host `AzzyBot-Ms`, which is the name in the compose files, so a bot outside Docker needs `LavalinkHost` in its settings.
+The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and leaves the other built-in sources off.
+
+## Encryption of stored values
+
+These values are encrypted with AES-GCM and a 256-bit key before they are stored:
+
+- the address of an AzuraCast instance
+- the administrative API key of an instance
+- the API key of a station
+
+The key is the setting `EncryptionKey`, which has 32 ASCII characters.
+When `NewEncryptionKey` is set, the bot encrypts the stored values again at its next start and writes the new key into its settings file.
+
+## Scheduled jobs
+
+[NCronJob](https://github.com/NCronJob-Dev/NCronJob) runs the jobs of [Services/CronJobs/](../../src/AzzyBot.Bot/Services/CronJobs).
+A `Debug` build runs them every few minutes, so their effect shows while you work on them.
+
+| Job | Runs | Also at start or on demand |
+|---|---|---|
+| `AzuraPersistentNowPlayingJob`, `MusicStreamingPersistentNowPlayingJob` | Every minute | |
+| `AzuraStatusPingJob` | Every 15 minutes | On demand |
+| `AzuraCheckFileChangesJob` | Every hour | On demand |
+| `AzuraCheckUpdatesJob`, `AzzyBotUpdateCheckJob` | Every 6 hours | The first on demand |
+| `AzuraCheckApiPermissionsJob`, `AzzyBotCheckPermissionsJob` | Every 12 hours | On demand |
+| `AzzyBotInactiveGuildJob`, `DatabaseCleaningJob`, `LogfileCleaningJob` | Every day | The first on demand, the others at start |
+| `AzuraRequestJob` | Never on its own | For each song request |
+
+## Runtime choices
+
+The settings are in [Directory.Build.props](../../Directory.Build.props), the project files and the Dockerfiles.
+
+| Choice | Reason |
+|---|---|
+| Runtime async (`runtime-async=on`) | The runtime of .NET 11 handles async methods itself, without a state machine of the compiler |
+| Server garbage collection | The bot runs as a service that serves many servers at once |
+| Globalisation is not invariant | Cultures stay available, so the images hold ICU and set the locale |
+| JSON with source generators, reflection off | The types that are serialised are known at build time |
+| Configuration binding with a source generator | The settings are bound by generated code instead of reflection |
+| `libmsquic` in the images | HTTP/3 needs it, and a request may use a newer HTTP version when the server offers one |
+| Overflow checks | An integer overflow throws instead of giving a wrong value |
+
+## Constraints
+
+- The names of the settings classes and of the entity classes stay ([names that others depend on](../000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on)).
+- `StopAsync` does not disconnect the Discord client ([start and stop](../000-handbook/145-code-rules-of-azzybot.md#start-and-stop)).
+
+## Related
+
+- [Set up](../200-development/005-setup.md)
+- [Add a command](../300-guides/015-add-a-command.md)
+- [Change the database](../300-guides/005-change-the-database.md)

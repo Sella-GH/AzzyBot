@@ -1,4 +1,5 @@
-# Builds every configuration of the solution and tests the scripts. A pull request and a release call it.
+# Builds every configuration of the solution and tests the scripts before a release, which calls it.
+# It runs named parts of the local check, so both run the same commands (docs/500-operations/030-local-check.md).
 name: Checks
 
 on:
@@ -19,6 +20,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The secret scan of the local check reads the whole history
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up .NET
@@ -26,25 +29,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      # NU1900 says that nuget.org gave no list of known weaknesses. It says nothing about the code, so it stays a warning.
-      - name: Restore
-        run: dotnet restore AzzyBot.slnx --configfile Nuget.config -warnaserror -warnnotaserror:NU1900
-
-      - name: Build every configuration
-        shell: bash
-        run: |
-          for configuration in Debug Release Docker Docker-debug; do
-            dotnet build AzzyBot.slnx --configuration "${configuration}" --no-restore -warnaserror -warnnotaserror:NU1900
-          done
-
-      - name: Test the scripts
+      # A release has no base branch, so the released branch is its own base and the checks of changed lines find nothing
+      - name: Run the local check
         shell: pwsh
-        run: |
-          # The runner comes with Pester 5, and the tests need the assertions of Pester 6
-          Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
-          Import-Module Pester -RequiredVersion 6.3.0
-          $configuration = New-PesterConfiguration
-          $configuration.Run.Path = 'tests/scripts'
-          $configuration.Run.Throw = $true
-          $configuration.Output.Verbosity = 'Detailed'
-          Invoke-Pester -Configuration $configuration
+        run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_REF_NAME -Part build,pester -Strict

@@ -1,0 +1,55 @@
+{
+  "$comment": "The settings of the checks for this repository. docs/500-operations/010-text-checks.md#the-configuration describes the keys.",
+  "documentation": {
+    "$exclude": "The published entries of the changelog stay as they were written, and the file is over the size limit of a document.",
+    "exclude": [
+      "CHANGELOG.md"
+    ]
+  },
+  "spelling": {
+    "allow": [
+      {
+        "path": [
+          "legal/**"
+        ],
+        "words": [
+          "license",
+          "organization",
+          "recognized",
+          "unauthorized",
+          "utilization",
+          "utilizes",
+          "utilizing"
+        ],
+        "reason": "Users have accepted these texts, so their words change only with a new version of the terms"
+      },
+      {
+        "path": [
+          "CHANGELOG.md"
+        ],
+        "words": [
+          "license",
+          "optimizations",
+          "optimized",
+          "reorganized"
+        ],
+        "reason": "Published entries stay as they were written"
+      }
+    ]
+  },
+  "frameworkFirst": {
+    "$code": "Dockerfiles, compose files, workflows, actions and the solution hold code of the product too, so a change of one says what was checked first.",
+    "code": [
+      "src/**",
+      "tests/**",
+      "scripts/**",
+      "Directory.*.props",
+      "Directory.*.targets",
+      "*.Dockerfile",
+      "docker-compose*.yml",
+      ".github/workflows/**",
+      ".github/actions/**",
+      "AzzyBot.slnx"
+    ]
+  }
+}

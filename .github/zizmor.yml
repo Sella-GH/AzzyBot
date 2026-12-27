@@ -1,0 +1,15 @@
+# The settings of zizmor for the step zizmor of the local check, and for a run by hand.
+# docs/500-operations/110-form-of-a-workflow.md#what-zizmor-looks-for says which audits are off and how a comment waives a finding.
+rules:
+  # The step Workflow form refuses the same: its rules credentials, pin, secrets and own
+  artipacked:
+    disable: true
+  unpinned-uses:
+    disable: true
+  secrets-inherit:
+    disable: true
+  self-repository:
+    disable: true
+  # Dependabot waits by itself before it proposes a new release
+  dependabot-cooldown:
+    disable: true

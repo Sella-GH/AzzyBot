@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The runtime of SDK 11. A machine that has only a newer one runs the tests on that. -->
+    <TargetFramework>net11.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>15</LangVersion>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+    <!-- The name of a test says what it checks -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+    <!-- The local check ends a run that hangs and leaves a dump of it, and one of a crash -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
+    <!-- A direct reference lifts the vulnerable transitive version of the testing package. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CodeRules.Analyzers/CodeRules.Analyzers.csproj" />
+  </ItemGroup>
+
+  <!-- The contract tests read the rule table that the release tracking reads, and the self-check reads the sources. -->
+  <ItemGroup>
+    <Content Include="../../src/CodeRules.Analyzers/AnalyzerReleases.*.md" LinkBase="AnalyzerReleases" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/CodeRules.Analyzers/*.cs" LinkBase="Source/CodeRules.Analyzers" CopyToOutputDirectory="PreserveNewest" />
+    <!-- LinkBase has no effect on a file inside the project folder -->
+    <None Include="*.cs" Link="Source/CodeRules.Analyzers.Tests/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

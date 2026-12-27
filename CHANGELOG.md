@@ -5,7 +5,6 @@
 - Every release has version tags that you can pin, such as `X.Y.Z`, `X.Y` or `X`, each also with `-alpine`
 
 ### Improvements
-- Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
 - The startup wait for the database no longer blocks a thread
 - Invalid settings are now detected before the database is migrated or any startup job runs
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
@@ -22,22 +21,6 @@
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
 - The IPv6 address lookup is no longer skipped when the IPv4 lookup fails
 - The release archive now holds the empty folders for backups, certificates, logs and AzuraCast files
-
-### Dependencies
-- Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.355
-- Added [Microsoft.EntityFrameworkCore.Design](https://github.com/dotnet/efcore) in version 11.0.1
-- Removed [EntityFrameworkCore.Exceptions.PostgreSQL](https://github.com/Giorgi/EntityFramework.Exceptions) in version 10.0.2
-- Removed [Npgsql](https://github.com/npgsql/npgsql) as a direct dependency
-- Updated [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus) to version 5.0.0-nightly-02625
-- Updated [Lavalink4NET](https://github.com/lavalink4net/Lavalink4NET) to version 4.2.2
-- Updated [Microsoft.EntityFrameworkCore.Tools](https://github.com/dotnet/efcore) to version 11.0.1
-- Updated [Microsoft.Extensions.X](https://github.com/dotnet/runtime) libraries to version 11.0.1
-- Updated [NCronJob](https://github.com/NCronJob-Dev/NCronJob) to version 5.0.1
-- Updated [Npgsql.EntityFrameworkCore.PostgreSQL](https://github.com/npgsql/efcore.pg) to version 11.0.0
-- Updated [Nreco.Logging.File](https://github.com/nreco/logging) to version 1.4.0
-- Updated [Roslynator](https://github.com/dotnet/roslynator) to version 5.1.1
-- Updated [Sep](https://github.com/nietras/Sep) to version 0.19.0
-- Updated [SonarAnalyzer.CSharp](https://github.com/SonarSource/sonar-dotnet) to version 10.38.0.16364
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

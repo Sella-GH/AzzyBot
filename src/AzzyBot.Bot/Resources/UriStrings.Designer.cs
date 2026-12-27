@@ -97,7 +97,7 @@ namespace AzzyBot.Bot.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to https://github.com/Sella-GH/AzzyBot/issues/new?assignees=Sella-GH&amp;labels=bug&amp;projects=&amp;template=bug_report.yml&amp;title=%5BBUG%5D.
+        ///   Looks up a localized string similar to https://github.com/Sella-GH/AzzyBot/issues/new?template=10-bug-report.yml.
         /// </summary>
         internal static string BugReportUri {
             get {

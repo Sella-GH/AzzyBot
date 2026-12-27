@@ -1,0 +1,8 @@
+# The filter of the C# results of CodeQL, which .github/workflows/codeql.yml and the part codeql of the local check apply.
+# docs/500-operations/060-codeql.md#the-filter describes the lines and says when an entry may be added.
+# Every entry has a comment line above it with its reason and its date.
+
+# Build output is not reviewed (2026-12-27).
+-**/obj/**
+# Source generators write these files during a build, so nobody can correct a result in them (2026-12-27).
+-**/*.g.cs

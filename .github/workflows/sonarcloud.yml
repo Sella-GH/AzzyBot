@@ -2,6 +2,7 @@ name: "SonarQube Cloud Scanner"
 
 on:
   push:
+    # A release branch is not analysed. The older ones are named rel/ and still exist, and a new one is named release/
     branches-ignore:
     - rel/**
     - release/**
@@ -13,8 +14,8 @@ on:
     - "**.slnx"
     - "**.yml"
   schedule:
-  # Away from the start of the hour, when GitHub delays or drops scheduled runs
-  - cron: '17 5 * * *'
+    # Away from the start of the hour, when GitHub delays or drops scheduled runs
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 concurrency:

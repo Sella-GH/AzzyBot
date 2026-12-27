@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Refuses a commit whose message names an AI tool as an author, and, where scripts/checks.json asks for it, a commit without the documents that cover its files.
+# Git calls it with the file that holds the message.
+# Checks of the project stand in .githooks/commit-msg-project, a Bash script that runs last and gets the file with the message.
+# docs/500-operations/050-hooks.md#the-commit-msg-hook describes it. It finds the scripts beside itself, so it works from every checkout and worktree.
+set -euo pipefail
+shopt -s inherit_errexit
+
+message_file="$1"
+hook_folder="$(dirname "${BASH_SOURCE[0]}")"
+root="$(cd "${hook_folder}/.." && pwd)"
+top="$(git rev-parse --show-toplevel)"
+
+if ! command -v pwsh > /dev/null 2>&1; then
+  printf 'commit-msg: pwsh (PowerShell 7.6 or later) is not installed, so the check cannot run. Install it and commit again.\n' >&2
+  exit 1
+fi
+
+# A merge, cherry-pick or revert in progress commits what was checked elsewhere, so only its message counts
+options=(-MessageFile "${message_file}" -Path "${top}")
+for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+  marker_file="$(git rev-parse --path-format=absolute --git-path "${marker}")"
+  if [[ -e "${marker_file}" ]]; then
+    options+=(-MessageOnly)
+    break
+  fi
+done
+
+status=0
+pwsh -NoProfile -NonInteractive -File "${root}/scripts/Test-CommitMessage.ps1" "${options[@]}" >&2 || status=$?
+if ((status == 1)); then
+  printf 'commit-msg: the commit is refused. Its message is still in %s.\n' "${message_file}" >&2
+  exit 1
+elif ((status != 0)); then
+  printf 'commit-msg: the check failed with exit code %s.\n' "${status}" >&2
+  exit "${status}"
+fi
+
+if [[ -f "${root}/.githooks/commit-msg-project" ]]; then
+  bash "${root}/.githooks/commit-msg-project" "${message_file}"
+fi

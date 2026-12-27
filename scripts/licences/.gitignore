@@ -1,0 +1,4 @@
+# The usual rules for NuGet folders ignore every folder with the name packages.
+# This file is below the .gitignore of the root, so its lines win wherever that one has such a rule
+!/packages/
+!/packages/*
