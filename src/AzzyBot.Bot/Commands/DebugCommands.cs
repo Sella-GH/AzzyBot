@@ -173,7 +173,7 @@ public static class DebugCommands
             if (afterReply is 1 && throwAfterDefering is 1)
                 await context.EditResponseAsync("This is a debug reply edit");
 
-            throw new InvalidOperationException("This is a debug exception");
+            throw new InvalidOperationException("This is a debug exception.");
         }
 
         [Command("webservice-tests")]

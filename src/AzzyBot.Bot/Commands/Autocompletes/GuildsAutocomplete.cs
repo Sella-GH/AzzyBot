@@ -19,13 +19,13 @@ public sealed class GuildsAutocomplete(IOptions<AzzyBotSettings> settings, IDisc
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDiscordBotService _botService = botService;
 
-    public async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
+    public ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         IReadOnlyDictionary<ulong, DiscordGuild> guilds = _botService.GetDiscordGuilds;
         if (guilds.Count is 0)
-            return [];
+            return ValueTask.FromResult<IEnumerable<DiscordAutoCompleteChoice>>([]);
 
         string commandName = context.Command.Name;
         string? search = context.UserInput;
@@ -44,6 +44,6 @@ public sealed class GuildsAutocomplete(IOptions<AzzyBotSettings> settings, IDisc
             results.Add(new($"{guild.Name} ({guild.Id})", guild.Id.ToString(CultureInfo.InvariantCulture)));
         }
 
-        return results;
+        return ValueTask.FromResult<IEnumerable<DiscordAutoCompleteChoice>>(results);
     }
 }

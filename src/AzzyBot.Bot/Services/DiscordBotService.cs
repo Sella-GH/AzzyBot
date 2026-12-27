@@ -293,6 +293,9 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 case ModuleCheckMessages.ModuleNotFound:
                     reply = "The requested module was not found, what have you done?";
                     break;
+
+                default:
+                    break;
             }
 
             builder.WithContent(reply);
@@ -530,7 +533,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 return await ctx.FollowupAsync(builder);
 
             default:
-                throw new InvalidOperationException("Unknown response state");
+                throw new InvalidOperationException("Unknown response state.");
         }
     }
 

@@ -54,7 +54,7 @@ public static class HardwareStats
             for (int i = 1; i < values.Length; i++)
             {
                 if (!long.TryParse(parts[i], CultureInfo.InvariantCulture, out values[i - 1]))
-                    throw new InvalidOperationException("Could not convert string to long");
+                    throw new InvalidOperationException("Could not convert string to long.");
             }
 
             return values;
@@ -175,7 +175,7 @@ public static class HardwareStats
 
             return (long.TryParse(parts[1], CultureInfo.InvariantCulture, out long value))
                 ? value
-                : throw new InvalidOperationException("Could not parse value");
+                : throw new InvalidOperationException("Could not parse value.");
         }
 
         foreach (string line in memoryInfoLines)

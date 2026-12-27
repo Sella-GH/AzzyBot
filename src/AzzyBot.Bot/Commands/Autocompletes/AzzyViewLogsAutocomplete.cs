@@ -15,7 +15,7 @@ namespace AzzyBot.Bot.Commands.Autocompletes;
 
 public sealed class AzzyViewLogsAutocomplete : IAutoCompleteProvider
 {
-    public async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
+    public ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -33,6 +33,6 @@ public sealed class AzzyViewLogsAutocomplete : IAutoCompleteProvider
             results.Add(new(string.Create(CultureConstants.UserText, $"{fileInfo.Name} ({Math.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), file));
         }
 
-        return results;
+        return ValueTask.FromResult<IEnumerable<DiscordAutoCompleteChoice>>(results);
     }
 }

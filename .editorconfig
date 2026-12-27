@@ -1958,9 +1958,6 @@ dotnet_diagnostic.rcs1068.severity = warning
 ## Remove unnecessary case label
 dotnet_diagnostic.rcs1069.severity = warning
 
-## Remove redundant default switch section
-dotnet_diagnostic.rcs1070.severity = warning
-
 ## Remove redundant base constructor call
 dotnet_diagnostic.rcs1071.severity = warning
 
@@ -2457,14 +2454,6 @@ dotnet_diagnostic.CA1506.severity = none
 ## Off until the code is corrected (2026-12-27): 175 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
 dotnet_diagnostic.CA1515.severity = none
 
-## IDE0010: Add missing cases to switch statement
-## Off until the code is corrected (2026-12-27): 3 places.
-dotnet_diagnostic.IDE0010.severity = none
-
-## IDE0391: Make method synchronous
-## Off until the code is corrected (2026-12-27): 10 places.
-dotnet_diagnostic.IDE0391.severity = none
-
 ## MA0015: Specify the parameter name in ArgumentException
 ## Off until the code is corrected (2026-12-27): 84 places.
 dotnet_diagnostic.MA0015.severity = none
@@ -2512,14 +2501,6 @@ dotnet_diagnostic.RUL0010.severity = none
 ## RUL0013: A catch names the exceptions that it handles
 ## Off until the code is corrected (2026-12-27): 13 places.
 dotnet_diagnostic.RUL0013.severity = none
-
-## RUL0014: OperationCanceledException instead of TaskCanceledException
-## Off until the code is corrected (2026-12-27): 23 places.
-dotnet_diagnostic.RUL0014.severity = none
-
-## RUL0017: The message of an exception ends with a full stop
-## Off until the code is corrected (2026-12-27): 24 messages.
-dotnet_diagnostic.RUL0017.severity = none
 
 ## RUL0023: The form of a comment
 ## Off until the code is corrected (2026-12-27): 71 comments.

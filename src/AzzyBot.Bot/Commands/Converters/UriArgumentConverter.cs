@@ -15,19 +15,21 @@ public sealed class UriArgumentConverter : ISlashArgumentConverter<Uri>
     public string ReadableName
         => "Url";
 
-    public async Task<Optional<Uri>> ConvertAsync(ConverterContext context)
+    public Task<Optional<Uri>> ConvertAsync(ConverterContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         string value = $"{context.Argument}";
         if (string.IsNullOrWhiteSpace(value))
-            return Optional.FromNoValue<Uri>();
+            return Task.FromResult(Optional.FromNoValue<Uri>());
 
         if (!value.Contains("https://", StringComparison.OrdinalIgnoreCase) && !value.Contains("http://", StringComparison.OrdinalIgnoreCase))
             value = $"https://{value}";
 
-        return (Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out Uri? uri))
+        Optional<Uri> result = (Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out Uri? uri))
             ? Optional.FromValue(uri)
             : Optional.FromNoValue<Uri>();
+
+        return Task.FromResult(result);
     }
 }

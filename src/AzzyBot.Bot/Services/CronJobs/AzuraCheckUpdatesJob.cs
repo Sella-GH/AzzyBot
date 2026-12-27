@@ -38,7 +38,7 @@ public sealed class AzuraCheckUpdatesJob(IAzuraCastUpdateService azuraUpdateServ
             IEnumerable<AzuraCastEntity> azuraCastsToCheck = azuraCasts.Where(static a => a.IsOnline && a.Checks.Updates);
             await Task.WhenAll(azuraCastsToCheck.Select(async ac => await _azuraUpdateService.CheckForAzuraCastUpdatesAsync(ac, forced: false)));
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or TaskCanceledException))
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
         }

@@ -41,7 +41,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
                 return;
             }
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or TaskCanceledException))
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The server is probably down or something, check if user has uptime monitoring enabled.
             // If yes then just exit silently.
@@ -60,7 +60,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         }
         catch (JsonException ex)
         {
-            AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}", ex);
+            AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {errorModel.FormattedMessage}");
             return;
         }

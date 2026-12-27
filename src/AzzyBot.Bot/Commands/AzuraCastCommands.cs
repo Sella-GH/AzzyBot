@@ -704,7 +704,7 @@ public static class AzuraCastCommands
             }
             catch (JsonException ex)
             {
-                AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}", ex);
+                AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
                 await context.EditResponseAsync(GeneralStrings.InstanceUpdateError);
                 await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, $"Failed to check for updates: {errorModel.FormattedMessage}");
                 return;
@@ -916,7 +916,7 @@ public static class AzuraCastCommands
             try
             {
                 nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
-                    ?? throw new HttpRequestException("NowPlaying is null");
+                    ?? throw new HttpRequestException("NowPlaying is null.");
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
             {
@@ -1222,7 +1222,7 @@ public static class AzuraCastCommands
             try
             {
                 nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
-                    ?? throw new HttpRequestException("NowPlaying is null");
+                    ?? throw new HttpRequestException("NowPlaying is null.");
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
             {

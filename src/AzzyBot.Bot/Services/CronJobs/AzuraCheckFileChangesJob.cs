@@ -37,6 +37,9 @@ public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileServ
                 case AzuraCastStationEntity azuraCastStation:
                     await _azuraFileService.CheckForFileChangesAsync(azuraCastStation);
                     return;
+
+                default:
+                    break;
             }
 
             IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPrefs: true, loadStations: true, loadStationChecks: true, loadGuild: true);
@@ -46,7 +49,7 @@ public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileServ
             stationsToCheck = azuraCasts.SelectMany(static ac => ac.Stations.Where(static s => s.Checks.FileChanges));
             await Task.WhenAll(stationsToCheck.Select(_azuraFileService.CheckForFileChangesAsync));
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or TaskCanceledException))
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
         }

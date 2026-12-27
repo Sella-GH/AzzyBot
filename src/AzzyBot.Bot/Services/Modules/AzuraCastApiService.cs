@@ -164,7 +164,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Delete} to API, url: {uri}", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Delete} to API, url: {uri}.", ex);
         }
     }
 
@@ -179,7 +179,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Get} from API, url: {url}", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Get} from API, url: {url}.", ex);
         }
     }
 
@@ -215,10 +215,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
+                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
+            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
         }
     }
 
@@ -250,10 +250,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
+                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
+            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
         }
     }
 
@@ -279,7 +279,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}.", ex);
         }
     }
 
@@ -297,7 +297,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             if (ignoreException)
                 return;
 
-            throw new InvalidOperationException($"Failed {HttpMethod.Put} to API, url: {uri}", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Put} to API, url: {uri}.", ex);
         }
     }
 
@@ -314,7 +314,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (HttpRequestException ex)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}.", ex);
         }
     }
 
@@ -374,11 +374,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         try
         {
             return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFilesModel)
-                ?? throw new InvalidOperationException($"Could not deserialise content: {content}");
+                ?? throw new InvalidOperationException($"Could not deserialise content: {content}.");
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Failed to deserialise content: {content}", ex);
+            throw new InvalidOperationException($"Failed to deserialise content: {content}.", ex);
         }
     }
 
@@ -704,7 +704,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         // Get the last slash to separate the path from the song
         int lastSlash = songPath.LastIndexOf('/', StringComparison.Ordinal);
         if (lastSlash is -1)
-            throw new InvalidOperationException($"Invalid song path: {songPath}");
+            throw new InvalidOperationException($"Invalid song path: {songPath}.");
 
         AzuraInternalRequestModel songRequest = new(songPath[..lastSlash], AzuraApiEndpoints.Queue, [songPath]);
 
@@ -855,7 +855,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             await PutToApiAsync(baseUrl, endpoint, headers: CreateHeader(apiKey), ignoreException: true);
         }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
         {
             _logger.WebRequestExpectedFailure(HttpMethod.Put, baseUrl, ex.Message);
         }
@@ -899,7 +899,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Failed to deserialise result: {result}", ex);
+            throw new InvalidOperationException($"Failed to deserialise result: {result}.", ex);
         }
     }
 }
