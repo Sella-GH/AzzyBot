@@ -4,7 +4,7 @@ type: runbook
 summary: The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check.
 audience: [agent, human]
 covers: [Directory.Packages.props, Directory.Build.props, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -13,7 +13,7 @@ status: current
 Use this runbook for the commands of the skill [review-dependency-release](../../.agents/skills/review-dependency-release/SKILL.md), whenever a dependency has a new release or Dependabot opens a pull request for one.
 Follow it from the top and skip no check.
 
-**Last run:** Not tried yet (2026-12-27).
+**Last run:** Passed on 2026-12-28 for an analyser and two actions, without an image and without a run of the bot, which none of them touches.
 
 ## Before you start
 
