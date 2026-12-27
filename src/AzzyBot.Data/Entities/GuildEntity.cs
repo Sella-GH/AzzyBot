@@ -31,19 +31,13 @@ public sealed class GuildEntity
     public bool LegalsAccepted { get; set; }
 
     /// <summary>
-    /// The <see cref="DateTimeOffset"/> timestamp when the bot will leave the guild if they don't complete the setup process.
+    /// The UTC time when the bot leaves the guild unless the setup is complete by then.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset ReminderLeaveDate { get; set; }
 
     /// <summary>
-    /// The last saved <see cref="DateTimeOffset"/> timestamp when the <see cref="DiscordGuild"/> was checked for correct channel permissions.
+    /// The UTC time when the channel permissions of the <see cref="DiscordGuild"/> were last checked.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastPermissionCheck { get; set; }
 
     /// <summary>
@@ -58,18 +52,12 @@ public sealed class GuildEntity
     public GuildPreferencesEntity Preferences { get; set; } = new();
 
     /// <summary>
-    /// The possible <see cref="AzuraCastEntity"/> database item.
+    /// The <see cref="AzuraCastEntity"/> database item, null where the <see cref="DiscordGuild"/> does not use AzuraCast.
     /// </summary>
-    /// <remarks>
-    /// This can be null if this <see cref="DiscordGuild"/> does not utilize AzuraCast.
-    /// </remarks>
     public AzuraCastEntity? AzuraCast { get; set; }
 
     /// <summary>
-    /// The possible <see cref="MusicStreamingEntity"/> database item.
+    /// The <see cref="MusicStreamingEntity"/> database item, null where the <see cref="DiscordGuild"/> does not use the music streaming service.
     /// </summary>
-    /// <remarks>
-    /// This can be null if this <see cref="DiscordGuild"/> does not utilize the music streaming service.
-    /// </remarks>
     public MusicStreamingEntity? MusicStreaming { get; set; }
 }

@@ -36,13 +36,14 @@ This page lists what the folders of this repository hold and where the facts of 
 |---|---|
 | [AzzyBot.slnx](../../AzzyBot.slnx) | The solution, with the build configurations `Debug` and `Release` |
 | [Program.cs](../../src/AzzyBot.Bot/Program.cs) | The entry point and the order of the start |
-| [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs) | The registration of the services, the commands, the checks, the jobs and Lavalink |
-| [Commands/](../../src/AzzyBot.Bot/Commands) | The slash commands, their checks, choices and autocompletion |
-| [Services/CronJobs/](../../src/AzzyBot.Bot/Services/CronJobs) | The scheduled jobs |
+| [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs) | The registration of the services, the commands, the checks, the jobs and Lavalink |
+| [Commands/](../../src/AzzyBot.Bot/Commands) | The slash commands |
+| [Checks/](../../src/AzzyBot.Bot/Checks), [Choices/](../../src/AzzyBot.Bot/Choices) and [Autocompletes/](../../src/AzzyBot.Bot/Autocompletes) | The checks, fixed values and autocompletion of the commands |
+| [CronJobs/](../../src/AzzyBot.Bot/CronJobs) | The scheduled jobs |
 | [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) | The settings file of a `Release` build outside a container, without values for the secrets |
 | [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) | The settings file of a `Release` build in a container, which the release archive ships |
 | [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) | The configuration of Lavalink |
-| [DbActions.cs](../../src/AzzyBot.Data/Services/DbActions.cs) | The reads and writes of the database |
+| [DbActions.cs](../../src/AzzyBot.Data/Services/General/DbActions.cs) | The reads and writes of the database |
 | [Migrations/](../../src/AzzyBot.Data/Migrations) | The migrations and the model snapshot of Entity Framework Core |
 | [docker-compose.yml](../../docker-compose.yml) | How a user runs the released bot with its database and Lavalink |
 | [docker-compose.dev.yml](../../docker-compose.dev.yml) | The same with the `dev` image of `main` |

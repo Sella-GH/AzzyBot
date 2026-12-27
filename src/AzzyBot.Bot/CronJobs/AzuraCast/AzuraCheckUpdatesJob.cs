@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+using AzzyBot.Bot.Services.AzuraCast;
+using AzzyBot.Bot.Services.Discord;
+using AzzyBot.Data.Entities;
+using AzzyBot.Data.Services.General;
+
+using NCronJob;
+
+namespace AzzyBot.Bot.CronJobs.AzuraCast;
+
+public sealed class AzuraCheckUpdatesJob(IAzuraCastUpdateService azuraUpdateService, IDbActions dbActions, IDiscordBotService botService) : IJob<AzuraCastEntity?>
+{
+    private readonly IAzuraCastUpdateService _azuraUpdateService = azuraUpdateService;
+    private readonly IDbActions _dbActions = dbActions;
+    private readonly IDiscordBotService _botService = botService;
+
+    public async Task RunAsync(IJobExecutionContext<AzuraCastEntity?> context, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        try
+        {
+            if (context.Parameter is AzuraCastEntity azuraCast)
+            {
+                await _azuraUpdateService.CheckForAzuraCastUpdatesAsync(azuraCast, forced: true);
+                return;
+            }
+
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPreferences: true, loadGuild: true);
+            if (azuraCasts.Count is 0)
+                return;
+
+            IEnumerable<AzuraCastEntity> azuraCastsToCheck = azuraCasts.Where(static a => a.IsOnline && a.Checks.Updates);
+            await Task.WhenAll(azuraCastsToCheck.Select(async azuraCast => await _azuraUpdateService.CheckForAzuraCastUpdatesAsync(azuraCast, forced: false)));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+        }
+    }
+}

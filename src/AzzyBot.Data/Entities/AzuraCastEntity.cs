@@ -17,19 +17,13 @@ public sealed class AzuraCastEntity
     public int Id { get; set; }
 
     /// <summary>
-    /// The base url of the AzuraCast instance.
+    /// The base URL of the AzuraCast instance, stored encrypted.
     /// </summary>
-    /// <remarks>
-    /// This property is encrypted.
-    /// </remarks>
     public string BaseUrl { get; set; } = string.Empty;
 
     /// <summary>
-    /// The administrative api key of the AzuraCast instance.
+    /// The administrative API key of the AzuraCast instance, stored encrypted.
     /// </summary>
-    /// <remarks>
-    /// This property is encrypted.
-    /// </remarks>
     public string AdminApiKey { get; set; } = string.Empty;
 
     /// <summary>

@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+using AzzyBot.Bot.Services.AzuraCast;
+using AzzyBot.Bot.Services.Discord;
+using AzzyBot.Data.Entities;
+using AzzyBot.Data.Services.General;
+
+using NCronJob;
+
+namespace AzzyBot.Bot.CronJobs.AzuraCast;
+
+public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService, IDbActions dbActions, IDiscordBotService botService) : IJob<object?>
+{
+    private readonly IAzuraCastApiService _apiService = apiService;
+    private readonly IDbActions _dbActions = dbActions;
+    private readonly IDiscordBotService _botService = botService;
+
+    public async Task RunAsync(IJobExecutionContext<object?> context, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        try
+        {
+            switch (context.Parameter)
+            {
+                case AzuraCastEntity azuraCast when azuraCast.IsOnline:
+                    await _apiService.CheckForApiPermissionsAsync(azuraCast);
+                    return;
+
+                case AzuraCastStationEntity station when station.AzuraCast.IsOnline:
+                    await _apiService.CheckForApiPermissionsAsync(station);
+                    return;
+
+                default:
+                    break;
+            }
+
+            // Preferences needed to send messages to the guilds channel.
+            // Stations needed to check the api permissions.
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPreferences: true, loadStations: true);
+            if (azuraCasts.Count is 0)
+                return;
+
+            IEnumerable<AzuraCastEntity> azuraCastsToCheck = azuraCasts.Where(static a => a.IsOnline);
+            await Task.WhenAll(azuraCastsToCheck.Select(_apiService.CheckForApiPermissionsAsync));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+        }
+    }
+}

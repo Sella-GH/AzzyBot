@@ -29,27 +29,18 @@ public sealed class AzuraCastChecksEntity
     public bool UpdatesShowChangelog { get; set; }
 
     /// <summary>
-    /// The counter how often the update notification was sent already.
+    /// How often the update notification was sent, reset once no update is found.
     /// </summary>
-    /// <remarks>
-    /// This gets reset after no updates were found.
-    /// </remarks>
     public int UpdateNotificationCounter { get; set; }
 
     /// <summary>
-    /// The <see cref="DateTimeOffset"/> of the last server status check.
+    /// The UTC time of the last server status check.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastServerStatusCheck { get; set; }
 
     /// <summary>
-    /// The <see cref="DateTimeOffset"/> of the last update check.
+    /// The UTC time of the last update check.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastUpdateCheck { get; set; }
 
     /// <summary>

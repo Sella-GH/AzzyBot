@@ -3,7 +3,7 @@ title: Architecture overview
 type: architecture
 summary: The three projects of AzzyBot, how it starts, its services, commands, database, music through Lavalink, encrypted values, scheduled jobs and the reasons for runtime choices.
 audience: [agent, human]
-covers: [src/AzzyBot.Bot/Program.cs, src/AzzyBot.Bot/Extensions/**, src/AzzyBot.Bot/Services/**, src/AzzyBot.Core/Utilities/Crypto.cs, src/AzzyBot.Data/Extensions/**, src/AzzyBot.Data/Services/**, Directory.Build.props, Shared.Build.*]
+covers: [src/AzzyBot.Bot/Program.cs, src/AzzyBot.Bot/Extensions/**, src/AzzyBot.Bot/Services/**, src/AzzyBot.Bot/CronJobs/**, src/AzzyBot.Core/Services/General/Crypto.cs, src/AzzyBot.Data/Extensions/**, src/AzzyBot.Data/Services/**, src/AzzyBot.Data/AzzyDbContext.cs, Directory.Build.props, Shared.Build.*]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -17,7 +17,7 @@ AzzyBot is one program that connects to Discord, answers slash commands, watches
 | Project | Job | Uses |
 |---|---|---|
 | [AzzyBot.Bot](../../src/AzzyBot.Bot) | The program with its commands, services, jobs and settings | Core and Data |
-| [AzzyBot.Core](../../src/AzzyBot.Core) | [Encryption](../../src/AzzyBot.Core/Utilities/Crypto.cs), [logging](../../src/AzzyBot.Core/Extensions/ILoggingBuilderExtensions.cs), files and system statistics | Nothing of the others |
+| [AzzyBot.Core](../../src/AzzyBot.Core) | [Encryption](../../src/AzzyBot.Core/Services/General/Crypto.cs), [logging](../../src/AzzyBot.Core/Extensions/General/ILoggingBuilderExtensions.cs), files and system statistics | Nothing of the others |
 | [AzzyBot.Data](../../src/AzzyBot.Data) | Entities, migrations and database access with Entity Framework Core | Core |
 
 Outside the program there are Discord, a PostgreSQL database, a Lavalink server and the AzuraCast instances of the servers that use the bot.
@@ -37,27 +37,27 @@ The bot reads the releases of its own repository on GitHub to announce a newer v
 6. It applies the pending migrations, and it waits for as long as the database does not answer.
 7. It starts the jobs that run at start, then the hosted services.
 
-The first hosted service, [CoreServiceHost](../../src/AzzyBot.Bot/Services/Modules/CoreServiceHost.cs), creates the row of the bot in the database and changes the encryption key when a new one is set.
-[DiscordBotServiceHost](../../src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs) then connects to Discord with the status of the settings and logs the address that invites the bot.
+The first hosted service, [CoreServiceHost](../../src/AzzyBot.Bot/Services/General/CoreServiceHost.cs), creates the row of the bot in the database and changes the encryption key when a new one is set.
+[DiscordBotServiceHost](../../src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs) then connects to Discord with the status of the settings and logs the address that invites the bot.
 
-The bot has one home server, the one of the setting `ServerId`, and it ends itself when it is not a member of it ([DiscordGuildsHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordGuildsHandler.cs)).
+The bot has one home server, the one of the setting `ServerId`, and it ends itself when it is not a member of it ([DiscordGuildsHandler](../../src/AzzyBot.Bot/Services/Discord/DiscordGuildsHandler.cs)).
 
 ## Services
 
-The services are singletons, registered in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs).
+The services are singletons, registered in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs).
 
 | Service | Job |
 |---|---|
-| [DiscordBotService](../../src/AzzyBot.Bot/Services/DiscordBotService.cs) | Sends messages, checks channel permissions and reports errors to the error channel |
-| [WebRequestService](../../src/AzzyBot.Bot/Services/WebRequestService.cs) | Every HTTP request, with one named client and retries |
-| [UpdaterService](../../src/AzzyBot.Bot/Services/UpdaterService.cs) | Looks for a newer release of the bot |
-| [CoreService](../../src/AzzyBot.Bot/Services/Modules/CoreService.cs) | Reminds and then removes servers that do not use the bot |
-| [AzuraCastApiService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastApiService.cs) | The calls of the AzuraCast API |
-| [AzuraCastFileService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastFileService.cs) | Finds added and removed files of a station |
-| [AzuraCastPingService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastPingService.cs) | Finds out whether an instance is online |
-| [AzuraCastUpdateService](../../src/AzzyBot.Bot/Services/Modules/AzuraCastUpdateService.cs) | Looks for updates of an instance |
-| [MusicStreamingService](../../src/AzzyBot.Bot/Services/Modules/MusicStreamingService.cs) | The player of a server |
-| [CronJobManager](../../src/AzzyBot.Bot/Services/CronJobManager.cs) | Starts a job at once and takes the exceptions of the jobs |
+| [DiscordBotService](../../src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs) | Sends messages, checks channel permissions and reports errors to the error channel |
+| [WebRequestService](../../src/AzzyBot.Bot/Services/General/WebRequestService.cs) | Every HTTP request, with one named client and retries |
+| [UpdaterService](../../src/AzzyBot.Bot/Services/General/UpdaterService.cs) | Looks for a newer release of the bot |
+| [CoreService](../../src/AzzyBot.Bot/Services/General/CoreService.cs) | Reminds and then removes servers that do not use the bot |
+| [AzuraCastApiService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastApiService.cs) | The calls of the AzuraCast API |
+| [AzuraCastFileService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastFileService.cs) | Finds added and removed files of a station |
+| [AzuraCastPingService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastPingService.cs) | Finds out whether an instance is online |
+| [AzuraCastUpdateService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastUpdateService.cs) | Looks for updates of an instance |
+| [MusicStreamingService](../../src/AzzyBot.Bot/Services/MusicStreaming/MusicStreamingService.cs) | The player of a server |
+| [CronJobManager](../../src/AzzyBot.Bot/Services/General/CronJobManager.cs) | Starts a job at once and takes the exceptions of the jobs |
 
 The bot asks Discord for the intents of servers and of voice states only.
 
@@ -67,20 +67,20 @@ The bot has slash commands only, made with DSharpPlus.Commands, and their names 
 
 | Group | Class | Where it is registered |
 |---|---|---|
-| `admin` | [AdminCommands](../../src/AzzyBot.Bot/Commands/AdminCommands.cs) | The home server only |
-| `azuracast`, `dj`, `music` | [AzuraCastCommands](../../src/AzzyBot.Bot/Commands/AzuraCastCommands.cs) | Every server |
-| `config`, `legals` | [ConfigCommands](../../src/AzzyBot.Bot/Commands/ConfigCommands.cs) | Every server |
-| `core` | [CoreCommands](../../src/AzzyBot.Bot/Commands/CoreCommands.cs) | Every server |
-| `player` | [MusicStreamingCommands](../../src/AzzyBot.Bot/Commands/MusicStreamingCommands.cs) | Every server |
-| `debug` | [DebugCommands](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) | The home server, in `Debug` |
+| `admin` | [AdminGroup](../../src/AzzyBot.Bot/Commands/General/AdminGroup.cs) | The home server only |
+| `azuracast`, `dj`, `music` | [AzuraCastGroup](../../src/AzzyBot.Bot/Commands/AzuraCast/AzuraCastGroup.cs), [DjGroup](../../src/AzzyBot.Bot/Commands/AzuraCast/DjGroup.cs), [MusicGroup](../../src/AzzyBot.Bot/Commands/AzuraCast/MusicGroup.cs) | Every server |
+| `config`, `legals` | [ConfigGroup](../../src/AzzyBot.Bot/Commands/General/ConfigGroup.cs), [LegalsGroup](../../src/AzzyBot.Bot/Commands/General/LegalsGroup.cs) | Every server |
+| `core` | [CoreGroup](../../src/AzzyBot.Bot/Commands/General/CoreGroup.cs) | Every server |
+| `player` | [PlayerGroup](../../src/AzzyBot.Bot/Commands/MusicStreaming/PlayerGroup.cs) | Every server |
+| `debug` | [DebugGroup](../../src/AzzyBot.Bot/Commands/General/DebugGroup.cs) | The home server, in `Debug` |
 
-Before a command runs, its [context checks](../../src/AzzyBot.Bot/Commands/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
-A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
+Before a command runs, its [context checks](../../src/AzzyBot.Bot/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
+A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/Discord/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
 
 ## Database
 
 PostgreSQL holds what each server has set up.
-[AzzyDbContext](../../src/AzzyBot.Data/Services/AzzyDbContext.cs) comes from a pooled factory, and the commands and jobs read and write through [DbActions](../../src/AzzyBot.Data/Services/DbActions.cs).
+[AzzyDbContext](../../src/AzzyBot.Data/AzzyDbContext.cs) comes from a pooled factory, and the commands and jobs read and write through [DbActions](../../src/AzzyBot.Data/Services/General/DbActions.cs).
 
 | Entity | Holds |
 |---|---|
@@ -114,7 +114,7 @@ When `NewEncryptionKey` is set, the bot encrypts the stored values again at its 
 
 ## Scheduled jobs
 
-[NCronJob](https://github.com/NCronJob-Dev/NCronJob) runs the jobs of [Services/CronJobs/](../../src/AzzyBot.Bot/Services/CronJobs).
+[NCronJob](https://github.com/NCronJob-Dev/NCronJob) runs the jobs of [CronJobs/](../../src/AzzyBot.Bot/CronJobs).
 A `Debug` build runs them every few minutes, so their effect shows while you work on them.
 
 | Job | Runs | Also at start or on demand |

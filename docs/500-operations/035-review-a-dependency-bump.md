@@ -107,10 +107,10 @@ Follow it from the top and skip no check.
    **Expect:** the files, options and members that use it.
    **Otherwise:** nothing uses it, so say so and stop.
 2. Read the place where it is used most:
-   - **DSharpPlus:** [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), the services that send messages and [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs), where a new version can change commands, checks and registration.
-   - **Lavalink4NET:** [MusicStreamingService.cs](../../src/AzzyBot.Bot/Services/Modules/MusicStreamingService.cs), and [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) for what the server has to offer.
+   - **DSharpPlus:** [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), the services that send messages and [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs), where a new version can change commands, checks and registration.
+   - **Lavalink4NET:** [MusicStreamingService.cs](../../src/AzzyBot.Bot/Services/MusicStreaming/MusicStreamingService.cs), and [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) for what the server has to offer.
    - **Entity Framework Core and Npgsql:** [src/AzzyBot.Data](../../src/AzzyBot.Data), where a new version can change the model and so ask for a migration.
-   - **NCronJob:** the jobs in [src/AzzyBot.Bot/Services/CronJobs](../../src/AzzyBot.Bot/Services/CronJobs) and their registration.
+   - **NCronJob:** the jobs in [src/AzzyBot.Bot/CronJobs](../../src/AzzyBot.Bot/CronJobs) and their registration.
 
    **Expect:** a list of the members, options and rules in use, to hold against the release notes.
    **Otherwise:** for a dependency that the list does not name, read the files of step 1.

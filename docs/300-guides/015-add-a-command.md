@@ -3,7 +3,7 @@ title: Add a command
 type: guide
 summary: Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date.
 audience: [agent, human]
-covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Utilities/AzzyHelp.cs, src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/DiscordBotService.cs]
+covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Choices/**, src/AzzyBot.Bot/Autocompletes/**, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -22,7 +22,7 @@ The bot builds its commands with [DSharpPlus.Commands](https://dsharpplus.github
 
 ### Write the method
 
-The groups are nested classes in [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), one file for each module.
+Each group is a class in a file of its own in a folder of its area in [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), and a class nested in a group becomes a sub-group of it.
 A method of a group becomes a subcommand, and its parameters become the options:
 
 ```csharp
@@ -40,33 +40,33 @@ public async ValueTask PingAsync(SlashCommandContext context)
 - Give the command and every parameter a `Description`, because the help command leaves out a command without one.
 - A custom check of the command or its group has already deferred the answer, so edit it.
   Without such a check, call `context.DeferResponseAsync()` first.
-- Offer fixed values with a class in [Commands/Choices](../../src/AzzyBot.Bot/Commands/Choices) and values that depend on the server with one in [Commands/Autocompletes](../../src/AzzyBot.Bot/Commands/Autocompletes).
-- Put a text that several places use into [GeneralStrings](../../src/AzzyBot.Bot/Helpers/GeneralStrings.cs).
+- Offer fixed values with a class in [Choices](../../src/AzzyBot.Bot/Choices) and values that depend on the server with one in [Autocompletes](../../src/AzzyBot.Bot/Autocompletes).
+- Put a text that several places use into [GeneralTextConstants](../../src/AzzyBot.Bot/Constants/GeneralTextConstants.cs).
 - Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
 
 ### Add the checks
 
 A check is an attribute on the method or on the group.
-The custom ones are in [Commands/Checks](../../src/AzzyBot.Bot/Commands/Checks):
+The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks only the first module that the attribute names | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
-| `AzuraCastDiscordPermCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
+| `AzuraCastDiscordPermissionCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
-| `FeatureAvailableCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
+| `AzuraCastFeatureCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
 
 - Where a list names commands, add yours with its group, such as `dj skip-song`.
-- A new check needs an attribute class, its registration with `AddCheck` in [IServiceCollectionExtensions](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs) and an answer in `RespondToChecksExceptionAsync` of [DiscordBotService](../../src/AzzyBot.Bot/Services/DiscordBotService.cs).
+- A new check needs an attribute class, its registration with `AddCheck` in [IServiceCollectionExtensions](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs) and an answer in `RespondToChecksExceptionAsync` of [DiscordBotService](../../src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs).
 
 ### Register a new group
 
 A subcommand of an existing group needs nothing here.
 A new group needs two entries by hand:
 
-1. `c.AddCommand(typeof(...))` in `IServiceCollectionExtensions`, with `settings.ServerId` as the second argument when only the home server gets it.
-2. A case with its name in `CheckIfMemberHasPermission` of [AzzyHelp](../../src/AzzyBot.Bot/Utilities/AzzyHelp.cs), or the help command hides the group.
+1. `extension.AddCommand(typeof(...))` in `IServiceCollectionExtensions`, with `settings.ServerId` as the second argument when only the home server gets it.
+2. A case with its name in `CheckIfMemberHasPermission` of [AzzyHelp](../../src/AzzyBot.Bot/Services/General/AzzyHelp.cs), or the help command hides the group.
 
 ### Tell the users
 

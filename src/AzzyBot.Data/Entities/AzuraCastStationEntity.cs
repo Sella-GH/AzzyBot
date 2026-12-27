@@ -20,12 +20,8 @@ public sealed class AzuraCastStationEntity
     public int StationId { get; set; }
 
     /// <summary>
-    /// The api key of the station.
+    /// The API key of the station, stored encrypted, and empty where the administrative key of the <see cref="AzuraCastEntity"/> is used.
     /// </summary>
-    /// <remarks>
-    /// Can be empty if no key was provided. Then the administrative key of the parenting <see cref="AzuraCastEntity"/> database item is used.
-    /// This property is encrypted.
-    /// </remarks>
     public string ApiKey { get; set; } = string.Empty;
 
     /// <summary>
@@ -44,19 +40,13 @@ public sealed class AzuraCastStationEntity
     public ICollection<AzuraCastStationRequestEntity> Requests { get; } = [];
 
     /// <summary>
-    /// The last saved <see cref="DateTimeOffset"/> timestamp after a song was skipped.
+    /// The UTC time when a song was last skipped.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastSkipTime { get; set; }
 
     /// <summary>
-    /// The last saved <see cref="DateTimeOffset"/> timestamp after a song was requested.
+    /// The UTC time when a song was last requested.
     /// </summary>
-    /// <remarks>
-    /// Always use <see cref="DateTimeOffset.UtcNow"/> to set this value.
-    /// </remarks>
     public DateTimeOffset LastRequestTime { get; set; }
 
     /// <summary>
