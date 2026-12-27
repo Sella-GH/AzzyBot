@@ -29,15 +29,17 @@ public sealed class WebRequestService : IWebRequestService
 {
     private readonly IHttpClientFactory _factory;
     private readonly ILogger<WebRequestService> _logger;
+    private readonly TimeProvider _timeProvider;
     private const string MediaTypeJson = MediaTypeNames.Application.Json;
     private const int MaxRetries = 7;
     private const double MaxRetryDelaySeconds = 60;
     private static readonly string HttpClientName = SoftwareSharedUtils.GetAppName;
 
-    public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger)
+    public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger, TimeProvider timeProvider)
     {
         _factory = factory;
         _logger = logger;
+        _timeProvider = timeProvider;
 
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
@@ -375,19 +377,19 @@ public sealed class WebRequestService : IWebRequestService
             TimeSpan delay;
             using (response)
             {
-                _logger.BotRatelimited(url, retries);
                 delay = GetRetryDelay(response, retries);
+                _logger.BotRatelimited(url, delay.TotalSeconds);
             }
 
-            await Task.Delay(delay);
+            await Task.Delay(delay, _timeProvider);
             retries++;
         }
     }
 
-    private static TimeSpan GetRetryDelay(HttpResponseMessage response, int retries)
+    private TimeSpan GetRetryDelay(HttpResponseMessage response, int retries)
     {
         RetryConditionHeaderValue? retryAfter = response.Headers.RetryAfter;
-        TimeSpan? requested = retryAfter?.Delta ?? (retryAfter?.Date - DateTimeOffset.UtcNow);
+        TimeSpan? requested = retryAfter?.Delta ?? (retryAfter?.Date - _timeProvider.GetUtcNow());
         double seconds = requested?.TotalSeconds ?? Math.Pow(2, retries);
 
         return TimeSpan.FromSeconds(Math.Clamp(seconds, 0, MaxRetryDelaySeconds));

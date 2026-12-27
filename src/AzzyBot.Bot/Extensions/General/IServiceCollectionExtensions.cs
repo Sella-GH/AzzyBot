@@ -35,6 +35,7 @@ using DSharpPlus.Interactivity.Extensions;
 using Lavalink4NET.Extensions;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 using NCronJob;
@@ -81,6 +82,7 @@ public static class IServiceCollectionExtensions
                     ConnectTimeout = TimeSpan.FromSeconds(5),
                     PooledConnectionLifetime = TimeSpan.FromMinutes(5)
                 });
+            services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<IWebRequestService, WebRequestService>();
             services.AddSingleton<IUpdaterService, UpdaterService>();
 
