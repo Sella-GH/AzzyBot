@@ -57,7 +57,7 @@ The [CodeQL](../500-operations/060-codeql.md) analysis is the part `codeql`, whi
 
 ## Test
 
-The unit tests are in [tests/AzzyBot.Bot.Tests](../../tests/AzzyBot.Bot.Tests) and [tests/AzzyBot.Core.Tests](../../tests/AzzyBot.Core.Tests), and they need no database, no Discord and no AzuraCast.
+The unit tests are in [tests/AzzyBot.Bot.Tests](../../tests/AzzyBot.Bot.Tests), [tests/AzzyBot.Core.Tests](../../tests/AzzyBot.Core.Tests) and [tests/AzzyBot.Data.Tests](../../tests/AzzyBot.Data.Tests), and they need no database, no Discord and no AzuraCast.
 Prove a change of what the bot does with one of those with a run of the bot on your own server.
 The `dotnet test` commands read the build of the same configuration.
 

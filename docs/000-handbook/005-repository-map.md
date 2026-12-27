@@ -20,7 +20,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | [src/AzzyBot.Core/](../../src/AzzyBot.Core) | What the other projects share: encryption, logging, files and system statistics |
 | [src/AzzyBot.Data/](../../src/AzzyBot.Data) | The database: the entities, the migrations and the access to them |
 | [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers) | Analysers for the code rules of the handbook |
-| [tests/AzzyBot.Bot.Tests/](../../tests/AzzyBot.Bot.Tests) and [tests/AzzyBot.Core.Tests/](../../tests/AzzyBot.Core.Tests) | The unit tests of the program and of what the projects share |
+| [tests/AzzyBot.Bot.Tests/](../../tests/AzzyBot.Bot.Tests), [tests/AzzyBot.Core.Tests/](../../tests/AzzyBot.Core.Tests) and [tests/AzzyBot.Data.Tests/](../../tests/AzzyBot.Data.Tests) | The unit tests of the program, of what the projects share and of the database code |
 | [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests) | The tests of those analysers |
 | [tests/scripts/](../../tests/scripts) and [tests/githooks/](../../tests/githooks) | The tests of the scripts and of the Git hooks |
 | [docs/](../README.md) | The documentation |

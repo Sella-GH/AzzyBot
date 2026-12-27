@@ -63,6 +63,7 @@ updates:
       - "/src/AzzyBot.Data"
       - "/tests/AzzyBot.Bot.Tests"
       - "/tests/AzzyBot.Core.Tests"
+      - "/tests/AzzyBot.Data.Tests"
     schedule:
       interval: "weekly"
       day: "wednesday"

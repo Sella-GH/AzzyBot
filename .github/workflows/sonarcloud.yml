@@ -84,8 +84,10 @@ jobs:
 
           dotnet build ./tests/AzzyBot.Bot.Tests -c Release --no-incremental --no-restore -p:DeterministicSourcePaths=false
           dotnet build ./tests/AzzyBot.Core.Tests -c Release --no-restore -p:DeterministicSourcePaths=false
+          dotnet build ./tests/AzzyBot.Data.Tests -c Release --no-restore -p:DeterministicSourcePaths=false
 
           dotnet test --project ./tests/AzzyBot.Bot.Tests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/bot.xml"
           dotnet test --project ./tests/AzzyBot.Core.Tests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/core.xml"
+          dotnet test --project ./tests/AzzyBot.Data.Tests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/data.xml"
 
           ./.sonar/scanner/dotnet-sonarscanner end /d:sonar.token="${SONAR_TOKEN}"

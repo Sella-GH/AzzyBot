@@ -69,6 +69,10 @@
       <Platform Solution="*|ARM64" Project="ARM64" />
       <Platform Solution="*|x64" Project="x64" />
     </Project>
+    <Project Path="tests/AzzyBot.Data.Tests/AzzyBot.Data.Tests.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj" />
   </Folder>
 </Solution>
