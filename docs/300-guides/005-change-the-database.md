@@ -3,7 +3,7 @@ title: Change the database
 type: guide
 summary: Change an entity of the bot, write its migration with the tool of Entity Framework Core and check that existing data survives.
 audience: [agent, human]
-covers: [src/AzzyBot.Data/Entities/**, src/AzzyBot.Data/Services/AzzyDbContext.cs, src/AzzyBot.Data/Migrations/**, src/AzzyBot.Bot/Extensions/IHostExtensions.cs]
+covers: [src/AzzyBot.Data/Entities/**, src/AzzyBot.Data/AzzyDbContext.cs, src/AzzyBot.Data/Migrations/**, src/AzzyBot.Bot/Extensions/General/IHostExtensions.cs]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -29,8 +29,8 @@ The bot applies pending migrations itself when it starts, on the database of eve
 ### Change the entity
 
 The entity classes are in [src/AzzyBot.Data/Entities](../../src/AzzyBot.Data/Entities).
-A new entity also needs its `DbSet` in [AzzyDbContext](../../src/AzzyBot.Data/Services/AzzyDbContext.cs).
-The rest of the bot reads and writes through [DbActions](../../src/AzzyBot.Data/Services/DbActions.cs), so add the access there.
+A new entity also needs its `DbSet` in [AzzyDbContext](../../src/AzzyBot.Data/AzzyDbContext.cs).
+The rest of the bot reads and writes through [DbActions](../../src/AzzyBot.Data/Services/General/DbActions.cs), so add the access there.
 
 A value that is a secret is stored encrypted, as [the code rules](../000-handbook/145-code-rules-of-azzybot.md#data) say.
 

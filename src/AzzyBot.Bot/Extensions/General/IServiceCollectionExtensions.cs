@@ -1,0 +1,259 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Net;
+using System.Net.Http;
+
+using AzzyBot.Bot.Checks.AzuraCast;
+using AzzyBot.Bot.Checks.General;
+using AzzyBot.Bot.Commands.AzuraCast;
+using AzzyBot.Bot.Commands.General;
+using AzzyBot.Bot.Commands.MusicStreaming;
+using AzzyBot.Bot.Converters.General;
+using AzzyBot.Bot.CronJobs.AzuraCast;
+using AzzyBot.Bot.CronJobs.General;
+using AzzyBot.Bot.CronJobs.MusicStreaming;
+using AzzyBot.Bot.Services.AzuraCast;
+using AzzyBot.Bot.Services.Discord;
+using AzzyBot.Bot.Services.General;
+using AzzyBot.Bot.Services.MusicStreaming;
+using AzzyBot.Bot.Settings;
+using AzzyBot.Bot.Settings.Validators;
+using AzzyBot.Core.Utilities.General;
+using AzzyBot.Data.Extensions.General;
+using AzzyBot.Data.Settings;
+
+using DSharpPlus;
+using DSharpPlus.Commands;
+using DSharpPlus.Commands.Processors.SlashCommands;
+using DSharpPlus.Commands.Processors.SlashCommands.InteractionNamingPolicies;
+using DSharpPlus.Extensions;
+using DSharpPlus.Interactivity;
+using DSharpPlus.Interactivity.Enums;
+using DSharpPlus.Interactivity.Extensions;
+
+using Lavalink4NET.Extensions;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+using NCronJob;
+
+namespace AzzyBot.Bot.Extensions.General;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "https://github.com/dotnet/sdk/issues/51681")]
+public static class IServiceCollectionExtensions
+{
+    extension(IServiceCollection services)
+    {
+        [SuppressMessage("Minor Vulnerability", "S5332:Clear-text protocols should not be used", Justification = "Lavalink traffic works over HTTP")]
+        public void AzzyBotServices(bool usesFastSchedule, int logDays = 7)
+        {
+            IServiceProvider serviceProvider = services.BuildServiceProvider();
+            DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
+            AzzyBotSettings botSettings = serviceProvider.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
+            MusicStreamingSettings musicSettings = serviceProvider.GetRequiredService<IOptions<MusicStreamingSettings>>().Value;
+
+            // Need to register as Singleton first.
+            // Otherwise DI doesn't work properly.
+            services.AddSingleton<ICoreServiceHost, CoreServiceHost>().AddHostedService(static s => s.GetRequiredService<ICoreServiceHost>());
+
+            services.AzzyBotDataServices(dbSettings);
+
+            services.DiscordClient(botSettings.BotToken);
+            services.DiscordClientCommands(botSettings);
+            services.DiscordClientInteractivity();
+
+            services.AddSingleton<IDiscordBotService, DiscordBotService>();
+            services.AddSingleton<IDiscordBotServiceHost, DiscordBotServiceHost>().AddHostedService(static s => s.GetRequiredService<IDiscordBotServiceHost>());
+            services.AddSingleton<ICoreService, CoreService>();
+
+            services.AddHttpClient(SoftwareSharedUtils.GetAppName, static c =>
+            {
+                c.DefaultRequestHeaders.UserAgent.Add(new(SoftwareSharedUtils.GetAppName, SoftwareSharedUtils.GetAppVersion));
+                c.DefaultRequestVersion = HttpVersion.Version11;
+                c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+                c.Timeout = TimeSpan.FromSeconds(30);
+            })
+                .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler()
+                {
+                    AutomaticDecompression = DecompressionMethods.All,
+                    ConnectTimeout = TimeSpan.FromSeconds(5),
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+                });
+            services.AddSingleton<IWebRequestService, WebRequestService>();
+            services.AddSingleton<IUpdaterService, UpdaterService>();
+
+            services.AddSingleton<IAzuraCastApiService, AzuraCastApiService>();
+            services.AddSingleton<IAzuraCastFileService, AzuraCastFileService>();
+            services.AddSingleton<IAzuraCastPingService, AzuraCastPingService>();
+            services.AddSingleton<IAzuraCastUpdateService, AzuraCastUpdateService>();
+            services.AddNCronJob(o =>
+            {
+                const string EveryMinute = "* * * * *";
+                string every15Minutes = (usesFastSchedule) ? "*/2 * * * *" : "*/15 * * * *";
+                string everyHour = (usesFastSchedule) ? "*/3 * * * *" : "0 * * * *";
+                string every6Hours = (usesFastSchedule) ? "*/4 * * * *" : "0 */6 * * *";
+                string every12Hours = (usesFastSchedule) ? "*/5 * * * *" : "0 */12 * * *";
+                string everyDay = (usesFastSchedule) ? "*/6 * * * *" : "0 0 * * *";
+                o.AddJob<AzuraCheckApiPermissionsJob>(j => j.WithName(nameof(AzuraCheckApiPermissionsJob)).WithCronExpression(every12Hours));
+                o.AddJob<AzuraCheckFileChangesJob>(j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
+                o.AddJob<AzuraCheckUpdatesJob>(j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));
+                o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
+                // This job is not intended to be run at a certain time, it will only be requested!
+                o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob)));
+                o.AddJob<AzuraStatusPingJob>(j => j.WithName(nameof(AzuraStatusPingJob)).WithCronExpression(every15Minutes));
+                o.AddJob<AzzyBotCheckPermissionsJob>(j => j.WithName(nameof(AzzyBotCheckPermissionsJob)).WithCronExpression(every12Hours));
+                o.AddJob<AzzyBotInactiveGuildJob>(j => j.WithName(nameof(AzzyBotInactiveGuildJob)).WithCronExpression(everyDay));
+                o.AddJob<AzzyBotUpdateCheckJob>(j => j.WithName(nameof(AzzyBotUpdateCheckJob)).WithCronExpression(every6Hours));
+                o.AddJob<DatabaseCleaningJob>(j => j.WithName(nameof(DatabaseCleaningJob)).WithCronExpression(everyDay).RunAtStartup());
+                o.AddJob<LogfileCleaningJob>(j => j.WithName(nameof(LogfileCleaningJob)).WithCronExpression(everyDay).WithParameter(logDays).RunAtStartup());
+                o.AddJob<MusicStreamingPersistentNowPlayingJob>(static j => j.WithName(nameof(MusicStreamingPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
+            });
+            services.AddSingleton<ICronJobManager, CronJobManager>();
+
+            services.AddLavalink();
+            services.ConfigureLavalink(config =>
+            {
+                string defaultAddress = (botSettings.IsRunningInContainer)
+                    ? "http://AzzyBot-Ms:2333"
+                    : "http://localhost:2333";
+
+                Uri baseAddress = new(defaultAddress);
+                if (musicSettings is not null)
+                {
+                    if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
+                    {
+                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{musicSettings.LavalinkHost}:{musicSettings.LavalinkPort}"));
+                    }
+                    else if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is 0)
+                    {
+                        baseAddress = new($"http://{musicSettings.LavalinkHost}:2333");
+                    }
+                    else if (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
+                    {
+                        string host = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
+                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{host}:{musicSettings.LavalinkPort}"));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkPassword))
+                        config.Passphrase = musicSettings.LavalinkPassword;
+                }
+
+                config.BaseAddress = baseAddress;
+                config.Label = "AzzyBot";
+                config.ReadyTimeout = TimeSpan.FromSeconds(30);
+                config.ResumptionOptions = new(TimeSpan.Zero);
+            });
+            services.AddSingleton<IMusicStreamingService, MusicStreamingService>();
+        }
+
+        public void AddAppSettings(string settingsFile, bool isRunningInContainer)
+        {
+            services.AddOptionsWithValidateOnStart<AzzyBotSettings>()
+                .Validate<AzzyBotSettingsValidator>()
+                .BindConfiguration(nameof(AzzyBotSettings))
+                .Configure(c =>
+                {
+                    c.SettingsFile = settingsFile;
+                    c.IsRunningInContainer = isRunningInContainer;
+                });
+
+            services.AddOptionsWithValidateOnStart<DatabaseSettings>()
+                .Validate<DatabaseSettingsValidator>()
+                .BindConfiguration(nameof(DatabaseSettings));
+
+            IServiceProvider sp = services.BuildServiceProvider();
+            DatabaseSettings dbSettings = sp.GetRequiredService<IOptions<DatabaseSettings>>().Value;
+            if (!string.IsNullOrWhiteSpace(dbSettings.NewEncryptionKey) && dbSettings.NewEncryptionKey.Length is not 32)
+                throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!");
+
+            services.AddOptionsWithValidateOnStart<DiscordStatusSettings>()
+                .Validate<DiscordStatusSettingsValidator>()
+                .BindConfiguration(nameof(DiscordStatusSettings));
+
+            services.AddOptionsWithValidateOnStart<MusicStreamingSettings>()
+                .Validate<MusicStreamingSettingsValidator>()
+                .BindConfiguration(nameof(MusicStreamingSettings));
+
+            services.AddOptionsWithValidateOnStart<CoreUpdaterSettings>()
+                .Validate<CoreUpdaterValidator>()
+                .BindConfiguration(nameof(CoreUpdaterSettings));
+
+            services.AddOptionsWithValidateOnStart<AppStats>()
+                .Validate<AppStatsValidator>()
+                .BindConfiguration(nameof(AppStats));
+        }
+
+        private void DiscordClient(string token)
+        {
+            services.AddDiscordClient(token, DiscordIntents.Guilds | DiscordIntents.GuildVoiceStates);
+            services.ConfigureEventHandlers(static e => e.AddEventHandlers<DiscordGuildsHandler>(ServiceLifetime.Singleton));
+        }
+
+        private void DiscordClientCommands(AzzyBotSettings settings)
+        {
+            services.AddSingleton<DiscordCommandsErrorHandler>();
+            CommandsConfiguration commandsConfiguration = new()
+            {
+                RegisterDefaultCommandProcessors = false,
+                UseDefaultCommandErrorHandler = false
+            };
+
+            services.AddCommandsExtension
+            (
+                (sp, c) =>
+                {
+                    DiscordCommandsErrorHandler handler = sp.GetRequiredService<DiscordCommandsErrorHandler>();
+
+                    c.CommandErrored += handler.CommandErroredAsync;
+
+                    // Only add admin commands to the main server.
+                    c.AddCommand(typeof(AdminGroup), settings.ServerId);
+
+                    // These commands are for every server.
+                    c.AddCommand(typeof(AzuraCastGroup));
+                    c.AddCommand(typeof(DjGroup));
+                    c.AddCommand(typeof(MusicGroup));
+                    c.AddCommand(typeof(ConfigGroup));
+                    c.AddCommand(typeof(LegalsGroup));
+                    c.AddCommand(typeof(CoreGroup));
+                    c.AddCommand(typeof(PlayerGroup));
+
+#if DEBUG
+                    c.AddCommand(typeof(DebugGroup), settings.ServerId);
+#endif
+
+                    c.AddCheck<AzuraCastDiscordChannelCheck>();
+                    c.AddCheck<AzuraCastDiscordPermCheck>();
+                    c.AddCheck<AzuraCastOnlineCheck>();
+                    c.AddCheck<AzuraCastFeatureCheck>();
+                    c.AddCheck<ModuleActivatedCheck>();
+
+                    SlashCommandConfiguration slashCommandConfiguration = new()
+                    {
+                        NamingPolicy = new KebabCaseNamingPolicy()
+                    };
+
+                    SlashCommandProcessor slashCommandProcessor = new(slashCommandConfiguration);
+                    slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
+
+                    c.AddProcessor(slashCommandProcessor);
+                },
+                commandsConfiguration
+            );
+        }
+
+        private void DiscordClientInteractivity()
+        {
+            InteractivityConfiguration config = new()
+            {
+                ResponseBehavior = InteractionResponseBehavior.Ignore,
+                ResponseMessage = "This is not a valid option!",
+                Timeout = TimeSpan.FromMinutes(15)
+            };
+
+            services.AddInteractivityExtension(config);
+        }
+    }
+}

@@ -3,7 +3,7 @@ title: Code rules of AzzyBot
 type: rules
 summary: The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
 audience: [agent, human]
-covers: [Directory.Packages.props, src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Utilities/JsonSourceGen.cs, src/AzzyBot.Bot/Utilities/AzzyHelp.cs, src/AzzyBot.Bot/Commands/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
+covers: [Directory.Packages.props, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -24,17 +24,17 @@ Where one of them differs from another page, it says which rule it changes and w
 
 ## Start and stop
 
-1. **`StopAsync` of [DiscordBotServiceHost.cs](../../src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs) never calls `DisconnectAsync`.**
+1. **`StopAsync` of [DiscordBotServiceHost.cs](../../src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs) never calls `DisconnectAsync`.**
    The host disposes the Discord client, which disconnects by itself and throws when somebody disconnected it before.
    That second disconnect crashed `docker stop`.
 
 ## Commands
 
-1. **A new command group is registered by hand** in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs), because nothing searches for it.
+1. **A new command group is registered by hand** in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs), because nothing searches for it.
    A group that is missing there never appears in Discord ([add a command](../300-guides/015-add-a-command.md)).
 2. **A new or renamed command goes into every list that names commands.**
-   The [context checks](../../src/AzzyBot.Bot/Commands/Checks) and the [help](../../src/AzzyBot.Bot/Utilities/AzzyHelp.cs) find a command by its name in text, so no build reports a missing one.
-3. **[DebugGroup.cs](../../src/AzzyBot.Bot/Commands/DebugGroup.cs) compiles only in `Debug`.**
+   The [context checks](../../src/AzzyBot.Bot/Checks) and the [help](../../src/AzzyBot.Bot/Services/General/AzzyHelp.cs) find a command by its name in text, so no build reports a missing one.
+3. **[DebugGroup.cs](../../src/AzzyBot.Bot/Commands/General/DebugGroup.cs) compiles only in `Debug`.**
    Code elsewhere that uses it stands inside `#if DEBUG`, because `Release` removes the file.
 4. **What differs in a container is decided at run time,** with `IsRunningInContainer` of [AzzyBotSettings](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.cs) and never with a configuration of its own, so that every build compiles the same code.
 
@@ -42,15 +42,16 @@ Where one of them differs from another page, it says which rule it changes and w
 
 1. **The settings classes keep their names and the names of their properties.**
    The class names are the names of the sections of the configuration, so a rename breaks the settings file of every user.
-2. **The entity classes keep their names,** because the model snapshot of the migrations names them.
+2. **The entity classes keep their names and their namespace `AzzyBot.Data.Entities`,** because the model snapshot of the migrations names each by its full name.
+   `Entities/` therefore has no area folders, which changes the rule for [folders and names](140-csharp-apps.md#folders-and-names).
 3. **[legal/](../../legal), [LICENSE](../../LICENSE) and the file names of the [issue forms](../../.github/ISSUE_TEMPLATE) stay where they are.**
    Released bots link them by their address, and a released bot cannot be changed.
 
 ## Data
 
-1. **A type that is read or written as JSON is listed in [JsonSourceGen.cs](../../src/AzzyBot.Bot/Utilities/JsonSourceGen.cs).**
+1. **A type that is read or written as JSON is listed in [JsonSourceGen.cs](../../src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs).**
    Serialisation by reflection is switched off, so a missing type fails only at run time.
-2. **The address and the API keys of a user's AzuraCast instance are encrypted before they are stored,** with [Crypto](../../src/AzzyBot.Core/Utilities/Crypto.cs), and decrypted where they are used.
+2. **The address and the API keys of a user's AzuraCast instance are encrypted before they are stored,** with [Crypto](../../src/AzzyBot.Core/Services/General/Crypto.cs), and decrypted where they are used.
    They give access to the instance of somebody else.
 
 ## Culture

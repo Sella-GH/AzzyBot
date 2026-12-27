@@ -5,11 +5,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-using AzzyBot.Bot.Extensions;
-using AzzyBot.Bot.Logging;
+using AzzyBot.Bot.Extensions.General;
+using AzzyBot.Bot.Logging.General;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Extensions;
-using AzzyBot.Core.Utilities;
+using AzzyBot.Core.Extensions.General;
+using AzzyBot.Core.Utilities.General;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -34,7 +34,7 @@ public static class Program
         static void ShowSettingsError(OptionsValidationException ex)
         {
             Console.WriteLine(ex.Message);
-            if (!HardwareStats.CheckIfLinuxOs && !Console.IsInputRedirected)
+            if (!HardwareSharedUtils.CheckIfLinuxOs && !Console.IsInputRedirected)
                 Console.ReadKey();
         }
 
