@@ -537,7 +537,7 @@ public static class EmbedBuilder
     public static DiscordEmbed BuildAzzyHelpEmbed(IReadOnlyList<CommandHelp> commands)
     {
         ArgumentNullException.ThrowIfNull(commands);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(commands.Count);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(commands.Count, nameof(commands));
 
         string title = $"Command List For {string.Concat(commands[0].SubCommand[0].ToString().ToUpperInvariant(), commands[0].SubCommand.AsSpan(1))} Group";
 

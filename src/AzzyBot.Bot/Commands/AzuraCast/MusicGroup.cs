@@ -63,7 +63,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return GetSongHistoryCoreAsync(context, context.Guild, station, date);
     }
@@ -166,7 +166,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return GetSongsInPlaylistCoreAsync(context, context.Guild, station, playlistId);
     }
@@ -247,7 +247,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return GetNowPlayingCoreAsync(context, context.Guild, station);
     }
@@ -352,7 +352,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return SearchSongCoreAsync(context, context.Guild, station, song);
     }
@@ -507,7 +507,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return UploadFilesCoreAsync(context, context.Guild, station, file);
     }

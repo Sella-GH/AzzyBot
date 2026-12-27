@@ -168,7 +168,7 @@ public static class IServiceCollectionExtensions
             IServiceProvider serviceProvider = services.BuildServiceProvider();
             DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
             if (!string.IsNullOrWhiteSpace(dbSettings.NewEncryptionKey) && dbSettings.NewEncryptionKey.Length is not 32)
-                throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!");
+                throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!", nameof(settingsFile));
 
             services.AddOptionsWithValidateOnStart<DiscordStatusSettings>()
                 .Validate<DiscordStatusSettingsValidator>()

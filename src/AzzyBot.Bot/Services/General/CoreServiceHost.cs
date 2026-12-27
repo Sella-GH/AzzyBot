@@ -72,15 +72,20 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
         }
     }
 
-    private async Task ReencryptDatabaseAsync()
+    private Task ReencryptDatabaseAsync()
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(_dbSettings.EncryptionKey);
-        ArgumentException.ThrowIfNullOrWhiteSpace(_dbSettings.NewEncryptionKey);
-        ArgumentException.ThrowIfNullOrWhiteSpace(_azzySettings.SettingsFile);
+        ArgumentException.ThrowIfNullOrWhiteSpace(_dbSettings.EncryptionKey, nameof(dbSettings));
+        ArgumentException.ThrowIfNullOrWhiteSpace(_dbSettings.NewEncryptionKey, nameof(dbSettings));
+        ArgumentException.ThrowIfNullOrWhiteSpace(_azzySettings.SettingsFile, nameof(azzySettings));
 
+        return ReencryptDatabaseCoreAsync(_dbSettings.NewEncryptionKey, _azzySettings.SettingsFile);
+    }
+
+    private async Task ReencryptDatabaseCoreAsync(string newKey, string settingsFile)
+    {
         _logger.DatabaseReencryptionStart();
 
-        byte[] newEncryptionKey = Encoding.UTF8.GetBytes(_dbSettings.NewEncryptionKey);
+        byte[] newEncryptionKey = Encoding.UTF8.GetBytes(newKey);
 
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -118,7 +123,7 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
         }
 
         Crypto.SetEncryptionKey(newEncryptionKey);
-        _dbSettings.EncryptionKey = _dbSettings.NewEncryptionKey;
+        _dbSettings.EncryptionKey = newKey;
         _dbSettings.NewEncryptionKey = string.Empty;
 
         AppSettingsModel appSettings = new()
@@ -131,7 +136,7 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
         };
 
         string json = JsonSerializer.Serialize(appSettings, JsonSourceGen.Default.AppSettingsModel);
-        await FileSharedUtils.WriteToFileAsync(_azzySettings.SettingsFile, json);
+        await FileSharedUtils.WriteToFileAsync(settingsFile, json);
 
         _logger.DatabaseReencryptionComplete();
     }

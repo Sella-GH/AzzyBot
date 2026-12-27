@@ -70,7 +70,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     public Task CheckPermissionsAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds)
     {
         ArgumentNullException.ThrowIfNull(guild);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelIds.Length);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelIds.Length, nameof(channelIds));
 
         return CheckPermissionsInChannelsCoreAsync(guild, channelIds);
     }
@@ -290,7 +290,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return RespondToChecksExceptionCoreAsync(exception, context, context.Guild);
     }

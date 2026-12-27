@@ -62,7 +62,7 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
     public Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
-        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1, nameof(guilds));
 
         return DeleteUnusedGuildsCoreAsync(guilds);
     }
@@ -112,7 +112,7 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
     public Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
-        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1, nameof(guilds));
 
         return NotifyUnusedGuildsCoreAsync(guilds);
     }

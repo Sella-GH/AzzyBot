@@ -26,7 +26,7 @@ public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger,
     {
         ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return ExecuteCheckCoreAsync(attribute, context, context.Guild);
     }

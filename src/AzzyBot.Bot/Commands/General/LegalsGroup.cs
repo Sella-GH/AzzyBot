@@ -35,7 +35,7 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
     public ValueTask AcceptLegalsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return AcceptLegalsCoreAsync(context, context.Guild);
     }

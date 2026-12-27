@@ -70,7 +70,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return AddAzuraCastCoreAsync(context, context.Guild, url, apiKey, instanceAdminGroup, notificationChannel, outagesChannel, serverStatus, updates, updatesChangelog);
     }
@@ -188,7 +188,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return AddAzuraCastStationCoreAsync(context, context.Guild, station, adminGroup, requestsChannel, showPlaylist, fileChanges, uploadChannel, uploadPath, apiKey, djGroup);
     }
@@ -243,7 +243,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     public ValueTask DeleteAzuraCastAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return DeleteAzuraCastCoreAsync(context, context.Guild);
     }
@@ -277,7 +277,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return DeleteAzuraCastStationCoreAsync(context, context.Guild, station);
     }
@@ -315,7 +315,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return UpdateAzuraCastCoreAsync(context, context.Guild, url, apiKey, instanceAdminGroup, notificationsChannel, outagesChannel);
     }
@@ -390,7 +390,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return UpdateAzuraCastChecksCoreAsync(context, context.Guild, serverStatus, updates, updatesChangelog);
     }
@@ -477,7 +477,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return UpdateAzuraCastStationCoreAsync(context, context.Guild, station, stationId, apiKey, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylist);
     }
@@ -557,7 +557,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return UpdateAzuraCastStationChecksCoreAsync(context, context.Guild, station, fileChanges);
     }
@@ -618,7 +618,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return UpdateCoreCoreAsync(context, context.Guild, adminRole, adminChannel);
     }
@@ -646,8 +646,8 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     public ValueTask GetSettingsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
-        ArgumentNullException.ThrowIfNull(context.Member);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
         return GetSettingsCoreAsync(context, context.Guild, context.Member);
     }
@@ -756,7 +756,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     public ValueTask ResetSettingsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return ResetSettingsCoreAsync(context, context.Guild);
     }

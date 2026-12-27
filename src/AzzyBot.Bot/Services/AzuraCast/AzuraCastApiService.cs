@@ -151,7 +151,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     {
         ArgumentNullException.ThrowIfNull(apis);
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(apis.Count);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(apis.Count, nameof(apis));
 
         return ExecuteApiPermissionCheckCoreAsync(apis, apiKey);
     }

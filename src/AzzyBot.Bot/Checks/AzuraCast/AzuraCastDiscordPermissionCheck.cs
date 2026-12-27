@@ -32,8 +32,8 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
     {
         ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
-        ArgumentNullException.ThrowIfNull(context.Member);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
         return ExecuteCheckCoreAsync(attribute, context, context.Guild, context.Member);
     }

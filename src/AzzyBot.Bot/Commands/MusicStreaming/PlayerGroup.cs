@@ -60,7 +60,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return ChangeVolumeCoreAsync(context, context.Guild, volume, saveState);
     }
@@ -126,8 +126,8 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
     public ValueTask JoinAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
-        ArgumentNullException.ThrowIfNull(context.Member);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
         return JoinCoreAsync(context, context.Guild, context.Member);
     }
@@ -249,7 +249,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return PlayCoreAsync(context, context.Guild, provider, track, volume);
     }
@@ -297,7 +297,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return PlayMountCoreAsync(context, context.Guild, station, mountPoint, volume);
     }
@@ -535,7 +535,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         return StreamingNowPlayingEmbedCoreAsync(context, context.Guild, channel);
     }

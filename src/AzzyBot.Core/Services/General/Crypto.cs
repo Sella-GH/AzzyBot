@@ -10,8 +10,8 @@ public static class Crypto
 
     public static void SetEncryptionKey(ReadOnlySpan<byte> key)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(key.Length, 32);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(key.Length, 32);
+        ArgumentOutOfRangeException.ThrowIfLessThan(key.Length, 32, nameof(key));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(key.Length, 32, nameof(key));
 
         EncryptionKey = [.. key];
     }
@@ -35,7 +35,7 @@ public static class Crypto
     public static string Encrypt(string plain, ReadOnlySpan<byte> key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(plain);
-        ArgumentOutOfRangeException.ThrowIfNotEqual(key.Length, 32);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(key.Length, 32, nameof(key));
 
         byte[] nonce = new byte[12];
         RandomNumberGenerator.Fill(nonce);
@@ -75,7 +75,7 @@ public static class Crypto
     public static string Decrypt(string cipher, ReadOnlySpan<byte> key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cipher);
-        ArgumentOutOfRangeException.ThrowIfNotEqual(key.Length, 32);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(key.Length, 32, nameof(key));
 
         string[] parts = cipher.Split(':');
         if (parts.Length is not 3)

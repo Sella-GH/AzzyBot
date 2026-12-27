@@ -32,7 +32,7 @@ public static class AzzyHelp
     public static IReadOnlyDictionary<string, List<CommandHelp>> GetAllCommands(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member)
     {
         ArgumentNullException.ThrowIfNull(commands);
-        ArgumentOutOfRangeException.ThrowIfZero(commands.Count);
+        ArgumentOutOfRangeException.ThrowIfZero(commands.Count, nameof(commands));
 
         return GetCommandGroups(commands, adminServer, approvedDebug, member);
     }
@@ -40,7 +40,7 @@ public static class AzzyHelp
     public static CommandHelp GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
     {
         ArgumentNullException.ThrowIfNull(commands);
-        ArgumentOutOfRangeException.ThrowIfZero(commands.Count);
+        ArgumentOutOfRangeException.ThrowIfZero(commands.Count, nameof(commands));
         ArgumentException.ThrowIfNullOrWhiteSpace(commandName);
 
         string[] parts = commandName.Split(' ');

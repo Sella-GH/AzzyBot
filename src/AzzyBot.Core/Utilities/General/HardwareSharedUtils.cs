@@ -32,7 +32,7 @@ public static class HardwareSharedUtils
 
         static long CalculateTimes(long[] times)
         {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(times.Length);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(times.Length, nameof(times));
 
             long sum = 0;
             foreach (long time in times)

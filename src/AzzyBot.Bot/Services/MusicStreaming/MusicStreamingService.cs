@@ -41,8 +41,8 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
     private Task<LavalinkPlayer?> GetLavalinkPlayerAsync(SlashCommandContext context, bool useDefault = true, bool connectToVoice = false, bool suppressResponse = false, bool ignoreVoice = false)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
-        ArgumentNullException.ThrowIfNull(context.Member);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
         return GetLavalinkPlayerCoreAsync(context, context.Guild, context.Member, useDefault, connectToVoice, suppressResponse, ignoreVoice);
     }

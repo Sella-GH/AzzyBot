@@ -74,9 +74,9 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Client.CurrentApplication.Owners);
-        ArgumentNullException.ThrowIfNull(context.Guild);
-        ArgumentNullException.ThrowIfNull(context.Member);
+        ArgumentNullException.ThrowIfNull(context.Client.CurrentApplication.Owners, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
         return HelpCoreAsync(context, context.Client.CurrentApplication.Owners, context.Guild, context.Member, command);
     }
@@ -133,7 +133,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         public ValueTask HardwareStatsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
-            ArgumentNullException.ThrowIfNull(context.Guild);
+            ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
             return HardwareStatsCoreAsync(context, context.Guild);
         }
@@ -173,7 +173,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         public ValueTask PingAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
-            ArgumentNullException.ThrowIfNull(context.Guild);
+            ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
             return PingCoreAsync(context, context.Guild);
         }

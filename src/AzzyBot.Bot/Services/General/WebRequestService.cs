@@ -47,7 +47,7 @@ public sealed class WebRequestService : IWebRequestService
     public Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
     {
         ArgumentNullException.ThrowIfNull(urls);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(urls.Count);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(urls.Count, nameof(urls));
 
         return CheckForApiPermissionsCoreAsync(urls, headers);
     }
@@ -410,7 +410,7 @@ public sealed class WebRequestService : IWebRequestService
         request.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
 
         if (acceptImage && acceptJson)
-            throw new ArgumentException("Cannot accept both image and JSON content types.");
+            throw new ArgumentException("Cannot accept both image and JSON content types.", nameof(acceptImage));
 
         // Manual to allow all image types.
         if (acceptImage)
