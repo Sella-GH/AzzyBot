@@ -111,7 +111,7 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponseModel result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, noCache);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, noCache);
             HttpResponseMessage response = result.Response;
             response.EnsureSuccessStatusCode();
 
@@ -148,7 +148,7 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    public async Task<AzzyIpAddressModel> GetIpAddressesAsync()
+    public async Task<AzzyIpAddresses> GetIpAddressesAsync()
     {
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
@@ -185,7 +185,7 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponseModel result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, noCache);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, noCache);
             HttpStatusCode status = result.Response.StatusCode;
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
@@ -214,12 +214,12 @@ public sealed class WebRequestService : IWebRequestService
     }
 
 #if DEBUG
-    public async Task<AzzyDebugWebRequestStruct> DebugGetWebAsync(Uri url)
+    public async Task<AzzyDebugWebRequest> DebugGetWebAsync(Uri url)
     {
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponseModel result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, noCache: true);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, noCache: true);
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
             return new()
@@ -315,7 +315,7 @@ public sealed class WebRequestService : IWebRequestService
         {
             byte[] fileBytes = await File.ReadAllBytesAsync(file);
             string base64String = Convert.ToBase64String(fileBytes);
-            string json = JsonSerializer.Serialize(new($"{filePath}/{fileName}", base64String), JsonSourceGen.Default.AzuraFileUploadModel);
+            string json = JsonSerializer.Serialize(new($"{filePath}/{fileName}", base64String), JsonSourceGen.Default.AzuraFileUpload);
 
             using HttpClient client = _factory.CreateClient(HttpClientName);
             using HttpContent httpContent = new StringContent(json, Encoding.UTF8, MediaTypeJson);
@@ -360,7 +360,7 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    private async Task<AzzyRetriedResponseModel> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool noCache)
+    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool noCache)
     {
         int retries = 0;
         while (true)

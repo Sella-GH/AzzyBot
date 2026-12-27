@@ -225,7 +225,7 @@ public static class IServiceCollectionExtensions
 #endif
 
                     c.AddCheck<AzuraCastDiscordChannelCheck>();
-                    c.AddCheck<AzuraCastDiscordPermCheck>();
+                    c.AddCheck<AzuraCastDiscordPermissionCheck>();
                     c.AddCheck<AzuraCastOnlineCheck>();
                     c.AddCheck<AzuraCastFeatureCheck>();
                     c.AddCheck<ModuleActivatedCheck>();

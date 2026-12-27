@@ -27,24 +27,24 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuildStruct>> CheckUnusedGuildsAsync()
+    public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync()
     {
         IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadGuildPrefs: true);
         if (guilds.Count is 0)
-            return new Dictionary<GuildEntity, AzzyInactiveGuildStruct>();
+            return new Dictionary<GuildEntity, AzzyInactiveGuild>();
 
         HashSet<GuildEntity> noLegals = [.. guilds.Where(g => !g.LegalsAccepted && g.UniqueId != _settings.ServerId)];
         HashSet<GuildEntity> noConfig = [.. guilds.Where(g => !g.ConfigSet && g.UniqueId != _settings.ServerId)];
         HashSet<GuildEntity> allCombined = [.. noConfig.Union(noLegals)];
 
-        Dictionary<GuildEntity, AzzyInactiveGuildStruct> victims = [];
+        Dictionary<GuildEntity, AzzyInactiveGuild> victims = [];
         foreach (GuildEntity guild in allCombined)
         {
             DiscordGuild? dGuild = _botService.GetDiscordGuild(guild.UniqueId);
             if (dGuild is null)
                 continue;
 
-            AzzyInactiveGuildStruct guildStruct = new()
+            AzzyInactiveGuild guildStruct = new()
             {
                 Guild = dGuild,
                 NoConfig = noConfig.Contains(guild),
@@ -59,14 +59,14 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return victims;
     }
 
-    public async Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuildStruct> guilds)
+    public async Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
 
         StringBuilder sb = new();
         int count = 0;
-        foreach (KeyValuePair<GuildEntity, AzzyInactiveGuildStruct> guild in guilds)
+        foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
             sb.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
             if (guild.Value.NoLegals)
@@ -105,13 +105,13 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
     }
 
     [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    public async Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuildStruct> guilds)
+    public async Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
 
         int count = 0;
-        foreach (KeyValuePair<GuildEntity, AzzyInactiveGuildStruct> guild in guilds)
+        foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
             DateTimeOffset leaveDate;
             if (guild.Key.ReminderLeaveDate != DateTimeOffset.MinValue)

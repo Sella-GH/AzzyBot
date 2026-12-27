@@ -45,7 +45,7 @@ public sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogAut
 
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
         string apiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
-        AzuraSystemLogsModel? systemLogs;
+        AzuraSystemLogs? systemLogs;
         try
         {
             systemLogs = await _azuraCastApi.GetSystemLogsAsync(baseUrl, apiKey);
@@ -63,7 +63,7 @@ public sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogAut
 
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (AzuraSystemLogEntryModel log in systemLogs.Logs)
+        foreach (AzuraSystemLogEntry log in systemLogs.Logs)
         {
             if (results.Count is 25)
                 break;

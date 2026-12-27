@@ -192,7 +192,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             Dictionary<string, string> commandOptions = new(ctx.Command.Parameters.Count, StringComparer.Ordinal);
             ProcessOptions(ctx.Arguments, commandOptions);
 
-            AzzyExceptionEmbedStruct values = new()
+            AzzyExceptionEmbed values = new()
             {
                 Exception = ex,
                 Timestamp = timestampString,
@@ -208,7 +208,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         }
         else
         {
-            AzzyExceptionEmbedStruct values = new()
+            AzzyExceptionEmbed values = new()
             {
                 Exception = ex,
                 Timestamp = timestampString,
@@ -224,9 +224,9 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             if (!string.IsNullOrWhiteSpace(ex.StackTrace))
             {
                 List<string> filePaths = [with(2)];
-                SerializableExceptionsModel serEx = new(ex);
+                SerializableException serEx = new(ex);
                 string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
-                string jsonEx = JsonSerializer.Serialize(serEx, JsonSourceGen.Default.SerializableExceptionsModel);
+                string jsonEx = JsonSerializer.Serialize(serEx, JsonSourceGen.Default.SerializableException);
                 string exFileName = $"AzzyBotException_{fileTimestamp}.json";
                 string exTempFilePath = await FileSharedUtils.CreateTempFileAsync(jsonEx, exFileName);
                 filePaths.Add(exTempFilePath);
@@ -316,7 +316,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        ContextCheckFailedData? azuraCastDiscordPermCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordPermCheckAttribute);
+        ContextCheckFailedData? azuraCastDiscordPermCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordPermissionCheckAttribute);
         if (azuraCastDiscordPermCheck is not null)
         {
             string message = "You don't have the required permissions to execute this command!\nPlease contact {0}.";
@@ -596,7 +596,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await owner.SendMessageAsync(builder.ToString());
     }
 
-    private DiscordEmbedBuilder CreateExceptionEmbed(in AzzyExceptionEmbedStruct values)
+    private DiscordEmbedBuilder CreateExceptionEmbed(in AzzyExceptionEmbed values)
     {
         string os = HardwareSharedUtils.GetSystemOs;
         string arch = HardwareSharedUtils.GetSystemOsArch;

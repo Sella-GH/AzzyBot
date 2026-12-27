@@ -49,7 +49,7 @@ public static class EmbedBuilder
     #endregion Constants
 
     [SuppressMessage("Usage", "CA2234:Pass system uri objects instead of strings", Justification = "To attach local discord files and not an Uri.")]
-    private static DiscordEmbedBuilder CreateBasicEmbed(string title, string? description = null, DiscordColor? color = null, EmbedAuthorStruct? author = null, string? thumbnailUrl = null, string? footerText = null, Uri? url = null, Dictionary<string, AzzyDiscordEmbedModel>? fields = null)
+    private static DiscordEmbedBuilder CreateBasicEmbed(string title, string? description = null, DiscordColor? color = null, EmbedAuthor? author = null, string? thumbnailUrl = null, string? footerText = null, Uri? url = null, Dictionary<string, EmbedField>? fields = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
@@ -88,7 +88,7 @@ public static class EmbedBuilder
 
         if (fields is not null)
         {
-            foreach (KeyValuePair<string, AzzyDiscordEmbedModel> field in fields)
+            foreach (KeyValuePair<string, EmbedField> field in fields)
             {
                 builder.AddField(field.Key, field.Value.Description, field.Value.IsInline);
             }
@@ -123,7 +123,7 @@ public static class EmbedBuilder
             removedFiles = string.Create(CultureConstants.UserText, $"**{removed}** files were removed.");
         }
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(StringComparer.Ordinal)
         {
             [StationString] = new(stationName),
             ["Added"] = new(addedFiles),
@@ -133,7 +133,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, color: DiscordColor.Orange, fields: fields);
     }
 
-    public static DiscordEmbed BuildAzuraCastHardwareStatsEmbed(AzuraHardwareStatsModel stats)
+    public static DiscordEmbed BuildAzuraCastHardwareStatsEmbed(AzuraHardwareStats stats)
     {
         ArgumentNullException.ThrowIfNull(stats);
 
@@ -145,7 +145,7 @@ public static class EmbedBuilder
 
         // 5 is the initial count of fields which are def added.
         int init = 5 + ((stats.Network.Count is > 20) ? 20 : stats.Network.Count);
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(init, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(init, StringComparer.Ordinal)
         {
             { "Ping", new(string.Create(CultureConstants.UserText, $"{stats.Ping} ms")) }
         };
@@ -188,7 +188,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
     }
 
-    public static DiscordEmbed BuildAzuraCastMusicNowPlayingEmbed(AzuraNowPlayingDataModel data, string? playlistName = null)
+    public static DiscordEmbed BuildAzuraCastMusicNowPlayingEmbed(AzuraNowPlayingData data, string? playlistName = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
@@ -196,7 +196,7 @@ public static class EmbedBuilder
         string? message = null;
         string thumbnailUrl = (!string.IsNullOrEmpty(data.Live.Art)) ? data.Live.Art : data.NowPlaying.Song.Art;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(8, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(8, StringComparer.Ordinal)
         {
             [StationString] = new(data.Station.Name),
             [TitleString] = new(data.NowPlaying.Song.Title, isInline: true)
@@ -260,7 +260,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, message, DiscordColor.Aquamarine, thumbnailUrl: new(thumbnailUrl), fields: fields);
     }
 
-    public static DiscordEmbed BuildAzuraCastMusicSearchSongEmbed(AzuraRequestModel song, bool isQueued, bool isPlayed)
+    public static DiscordEmbed BuildAzuraCastMusicSearchSongEmbed(AzuraRequest song, bool isQueued, bool isPlayed)
     {
         ArgumentNullException.ThrowIfNull(song);
 
@@ -268,7 +268,7 @@ public static class EmbedBuilder
         const string Description = "Here is the song you requested.";
         string? footerText = null;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(5, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(5, StringComparer.Ordinal)
         {
             [TitleString] = new(song.Song.Title, isInline: true),
             [ArtistString] = new(song.Song.Artist, isInline: true)
@@ -292,7 +292,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, Description, DiscordColor.Aquamarine, thumbnailUrl: new(song.Song.Art), footerText: footerText, fields: fields);
     }
 
-    public static DiscordEmbed BuildAzuraCastUpdatesAvailableEmbed(AzuraUpdateModel update)
+    public static DiscordEmbed BuildAzuraCastUpdatesAvailableEmbed(AzuraUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
@@ -302,7 +302,7 @@ public static class EmbedBuilder
             ? string.Create(CultureConstants.UserText, $"Your AzuraCast installation needs **{update.RollingUpdatesAvailable}** {updateDesc}.")
             : "A new release of AzuraCast is available. Update now to get the latest bug fixes, features and improvements!";
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal);
+        Dictionary<string, EmbedField> fields = new(3, StringComparer.Ordinal);
         if (!string.IsNullOrEmpty(update.CurrentRelease))
         {
             fields.Add("Current Version", new(update.CurrentRelease));
@@ -337,7 +337,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, body.ToString(), DiscordColor.White);
     }
 
-    public static DiscordEmbed BuildAzuraCastUploadFileEmbed(AzuraFilesDetailedModel file, int fileSize, string stationName, string stationArt)
+    public static DiscordEmbed BuildAzuraCastUploadFileEmbed(AzuraFileDetails file, int fileSize, string stationName, string stationArt)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fileSize);
@@ -345,7 +345,7 @@ public static class EmbedBuilder
         const string Title = "File Uploaded";
         const string Description = "Your song was uploaded successfully.";
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(8, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(8, StringComparer.Ordinal)
         {
             [StationString] = new(stationName),
             [TitleString] = new(file.Title, isInline: true),
@@ -373,7 +373,7 @@ public static class EmbedBuilder
         const string Title = "Thanks For Adding Me To Your Server!";
         const string Description = GeneralTextConstants.GuildJoinLegals;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(1, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(1, StringComparer.Ordinal)
         {
             ["Setup Instructions"] = new($"[GitHub Wiki]({SetupInstructions})")
         };
@@ -417,7 +417,7 @@ public static class EmbedBuilder
 
         message.AppendLine(GeneralTextConstants.ReminderForceLeaveThreat.Replace("{%TIMEFRAME%}", string.Create(CultureInfo.InvariantCulture, $"<t:{timestamp}:R>"), StringComparison.InvariantCulture));
 
-        EmbedAuthorStruct author = new()
+        EmbedAuthor author = new()
         {
             IconUrl = guild.IconUrl,
             Name = guild.Name
@@ -434,7 +434,7 @@ public static class EmbedBuilder
         string osArch = HardwareSharedUtils.GetSystemOsArch;
         long uptime = HardwareSharedUtils.GetSystemUptime.ToUnixTimeSeconds();
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(25, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(25, StringComparer.Ordinal)
         {
             ["Operating System"] = new(os, isInline: true),
             ["Architecture"] = new(osArch, isInline: true),
@@ -451,10 +451,10 @@ public static class EmbedBuilder
 
         IReadOnlyDictionary<int, double> cpuUsage = await HardwareSharedUtils.GetSystemCpuAsync();
         IReadOnlyDictionary<string, double> cpuTemp = await HardwareSharedUtils.GetSystemCpuTempAsync();
-        AppCpuLoadModel cpuLoads = await HardwareSharedUtils.GetSystemCpuLoadAsync();
-        AppMemoryUsageModel memory = await HardwareSharedUtils.GetSystemMemoryUsageAsync();
-        AppDiskUsageModel disk = HardwareSharedUtils.GetSystemDiskUsage();
-        IReadOnlyDictionary<string, AppNetworkSpeedModel> networkUsage = await HardwareSharedUtils.GetSystemNetworkUsageAsync();
+        AppCpuLoad cpuLoads = await HardwareSharedUtils.GetSystemCpuLoadAsync();
+        AppMemoryUsage memory = await HardwareSharedUtils.GetSystemMemoryUsageAsync();
+        AppDiskUsage disk = HardwareSharedUtils.GetSystemDiskUsage();
+        IReadOnlyDictionary<string, AppNetworkSpeed> networkUsage = await HardwareSharedUtils.GetSystemNetworkUsageAsync();
 
         if (cpuTemp.Count is > 0)
         {
@@ -506,7 +506,7 @@ public static class EmbedBuilder
 
         if (networkUsage.Count is > 0)
         {
-            foreach (KeyValuePair<string, AppNetworkSpeedModel> kvp in networkUsage)
+            foreach (KeyValuePair<string, AppNetworkSpeed> kvp in networkUsage)
             {
                 if (fields.Count is 25)
                     break;
@@ -518,14 +518,14 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
     }
 
-    public static DiscordEmbed BuildAzzyHelpEmbed(AzzyHelpModel command)
+    public static DiscordEmbed BuildAzzyHelpEmbed(CommandHelp command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         string title = command.Name;
         string description = command.Description;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(command.Parameters.Count, StringComparer.Ordinal);
+        Dictionary<string, EmbedField> fields = new(command.Parameters.Count, StringComparer.Ordinal);
         foreach (KeyValuePair<string, string> kvp in command.Parameters)
         {
             fields.Add(kvp.Key, new(kvp.Value));
@@ -534,15 +534,15 @@ public static class EmbedBuilder
         return CreateBasicEmbed(title, description, DiscordColor.Blurple, fields: fields);
     }
 
-    public static DiscordEmbed BuildAzzyHelpEmbed(IReadOnlyList<AzzyHelpModel> commands)
+    public static DiscordEmbed BuildAzzyHelpEmbed(IReadOnlyList<CommandHelp> commands)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(commands.Count);
 
         string title = $"Command List For {string.Concat(commands[0].SubCommand[0].ToString().ToUpperInvariant(), commands[0].SubCommand.AsSpan(1))} Group";
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(commands.Count, StringComparer.Ordinal);
-        foreach (AzzyHelpModel command in commands)
+        Dictionary<string, EmbedField> fields = new(commands.Count, StringComparer.Ordinal);
+        foreach (CommandHelp command in commands)
         {
             fields.Add(command.Name, new(command.Description, isInline: true));
         }
@@ -566,7 +566,7 @@ public static class EmbedBuilder
         string formattedAuthors = $"- [{authors[0].Trim()}]({UriStrings.GitHubCreatorUri})\n- [{authors[1].Trim()}]({UriStrings.GitHubRepoContribUri})";
         string formattedCommit = $"[{commit}]({UriStrings.GitHubRepoCommitUri}/{commit})";
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(13, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(13, StringComparer.Ordinal)
         {
             ["Authors"] = new(formattedAuthors, isInline: true),
             ["Repository"] = new($"[GitHub]({UriStrings.GitHubRepoUri})", isInline: true),
@@ -599,7 +599,7 @@ public static class EmbedBuilder
         const string Description = "Update now to get the latest bug fixes, features and improvements!";
         string yourVersion = SoftwareSharedUtils.GetAppVersion;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(3, StringComparer.Ordinal)
         {
             ["Release Date"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{updateDate.ToLocalTime().ToUnixTimeSeconds()}>")),
             ["Your Version"] = new(yourVersion),
@@ -647,7 +647,7 @@ public static class EmbedBuilder
             ? $"<#{guild.Preferences.AdminNotifyChannelId}>"
             : NotSetString;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(5, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(5, StringComparer.Ordinal)
         {
             ["Configuration Complete"] = new(FormattingSharedUtils.GetReadableBool(guild.ConfigSet, ReadableBools.YesNo)),
             ["Legals Accepted"] = new(FormattingSharedUtils.GetReadableBool(guild.LegalsAccepted, ReadableBools.YesNo)),
@@ -681,7 +681,7 @@ public static class EmbedBuilder
             ? $"<#{azuraCast.Preferences.OutagesChannelId}>"
             : NotSetString;
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(7, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(7, StringComparer.Ordinal)
         {
             ["Base Url"] = new($"||{baseUrl}||"),
             ["Admin Api Key"] = new($"||{adminApiKey}||"),
@@ -695,14 +695,14 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, color: DiscordColor.White, fields: fields);
     }
 
-    public static IEnumerable<DiscordEmbed> BuildGetSettingsAzuraStationsEmbed(AzuraCastEntity azuraCast, IReadOnlyList<AzzyStationRoleStruct> stationRoles, IReadOnlyDictionary<int, string> stationNames, IReadOnlyDictionary<int, int> stationRequests)
+    public static IEnumerable<DiscordEmbed> BuildGetSettingsAzuraStationsEmbed(AzuraCastEntity azuraCast, IReadOnlyList<AzzyStationRole> stationRoles, IReadOnlyDictionary<int, string> stationNames, IReadOnlyDictionary<int, int> stationRequests)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
         ArgumentNullException.ThrowIfNull(stationRoles);
 
         const string StationTitle = "AzuraCast Stations";
         Dictionary<ulong, string> roleMap = [with(stationRoles.Count)];
-        foreach (AzzyStationRoleStruct role in stationRoles)
+        foreach (AzzyStationRole role in stationRoles)
         {
             roleMap.TryAdd(role.Id, role.Name);
         }
@@ -743,7 +743,7 @@ public static class EmbedBuilder
             string showPlaylist = FormattingSharedUtils.GetReadableBool(station.Preferences.ShowPlaylistInNowPlaying, ReadableBools.EnabledDisabled);
             string fileChanges = FormattingSharedUtils.GetReadableBool(station.Checks.FileChanges, ReadableBools.EnabledDisabled);
 
-            Dictionary<string, AzzyDiscordEmbedModel> fields = new(12, StringComparer.Ordinal)
+            Dictionary<string, EmbedField> fields = new(12, StringComparer.Ordinal)
             {
                 ["Station Name"] = new(stationName),
                 ["Station ID"] = new(stationId),
@@ -776,7 +776,7 @@ public static class EmbedBuilder
 
         DiscordMember owner = await guild.GetGuildOwnerAsync();
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(4, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(4, StringComparer.Ordinal)
         {
             ["Guild ID"] = new(guild.Id.ToString(CultureConstants.UserText)),
             ["Creation Date"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{guild.CreationTimestamp.ToUnixTimeSeconds()}>")),
@@ -794,7 +794,7 @@ public static class EmbedBuilder
         const string Title = "Guild Removed";
         string description = $"I was removed from **{((!string.IsNullOrEmpty(guild?.Name)) ? guild.Name : guildId)}**.";
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal);
+        Dictionary<string, EmbedField> fields = new(3, StringComparer.Ordinal);
         if (guild is not null)
         {
             fields.Add("Guild ID", new(guild.Id.ToString(CultureConstants.UserText)));
@@ -838,7 +838,7 @@ public static class EmbedBuilder
 
         const string Title = "Now Playing";
 
-        Dictionary<string, AzzyDiscordEmbedModel> fields = new(4, StringComparer.Ordinal)
+        Dictionary<string, EmbedField> fields = new(4, StringComparer.Ordinal)
         {
             ["Source"] = new(track.SourceName ?? "Not defined"),
             [TitleString] = new(track.Title, isInline: true),

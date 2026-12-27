@@ -188,7 +188,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
         await context.DeferResponseAsync(ephemeral: true);
 
-        AzzyDebugWebRequestStruct req = await _webRequestService.DebugGetWebAsync(url);
+        AzzyDebugWebRequest req = await _webRequestService.DebugGetWebAsync(url);
         StringBuilder sb = new();
         sb.AppendLine(CultureConstants.UserText, $"Request Uri: {req.RequestUri}");
         sb.AppendLine(CultureConstants.UserText, $"Method: {req.Method}");

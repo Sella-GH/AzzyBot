@@ -102,7 +102,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         string apiUrl = $"{baseUrl}api";
         int stationId = station.StationId;
         string adminApiKey = Crypto.Decrypt(station.AzuraCast.AdminApiKey);
-        AzuraAdminStationConfigModel? config = await GetStationAdminConfigAsync(baseUrl, adminApiKey, stationId);
+        AzuraAdminStationConfig? config = await GetStationAdminConfigAsync(baseUrl, adminApiKey, stationId);
         if (config is null)
             return;
 
@@ -204,10 +204,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (JsonException jsonEx)
         {
-            AzuraErrorModel? error;
+            AzuraError? error;
             try
             {
-                error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraErrorModel);
+                error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraError);
                 if (error is not null && error.Code is not 0)
                 {
                     await _botService.LogExceptionAsync(new InvalidOperationException($"API returned an error: {error.Message}"), DateTimeOffset.Now);
@@ -238,10 +238,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (JsonException jsonEx)
         {
-            AzuraErrorModel? error;
+            AzuraError? error;
             try
             {
-                error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraErrorModel);
+                error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraError);
                 if (error is not null)
                 {
                     await _botService.LogExceptionAsync(new InvalidOperationException($"API returned an error: {error.Message}"), DateTimeOffset.Now);
@@ -356,7 +356,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         return await _webService.DownloadAsync(url, downloadPath, CreateHeader(apiKey), acceptImage: true);
     }
 
-    public async Task<IEnumerable<AzuraFilesModel>> GetFilesLocalAsync(int guildId, int azuraCastId, int databaseId, int stationId)
+    public async Task<IEnumerable<AzuraFile>> GetFilesLocalAsync(int guildId, int azuraCastId, int databaseId, int stationId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(azuraCastId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(databaseId);
@@ -378,7 +378,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         try
         {
-            return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFilesModel)
+            return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFile)
                 ?? throw new InvalidOperationException($"Could not deserialise content: {content}.");
         }
         catch (JsonException ex)
@@ -387,32 +387,32 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
     }
 
-    public async Task<IEnumerable<AzuraFilesModel>?> GetFilesOnlineBasicAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraFile>?> GetFilesOnlineBasicAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFilesModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFile, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraFilesDetailedModel>?> GetFilesOnlineDetailedAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraFileDetails>?> GetFilesOnlineDetailedAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFilesDetailedModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFileDetails, CreateHeader(apiKey));
     }
 
-    public async Task<AzuraHardwareStatsModel?> GetHardwareStatsAsync(Uri baseUrl, string apiKey)
+    public async Task<AzuraHardwareStats?> GetHardwareStatsAsync(Uri baseUrl, string apiKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
 
         const string Endpoint = $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Server}/{AzuraCastEndpointConstants.Stats}";
-        AzuraHardwareStatsModel? stats = await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraHardwareStatsModel, CreateHeader(apiKey));
+        AzuraHardwareStats? stats = await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraHardwareStats, CreateHeader(apiKey));
         if (stats is null)
             return null;
 
@@ -421,58 +421,58 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         return stats;
     }
 
-    public async Task<AzuraStatusModel?> GetInstanceStatusAsync(Uri baseUrl)
+    public async Task<AzuraStatus?> GetInstanceStatusAsync(Uri baseUrl)
     {
         const string Endpoint = AzuraCastEndpointConstants.Status;
 
-        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatusModel, noLogging: true);
+        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatus, noLogging: true);
     }
 
-    public async Task<AzuraNowPlayingDataModel?> GetNowPlayingAsync(Uri baseUrl, string apiKey, int stationId, bool noLogging = false)
+    public async Task<AzuraNowPlayingData?> GetNowPlayingAsync(Uri baseUrl, string apiKey, int stationId, bool noLogging = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.NowPlaying}/{stationId}");
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingDataModel, CreateHeader(apiKey), noLogging);
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingData, CreateHeader(apiKey), noLogging);
     }
 
-    public async Task<AzuraPlaylistModel?> GetPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId)
+    public async Task<AzuraPlaylist?> GetPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Playlist}/{playlistId}");
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraPlaylistModel, CreateHeader(apiKey));
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraPlaylist, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraPlaylistModel>?> GetPlaylistsAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraPlaylist>?> GetPlaylistsAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Playlists}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraPlaylistModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraPlaylist, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraPlaylistModel>?> GetPlaylistsWithRequestsAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraPlaylist>?> GetPlaylistsWithRequestsAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
-        IEnumerable<AzuraPlaylistModel>? playlists = await GetPlaylistsAsync(baseUrl, apiKey, stationId);
+        IEnumerable<AzuraPlaylist>? playlists = await GetPlaylistsAsync(baseUrl, apiKey, stationId);
 
         return playlists?.Where(static p => p.IncludeInRequests);
     }
 
-    public async Task<AzuraRequestModel?> GetRequestableSongAsync(Uri baseUrl, string apiKey, int stationId, string? songId = null, string? name = null, string? artist = null, string? album = null)
+    public async Task<AzuraRequest?> GetRequestableSongAsync(Uri baseUrl, string apiKey, int stationId, string? songId = null, string? name = null, string? artist = null, string? album = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
-        IEnumerable<AzuraRequestModel>? songs = await GetRequestableSongsAsync(baseUrl, apiKey, stationId);
+        IEnumerable<AzuraRequest>? songs = await GetRequestableSongsAsync(baseUrl, apiKey, stationId);
 
         return songs?.FirstOrDefault(s =>
             MatchesOptionalFilter(songId, s.Song.SongId) &&
@@ -481,17 +481,17 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             MatchesOptionalFilter(album, s.Song.Album));
     }
 
-    public async Task<IEnumerable<AzuraRequestModel>?> GetRequestableSongsAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraRequest>?> GetRequestableSongsAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Requests}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequestModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequest, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraSongBasicDataModel>?> GetSongsInPlaylistAsync(Uri baseUrl, string apiKey, int stationId, AzuraPlaylistModel playlist)
+    public async Task<IEnumerable<AzuraSongBasicData>?> GetSongsInPlaylistAsync(Uri baseUrl, string apiKey, int stationId, AzuraPlaylist playlist)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
@@ -499,9 +499,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}/{AzuraCastFilterConstants.List}?{AzuraCastFilterConstants.SearchPhrase}={AzuraCastFilterConstants.Playlist}:{playlist.ShortName}");
 
-        IEnumerable<AzuraMediaItemModel>? songs = await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraMediaItemModel, CreateHeader(apiKey));
+        IEnumerable<AzuraMediaItem>? songs = await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraMediaItem, CreateHeader(apiKey));
 
-        return songs?.Select(static s => new AzuraSongBasicDataModel()
+        return songs?.Select(static s => new AzuraSongBasicData()
         {
             Title = s.Media.Title,
             Artist = s.Media.Artist,
@@ -510,19 +510,19 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         });
     }
 
-    public async Task<AzuraSongDataModel?> GetSongInfoAsync(Uri baseUrl, string apiKey, AzuraCastStationEntity station, bool online, string? uniqueId = null, string? songId = null, string? name = null, string? artist = null, string? album = null)
+    public async Task<AzuraSongData?> GetSongInfoAsync(Uri baseUrl, string apiKey, AzuraCastStationEntity station, bool online, string? uniqueId = null, string? songId = null, string? name = null, string? artist = null, string? album = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentNullException.ThrowIfNull(station);
 
-        IEnumerable<AzuraFilesModel>? songs = (online)
+        IEnumerable<AzuraFile>? songs = (online)
             ? await GetFilesOnlineBasicAsync(baseUrl, apiKey, station.StationId)
             : await GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
 
         if (songs is null)
             return null;
 
-        AzuraFilesModel? song = songs.FirstOrDefault(s =>
+        AzuraFile? song = songs.FirstOrDefault(s =>
             MatchesOptionalFilter(uniqueId, s.UniqueId) &&
             MatchesOptionalFilter(songId, s.SongId) &&
             MatchesOptionalFilter(name, s.Title) &&
@@ -544,55 +544,55 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         };
     }
 
-    public async Task<AzuraStationModel?> GetStationAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<AzuraStation?> GetStationAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}");
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraStationModel, CreateHeader(apiKey));
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraStation, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraAdminStationConfigModel>?> GetStationsAdminConfigAsync(Uri baseUrl, string apiKey)
+    public async Task<IEnumerable<AzuraAdminStationConfig>?> GetStationsAdminConfigAsync(Uri baseUrl, string apiKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
 
         string endpoint = $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Stations}";
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraAdminStationConfigModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraAdminStationConfig, CreateHeader(apiKey));
     }
 
-    public async Task<AzuraAdminStationConfigModel?> GetStationAdminConfigAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<AzuraAdminStationConfig?> GetStationAdminConfigAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Station}/{stationId}");
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraAdminStationConfigModel, CreateHeader(apiKey));
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraAdminStationConfig, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraStationHistoryItemModel>?> GetStationHistoryAsync(Uri baseUrl, string apiKey, int stationId, DateTimeOffset startHistory, DateTimeOffset endHistory)
+    public async Task<IEnumerable<AzuraStationHistoryItem>?> GetStationHistoryAsync(Uri baseUrl, string apiKey, int stationId, DateTimeOffset startHistory, DateTimeOffset endHistory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.History}?{AzuraCastFilterConstants.Start}={startHistory:yyyy-MM-dd}&{AzuraCastFilterConstants.End}={endHistory:yyyy-MM-dd}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationHistoryItemModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationHistoryItem, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraStationListenerModel>?> GetStationListenersAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraStationListener>?> GetStationListenersAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Listeners}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationListenerModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationListener, CreateHeader(apiKey));
     }
 
-    public async Task<AzuraSystemLogModel?> GetStationLogAsync(Uri baseUrl, string apiKey, int stationId, string logName)
+    public async Task<AzuraSystemLog?> GetStationLogAsync(Uri baseUrl, string apiKey, int stationId, string logName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
@@ -602,7 +602,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         try
         {
-            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLogModel, CreateHeader(apiKey));
+            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLog, CreateHeader(apiKey));
         }
         catch (HttpRequestException)
         {
@@ -610,37 +610,37 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
     }
 
-    public async Task<IEnumerable<AzuraSystemLogEntryModel>?> GetStationLogsAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraSystemLogEntry>?> GetStationLogsAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Logs}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraSystemLogEntryModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraSystemLogEntry, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraHlsMountModel>?> GetStationHlsMountPointsAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraHlsMount>?> GetStationHlsMountPointsAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.HlsStreams}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraHlsMountModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraHlsMount, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraStationQueueItemDetailedModel>?> GetStationQueueAsync(Uri baseUrl, string apiKey, int stationId)
+    public async Task<IEnumerable<AzuraStationQueueItemDetailed>?> GetStationQueueAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Queue}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationQueueItemDetailedModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationQueueItemDetailed, CreateHeader(apiKey));
     }
 
-    public async Task<IEnumerable<AzuraRequestQueueItemModel>?> GetStationRequestItemsAsync(Uri baseUrl, string apiKey, int stationId, bool history)
+    public async Task<IEnumerable<AzuraRequestQueueItem>?> GetStationRequestItemsAsync(Uri baseUrl, string apiKey, int stationId, bool history)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
@@ -650,10 +650,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 )
             : string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Reports}/{AzuraCastEndpointConstants.Requests}?{AzuraCastFilterConstants.Type}={AzuraCastFilterConstants.Pending}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequestQueueItemModel, CreateHeader(apiKey));
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequestQueueItem, CreateHeader(apiKey));
     }
 
-    public async Task<AzuraSystemLogModel?> GetSystemLogAsync(Uri baseUrl, string apiKey, string logName)
+    public async Task<AzuraSystemLog?> GetSystemLogAsync(Uri baseUrl, string apiKey, string logName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(logName);
@@ -662,7 +662,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         try
         {
-            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLogModel, CreateHeader(apiKey));
+            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLog, CreateHeader(apiKey));
         }
         catch (HttpRequestException)
         {
@@ -670,13 +670,13 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
     }
 
-    public async Task<AzuraSystemLogsModel?> GetSystemLogsAsync(Uri baseUrl, string apiKey)
+    public async Task<AzuraSystemLogs?> GetSystemLogsAsync(Uri baseUrl, string apiKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
 
         string endpoint = $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Logs}";
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLogsModel, CreateHeader(apiKey));
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLogs, CreateHeader(apiKey));
     }
 
     public async Task<string?> GetUpdatesAsync(Uri baseUrl, string apiKey)
@@ -688,7 +688,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.String, CreateHeader(apiKey));
     }
 
-    public async Task ModifyStationAdminConfigAsync(Uri baseUrl, string apiKey, int stationId, AzuraAdminStationConfigModel config)
+    public async Task ModifyStationAdminConfigAsync(Uri baseUrl, string apiKey, int stationId, AzuraAdminStationConfig config)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
@@ -696,7 +696,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Station}/{stationId}");
 
-        await PutToApiAsync(baseUrl, endpoint, JsonSerializer.Serialize(config, JsonSourceGen.Default.AzuraAdminStationConfigModel), CreateHeader(apiKey));
+        await PutToApiAsync(baseUrl, endpoint, JsonSerializer.Serialize(config, JsonSourceGen.Default.AzuraAdminStationConfig), CreateHeader(apiKey));
     }
 
     public async Task RequestInternalSongAsync(Uri baseUrl, string apiKey, int stationId, string songPath)
@@ -710,9 +710,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         if (lastSlash is -1)
             throw new InvalidOperationException($"Invalid song path: {songPath}.");
 
-        AzuraInternalRequestModel songRequest = new(songPath[..lastSlash], AzuraCastEndpointConstants.Queue, [songPath]);
+        AzuraInternalRequest songRequest = new(songPath[..lastSlash], AzuraCastEndpointConstants.Queue, [songPath]);
 
-        await PutToApiAsync(baseUrl, endpoint, JsonSerializer.Serialize(songRequest, JsonSourceGen.Default.AzuraInternalRequestModel), CreateHeader(apiKey));
+        await PutToApiAsync(baseUrl, endpoint, JsonSerializer.Serialize(songRequest, JsonSourceGen.Default.AzuraInternalRequest), CreateHeader(apiKey));
     }
 
     public async Task RequestSongAsync(Uri baseUrl, int stationId, string requestId)
@@ -742,7 +742,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         ArgumentNullException.ThrowIfNull(context);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Station}/{stationId}");
-        AzuraAdminStationConfigModel? config = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraAdminStationConfigModel, CreateHeader(apiKey));
+        AzuraAdminStationConfig? config = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraAdminStationConfig, CreateHeader(apiKey));
         if (config is null)
             return false;
 
@@ -753,7 +753,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         await Task.Delay(TimeSpan.FromSeconds(10));
 
         endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Status}");
-        AzuraStationStatusModel? status = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraStationStatusModel, CreateHeader(apiKey));
+        AzuraStationStatus? status = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraStationStatus, CreateHeader(apiKey));
         if (status is null)
             return false;
 
@@ -766,7 +766,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         // Delay to ensure the station is fully started.
         await Task.Delay(TimeSpan.FromSeconds(5));
 
-        AzuraNowPlayingDataModel? nowPlaying = null;
+        AzuraNowPlayingData? nowPlaying = null;
         bool? firstTime = null;
         while (nowPlaying is null)
         {
@@ -799,7 +799,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Station}/{stationId}");
 
-        AzuraAdminStationConfigModel? config = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraAdminStationConfigModel, CreateHeader(apiKey));
+        AzuraAdminStationConfig? config = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraAdminStationConfig, CreateHeader(apiKey));
         if (config is null)
             return false;
 
@@ -810,28 +810,28 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         return true;
     }
 
-    public async Task<IReadOnlyList<AzuraPlaylistStateModel>?> SwitchPlaylistsAsync(Uri baseUrl, string apiKey, int stationId, int playlistId, bool removeOld)
+    public async Task<IReadOnlyList<AzuraPlaylistState>?> SwitchPlaylistsAsync(Uri baseUrl, string apiKey, int stationId, int playlistId, bool removeOld)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(playlistId);
 
-        IEnumerable<AzuraPlaylistModel>? playlists = await GetPlaylistsAsync(baseUrl, apiKey, stationId);
+        IEnumerable<AzuraPlaylist>? playlists = await GetPlaylistsAsync(baseUrl, apiKey, stationId);
         if (playlists is null)
             return null;
 
-        List<AzuraPlaylistStateModel> states = [with(1)];
+        List<AzuraPlaylistState> states = [with(1)];
 
         if (removeOld)
         {
-            foreach (AzuraPlaylistModel playlist in playlists.Where(p => p.IsEnabled && p.Id != playlistId))
+            foreach (AzuraPlaylist playlist in playlists.Where(p => p.IsEnabled && p.Id != playlistId))
             {
                 await TogglePlaylistAsync(baseUrl, apiKey, stationId, playlist.Id);
                 states.Add(new(playlist.Name, !playlist.IsEnabled));
             }
         }
 
-        AzuraPlaylistModel current = playlists.FirstOrDefault(p => p.Id == playlistId) ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Playlist with id {playlistId} not found."));
+        AzuraPlaylist current = playlists.FirstOrDefault(p => p.Id == playlistId) ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Playlist with id {playlistId} not found."));
         await TogglePlaylistAsync(baseUrl, apiKey, stationId, current.Id);
         states.Add(new(current.Name, !current.IsEnabled));
 
@@ -865,7 +865,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
 
         bool online = false;
-        AzuraStatusModel? status;
+        AzuraStatus? status;
         while (!online)
         {
             await Task.Delay(TimeSpan.FromSeconds(10));

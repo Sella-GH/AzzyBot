@@ -7,10 +7,10 @@ using AzzyBot.Bot.Models.AzuraCast;
 namespace AzzyBot.Bot.Services.AzuraCast;
 
 [SuppressMessage("Roslynator", "RCS1241:Implement non-generic counterpart", Justification = "Not needed")]
-public sealed class AzuraFileComparer : IEqualityComparer<AzuraFilesModel>
+public sealed class AzuraFileComparer : IEqualityComparer<AzuraFile>
 {
     [SuppressMessage("Style", "IDE0046:Convert to conditional expression", Justification = "Code style")]
-    public bool Equals(AzuraFilesModel? x, AzuraFilesModel? y)
+    public bool Equals(AzuraFile? x, AzuraFile? y)
     {
         if (ReferenceEquals(x, y))
             return true;
@@ -21,7 +21,7 @@ public sealed class AzuraFileComparer : IEqualityComparer<AzuraFilesModel>
         return string.Equals(x.UniqueId, y.UniqueId, StringComparison.OrdinalIgnoreCase) && string.Equals(x.SongId, y.SongId, StringComparison.OrdinalIgnoreCase);
     }
 
-    public int GetHashCode(AzuraFilesModel? obj)
+    public int GetHashCode(AzuraFile? obj)
     {
         if (obj is null)
             return 0;

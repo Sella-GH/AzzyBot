@@ -8,7 +8,7 @@
 
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Compile Remove="Commands\General\DebugGroup.cs" />
-    <Compile Remove="Structs\General\AzzyDebugWebRequestStruct.cs" />
+    <Compile Remove="Structs\General\AzzyDebugWebRequest.cs" />
   </ItemGroup>
 
   <!-- AppStats.json holds what the bot shows about its build: the commit, its date and the lines of code. Only an image knows the last one, and it has no Git history, so its build gives the commit and the lines as properties. -->

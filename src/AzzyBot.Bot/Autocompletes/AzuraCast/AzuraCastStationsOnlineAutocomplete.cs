@@ -44,14 +44,14 @@ public sealed class AzuraCastStationsOnlineAutocomplete(ILogger<AzuraCastStation
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
         string apiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
         IEnumerable<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
-        IEnumerable<AzuraAdminStationConfigModel>? stationsOnline = await _azuraCast.GetStationsAdminConfigAsync(baseUrl, apiKey);
+        IEnumerable<AzuraAdminStationConfig>? stationsOnline = await _azuraCast.GetStationsAdminConfigAsync(baseUrl, apiKey);
         if (stationsOnline is null)
             return [];
 
-        IEnumerable<AzuraAdminStationConfigModel> stations = stationsOnline.Where(o => !stationsInDb.Any(s => s.StationId == o.Id));
+        IEnumerable<AzuraAdminStationConfig> stations = stationsOnline.Where(o => !stationsInDb.Any(s => s.StationId == o.Id));
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (AzuraAdminStationConfigModel station in stations)
+        foreach (AzuraAdminStationConfig station in stations)
         {
             if (results.Count is 25)
                 break;

@@ -84,7 +84,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         List<DiscordEmbed> embeds = [with(10)];
         if (string.IsNullOrWhiteSpace(command))
         {
-            foreach (KeyValuePair<string, List<AzzyHelpModel>> kvp in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member))
+            foreach (KeyValuePair<string, List<CommandHelp>> kvp in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member))
             {
                 if (embeds.Count is 10)
                     break;
@@ -95,7 +95,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         }
         else
         {
-            AzzyHelpModel helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, adminServer, approvedDebug, member);
+            CommandHelp helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, adminServer, approvedDebug, member);
             DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(helpCommand);
             embeds.Add(embed);
         }

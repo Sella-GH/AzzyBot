@@ -55,9 +55,9 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
             return;
         }
 
-        AzzyUpdateModel? updaterModel = (isPreview)
-            ? JsonSerializer.Deserialize(body, JsonSourceGen.Default.ListAzzyUpdateModel)?[0]
-            : JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzzyUpdateModel);
+        AzzyUpdate? updaterModel = (isPreview)
+            ? JsonSerializer.Deserialize(body, JsonSourceGen.Default.ListAzzyUpdate)?[0]
+            : JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzzyUpdate);
 
         if (updaterModel is null)
         {

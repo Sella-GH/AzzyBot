@@ -53,7 +53,7 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 |---|---|---|
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks only the first module that the attribute names | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
-| `AzuraCastDiscordPermCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
+| `AzuraCastDiscordPermissionCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
 | `AzuraCastFeatureCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
 

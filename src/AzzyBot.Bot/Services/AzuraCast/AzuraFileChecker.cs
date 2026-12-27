@@ -8,7 +8,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 
 public static class AzuraFileChecker
 {
-    public static async Task<AzuraFileComplianceModel> FileIsCompliantAsync(string path)
+    public static async Task<AzuraFileCompliance> FileIsCompliantAsync(string path)
     {
         MediaFileResult media = await MediaFile.ReadAsync(path);
 
@@ -16,6 +16,6 @@ public static class AzuraFileChecker
         bool artistCompliant = !string.IsNullOrWhiteSpace(media.Tag?.Artist);
         bool isCompliant = titleCompliant && artistCompliant;
 
-        return new AzuraFileComplianceModel(isCompliant, titleCompliant, artistCompliant);
+        return new AzuraFileCompliance(isCompliant, titleCompliant, artistCompliant);
     }
 }

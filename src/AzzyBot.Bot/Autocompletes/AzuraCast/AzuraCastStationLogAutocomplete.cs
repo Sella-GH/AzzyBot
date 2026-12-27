@@ -54,7 +54,7 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
             ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
             : Crypto.Decrypt(station.ApiKey);
 
-        IEnumerable<AzuraSystemLogEntryModel>? stationLogs;
+        IEnumerable<AzuraSystemLogEntry>? stationLogs;
         try
         {
             stationLogs = await _azuraCastApi.GetStationLogsAsync(baseUrl, apiKey, stationId);
@@ -72,7 +72,7 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
 
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (AzuraSystemLogEntryModel log in stationLogs)
+        foreach (AzuraSystemLogEntry log in stationLogs)
         {
             if (results.Count is 25)
                 break;

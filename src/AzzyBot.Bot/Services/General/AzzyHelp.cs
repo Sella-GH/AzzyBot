@@ -29,7 +29,7 @@ public static class AzzyHelp
         };
     }
 
-    public static IReadOnlyDictionary<string, List<AzzyHelpModel>> GetAllCommands(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member)
+    public static IReadOnlyDictionary<string, List<CommandHelp>> GetAllCommands(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfZero(commands.Count);
@@ -37,7 +37,7 @@ public static class AzzyHelp
         return GetCommandGroups(commands, adminServer, approvedDebug, member);
     }
 
-    public static AzzyHelpModel GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
+    public static CommandHelp GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfZero(commands.Count);
@@ -48,14 +48,14 @@ public static class AzzyHelp
         return GetCommandGroups(commands, adminServer, approvedDebug, member, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException($"Command not found: {commandName}.");
     }
 
-    private static Dictionary<string, List<AzzyHelpModel>> GetCommandGroups(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member, bool singleCommand = false)
+    private static Dictionary<string, List<CommandHelp>> GetCommandGroups(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member, bool singleCommand = false)
     {
         List<string> commandGroups = [.. commands.Where(c => c.Value.Subcommands.Count is > 0 && CheckIfMemberHasPermission(adminServer, approvedDebug, member, c.Value.Name)).Select(static c => c.Value.Name)];
-        Dictionary<string, List<AzzyHelpModel>> groupedCommands = new(commands.Count, StringComparer.Ordinal);
+        Dictionary<string, List<CommandHelp>> groupedCommands = new(commands.Count, StringComparer.Ordinal);
         foreach (string group in commandGroups)
         {
             Command command = commands[group];
-            List<AzzyHelpModel> subCommands = GetCommands([.. command.Subcommands.Where(static c => c.Description is not "No description provided.")], command.Name, singleCommand);
+            List<CommandHelp> subCommands = GetCommands([.. command.Subcommands.Where(static c => c.Description is not "No description provided.")], command.Name, singleCommand);
             foreach (Command subCommand in command.Subcommands.Where(static c => c.Subcommands.Count is > 0))
             {
                 subCommands.AddRange(GetCommands(subCommand.Subcommands, command.Name, singleCommand));
@@ -67,9 +67,9 @@ public static class AzzyHelp
         return groupedCommands;
     }
 
-    private static List<AzzyHelpModel> GetCommands(IReadOnlyList<Command> commands, string subCommand = "", bool singleCommand = false)
+    private static List<CommandHelp> GetCommands(IReadOnlyList<Command> commands, string subCommand = "", bool singleCommand = false)
     {
-        List<AzzyHelpModel> models = [with(commands.Count)];
+        List<CommandHelp> models = [with(commands.Count)];
         foreach (Command command in commands)
         {
             string description = command.Description ?? "No description provided.";
@@ -77,7 +77,7 @@ public static class AzzyHelp
             if (singleCommand)
                 parameters = GetCommandParameters(command);
 
-            models.Add(new AzzyHelpModel(subCommand, command.FullName, description, parameters));
+            models.Add(new CommandHelp(subCommand, command.FullName, description, parameters));
         }
 
         return models;

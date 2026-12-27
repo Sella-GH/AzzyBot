@@ -28,18 +28,18 @@ public sealed class AzzyBotInactiveGuildJob(ILogger<AzzyBotInactiveGuildJob> log
 
         try
         {
-            IReadOnlyDictionary<GuildEntity, AzzyInactiveGuildStruct> unusedGuilds = await _coreService.CheckUnusedGuildsAsync();
+            IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> unusedGuilds = await _coreService.CheckUnusedGuildsAsync();
             if (unusedGuilds.Count is 0)
                 return;
 
-            Dictionary<GuildEntity, AzzyInactiveGuildStruct> deletionGuilds = unusedGuilds
+            Dictionary<GuildEntity, AzzyInactiveGuild> deletionGuilds = unusedGuilds
                 .Where(static g => g.Key.ReminderLeaveDate != DateTimeOffset.MinValue && g.Key.ReminderLeaveDate <= DateTimeOffset.UtcNow)
                 .ToDictionary(static kv => kv.Key, static kv => kv.Value);
 
             if (deletionGuilds.Count is not 0)
                 await _coreService.DeleteUnusedGuildsAsync(deletionGuilds);
 
-            Dictionary<GuildEntity, AzzyInactiveGuildStruct> reminderGuilds = unusedGuilds.Except(deletionGuilds).ToDictionary(static kv => kv.Key, static kv => kv.Value);
+            Dictionary<GuildEntity, AzzyInactiveGuild> reminderGuilds = unusedGuilds.Except(deletionGuilds).ToDictionary(static kv => kv.Key, static kv => kv.Value);
             if (reminderGuilds.Count is not 0)
                 await _coreService.NotifyUnusedGuildsAsync(reminderGuilds);
 

@@ -48,7 +48,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
     [Command("add-internal-song-request")]
     [Description("Adds an internal song request which will be played ASAP. This bypasses the usual api.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask AddInternalSongRequestAsync
     (
         SlashCommandContext context,
@@ -83,7 +83,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraAdminStationConfigModel? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
+        AzuraAdminStationConfig? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
         if (stationConfig is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -97,7 +97,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
             return;
         }
 
-        IEnumerable<AzuraFilesModel>? songs = await _azuraCast.GetFilesOnlineBasicAsync(baseUrl, apiKey, station);
+        IEnumerable<AzuraFile>? songs = await _azuraCast.GetFilesOnlineBasicAsync(baseUrl, apiKey, station);
         if (songs is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -105,7 +105,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
             return;
         }
 
-        AzuraFilesModel? songData = songs.FirstOrDefault(s => string.Equals(s.SongId, song, StringComparison.OrdinalIgnoreCase));
+        AzuraFile? songData = songs.FirstOrDefault(s => string.Equals(s.SongId, song, StringComparison.OrdinalIgnoreCase));
         if (songData is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.SongRequestNotFound);
@@ -115,7 +115,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         await _azuraCast.RequestInternalSongAsync(baseUrl, apiKey, station, songData.Path);
         await _dbActions.CreateAzuraCastStationRequestAsync(context.Guild.Id, station, songData.SongId, isInternal: true);
 
-        AzuraRequestModel? request = await _azuraCast.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
+        AzuraRequest? request = await _azuraCast.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
         if (request is not null)
         {
             DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(request, isQueued: false, isPlayed: false);
@@ -128,7 +128,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
     [Command("delete-song-request")]
     [Description("Delete a song request from the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask DeleteSongRequestAsync
     (
         SlashCommandContext context,
@@ -176,7 +176,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
     [Command("skip-song")]
     [Description("Skips the current song of the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask SkipSongAsync
     (
         SlashCommandContext context,
@@ -216,7 +216,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraNowPlayingDataModel? nowPlaying;
+        AzuraNowPlayingData? nowPlaying;
         try
         {
             nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
@@ -237,7 +237,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
     [Command("switch-playlist")]
     [Description("Switch the current playlist of the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask SwitchPlaylistAsync
     (
         SlashCommandContext context,
@@ -272,7 +272,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
             : Crypto.Decrypt(ac.AdminApiKey);
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-        AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
+        AzuraStation? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -280,7 +280,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
             return;
         }
 
-        IReadOnlyList<AzuraPlaylistStateModel>? states = await _azuraCast.SwitchPlaylistsAsync(baseUrl, apiKey, station, playlistId, removeOld is 1);
+        IReadOnlyList<AzuraPlaylistState>? states = await _azuraCast.SwitchPlaylistsAsync(baseUrl, apiKey, station, playlistId, removeOld is 1);
         if (states is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -291,7 +291,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         StringBuilder message = new();
         string playlistWord = (states.Count is 1) ? "playlist" : "playlists";
         message.AppendLine(CultureConstants.UserText, $"I switched the {playlistWord} for **{azuraStation.Name}**.");
-        foreach (AzuraPlaylistStateModel state in states)
+        foreach (AzuraPlaylistState state in states)
         {
             message.AppendLine(CultureConstants.UserText, $"**{state.PlaylistName}** is now **{FormattingSharedUtils.GetReadableBool(state.PlaylistState, ReadableBools.EnabledDisabled, lower: true)}**.");
         }

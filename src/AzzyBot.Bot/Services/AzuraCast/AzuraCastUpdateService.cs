@@ -54,14 +54,14 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
             return;
         }
 
-        AzuraUpdateModel? update;
+        AzuraUpdate? update;
         try
         {
-            update = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateModel);
+            update = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdate);
         }
         catch (JsonException ex)
         {
-            AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
+            AzuraUpdateError? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateError) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {errorModel.FormattedMessage}");
             return;
         }

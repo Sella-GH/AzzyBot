@@ -42,35 +42,35 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
             ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
             : Crypto.Decrypt(station.ApiKey);
 
-        AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station.StationId);
+        AzuraStation? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station.StationId);
         if (azuraStation is null)
         {
             await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station ID: {station.StationId}.\n{_azuraCast.AzuraCastPermissionsWiki}"));
             return;
         }
 
-        IEnumerable<AzuraFilesModel>? onlineFiles = await _azuraCast.GetFilesOnlineBasicAsync(baseUrl, apiKey, station.StationId);
+        IEnumerable<AzuraFile>? onlineFiles = await _azuraCast.GetFilesOnlineBasicAsync(baseUrl, apiKey, station.StationId);
         if (onlineFiles is null)
         {
             await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station *{azuraStation.Name}* (ID: {station.StationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
             return;
         }
 
-        IEnumerable<AzuraFilesModel> localFiles = await _azuraCast.GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
+        IEnumerable<AzuraFile> localFiles = await _azuraCast.GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
 
         await CheckIfFilesWereModifiedAsync(onlineFiles, localFiles, station, azuraStation.Name, station.AzuraCast.Preferences.NotificationChannelId);
     }
 
-    private async Task CheckIfFilesWereModifiedAsync(IEnumerable<AzuraFilesModel> onlineFiles, IEnumerable<AzuraFilesModel> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
+    private async Task CheckIfFilesWereModifiedAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
         ArgumentException.ThrowIfNullOrWhiteSpace(stationName);
 
-        HashSet<AzuraFilesModel> onlineHashSet = new(onlineFiles, new AzuraFileComparer());
-        HashSet<AzuraFilesModel> localHashSet = new(localFiles, new AzuraFileComparer());
+        HashSet<AzuraFile> onlineHashSet = new(onlineFiles, new AzuraFileComparer());
+        HashSet<AzuraFile> localHashSet = new(localFiles, new AzuraFileComparer());
 
-        List<AzuraFilesModel> addedFiles = [.. onlineHashSet.Except(localHashSet)];
-        List<AzuraFilesModel> removedFiles = [.. localHashSet.Except(onlineHashSet)];
+        List<AzuraFile> addedFiles = [.. onlineHashSet.Except(localHashSet)];
+        List<AzuraFile> removedFiles = [.. localHashSet.Except(onlineHashSet)];
         bool filesChanged = addedFiles.Count is not 0 || removedFiles.Count is not 0;
         await _dbActions.UpdateAzuraCastStationChecksAsync(station.AzuraCast.Guild.UniqueId, station.StationId, updateLastFileChangesCheck: true);
         if (!filesChanged)
@@ -86,7 +86,7 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
 
         if (addedFiles.Count is not 0)
         {
-            foreach (AzuraFilesModel addedFile in addedFiles)
+            foreach (AzuraFile addedFile in addedFiles)
             {
                 added.AppendLine(addedFile.Path);
             }
@@ -97,7 +97,7 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
 
         if (removedFiles.Count is not 0)
         {
-            foreach (AzuraFilesModel removedFile in removedFiles)
+            foreach (AzuraFile removedFile in removedFiles)
             {
                 removed.AppendLine(removedFile.Path);
             }
@@ -106,7 +106,7 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
             paths.Add(removedFileName);
         }
 
-        await FileSharedUtils.WriteToFileAsync(Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-files.json")), JsonSerializer.Serialize(onlineFiles, JsonSourceGen.Default.IEnumerableAzuraFilesModel));
+        await FileSharedUtils.WriteToFileAsync(Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-files.json")), JsonSerializer.Serialize(onlineFiles, JsonSourceGen.Default.IEnumerableAzuraFile));
         DiscordEmbed embed = EmbedBuilder.BuildAzuraCastFileChangesEmbed(stationName, addedFiles.Count, removedFiles.Count);
         await _botService.SendMessageAsync(channelId, $"Changes in the files of station **{stationName}** detected. Check the details below.", [embed], paths);
     }

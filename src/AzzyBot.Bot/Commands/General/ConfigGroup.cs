@@ -129,7 +129,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         Uri sanitizedUri = FormattingSharedUtils.SanitizeUri(url);
-        AzuraStatusModel? status = null;
+        AzuraStatus? status = null;
         try
         {
             status = await _azuraCastApi.GetInstanceStatusAsync(sanitizedUri);
@@ -167,7 +167,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("add-azuracast-station")]
     [Description("Add an AzuraCast station to your instance.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask AddAzuraCastStationAsync
     (
         SlashCommandContext context,
@@ -229,7 +229,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("delete-azuracast")]
     [Description("Delete the existing AzuraCast setup.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask DeleteAzuraCastAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -254,7 +254,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("delete-azuracast-station")]
     [Description("Delete an existing AzuraCast station.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask DeleteAzuraCastStationAsync
     (
         SlashCommandContext context,
@@ -283,7 +283,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("modify-azuracast")]
     [Description("Modify the general AzuraCast settings.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask UpdateAzuraCastAsync
     (
         SlashCommandContext context,
@@ -355,7 +355,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("modify-azuracast-checks")]
     [Description("Modify the automatic checks for your AzuraCast instance.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask UpdateAzuraCastChecksAsync
     (
         SlashCommandContext context,
@@ -431,7 +431,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("modify-azuracast-station")]
     [Description("Modify one AzuraCast station you already added.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask UpdateAzuraCastStationAsync
     (
         SlashCommandContext context,
@@ -513,7 +513,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     [Command("modify-azuracast-station-checks")]
     [Description("Modify the automatic checks inside an AzuraCast station.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask UpdateAzuraCastStationChecksAsync
     (
         SlashCommandContext context,
@@ -634,28 +634,28 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
             if (ac.IsOnline)
             {
-                List<AzzyStationRoleStruct> stationRoles = [with(ac.Stations.Count * 2)];
+                List<AzzyStationRole> stationRoles = [with(ac.Stations.Count * 2)];
                 Dictionary<int, string> stationNames = [with(ac.Stations.Count)];
                 Dictionary<int, int> stationRequests = [with(ac.Stations.Count)];
                 foreach (AzuraCastStationEntity station in ac.Stations)
                 {
                     DiscordRole? stationAdminRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationAdminRoleId);
                     DiscordRole? stationDjRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationDjRoleId);
-                    AzzyStationRoleStruct stationAdminStruct = new()
+                    AzzyStationRole stationAdminStruct = new()
                     {
                         Id = stationAdminRole?.Id ?? 0,
                         Name = stationAdminRole?.Name ?? "Name not found"
                     };
                     stationRoles.Add(stationAdminStruct);
 
-                    AzzyStationRoleStruct stationDjStruct = new()
+                    AzzyStationRole stationDjStruct = new()
                     {
                         Id = stationDjRole?.Id ?? 0,
                         Name = stationDjRole?.Name ?? "Name not found"
                     };
                     stationRoles.Add(stationDjStruct);
 
-                    AzuraStationModel? stationModel = null;
+                    AzuraStation? stationModel = null;
                     try
                     {
                         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));

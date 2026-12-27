@@ -18,7 +18,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.AzuraCast;
 
-public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastApiService apiService, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService) : IJob<AzuraCustomQueueItemModel?>
+public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastApiService apiService, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService) : IJob<AzuraCustomQueueItem?>
 {
     private readonly ILogger<AzuraRequestJob> _logger = logger;
     private readonly IAzuraCastApiService _apiService = apiService;
@@ -26,7 +26,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext<AzuraCustomQueueItemModel?> context, CancellationToken token)
+    public async Task RunAsync(IJobExecutionContext<AzuraCustomQueueItem?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -36,7 +36,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
 
             token.ThrowIfCancellationRequested();
 
-            if (context.Parameter is not AzuraCustomQueueItemModel queueItem)
+            if (context.Parameter is not AzuraCustomQueueItem queueItem)
                 return;
 
             AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, loadAzuraCast: true);

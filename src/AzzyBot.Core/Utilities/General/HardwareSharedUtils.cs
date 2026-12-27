@@ -138,7 +138,7 @@ public static class HardwareSharedUtils
         return result;
     }
 
-    public static async Task<AppCpuLoadModel> GetSystemCpuLoadAsync()
+    public static async Task<AppCpuLoad> GetSystemCpuLoadAsync()
     {
         string loadInfoLines = await File.ReadAllTextAsync(Path.Combine(ProcDir, "loadavg"));
         string[] loadInfoParts = loadInfoLines.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -149,7 +149,7 @@ public static class HardwareSharedUtils
         return new(oneMin, fiveMin, fifteenMin);
     }
 
-    public static AppDiskUsageModel GetSystemDiskUsage()
+    public static AppDiskUsage GetSystemDiskUsage()
     {
         DriveInfo drive = Array.Find(DriveInfo.GetDrives(), static d => d.IsReady && string.Equals(d.Name, "/", StringComparison.Ordinal)) ?? throw new InvalidOperationException("Root drive '/' not found.");
         double totalSize = drive.TotalSize / (1024.0 * 1024.0 * 1024.0);
@@ -159,7 +159,7 @@ public static class HardwareSharedUtils
         return new(Math.Round(totalSize, 2, MidpointRounding.ToEven), Math.Round(totalFreeSpace, 2, MidpointRounding.ToEven), Math.Round(totalUsedSpace, 2, MidpointRounding.ToEven));
     }
 
-    public static async Task<AppMemoryUsageModel> GetSystemMemoryUsageAsync()
+    public static async Task<AppMemoryUsage> GetSystemMemoryUsageAsync()
     {
         string[] memoryInfoLines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "meminfo"));
         long memTotalKb = 0;
@@ -198,15 +198,15 @@ public static class HardwareSharedUtils
         return new(memTotalGb, memUsedGb);
     }
 
-    public static async Task<IReadOnlyDictionary<string, AppNetworkSpeedModel>> GetSystemNetworkUsageAsync()
+    public static async Task<IReadOnlyDictionary<string, AppNetworkSpeed>> GetSystemNetworkUsageAsync()
     {
         const int DelayInMs = 1000;
         const int BytesPerKbit = 125;
 
-        static async Task<Dictionary<string, AppNetworkStatsModel>> ReadNetworkStatsAsync()
+        static async Task<Dictionary<string, AppNetworkStats>> ReadNetworkStatsAsync()
         {
             string[] lines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "net", "dev"));
-            Dictionary<string, AppNetworkStatsModel> networkStats = [with(StringComparer.Ordinal)];
+            Dictionary<string, AppNetworkStats> networkStats = [with(StringComparer.Ordinal)];
 
             for (int i = 2; i < lines.Length; i++)
             {
@@ -225,12 +225,12 @@ public static class HardwareSharedUtils
             return networkStats;
         }
 
-        Dictionary<string, AppNetworkStatsModel> prevNetworkStats = await ReadNetworkStatsAsync();
+        Dictionary<string, AppNetworkStats> prevNetworkStats = await ReadNetworkStatsAsync();
         await Task.Delay(DelayInMs);
-        Dictionary<string, AppNetworkStatsModel> currNetworkStats = await ReadNetworkStatsAsync();
+        Dictionary<string, AppNetworkStats> currNetworkStats = await ReadNetworkStatsAsync();
 
-        Dictionary<string, AppNetworkSpeedModel> networkSpeeds = new(prevNetworkStats.Count, StringComparer.Ordinal);
-        foreach (KeyValuePair<string, AppNetworkStatsModel> kvp in prevNetworkStats)
+        Dictionary<string, AppNetworkSpeed> networkSpeeds = new(prevNetworkStats.Count, StringComparer.Ordinal);
+        foreach (KeyValuePair<string, AppNetworkStats> kvp in prevNetworkStats)
         {
             string networkName = kvp.Key;
             double rxSpeedKbits = (currNetworkStats[networkName].Received - kvp.Value.Received) * 8.0 / BytesPerKbit / (DelayInMs / 1000.0);

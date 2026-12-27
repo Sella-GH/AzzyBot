@@ -64,7 +64,7 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
             : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
 
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        IEnumerable<AzuraPlaylistModel>? playlists;
+        IEnumerable<AzuraPlaylist>? playlists;
         try
         {
             playlists = await _azuraCast.GetPlaylistsAsync(baseUrl, apiKey, stationId);
@@ -81,7 +81,7 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
         }
 
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (AzuraPlaylistModel playlist in playlists)
+        foreach (AzuraPlaylist playlist in playlists)
         {
             if (results.Count is 25)
                 break;

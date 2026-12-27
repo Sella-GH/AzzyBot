@@ -26,7 +26,7 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
         ArgumentNullException.ThrowIfNull(azuraCast);
 
         Uri uri = new(Crypto.Decrypt(azuraCast.BaseUrl));
-        AzuraStatusModel? status = null;
+        AzuraStatus? status = null;
         try
         {
             status = await _azuraCast.GetInstanceStatusAsync(uri);

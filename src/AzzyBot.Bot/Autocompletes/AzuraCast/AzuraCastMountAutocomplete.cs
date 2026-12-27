@@ -58,7 +58,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
             : Crypto.Decrypt(station.ApiKey);
 
-        AzuraStationModel? stationModel = null;
+        AzuraStation? stationModel = null;
         try
         {
             stationModel = await _azuraCast.GetStationAsync(baseUrl, apiKey, stationId);
@@ -75,14 +75,14 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
         }
 
         // Try to detect if the bot is already listening to the station.
-        IEnumerable<AzuraStationListenerModel>? listeners = await _azuraCast.GetStationListenersAsync(baseUrl, apiKey, stationId);
-        AzzyIpAddressModel ipAddresses = await _webRequest.GetIpAddressesAsync();
+        IEnumerable<AzuraStationListener>? listeners = await _azuraCast.GetStationListenersAsync(baseUrl, apiKey, stationId);
+        AzzyIpAddresses ipAddresses = await _webRequest.GetIpAddressesAsync();
         string? playingMountPoint = listeners?.FirstOrDefault(l => string.Equals(l.Ip, ipAddresses.Ipv4, StringComparison.Ordinal) || string.Equals(l.Ip, ipAddresses.Ipv6, StringComparison.Ordinal))?.MountName;
 
         string? search = context.UserInput;
         int maxMounts = (stationModel.HlsEnabled) ? 24 : 25;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (AzuraStationMountModel mount in stationModel.Mounts)
+        foreach (AzuraStationMount mount in stationModel.Mounts)
         {
             if (results.Count == maxMounts)
                 break;
@@ -113,7 +113,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
 
         if ((string.IsNullOrWhiteSpace(search) || search.Contains("hls", StringComparison.OrdinalIgnoreCase)) && stationModel.HlsEnabled)
         {
-            IEnumerable<AzuraHlsMountModel>? hlsMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
+            IEnumerable<AzuraHlsMount>? hlsMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
             if (hlsMounts is null)
                 return results;
 

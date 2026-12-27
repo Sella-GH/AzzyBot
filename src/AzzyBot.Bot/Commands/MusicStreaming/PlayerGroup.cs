@@ -307,7 +307,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraNowPlayingDataModel? nowPlaying;
+        AzuraNowPlayingData? nowPlaying;
         try
         {
             nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)

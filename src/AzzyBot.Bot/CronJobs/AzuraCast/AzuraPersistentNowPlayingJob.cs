@@ -71,7 +71,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
 
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
 
-        AzuraNowPlayingDataModel? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId);
+        AzuraNowPlayingData? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId);
         if (nowPlaying?.IsOnline is not true)
         {
             // Fail-fast: If there's no message to delete, we can skip directly to the end.

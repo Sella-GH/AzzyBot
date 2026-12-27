@@ -55,7 +55,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("export-playlists")]
     [Description("Export all playlists from the selected AzuraCast station into a zip file.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask ExportPlaylistsAsync
     (
@@ -95,7 +95,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         if (!Directory.Exists(tempDir))
             Directory.CreateDirectory(tempDir);
 
-        IEnumerable<AzuraPlaylistModel>? playlists = await _azuraCastApi.GetPlaylistsAsync(baseUrl, apiKey, station);
+        IEnumerable<AzuraPlaylist>? playlists = await _azuraCastApi.GetPlaylistsAsync(baseUrl, apiKey, station);
         if (playlists is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -106,7 +106,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         List<string> filePaths = [];
         if (userPlaylist is null)
         {
-            foreach (AzuraPlaylistModel playlist in playlists)
+            foreach (AzuraPlaylist playlist in playlists)
             {
                 Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
                     ? playlist.Links.Export.M3U
@@ -119,7 +119,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         }
         else
         {
-            AzuraPlaylistModel? playlist = playlists.FirstOrDefault(p => p.Id == userPlaylist);
+            AzuraPlaylist? playlist = playlists.FirstOrDefault(p => p.Id == userPlaylist);
             if (playlist is null)
             {
                 await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
@@ -142,7 +142,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
         await using FileStream fileStream = new(Path.Combine(_azuraCastApi.FilePath, zFileName), FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new();
-        AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
+        AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -160,7 +160,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("force-api-permission-check")]
     [Description("Force the bot to check if the entered api key has access to all required permissions.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask ForceApiPermissionCheckAsync
     (
@@ -203,7 +203,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("force-cache-refresh")]
     [Description("Force the bot to refresh its local song cache for a specific station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask ForceCacheRefreshAsync
     (
@@ -248,7 +248,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("force-online-check")]
     [Description("Force the bot to check if the AzuraCast instance is online.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     public async ValueTask ForceOnlineCheckAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -270,7 +270,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("force-update-check")]
     [Description("Force the bot to search for AzuraCast Updates.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask ForceUpdateCheckAsync(SlashCommandContext context)
     {
@@ -293,7 +293,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("get-system-logs")]
     [Description("Get the system logs of the AzuraCast instance.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask GetSystemLogsAsync
     (
@@ -316,7 +316,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
         string apiKey = Crypto.Decrypt(ac.AdminApiKey);
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-        AzuraSystemLogModel? systemLog = await _azuraCastApi.GetSystemLogAsync(baseUrl, apiKey, logName);
+        AzuraSystemLog? systemLog = await _azuraCastApi.GetSystemLogAsync(baseUrl, apiKey, logName);
         if (systemLog is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.SystemLogEmpty);
@@ -338,7 +338,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("get-station-logs")]
     [Description("Get the station logs of the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask GetStationLogsAsync
     (
@@ -373,7 +373,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             : Crypto.Decrypt(ac.AdminApiKey);
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-        AzuraSystemLogModel? stationLog = await _azuraCastApi.GetStationLogAsync(baseUrl, apiKey, station, logName);
+        AzuraSystemLog? stationLog = await _azuraCastApi.GetStationLogAsync(baseUrl, apiKey, station, logName);
         if (stationLog is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.StationLogEmpty);
@@ -414,7 +414,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         string apiKey = Crypto.Decrypt(ac.AdminApiKey);
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraHardwareStatsModel? hardwareStats = await _azuraCastApi.GetHardwareStatsAsync(baseUrl, apiKey);
+        AzuraHardwareStats? hardwareStats = await _azuraCastApi.GetHardwareStatsAsync(baseUrl, apiKey);
         if (hardwareStats is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -429,7 +429,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("start-station")]
     [Description("Start the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask StartStationAsync
     (
@@ -466,7 +466,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
         await _azuraCastApi.StartStationAsync(baseUrl, apiKey, station, context);
 
-        AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
+        AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -479,7 +479,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("station-nowplaying-embed")]
     [Description("Configure the channel where the now playing embed should be sent. Leave empty to remove it.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask SetStationNowPlayingEmbedAsync
     (
@@ -544,7 +544,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("stop-station")]
     [Description("Stop the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask StopStationAsync
     (
@@ -578,7 +578,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             : Crypto.Decrypt(ac.AdminApiKey);
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-        AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
+        AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -615,7 +615,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("toggle-song-requests")]
     [Description("Enable or disable song requests for the selected station.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask ToggleSongRequestsAsync
     (
@@ -650,7 +650,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraAdminStationConfigModel? stationConfig = await _azuraCastApi.GetStationAdminConfigAsync(baseUrl, apiKey, station);
+        AzuraAdminStationConfig? stationConfig = await _azuraCastApi.GetStationAdminConfigAsync(baseUrl, apiKey, station);
         if (stationConfig is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -666,7 +666,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("update-instance")]
     [Description("Update the AzuraCast instance to the latest version.")]
-    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+    [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
     public async ValueTask UpdateInstanceAsync(SlashCommandContext context)
     {
@@ -694,14 +694,14 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
         }
 
-        AzuraUpdateModel? update = null;
+        AzuraUpdate? update = null;
         try
         {
-            update = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateModel);
+            update = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdate);
         }
         catch (JsonException ex)
         {
-            AzuraUpdateErrorModel? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateErrorModel) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
+            AzuraUpdateError? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateError) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
             await context.EditResponseAsync(GeneralTextConstants.InstanceUpdateError);
             await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, $"Failed to check for updates: {errorModel.FormattedMessage}");
             return;

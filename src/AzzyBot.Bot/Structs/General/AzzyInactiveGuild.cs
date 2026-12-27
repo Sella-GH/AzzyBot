@@ -1,0 +1,13 @@
+using System.Runtime.InteropServices;
+
+using DSharpPlus.Entities;
+
+namespace AzzyBot.Bot.Structs.General;
+
+[StructLayout(LayoutKind.Auto)]
+public readonly record struct AzzyInactiveGuild
+{
+    public required DiscordGuild Guild { get; init; }
+    public required bool NoConfig { get; init; }
+    public required bool NoLegals { get; init; }
+}

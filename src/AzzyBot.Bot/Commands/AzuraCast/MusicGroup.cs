@@ -103,7 +103,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         string dateStringFile = dateTime.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
         string dateText = dateTime.ToString("d", CultureConstants.UserText);
 
-        IEnumerable<AzuraStationHistoryItemModel>? history = await _azuraCast.GetStationHistoryAsync(baseUrl, apiKey, station, dateTime, dateTime.AddDays(1));
+        IEnumerable<AzuraStationHistoryItem>? history = await _azuraCast.GetStationHistoryAsync(baseUrl, apiKey, station, dateTime, dateTime.AddDays(1));
         if (history is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -117,7 +117,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
+        AzuraStation? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -125,8 +125,8 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        IEnumerable<AzuraStationHistoryExportModel> exportHistory = [.. history
-            .Select(h => new AzuraStationHistoryExportModel()
+        IEnumerable<AzuraStationHistoryExport> exportHistory = [.. history
+            .Select(h => new AzuraStationHistoryExport()
             {
                 Date = dateString,
                 PlayedAt = DateTimeOffset.FromUnixTimeSeconds(h.PlayedAt),
@@ -186,7 +186,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             ? Crypto.Decrypt(acStation.ApiKey)
             : Crypto.Decrypt(ac.AdminApiKey);
 
-        AzuraPlaylistModel? playlist;
+        AzuraPlaylist? playlist;
         try
         {
             playlist = await _azuraCast.GetPlaylistAsync(baseUrl, apiKey, station, playlistId);
@@ -203,7 +203,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        IEnumerable<AzuraSongBasicDataModel>? songs = await _azuraCast.GetSongsInPlaylistAsync(baseUrl, apiKey, station, playlist);
+        IEnumerable<AzuraSongBasicData>? songs = await _azuraCast.GetSongsInPlaylistAsync(baseUrl, apiKey, station, playlist);
         if (songs is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -263,7 +263,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraNowPlayingDataModel? nowPlaying;
+        AzuraNowPlayingData? nowPlaying;
         try
         {
             nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
@@ -278,7 +278,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         string? playlistName = null;
         if (acStation.Preferences.ShowPlaylistInNowPlaying)
         {
-            IEnumerable<AzuraPlaylistModel>? playlist = await _azuraCast.GetPlaylistsAsync(baseUrl, apiKey, station);
+            IEnumerable<AzuraPlaylist>? playlist = await _azuraCast.GetPlaylistsAsync(baseUrl, apiKey, station);
             if (playlist is null)
             {
                 await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -363,7 +363,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
         Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-        AzuraAdminStationConfigModel? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
+        AzuraAdminStationConfig? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
         if (stationConfig is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -371,7 +371,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraRequestModel? songRequest;
+        AzuraRequest? songRequest;
         if (stationConfig.EnableRequests)
         {
             songRequest = await _azuraCast.GetRequestableSongAsync(baseUrl, apiKey, station, song);
@@ -383,7 +383,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         }
         else
         {
-            AzuraSongDataModel? songData = null;
+            AzuraSongData? songData = null;
             if (ac.IsOnline)
             {
                 songData = await _azuraCast.GetSongInfoAsync(baseUrl, apiKey, acStation, online: true, songId: song);
@@ -417,7 +417,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
         if (stationConfig.RequestThreshold is int requestThreshold and > 0)
         {
-            IEnumerable<AzuraRequestQueueItemModel>? requestsPlayed = await _azuraCast.GetStationRequestItemsAsync(baseUrl, apiKey, station, history: true);
+            IEnumerable<AzuraRequestQueueItem>? requestsPlayed = await _azuraCast.GetStationRequestItemsAsync(baseUrl, apiKey, station, history: true);
             if (requestsPlayed is null)
             {
                 await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -429,8 +429,8 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             isPlayed = requestsPlayed.Any(r => (string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) || string.Equals(r.Track.UniqueId, songRequest.Song.UniqueId, StringComparison.OrdinalIgnoreCase)) && r.Timestamp.ToUnixTimeSeconds() >= threshold);
         }
 
-        IEnumerable<AzuraStationQueueItemDetailedModel>? stationQueue = await _azuraCast.GetStationQueueAsync(baseUrl, apiKey, station);
-        IEnumerable<AzuraRequestQueueItemModel>? requestsPending = await _azuraCast.GetStationRequestItemsAsync(baseUrl, apiKey, station, history: false);
+        IEnumerable<AzuraStationQueueItemDetailed>? stationQueue = await _azuraCast.GetStationQueueAsync(baseUrl, apiKey, station);
+        IEnumerable<AzuraRequestQueueItem>? requestsPending = await _azuraCast.GetStationRequestItemsAsync(baseUrl, apiKey, station, history: false);
         if (stationQueue is null || requestsPending is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
@@ -458,7 +458,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result = await message.WaitForButtonAsync(context.User, TimeSpan.FromMinutes(1));
         if (!result.TimedOut)
         {
-            AzuraCustomQueueItemModel queueItem = new(context.Guild.Id, baseUrl, station, songRequest.RequestId, songRequest.Song.SongId, DateTimeOffset.UtcNow);
+            AzuraCustomQueueItem queueItem = new(context.Guild.Id, baseUrl, station, songRequest.RequestId, songRequest.Song.SongId, DateTimeOffset.UtcNow);
             _cronJobManager.RunAzuraRequestJob(queueItem);
 
             DiscordInteractionResponseBuilder interaction = new()
@@ -543,7 +543,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{fileName}"));
         await _webRequest.DownloadAsync(new(file.Url), filePath);
 
-        AzuraFileComplianceModel compliance = await AzuraFileChecker.FileIsCompliantAsync(filePath);
+        AzuraFileCompliance compliance = await AzuraFileChecker.FileIsCompliantAsync(filePath);
         if (!compliance.IsCompliant)
         {
             StringBuilder message = new();
@@ -563,8 +563,8 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             ? "/"
             : acStation.Preferences.FileUploadPath;
 
-        AzuraFilesDetailedModel? uploadedFile = await _azuraCast.UploadFileAsync(baseUrl, apiKey, station, filePath, fileName, uploadPath, JsonSourceGen.Default.AzuraFilesDetailedModel);
-        AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
+        AzuraFileDetails? uploadedFile = await _azuraCast.UploadFileAsync(baseUrl, apiKey, station, filePath, fileName, uploadPath, JsonSourceGen.Default.AzuraFileDetails);
+        AzuraStation? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
         if (uploadedFile is null || azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);

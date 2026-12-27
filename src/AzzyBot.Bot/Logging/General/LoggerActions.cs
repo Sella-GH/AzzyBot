@@ -57,8 +57,8 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Song request {RId} from {GId}-{IId}-{DId}-{SId} finished")]
     public static partial void BackgroundServiceSongRequestFinished(this ILogger<AzuraRequestJob> logger, string rId, int gId, int iId, int dId, int sId);
 
-    [LoggerMessage(LogLevel.Debug, "AzuraCastDiscordPermission is {Perm}")]
-    public static partial void AzuraCastDiscordPermission(this ILogger<AzuraCastDiscordPermCheck> logger, string perm);
+    [LoggerMessage(LogLevel.Debug, "AzuraCastDiscordPerm is {Perm}")]
+    public static partial void AzuraCastDiscordPermission(this ILogger<AzuraCastDiscordPermissionCheck> logger, string perm);
 
     [LoggerMessage(LogLevel.Debug, "User {User} is not connected to a voice channel")]
     public static partial void UserNotConnected(this ILogger<MusicStreamingService> logger, string user);
@@ -142,7 +142,7 @@ public static partial class LoggerActions
     public static partial void DiscordItemNotFound(this ILogger logger, string item, ulong guild);
 
     [LoggerMessage(LogLevel.Warning, "Could not find referenced command {Command}")]
-    public static partial void CommandNotFound(this ILogger<AzuraCastDiscordPermCheck> logger, string command);
+    public static partial void CommandNotFound(this ILogger<AzuraCastDiscordPermissionCheck> logger, string command);
 
     [LoggerMessage(LogLevel.Warning, "Bot status activity type {Type} is not defined, falling back to ListeningTo")]
     public static partial void BotStatusActivityTypeNotDefined(this ILogger<DiscordBotService> logger, int type);

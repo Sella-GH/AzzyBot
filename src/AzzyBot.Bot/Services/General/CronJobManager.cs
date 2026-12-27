@@ -35,7 +35,7 @@ public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotS
     public void RunAzuraCheckUpdatesJob(AzuraCastEntity azuraCast)
         => _jobRegistry.RunInstantJob<AzuraCheckUpdatesJob>(azuraCast);
 
-    public void RunAzuraRequestJob(AzuraCustomQueueItemModel queueItem)
+    public void RunAzuraRequestJob(AzuraCustomQueueItem queueItem)
         => _jobRegistry.RunInstantJob<AzuraRequestJob>(queueItem);
 
     public void RunAzuraStatusPingJob(AzuraCastEntity azuraCast)
@@ -43,7 +43,7 @@ public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotS
 
     public void RunAzzyBotCheckPermissionsJob(DiscordGuild guild, ReadOnlySpan<ulong> guildIds)
     {
-        AzzyCheckPermissionsStruct parameter = new()
+        AzzyPermissionCheck parameter = new()
         {
             DiscordGuild = guild,
             DiscordGuildIds = [.. guildIds]
@@ -54,7 +54,7 @@ public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotS
 
     public void RunAzzyBotCheckPermissionsJob(GuildEntity guild)
     {
-        AzzyCheckPermissionsStruct parameter = new()
+        AzzyPermissionCheck parameter = new()
         {
             GuildEntity = guild
         };
