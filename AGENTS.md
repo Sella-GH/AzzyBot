@@ -19,7 +19,8 @@ Run every command from the root of the repository.
 - Once in each clone: `git config core.hooksPath .githooks`
 - Restore: `dotnet restore AzzyBot.slnx --configfile Nuget.config`
 - Build one configuration: `dotnet build AzzyBot.slnx -c Debug`
-- Test the scripts: `pwsh scripts/Invoke-ScriptTest.ps1`, while the bot has no unit tests
+- [Test](docs/200-development/015-build-and-test.md#test) the bot and the analysers, after a build of the same configuration: `dotnet test --solution AzzyBot.slnx -c Debug`
+- Test the scripts: `pwsh scripts/Invoke-ScriptTest.ps1`
 - Run: `dotnet run` inside `src/AzzyBot.Bot`, after [the setup](docs/200-development/005-setup.md)
 - Check the documents: `pwsh scripts/Test-Documentation.ps1`, with `-WriteIndex` to generate the index ([rules](docs/000-handbook/030-documentation.md)).
 

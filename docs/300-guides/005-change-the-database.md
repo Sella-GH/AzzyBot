@@ -3,7 +3,7 @@ title: Change the database
 type: guide
 summary: Change an entity of the bot, write its migration with the tool of Entity Framework Core and check that existing data survives.
 audience: [agent, human]
-covers: [src/AzzyBot.Data/Entities/**, src/AzzyBot.Data/AzzyDbContext.cs, src/AzzyBot.Data/Migrations/**, src/AzzyBot.Bot/Extensions/General/IHostExtensions.cs]
+covers: [src/AzzyBot.Data/Entities/**, src/AzzyBot.Data/AzzyDbContext.cs, src/AzzyBot.Data/Migrations/**, src/AzzyBot.Data/Services/General/AzzyDbContextFactory.cs, src/AzzyBot.Bot/Extensions/General/IHostExtensions.cs, .config/dotnet-tools.json]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -15,12 +15,14 @@ The bot applies pending migrations itself when it starts, on the database of eve
 
 ## Before you start
 
-- [Set up your machine](../200-development/005-setup.md), with its settings file `AzzyBotSettings-Dev.json`, because the tool of [Entity Framework Core](https://learn.microsoft.com/ef/core/) starts the bot far enough to read it.
-- Install the tool in the version of `Microsoft.EntityFrameworkCore.Design` in [Directory.Packages.props](../../Directory.Packages.props):
+- [Set up your machine](../200-development/005-setup.md).
+- Restore the tool of [Entity Framework Core](https://learn.microsoft.com/ef/core/), whose version [.config/dotnet-tools.json](../../.config/dotnet-tools.json) pins:
 
   ```bash
-  dotnet tool install --global dotnet-ef --version <version>
+  dotnet tool restore
   ```
+
+  The tool reads the model through [AzzyDbContextFactory](../../src/AzzyBot.Data/Services/General/AzzyDbContextFactory.cs), so writing and checking a migration needs neither a settings file nor a database.
 
 - Read which [names others depend on](../000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on).
 
@@ -51,12 +53,8 @@ A new column that is not nullable needs a default value that is right for the ro
 
 ### Try it on a database with data
 
-```bash
-dotnet ef database update --project src/AzzyBot.Data --startup-project src/AzzyBot.Bot
-```
-
-The database of your settings has to run.
-Fill it with a run of the old code first, so that the migration meets rows.
+Fill the database of your settings with a run of the old code first, so that the migration meets rows.
+Then [run the new code](../200-development/005-setup.md#run-the-bot), which applies the migration when it starts.
 
 ## Check the result
 
@@ -65,10 +63,17 @@ dotnet ef migrations has-pending-model-changes --project src/AzzyBot.Data --star
 ```
 
 The tool reports that no change of the model is pending.
-To start again, take the last migration back, also from the database that already has it:
+To start again, take the last migration back:
 
 ```bash
-dotnet ef migrations remove --force --project src/AzzyBot.Data --startup-project src/AzzyBot.Bot
+dotnet ef migrations remove --offline --project src/AzzyBot.Data --startup-project src/AzzyBot.Bot
+```
+
+`--offline` leaves every database as it is.
+When a database already has the migration, give the tool its connection string, so that it takes the migration back there too:
+
+```bash
+dotnet ef migrations remove --force --connection "<connection string>" --project src/AzzyBot.Data --startup-project src/AzzyBot.Bot
 ```
 
 ## Related
