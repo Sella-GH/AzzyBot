@@ -1,4 +1,4 @@
-# The SARIF filter of the CodeQL analysis: it reads .github/codeql/sarif-filter.txt in the syntax of filter-sarif and removes the listed results, like .github/workflows/codeql.yml does.
+# The SARIF filter of the CodeQL analysis: it reads a filter file, such as .github/codeql/sarif-filter.txt, in the syntax of filter-sarif and removes the listed results, for the workflow and for the local step.
 # docs/500-operations/060-codeql.md describes the step that uses it.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

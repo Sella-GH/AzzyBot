@@ -114,7 +114,7 @@ The steps Pester and Documentation check tests run only the folders of `tests/sc
 
 | Step | Fails when |
 |---|---|
-| gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
+| gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches, or the clone is shallow, so that a part of the history is missing. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
 | Documentation check | A Markdown file breaks a rule of the [documentation check](160-documentation-check.md). A [notice](160-documentation-check.md#the-notice-for-a-long-page) for a long page does not fail it, and the result counts them |
 | Documentation coverage | The check itself cannot run. It lists the documents that the change should review, and the text of the pull request settles them |
 | Documentation check tests, Pester | A test fails. The last lines name the failed tests, ten at most |

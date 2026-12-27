@@ -69,6 +69,7 @@ They are the first thing that a user, a reporter or a new contributor reads, so 
 2. **It promises no response time that nobody has agreed to,** because a broken promise is worse than none.
 3. **It says that only the newest version gets fixes, unless the project supports more,** and does not list every old version, because such a list is out of date after each release.
 4. **The code of conduct is adopted whole with the contact filled in,** so that a reader knows it as the standard text.
+   In a public repository the contact is the private report form of the *Security* tab, because a report there reaches the maintainers without being public and names nobody's e-mail address.
    A new version of it is taken over in a pull request of its own, so that its changes are read by themselves.
 
 ## The changelog

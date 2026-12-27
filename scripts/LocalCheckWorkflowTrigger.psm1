@@ -59,6 +59,7 @@ function Get-WorkflowTrigger
         }
         $triggers = [System.Collections.Generic.List[string]]::new()
         $indent = -1
+        $isList = $false
         for ($j = $i + 1; $j -lt $lines.Count; $j++)
         {
             $line = $lines[$j]
@@ -79,6 +80,13 @@ function Get-WorkflowTrigger
             {
                 continue
             }
+            # YAML lets the list of a key start at the indent of the key itself, as in "schedule:" with "- cron:" below it
+            $isListItem = $line -match '^\s*-(\s|\z)'
+            if ($triggers.Count -gt 0 -and $isListItem -and -not $isList)
+            {
+                continue
+            }
+            $isList = $isListItem
             if ($line -notmatch '^\s*(?:-\s*)?["'']?([A-Za-z_]+)["'']?\s*(?::|(?:#.*)?$)')
             {
                 throw [System.IO.InvalidDataException]::new("The events of the on key of $Path could not be read: $($line.Trim())")

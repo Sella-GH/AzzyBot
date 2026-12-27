@@ -4,7 +4,7 @@ type: reference
 summary: The workflow and the local step that analyse the C# code and the workflows with CodeQL, the pinned packs, and the filter for results that are no findings.
 audience: [agent, human]
 covers: [.github/codeql/**, .github/workflows/codeql.yml, scripts/LocalCheckCodeQL.psm1, scripts/SarifFilter.psm1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-27
 status: current
 ---
 
@@ -12,6 +12,7 @@ status: current
 
 [CodeQL](https://codeql.github.com/docs/) searches the C# code and the workflows for security and quality problems.
 The workflow `.github/workflows/codeql.yml` runs it on GitHub, and the part `codeql` of [the local check](030-local-check.md) runs the same analysis on a machine, for a change that touches security or to look at a result of the workflow.
+A project may split the workflow by language, such as `codeql-<language>.yml` with a filter for each one, or leave the local step out, and the rest of this page then holds for each workflow.
 
 ## What both run
 
@@ -73,6 +74,7 @@ pwsh scripts/Invoke-LocalCheck.ps1 -Part codeql
 | `#` at the start | A comment |
 
 The local step fails when a count does not hold, so a later result of the same rule in the same file does not pass unseen.
+The local step also fails on a result that somebody dismissed on GitHub, because it does not ask GitHub, so such a result needs an entry here too.
 The workflow filters with the same script and does not compare the counts, because a run that fails there would upload no result at all.
 
 1. **Correct a real finding in the code,** and never list it to get a green run.

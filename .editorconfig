@@ -617,7 +617,7 @@ dotnet_diagnostic.rcs0027.severity = warning
 ## Place new line after/before '?:' operator
 dotnet_diagnostic.rcs0028.severity = warning
 
-## Put constructor initializer on its own line
+## Put constructor initialiser on its own line
 dotnet_diagnostic.rcs0029.severity = warning
 
 ## Put embedded statement on its own line
@@ -658,7 +658,7 @@ dotnet_diagnostic.rcs0045.severity = none
 ## Use spaces instead of tab
 dotnet_diagnostic.rcs0046.severity = warning
 
-## Put initializer on a single line
+## Put initialiser on a single line
 ## Off: an object initialiser puts every member on its own line (csharp_new_line_before_members_in_object_initializers = true).
 dotnet_diagnostic.rcs0048.severity = none
 

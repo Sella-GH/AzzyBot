@@ -41,6 +41,19 @@ Describe 'Invoke-GitleaksStep' {
         }
     }
 
+    It 'fails on a shallow clone, whose history is not whole' {
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { 'the-gitleaks' }
+        Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
+        $own = New-RepositoryContext
+        $head = git -C $own.Root rev-parse HEAD
+        # Git takes a repository with this file for a shallow one
+        Set-Content -LiteralPath (Join-Path $own.Root '.git/shallow') -Value $head
+        $result = Invoke-GitleaksStep $own (New-LogFile)
+        $result.Status | Should-BeString 'FAIL'
+        $result.Detail | Should-BeLikeString '*shallow*'
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckSteps
+    }
+
     It 'finds a planted secret' -Tag 'Network' {
         # In two halves, so that the scan of this repository does not find it here
         $secret = 'ghp_' + 'x9Kq2Lw7Rt5Yb3Nm8Vc1Zs6Df4Gh0JpQaWeR'

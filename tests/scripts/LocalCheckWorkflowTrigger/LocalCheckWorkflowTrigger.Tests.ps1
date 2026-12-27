@@ -37,6 +37,11 @@ Describe 'Get-WorkflowTrigger' {
             Line = @("on: ['push', `"workflow_call`"] # both")
             Expected = @('push', 'workflow_call')
         }
+        @{
+            Form = 'a list of an event at the indent of the event'
+            Line = @('on:', '  schedule:', '  - cron: "1 2 * * *"', '  push:', '    branches:', '    - main', '  workflow_dispatch:')
+            Expected = @('schedule', 'push', 'workflow_dispatch')
+        }
         @{ Form = 'a double-quoted key'; Line = @('"on":', '  push:'); Expected = @('push') }
         @{ Form = 'a single-quoted key'; Line = @("'on':", '  push:'); Expected = @('push') }
         @{
