@@ -70,7 +70,7 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
         if (string.Equals(localVersion, onlineVersion, StringComparison.OrdinalIgnoreCase))
             return;
 
-        if (!DateTimeOffset.TryParse(updaterModel.CreatedAt, CultureInfo.CurrentCulture, out DateTimeOffset releaseDate))
+        if (!DateTimeOffset.TryParse(updaterModel.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset releaseDate))
             releaseDate = DateTimeOffset.Now;
 
         await SendUpdateMessageAsync(onlineVersion, releaseDate, updaterModel.Body);

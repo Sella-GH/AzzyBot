@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -30,7 +30,7 @@ public sealed class AzzyViewLogsAutocomplete : IAutoCompleteProvider
                 continue;
 
             FileInfo fileInfo = new(file);
-            results.Add(new(string.Create(CultureInfo.InvariantCulture, $"{fileInfo.Name} ({Math.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), file));
+            results.Add(new(string.Create(CultureConstants.UserText, $"{fileInfo.Name} ({Math.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), file));
         }
 
         return results;

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -15,6 +14,7 @@ using AzzyBot.Bot.Models;
 using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.Interfaces;
 
@@ -111,9 +111,10 @@ public static class CoreCommands
         }
 
         [Command("stats")]
-        public sealed class CoreStats(IOptions<AppStats> stats, ILogger<CoreStats> logger)
+        public sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger)
         {
             private readonly AppStats _stats = stats.Value;
+            private readonly AzzyBotSettings _settings = settings.Value;
             private readonly ILogger<CoreStats> _logger = logger;
 
             [Command("hardware"), Description("Shows information about the hardware side of the bot.")]
@@ -125,7 +126,7 @@ public static class CoreCommands
                 _logger.CommandRequested(nameof(HardwareStatsAsync), context.User.Username);
 
                 Uri avaUrl = new(context.Client.CurrentUser.AvatarUrl);
-                DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avaUrl, context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds);
+                DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avaUrl, context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds, _settings.IsRunningInContainer);
 
                 await context.EditResponseAsync(embed);
             }
@@ -152,7 +153,7 @@ public static class CoreCommands
 
                 _logger.CommandRequested(nameof(PingAsync), context.User.Username);
 
-                await context.RespondAsync(string.Create(CultureInfo.InvariantCulture, $"Pong! {context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds} ms"));
+                await context.RespondAsync(string.Create(CultureConstants.UserText, $"Pong! {context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds} ms"));
             }
         }
     }

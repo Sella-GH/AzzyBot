@@ -14,6 +14,7 @@ using AzzyBot.Bot.Helpers;
 using AzzyBot.Bot.Logging;
 using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Structs;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.Interfaces;
@@ -80,7 +81,7 @@ public static class DebugCommands
             await context.DeferResponseAsync();
 
             StringBuilder sb = new();
-            sb.AppendLine(CultureInfo.InvariantCulture, $"GuildId is {serverId}");
+            sb.AppendLine(CultureConstants.UserText, $"GuildId is {serverId}");
             sb.AppendLine("Checking if guild exists.");
 
             GuildEntity? guild = await _dbActions.ReadGuildAsync(guildIdValue);
@@ -120,7 +121,7 @@ public static class DebugCommands
             }
             catch (Exception ex)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"Concurrency test failed with the following exception: {ex.Message}");
+                sb.AppendLine(CultureConstants.UserText, $"Concurrency test failed with the following exception: {ex.Message}");
             }
 
             await context.EditResponseAsync(sb.ToString());
@@ -184,22 +185,22 @@ public static class DebugCommands
 
             AzzyDebugWebRequestStruct req = await _webRequestService.DebugGetWebAsync(url);
             StringBuilder sb = new();
-            sb.AppendLine(CultureInfo.InvariantCulture, $"Request Uri: {req.RequestUri}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"Method: {req.Method}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"QUIC Support: {QuicConnection.IsSupported}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"Version: {req.HttpVersion}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"Status Code: {req.StatusCode}");
+            sb.AppendLine(CultureConstants.UserText, $"Request Uri: {req.RequestUri}");
+            sb.AppendLine(CultureConstants.UserText, $"Method: {req.Method}");
+            sb.AppendLine(CultureConstants.UserText, $"QUIC Support: {QuicConnection.IsSupported}");
+            sb.AppendLine(CultureConstants.UserText, $"Version: {req.HttpVersion}");
+            sb.AppendLine(CultureConstants.UserText, $"Status Code: {req.StatusCode}");
             foreach (KeyValuePair<string, IEnumerable<string>> header in req.ReqHeaders)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"Request Header: {header.Key} - {string.Join(", ", header.Value)}");
+                sb.AppendLine(CultureConstants.UserText, $"Request Header: {header.Key} - {string.Join(", ", header.Value)}");
             }
 
             foreach (KeyValuePair<string, IEnumerable<string>> header in req.ResHeaders)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"Response Header: {header.Key} - {string.Join(", ", header.Value)}");
+                sb.AppendLine(CultureConstants.UserText, $"Response Header: {header.Key} - {string.Join(", ", header.Value)}");
             }
 
-            sb.AppendLine(CultureInfo.InvariantCulture, $"Retries: {req.Retries}");
+            sb.AppendLine(CultureConstants.UserText, $"Retries: {req.Retries}");
 
             if (string.IsNullOrEmpty(req.Content))
             {

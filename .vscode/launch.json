@@ -9,7 +9,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/artifacts/bin/AzzyBot.Bot/Debug/AzzyBot-Dev.dll",
+            "program": "${workspaceFolder}/artifacts/bin/AzzyBot.Bot/Debug/AzzyBot.dll",
             "args": [],
             "cwd": "${workspaceFolder}/artifacts/bin/AzzyBot.Bot/Debug",
             "env": {

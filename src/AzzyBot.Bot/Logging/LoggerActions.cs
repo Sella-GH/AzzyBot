@@ -14,7 +14,7 @@ namespace AzzyBot.Bot.Logging;
 
 public static partial class LoggerActions
 {
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
     [LoggerMessage(LogLevel.Debug, "Cluster logging test interval {i}")]
     public static partial void ClusterLoggingTest(this ILogger<DebugCommands.DebugGroup> logger, int i);
 #endif
@@ -192,6 +192,9 @@ public static partial class LoggerActions
 
     [LoggerMessage(LogLevel.Critical, "An exception occurred: ")]
     public static partial void ExceptionOccurred(this ILogger<DiscordBotService> logger, Exception ex);
+
+    [LoggerMessage(LogLevel.Information, "Read the settings from {settingsFile}")]
+    public static partial void SettingsFileLoaded(this ILogger logger, string settingsFile);
 
     [LoggerMessage(LogLevel.Critical, "The host terminated unexpectedly: ")]
     public static partial void HostTerminated(this ILogger logger, Exception ex);

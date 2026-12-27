@@ -16,7 +16,7 @@ using AzzyBot.Bot.Logging;
 using AzzyBot.Bot.Models;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Services.Interfaces;
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
 using AzzyBot.Bot.Structs;
 #endif
 using AzzyBot.Bot.Utilities;
@@ -214,7 +214,7 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
     public async Task<AzzyDebugWebRequestStruct> DebugGetWebAsync(Uri url)
     {
         try

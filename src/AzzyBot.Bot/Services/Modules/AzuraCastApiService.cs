@@ -15,6 +15,7 @@ using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Services.Modules.Interfaces;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 
@@ -124,7 +125,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             return;
 
         StringBuilder builder = new();
-        builder.AppendLine(CultureInfo.InvariantCulture, $"I can't access the following endpoints for station **{config.Name}**:");
+        builder.AppendLine(CultureConstants.UserText, $"I can't access the following endpoints for station **{config.Name}**:");
         foreach (string api in missing)
         {
             builder.AppendLine(api);

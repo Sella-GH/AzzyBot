@@ -33,7 +33,7 @@ public static class ILoggingBuilderExtensions
                 c.FormatLogFileName = static _ => Path.Join("Logs", string.Create(CultureInfo.InvariantCulture, $"AzzyBot_{DateTimeOffset.Now:yyyy-MM-dd}.log"));
                 c.FormatLogEntry = static (message) =>
                 {
-                    string logMessage = string.Create(CultureInfo.InvariantCulture, $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}] {message.LogLevel}: {message.LogName}[{message.EventId.Id}] {message.Message}");
+                    string logMessage = string.Create(CultureInfo.InvariantCulture, $"[{DateTimeOffset.Now:yyyy-MM-dd'T'HH:mm:sszzz}] {message.LogLevel}: {message.LogName}[{message.EventId.Id}] {message.Message}");
                     if (message.Exception is not null)
                         logMessage += Environment.NewLine + message.Exception;
 
@@ -59,7 +59,7 @@ public static class ILoggingBuilderExtensions
                 config.ColorBehavior = LoggerColorBehavior.Enabled;
                 config.IncludeScopes = true;
                 config.SingleLine = true;
-                config.TimestampFormat = "[yyyy-MM-dd HH:mm:ss] ";
+                config.TimestampFormat = "[yyyy-MM-dd'T'HH:mm:sszzz] ";
             });
         }
     }

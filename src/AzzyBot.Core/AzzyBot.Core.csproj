@@ -1,29 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <RootNamespace>AzzyBot.Core</RootNamespace>
     <OutputType>Library</OutputType>
-    <Product>AzzyBot.Core</Product>
-    <Title>AzzyBot.Core</Title>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <AssemblyName>AzzyBot-Dev.Core</AssemblyName>
-    <Product>AzzyBot-Dev.Core</Product>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Docker'">
-    <AssemblyName>AzzyBot-Docker.Core</AssemblyName>
-    <Product>AzzyBot-Docker.Core</Product>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Docker-debug'">
-    <AssemblyName>AzzyBot-Docker-Dev.Core</AssemblyName>
-    <Product>AzzyBot-Docker-Dev.Core</Product>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <AssemblyName>AzzyBot.Core</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

@@ -4,7 +4,7 @@
 
   <!-- Development stuff -->
   <PropertyGroup>
-    <Configurations>Debug;Release;Docker;Docker-debug</Configurations>
+    <Configurations>Debug;Release</Configurations>
     <DebugType>embedded</DebugType>
     <Platforms>x64;ARM64;AnyCPU</Platforms>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -14,32 +14,15 @@
     <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch> <!-- https://learn.microsoft.com/en-us/dotnet/core/deploying/runtime-patch-selection#how-to-avoid-restore-during-publish -->
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <DefineConstants>DEBUG</DefineConstants>
-    <Optimize>False</Optimize>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Docker-debug'">
-    <DefineConstants>DOCKER_DEBUG</DefineConstants>
-    <Optimize>False</Optimize>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Docker'">
-    <DefineConstants>DOCKER</DefineConstants>
-    <Optimize>True</Optimize>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <DefineConstants>RELEASE</DefineConstants>
-    <Optimize>True</Optimize>
-  </PropertyGroup>
-
   <!-- File Properties -->
   <PropertyGroup>
     <Authors>Sella-GH, AzzyBot Contributors</Authors>
     <Copyright>© {year} - $(Authors)</Copyright>
     <Description>Kind of music bot for discord, written in C# and with DSharpPlus. This bot is dedicated for the use with AzuraCast and does not work at it's fully glory without it.</Description>
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- The bot shows this name and sends it with its requests -->
+    <Product>AzzyBot</Product>
+    <Product Condition="'$(Configuration)' == 'Debug'">AzzyBot-Dev</Product>
     <RepositoryType>Git</RepositoryType>
     <RepositoryUrl>https://github.com/Sella-GH/AzzyBot</RepositoryUrl>
     <Version>2.11.1</Version>

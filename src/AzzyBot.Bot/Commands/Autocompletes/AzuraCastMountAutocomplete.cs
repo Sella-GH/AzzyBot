@@ -10,6 +10,7 @@ using AzzyBot.Bot.Models;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Services.Modules.Interfaces;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging;
@@ -60,7 +61,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             stationModel = await _azuraCast.GetStationAsync(baseUrl, apiKey, stationId);
             if (stationModel is null)
             {
-                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureInfo.InvariantCulture, $"I don't have the permission to access the **station** ({stationId}) endpoint.\n{_azuraCast.AzuraCastPermissionsWiki}"));
+                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({stationId}) endpoint.\n{_azuraCast.AzuraCastPermissionsWiki}"));
                 return [];
             }
         }
@@ -93,14 +94,14 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
 
             if (!mount.Name.Contains("kbps", StringComparison.OrdinalIgnoreCase))
             {
-                name.Append(CultureInfo.InvariantCulture, $"{mount.Name} ({mount.Bitrate} kbps - {mount.Format})");
+                name.Append(CultureConstants.UserText, $"{mount.Name} ({mount.Bitrate} kbps - {mount.Format})");
             }
             else
             {
                 name.Append(mount.Name);
             }
 
-            name.Append(CultureInfo.InvariantCulture, $" - {mount.Listeners.Total} {((mount.Listeners.Total is not 1) ? "Listeners" : "Listener")}");
+            name.Append(CultureConstants.UserText, $" - {mount.Listeners.Total} {((mount.Listeners.Total is not 1) ? "Listeners" : "Listener")}");
             if (mount.IsDefault && !stationModel.HlsIsDefault)
                 name.Append(" (Default)");
 
@@ -122,8 +123,8 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
                 name.Append("(Currently Playing) ");
 
             name.Append("HTTP Live Streaming ");
-            name.Append(CultureInfo.InvariantCulture, $"({hlsMinBitrate} - {hlsMaxBitrate} kbps - AAC) ");
-            name.Append(CultureInfo.InvariantCulture, $"- {hlsListeners} {((hlsListeners is not 1) ? "Listeners" : "Listener")}");
+            name.Append(CultureConstants.UserText, $"({hlsMinBitrate} - {hlsMaxBitrate} kbps - AAC) ");
+            name.Append(CultureConstants.UserText, $"- {hlsListeners} {((hlsListeners is not 1) ? "Listeners" : "Listener")}");
             if (stationModel.HlsIsDefault)
                 name.Append(" (Default)");
 
