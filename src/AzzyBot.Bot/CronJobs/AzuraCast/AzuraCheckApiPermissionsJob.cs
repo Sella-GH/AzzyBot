@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,6 +29,7 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
         return RunCoreAsync(context);
     }
 
+    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     private async Task RunCoreAsync(IJobExecutionContext<object?> context)
     {
         try

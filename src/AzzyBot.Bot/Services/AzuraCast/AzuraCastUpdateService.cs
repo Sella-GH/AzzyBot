@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -33,6 +34,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         return CheckForAzuraCastUpdatesCoreAsync(azuraCast, forced);
     }
 
+    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "Which types the request and the message can throw is not settled, so the catch keeps taking what it takes today (2026-12-28).")]
     private async Task CheckForAzuraCastUpdatesCoreAsync(AzuraCastEntity azuraCast, bool forced)
     {
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForInstance(azuraCast);

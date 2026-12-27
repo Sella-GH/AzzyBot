@@ -2460,7 +2460,3 @@ dotnet_diagnostic.CA1515.severity = none
 ## MA0032: Use an overload with a CancellationToken argument
 ## Off until the code is corrected (2026-12-28): 65 calls.
 dotnet_diagnostic.MA0032.severity = none
-
-## RUL0013: A catch names the exceptions that it handles
-## Off until the code is corrected (2026-12-27): 13 places.
-dotnet_diagnostic.RUL0013.severity = none
