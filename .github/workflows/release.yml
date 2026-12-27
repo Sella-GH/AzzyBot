@@ -85,7 +85,7 @@ jobs:
       packages: write # the images on ghcr.io, without a tag
     uses: $/.github/workflows/images-build.yml
     with:
-      configuration: Docker
+      configuration: Release
       version: ${{ needs.prepare.outputs.version }}
 
   archive:

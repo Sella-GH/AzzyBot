@@ -83,22 +83,6 @@ function Get-LocalCheckProject
                 }
             }
             @{
-                Name = 'Build Docker'
-                Part = 'build'
-                Action = {
-                    param($Context, $Log)
-                    Invoke-DotnetBuildStep $Context $Log @script:Build @script:Allowed -Configuration Docker
-                }
-            }
-            @{
-                Name = 'Build Docker-debug'
-                Part = 'build'
-                Action = {
-                    param($Context, $Log)
-                    Invoke-DotnetBuildStep $Context $Log @script:Build @script:Allowed -Configuration Docker-debug
-                }
-            }
-            @{
                 Name = 'CodeQL'
                 Part = 'codeql'
                 Action = {

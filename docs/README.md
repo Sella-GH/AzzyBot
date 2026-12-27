@@ -35,7 +35,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [C# coding rules](000-handbook/110-csharp-coding.md) | Types and names, one type per file, braces, patterns, collections, expressions, texts, events, comments, constants, points in time, files, argument validation, logging and tests. |
 | [C# rules for JSON, Native AOT and analysers](000-handbook/120-csharp-json-aot-and-analysers.md) | Source-generated JSON, Native AOT and trimming, invariant formatting, analysers and warnings, suppressions, banned symbols, reproducible builds, targets of our own and Runtime Async. |
 | [C# rules for apps](000-handbook/140-csharp-apps.md) | Kind folders with areas, constants, names of helpers, one-line XML summaries, building and publishing, asynchronous code, applications for Windows and versions. |
-| [Code rules of AzzyBot](000-handbook/145-code-rules-of-azzybot.md) | The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the changelog and branches. |
+| [Code rules of AzzyBot](000-handbook/145-code-rules-of-azzybot.md) | The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches. |
 | [Move to a new .NET major version](000-handbook/150-dotnet-major-move.md) | How a repository moves to a new .NET major version - readiness, six phases in a fixed order, the release freeze, rules for every phase, the close-out and how to check the result. |
 | [PowerShell rules](000-handbook/170-powershell.md) | The PowerShell version, the form of a script, names, parameters, help texts, modules, and the analyser and formatter with one settings file and its suppressions. |
 | [Working on Windows](000-handbook/200-windows-tooling.md) | Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots. |
@@ -69,7 +69,7 @@ Change the title or the summary in the document and never here ([the index](000-
 |---|---|
 | [Set up a development machine](200-development/005-setup.md) | Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker. |
 | [Build the documentation site](200-development/010-documentation-site.md) | Build the DocFX site from docs/site/ and the guides on this machine, and view it in a browser before a change is merged. |
-| [Build and test](200-development/015-build-and-test.md) | The four build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
+| [Build and test](200-development/015-build-and-test.md) | The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
 
 ## Guides
 

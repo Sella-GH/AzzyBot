@@ -3,7 +3,7 @@ title: Images
 type: reference
 summary: Where the container images of the bot are published, which tags they get, what the three image workflows do and what keeps an older release from moving a tag back.
 audience: [agent, human]
-covers: [.github/workflows/images.yml, .github/workflows/images-build.yml, .github/workflows/images-publish.yml, .github/actions/refuse-older-release/action.yml, .github/actions/build-metadata/action.yml, release.Dockerfile, release.alpine.Dockerfile, dev.Dockerfile, dev.alpine.Dockerfile]
+covers: [.github/workflows/images.yml, .github/workflows/images-build.yml, .github/workflows/images-publish.yml, .github/actions/refuse-older-release/action.yml, .github/actions/build-metadata/action.yml, ubuntu.Dockerfile, alpine.Dockerfile]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -18,16 +18,16 @@ status: current
 | Docker Hub | [`sellagh/azzybot`](https://hub.docker.com/r/sellagh/azzybot) | Releases and `main` |
 
 Each tag names an image for `linux/amd64` and `linux/arm64`.
-There are two variants, Ubuntu and Alpine, and every tag of the Alpine one ends in `-alpine`.
+There are two variants, from [ubuntu.Dockerfile](../../ubuntu.Dockerfile) and [alpine.Dockerfile](../../alpine.Dockerfile), and every tag of the Alpine one ends in `-alpine`.
 The same release or commit has the same digest on both registries.
 
 ## Tags
 
-| Source | Tags | Configuration | Dockerfiles |
-|---|---|---|---|
-| A release | `X.Y.Z`, and the moving tags below | `Docker` | [release.Dockerfile](../../release.Dockerfile), [release.alpine.Dockerfile](../../release.alpine.Dockerfile) |
-| A push to `main` | `dev` | `Docker-debug` | [dev.Dockerfile](../../dev.Dockerfile), [dev.alpine.Dockerfile](../../dev.alpine.Dockerfile) |
-| A push to a `dev/**` branch | The name of the branch, with `-` for every character that a tag cannot hold | `Docker-debug` | `dev.Dockerfile`, `dev.alpine.Dockerfile` |
+| Source | Tags | Configuration |
+|---|---|---|
+| A release | `X.Y.Z`, and the moving tags below | `Release` |
+| A push to `main` | `dev` | `Debug` |
+| A push to a `dev/**` branch | The name of the branch, with `-` for every character that a tag cannot hold | `Debug` |
 
 A stable release also moves these tags:
 
@@ -42,7 +42,7 @@ No other branch publishes an image ([branches](../000-handbook/145-code-rules-of
 | Workflow | What it does |
 |---|---|
 | [images.yml](../../.github/workflows/images.yml) | Starts on a push of code to `main` or a `dev/**` branch, names the tag and calls the two others |
-| [images-build.yml](../../.github/workflows/images-build.yml) | Writes the commit, its date and the lines of code into the bot, builds both variants on a runner of each architecture and pushes each image to ghcr.io by its digest, with its provenance and list of components |
+| [images-build.yml](../../.github/workflows/images-build.yml) | Builds both variants, which get the commit, its date and the lines of code as build arguments, on a runner of each architecture and pushes each image to ghcr.io by its digest, with its provenance and list of components |
 | [images-publish.yml](../../.github/workflows/images-publish.yml) | Joins the two architectures of a variant, tags the result on ghcr.io, copies it to Docker Hub and compares the digests |
 
 [The release workflow](025-releases.md) calls the last two as well, and adds a signed build provenance to each variant.

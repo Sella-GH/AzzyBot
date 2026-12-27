@@ -3,7 +3,7 @@ title: Set up a development machine
 type: guide
 summary: Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker.
 audience: [agent, human]
-covers: [global.json, Nuget.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, src/AzzyBot.Bot/Modules/Core/Files/AppStats.json, docker-compose.dev.yml, dev.Dockerfile, .githooks/**]
+covers: [global.json, Nuget.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, docker-compose.dev.yml, ubuntu.Dockerfile, .githooks/**]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -99,15 +99,10 @@ It ends itself when it is not on the home server, so invite it there with that a
    CURRENT_UID="$(id -u):$(id -g)" docker compose -f docker-compose.dev.yml logs -f AzzyBot
    ```
 
-To run your checkout instead of the published image, first give the bot the facts of its build.
-In [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json), replace the text of `CompilationDate` with a date such as `2026-01-31T12:00:00` and the text of `LocCS` with a number.
-The bot does not start with the placeholders, which only the image workflow replaces.
-Do not commit that change.
-
-Then build the image in the clone:
+To run your checkout instead of the published image, build it in the clone:
 
 ```bash
-docker build -f dev.Dockerfile --build-arg CONFIG=Docker-debug -t azzybot:local .
+docker build -f ubuntu.Dockerfile --build-arg CONFIG=Debug -t azzybot:local .
 ```
 
 Then set `image: azzybot:local` and `pull_policy: never` for the service `AzzyBot` in your copy of the compose file.

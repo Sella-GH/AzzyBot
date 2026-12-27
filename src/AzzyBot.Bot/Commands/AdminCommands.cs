@@ -15,6 +15,7 @@ using AzzyBot.Bot.Logging;
 using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging;
@@ -106,7 +107,7 @@ public static class AdminCommands
                         break;
                     }
 
-                    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"- {guild.Name} ({guild.Id})");
+                    stringBuilder.AppendLine(CultureConstants.UserText, $"- {guild.Name} ({guild.Id})");
                 }
 
                 await context.EditResponseAsync(stringBuilder.ToString());
@@ -236,21 +237,22 @@ public static class AdminCommands
 
             await context.DeferResponseAsync();
 
-            string dateTime;
+            string fileDate;
             if (!string.IsNullOrWhiteSpace(logfile))
             {
-                dateTime = Path.GetFileNameWithoutExtension(logfile).Split("_")[1];
+                fileDate = Path.GetFileNameWithoutExtension(logfile).Split("_")[1];
             }
             else
             {
-                dateTime = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                fileDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 logfile = FileOperations.GetFilesInDirectory("Logs", latest: true).First();
             }
 
             await using FileStream fileStream = new(logfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             DiscordMessageBuilder builder = new();
-            builder.WithContent($"Here are the logs from **{dateTime}**.");
-            builder.AddFile($"{dateTime}.log", fileStream);
+            string shownDate = (DateOnly.TryParseExact(fileDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date)) ? date.ToString("d", CultureConstants.UserText) : fileDate;
+            builder.WithContent($"Here are the logs from **{shownDate}**.");
+            builder.AddFile($"{fileDate}.log", fileStream);
             await context.EditResponseAsync(builder);
         }
 

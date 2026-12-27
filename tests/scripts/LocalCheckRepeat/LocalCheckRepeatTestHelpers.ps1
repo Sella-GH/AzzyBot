@@ -53,6 +53,26 @@ function script:Add-Correction
     git -C $Repository commit --quiet --message fix $(if ($Amend) { '--amend' })
 }
 
+# Moves main and origin/main on by what the block commits, and takes main over into the branch feature
+function script:Update-FromMain
+{
+    [CmdletBinding()]
+    param([string]$Repository, [scriptblock]$Change, [switch]$Rebase)
+
+    git -C $Repository checkout --quiet main
+    & $Change
+    git -C $Repository push --quiet origin main 2> $null
+    git -C $Repository checkout --quiet feature
+    if ($Rebase)
+    {
+        git -C $Repository rebase --quiet main
+    }
+    else
+    {
+        git -C $Repository merge --quiet --no-edit main
+    }
+}
+
 # A run whose steps pass, except the failed and the skipped ones, and returns what the repeat chose
 function script:Invoke-FakeRun
 {

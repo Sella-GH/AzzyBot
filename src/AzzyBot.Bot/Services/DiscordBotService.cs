@@ -16,6 +16,7 @@ using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Structs;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Helpers;
 using AzzyBot.Core.Models;
 using AzzyBot.Core.Utilities;
@@ -181,7 +182,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         _logger.ExceptionOccurred(ex);
 
         // Handle the special case when it's a command exception
-        string timestampString = timestamp.ToString("yyyy-MM-dd HH:mm:ss:fffffff", CultureInfo.InvariantCulture);
+        string timestampString = timestamp.ToString("G", CultureConstants.UserText);
         DiscordEmbed embed;
         if (ctx is not null)
         {
@@ -226,7 +227,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             {
                 List<string> filePaths = [with(2)];
                 SerializableExceptionsModel serEx = new(ex);
-                string fileTimestamp = timestampString.Replace(" ", "_", StringComparison.OrdinalIgnoreCase).Replace(":", "-", StringComparison.OrdinalIgnoreCase);
+                string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
                 string jsonEx = JsonSerializer.Serialize(serEx, JsonSourceGen.Default.SerializableExceptionsModel);
                 string exFileName = $"AzzyBotException_{fileTimestamp}.json";
                 string exTempFilePath = await FileOperations.CreateTempFileAsync(jsonEx, exFileName);
@@ -563,7 +564,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
 
         StringBuilder builder = new();
-        builder.AppendLine(CultureInfo.InvariantCulture, $"I don't have the required permissions in server **{guild.Name}** to send messages in channel(s):");
+        builder.AppendLine(CultureConstants.UserText, $"I don't have the required permissions in server **{guild.Name}** to send messages in channel(s):");
         foreach (ulong channelId in channelNotAccessible)
         {
             DiscordChannel? dChannel = await GetDiscordChannelAsync(channelId);
@@ -573,7 +574,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 continue;
             }
 
-            builder.AppendLine(CultureInfo.InvariantCulture, $"- {dChannel.Mention}");
+            builder.AppendLine(CultureConstants.UserText, $"- {dChannel.Mention}");
         }
 
         builder.AppendLine("Please review your permission set.");
@@ -622,7 +623,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             StringBuilder sb = new();
             foreach (KeyValuePair<string, string> kvp in values.CommandOptions)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"**{kvp.Key}**: {kvp.Value}");
+                sb.AppendLine(CultureConstants.UserText, $"**{kvp.Key}**: {kvp.Value}");
             }
 
             builder.AddField("Options", sb.ToString());
@@ -631,7 +632,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         builder.AddField("OS", os);
         builder.AddField("Arch", arch);
         builder.WithAuthor(botName, UriStrings.BugReportUri, botIconUrl);
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
         builder.WithFooter($"Version: {botVersion} / {Environments.Development.ToUpperInvariant()}");
 #else
         builder.WithFooter($"Version: {botVersion} / {Environments.Production.ToUpperInvariant()}");

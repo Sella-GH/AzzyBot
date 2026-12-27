@@ -15,7 +15,7 @@ public static class SoftwareStats
         => Environment.Version.ToString() ?? ".NET version not found";
 
     public static string GetAppName
-        => ExecutingAssembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product.Split('.')[0] ?? "Bot name not found";
+        => ExecutingAssembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? "Bot name not found";
 
     public static string GetAppVersion
         => ExecutingAssembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "Bot version not found";

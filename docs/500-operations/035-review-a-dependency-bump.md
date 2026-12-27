@@ -3,7 +3,7 @@ title: Review a dependency bump
 type: runbook
 summary: The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check.
 audience: [agent, human]
-covers: [Directory.Packages.props, Directory.Build.props, global.json, release.Dockerfile, release.alpine.Dockerfile, dev.Dockerfile, dev.alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
+covers: [Directory.Packages.props, Directory.Build.props, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -158,7 +158,7 @@ Follow it from the top and skip no check.
    **Otherwise:** fix the finding that the failed step names.
 2. Check what the local check does not:
    - The publish output of the base branch and of the branch, with `dotnet publish src/AzzyBot.Bot -c Release -o <folder>`: the files that went out and came in, and the size.
-   - An image, when a base image or a package with native parts changed: `docker build -f release.Dockerfile --build-arg CONFIG=Docker -t azzybot:local .`, and the same with [release.alpine.Dockerfile](../../release.alpine.Dockerfile).
+   - An image, when a base image or a package with native parts changed: `docker build -f ubuntu.Dockerfile -t azzybot:local .`, and the same with [alpine.Dockerfile](../../alpine.Dockerfile).
    - The running bot: start it as in [the setup](../200-development/005-setup.md), use a command of each part that the dependency touches and read the log.
    - For an action, name the workflows that use it and did not run.
 

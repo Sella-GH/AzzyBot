@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -16,6 +15,7 @@ using AzzyBot.Bot.Logging;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.Modules.Interfaces;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging;
@@ -69,7 +69,7 @@ public static class MusicStreamingCommands
             if (!await _musicStreaming.SetVolumeAsync(context, volume))
                 return;
 
-            string message = string.Create(CultureInfo.InvariantCulture, $"I set the volume to {volume}%.");
+            string message = string.Create(CultureConstants.UserText, $"I set the volume to {volume}%.");
             if (saveState is 1)
             {
                 MusicStreamingEntity? ms = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
@@ -349,7 +349,7 @@ public static class MusicStreamingCommands
             if (!await _musicStreaming.ClearQueueAsync(context, songNumber))
                 return;
 
-            await context.EditResponseAsync((songNumber is -1) ? "The queue was cleared successfully." : string.Create(CultureInfo.InvariantCulture, $"I removed the song with the number **{songNumber}**."));
+            await context.EditResponseAsync((songNumber is -1) ? "The queue was cleared successfully." : string.Create(CultureConstants.UserText, $"I removed the song with the number **{songNumber}**."));
         }
 
         [Command("resume"), Description("Resume the paused player and play music again.")]
@@ -405,7 +405,7 @@ public static class MusicStreamingCommands
             if (!await _musicStreaming.SkipSongAsync(context, count))
                 return;
 
-            string textRes = string.Create(CultureInfo.InvariantCulture, $"I skipped **{count}** {((count is 1) ? "song" : "songs")}.");
+            string textRes = string.Create(CultureConstants.UserText, $"I skipped **{count}** {((count is 1) ? "song" : "songs")}.");
             await context.EditResponseAsync(textRes);
         }
 

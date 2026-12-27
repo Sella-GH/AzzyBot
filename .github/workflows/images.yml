@@ -62,7 +62,7 @@ jobs:
       packages: write # the images on ghcr.io
     uses: $/.github/workflows/images-build.yml
     with:
-      configuration: Docker-debug
+      configuration: Debug
       version: ${{ needs.tags.outputs.tag }}
 
   publish:

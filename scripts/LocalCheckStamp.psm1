@@ -54,8 +54,9 @@ function Get-LocalCheckState
         [string]$Root
     )
 
-    $head = Invoke-Git -Path $Root -ArgumentList @('rev-parse', '--verify', '--quiet', 'HEAD') -OnFailure Null
-    $tree = Invoke-Git -Path $Root -ArgumentList @('rev-parse', '--verify', '--quiet', 'HEAD^{tree}') -OnFailure Null
+    # Both in one call, because the tests of the local check ask for them hundreds of times
+    $names = @(Invoke-Git -Path $Root -ArgumentList @('rev-parse', 'HEAD^{commit}', 'HEAD^{tree}') -OnFailure Null)
+    $hasCommit = $names.Count -eq 2
     try
     {
         $clean = @(Get-GitStatusEntry -WorkingDirectory $Root).Count -eq 0
@@ -67,8 +68,8 @@ function Get-LocalCheckState
     }
 
     return [pscustomobject]@{
-        Head = if ($head) { "$(@($head)[0])" } else { '' }
-        Tree = if ($tree) { "$(@($tree)[0])" } else { '' }
+        Head = $hasCommit ? $names[0] : ''
+        Tree = $hasCommit ? $names[1] : ''
         Clean = $clean
     }
 }

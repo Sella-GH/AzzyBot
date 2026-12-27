@@ -2,9 +2,9 @@ name: "Build Metadata"
 description: "Gets the date of the commit and the lines of source code. Needs a checkout before it."
 
 outputs:
-  datetime:
-    description: "Date and time of the commit in UTC, as YYYY-MM-DDTHH:mm:ss"
-    value: ${{ steps.get-datetime.outputs.time }}
+  epoch:
+    description: "Date of the commit in seconds since 1970"
+    value: ${{ steps.get-epoch.outputs.epoch }}
   loc_cs:
     description: "Total lines of C#/MSBuild source code"
     value: ${{ steps.get-loc_cs.outputs.total_lines }}
@@ -13,14 +13,12 @@ runs:
   using: "composite"
   steps:
     # The date of the commit and not of the run, so a build of the same commit has the same value
-    - name: Get Date and Time
-      id: get-datetime
+    - name: Get the date of the commit
+      id: get-epoch
       shell: bash
-      env:
-        TZ: UTC0
       run: |
-        time="$(git log -1 --date=format-local:'%Y-%m-%dT%H:%M:%S' --format=%cd)"
-        printf 'time=%s\n' "${time}" >> "${GITHUB_OUTPUT}"
+        epoch="$(git log -1 --format=%ct)"
+        printf 'epoch=%s\n' "${epoch}" >> "${GITHUB_OUTPUT}"
 
     - name: Calculate Lines of Source Code
       id: get-loc_cs

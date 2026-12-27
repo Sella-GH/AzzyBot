@@ -15,6 +15,7 @@ using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Services.Modules.Interfaces;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 
@@ -124,7 +125,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             return;
 
         StringBuilder builder = new();
-        builder.AppendLine(CultureInfo.InvariantCulture, $"I can't access the following endpoints for station **{config.Name}**:");
+        builder.AppendLine(CultureConstants.UserText, $"I can't access the following endpoints for station **{config.Name}**:");
         foreach (string api in missing)
         {
             builder.AppendLine(api);
@@ -213,11 +214,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             }
             catch (JsonException)
             {
-                // The body is no error model either, so report the original deserialization failure
-                throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
+                // The body is no error model either, so report the original deserialisation failure
+                throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
             }
 
-            throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
+            throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
         }
     }
 
@@ -248,11 +249,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             }
             catch (JsonException)
             {
-                // The body is no error model either, so report the original deserialization failure
-                throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
+                // The body is no error model either, so report the original deserialisation failure
+                throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
             }
 
-            throw new InvalidOperationException($"Failed to deserialize body: {body}", jsonEx);
+            throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
         }
     }
 
@@ -373,11 +374,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         try
         {
             return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFilesModel)
-                ?? throw new InvalidOperationException($"Could not deserialize content: {content}");
+                ?? throw new InvalidOperationException($"Could not deserialise content: {content}");
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Failed to deserialize content: {content}", ex);
+            throw new InvalidOperationException($"Failed to deserialise content: {content}", ex);
         }
     }
 
@@ -898,7 +899,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Failed to deserialize result: {result}", ex);
+            throw new InvalidOperationException($"Failed to deserialise result: {result}", ex);
         }
     }
 }

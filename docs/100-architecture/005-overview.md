@@ -27,9 +27,9 @@ The bot reads the releases of its own repository on GitHub to announce a newer v
 
 [Program.cs](../../src/AzzyBot.Bot/Program.cs) does these steps in this order:
 
-1. It reads the log level.
-   `Debug` and `Release` take the argument `-LogLevel=<level>`, and the two Docker configurations the variables `LOG_LEVEL` and `LOG_RETENTION_DAYS`.
-2. A Docker build waits 30 seconds for the database, unless `SKIP_WAITING` is `true`.
+1. It looks whether it runs in a container, which the images of .NET say with the variable `DOTNET_RUNNING_IN_CONTAINER`, and reads the log level.
+   In a container the variables `LOG_LEVEL` and `LOG_RETENTION_DAYS` count, and elsewhere the argument `-LogLevel=<level>`.
+2. In a container it waits 30 seconds for the database, unless `SKIP_WAITING` is `true`.
 3. It builds an empty host and adds the logging to the console and to a file for each day in `Logs/`.
 4. It reads the settings file of the configuration from `Settings/` below the current folder ([the configurations](../200-development/015-build-and-test.md#the-configurations)).
 5. It registers the services and validates every section of the settings.
@@ -72,7 +72,7 @@ The bot has slash commands only, made with DSharpPlus.Commands, and their names 
 | `config`, `legals` | [ConfigCommands](../../src/AzzyBot.Bot/Commands/ConfigCommands.cs) | Every server |
 | `core` | [CoreCommands](../../src/AzzyBot.Bot/Commands/CoreCommands.cs) | Every server |
 | `player` | [MusicStreamingCommands](../../src/AzzyBot.Bot/Commands/MusicStreamingCommands.cs) | Every server |
-| `debug` | [DebugCommands](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) | The home server, in `Debug` and `Docker-debug` |
+| `debug` | [DebugCommands](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) | The home server, in `Debug` |
 
 Before a command runs, its [context checks](../../src/AzzyBot.Bot/Commands/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
 A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
@@ -98,7 +98,7 @@ The connection settings are in the section `DatabaseSettings`, with an optional 
 The bot sends no audio itself.
 [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET) tells a [Lavalink](https://github.com/lavalink-devs/Lavalink) server what to play, and that server streams into the voice channel.
 The address and the password come from `MusicStreamingSettings`.
-Without an address the bot takes port 2333 on the host `AzzyBot-Ms`, which is the name in the compose files, so a bot outside Docker needs `LavalinkHost` in its settings.
+Without an address the bot takes port 2333, in a container on the host `AzzyBot-Ms`, which is the name in the compose files, and elsewhere on `localhost`.
 The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and leaves the other built-in sources off.
 
 ## Encryption of stored values

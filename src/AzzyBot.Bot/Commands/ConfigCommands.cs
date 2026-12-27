@@ -20,6 +20,7 @@ using AzzyBot.Bot.Services.Interfaces;
 using AzzyBot.Bot.Services.Modules.Interfaces;
 using AzzyBot.Bot.Structs;
 using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging;
@@ -644,7 +645,7 @@ public static class ConfigCommands
                         catch (InvalidOperationException)
                         {
                             // This can happen when the permissions are not sufficient to access the station
-                            string resMessage = string.Create(CultureInfo.InvariantCulture, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
+                            string resMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
                             await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, resMessage);
                             continue;
                         }
@@ -652,7 +653,7 @@ public static class ConfigCommands
                         string stationName = stationModel?.Name ?? "Station unaccessible.";
                         if (stationModel is null)
                         {
-                            string resMessage = string.Create(CultureInfo.InvariantCulture, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+                            string resMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
                             await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, resMessage);
                         }
 

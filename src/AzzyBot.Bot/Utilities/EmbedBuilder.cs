@@ -11,6 +11,7 @@ using AzzyBot.Bot.Models;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Structs;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Enums;
 using AzzyBot.Core.Models;
 using AzzyBot.Core.Utilities;
@@ -107,7 +108,7 @@ public static class EmbedBuilder
         }
         else if (added is not 0)
         {
-            addedFiles = string.Create(CultureInfo.InvariantCulture, $"**{added}** files were added.");
+            addedFiles = string.Create(CultureConstants.UserText, $"**{added}** files were added.");
         }
 
         if (removed is 1)
@@ -116,7 +117,7 @@ public static class EmbedBuilder
         }
         else if (removed is not 0)
         {
-            removedFiles = string.Create(CultureInfo.InvariantCulture, $"**{removed}** files were removed.");
+            removedFiles = string.Create(CultureConstants.UserText, $"**{removed}** files were removed.");
         }
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(StringComparer.Ordinal)
@@ -143,34 +144,34 @@ public static class EmbedBuilder
         int init = 5 + ((stats.Network.Count is > 20) ? 20 : stats.Network.Count);
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(init, StringComparer.Ordinal)
         {
-            { "Ping", new(string.Create(CultureInfo.InvariantCulture, $"{stats.Ping} ms")) }
+            { "Ping", new(string.Create(CultureConstants.UserText, $"{stats.Ping} ms")) }
         };
 
-        cpuUsage.AppendLine(CultureInfo.InvariantCulture, $"IO-Wait: **{stats.Cpu.Total.IoWait}**%");
-        cpuUsage.AppendLine(CultureInfo.InvariantCulture, $"Stolen: **{stats.Cpu.Total.Steal}**%");
-        cpuUsage.AppendLine(CultureInfo.InvariantCulture, $"Total: **{stats.Cpu.Total.Usage}**%");
+        cpuUsage.AppendLine(CultureConstants.UserText, $"IO-Wait: **{stats.Cpu.Total.IoWait}**%");
+        cpuUsage.AppendLine(CultureConstants.UserText, $"Stolen: **{stats.Cpu.Total.Steal}**%");
+        cpuUsage.AppendLine(CultureConstants.UserText, $"Total: **{stats.Cpu.Total.Usage}**%");
 
         for (int i = 0; i < stats.Cpu.Cores.Count; i++)
         {
-            cpuUsage.AppendLine(CultureInfo.InvariantCulture, $"Core {i + 1}: **{stats.Cpu.Cores[i].Usage}**%");
+            cpuUsage.AppendLine(CultureConstants.UserText, $"Core {i + 1}: **{stats.Cpu.Cores[i].Usage}**%");
         }
 
         fields.Add("CPU Usage", new(cpuUsage.ToString()));
 
-        cpuLoads.AppendLine(CultureInfo.InvariantCulture, $"1-Min: **{Math.Round(stats.Cpu.Load[0], 2, MidpointRounding.ToEven)}**");
-        cpuLoads.AppendLine(CultureInfo.InvariantCulture, $"5-Min: **{Math.Round(stats.Cpu.Load[1], 2, MidpointRounding.ToEven)}**");
-        cpuLoads.AppendLine(CultureInfo.InvariantCulture, $"15-Min: **{Math.Round(stats.Cpu.Load[2], 2, MidpointRounding.ToEven)}**");
+        cpuLoads.AppendLine(CultureConstants.UserText, $"1-Min: **{Math.Round(stats.Cpu.Load[0], 2, MidpointRounding.ToEven)}**");
+        cpuLoads.AppendLine(CultureConstants.UserText, $"5-Min: **{Math.Round(stats.Cpu.Load[1], 2, MidpointRounding.ToEven)}**");
+        cpuLoads.AppendLine(CultureConstants.UserText, $"15-Min: **{Math.Round(stats.Cpu.Load[2], 2, MidpointRounding.ToEven)}**");
         fields.Add("CPU Load", new(cpuLoads.ToString(), isInline: true));
 
-        memoryUsage.AppendLine(CultureInfo.InvariantCulture, $"Total: **{stats.Memory.Total}**");
-        memoryUsage.AppendLine(CultureInfo.InvariantCulture, $"Used: **{stats.Memory.Used}**");
-        memoryUsage.AppendLine(CultureInfo.InvariantCulture, $"Cached: **{stats.Memory.Cached}**");
-        memoryUsage.AppendLine(CultureInfo.InvariantCulture, $"Free: **{stats.Memory.Free}**");
+        memoryUsage.AppendLine(CultureConstants.UserText, $"Total: **{stats.Memory.Total}**");
+        memoryUsage.AppendLine(CultureConstants.UserText, $"Used: **{stats.Memory.Used}**");
+        memoryUsage.AppendLine(CultureConstants.UserText, $"Cached: **{stats.Memory.Cached}**");
+        memoryUsage.AppendLine(CultureConstants.UserText, $"Free: **{stats.Memory.Free}**");
         fields.Add("Memory Usage", new(memoryUsage.ToString(), isInline: true));
 
-        diskUsage.AppendLine(CultureInfo.InvariantCulture, $"Total: **{stats.Disk.Total}**");
-        diskUsage.AppendLine(CultureInfo.InvariantCulture, $"Used: **{stats.Disk.Used}**");
-        diskUsage.AppendLine(CultureInfo.InvariantCulture, $"Free: **{stats.Disk.Free}**");
+        diskUsage.AppendLine(CultureConstants.UserText, $"Total: **{stats.Disk.Total}**");
+        diskUsage.AppendLine(CultureConstants.UserText, $"Used: **{stats.Disk.Used}**");
+        diskUsage.AppendLine(CultureConstants.UserText, $"Free: **{stats.Disk.Free}**");
         fields.Add("Disk Usage", new(diskUsage.ToString(), isInline: true));
 
         foreach (AzuraNetworkData network in stats.Network)
@@ -242,8 +243,8 @@ public static class EmbedBuilder
             TimeSpan duration = TimeSpan.FromSeconds(data.NowPlaying.Duration);
             TimeSpan elapsed = TimeSpan.FromSeconds(data.NowPlaying.Elapsed);
 
-            string songDuration = duration.ToString(DateTimeString, CultureInfo.InvariantCulture);
-            string songElapsed = elapsed.ToString(DateTimeString, CultureInfo.InvariantCulture);
+            string songDuration = duration.ToString(DateTimeString, CultureConstants.UserText);
+            string songElapsed = elapsed.ToString(DateTimeString, CultureConstants.UserText);
             string progressBar = Misc.GetProgressBar(14, elapsed.TotalSeconds, duration.TotalSeconds);
 
             fields.Add("Duration", new($"{progressBar} `[{songElapsed} / {songDuration}]`"));
@@ -291,7 +292,7 @@ public static class EmbedBuilder
         const string title = "AzuraCast Updates Available";
         string updateDesc = (update.RollingUpdatesAvailable is 1) ? "update" : "updates";
         string description = (update.NeedsRollingUpdate)
-            ? string.Create(CultureInfo.InvariantCulture, $"Your AzuraCast installation needs **{update.RollingUpdatesAvailable}** {updateDesc}.")
+            ? string.Create(CultureConstants.UserText, $"Your AzuraCast installation needs **{update.RollingUpdatesAvailable}** {updateDesc}.")
             : "A new release of AzuraCast is available. Update now to get the latest bug fixes, features and improvements!";
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal);
@@ -352,7 +353,7 @@ public static class EmbedBuilder
         if (!string.IsNullOrEmpty(file.Isrc))
             fields.Add("ISRC", new(file.Isrc));
 
-        fields.Add("File Size", new(string.Create(CultureInfo.InvariantCulture, $"{Math.Round(fileSize / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB")));
+        fields.Add("File Size", new(string.Create(CultureConstants.UserText, $"{Math.Round(fileSize / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB")));
 
         return CreateBasicEmbed(title, description, DiscordColor.SpringGreen, thumbnailUrl: new(stationArt), fields: fields);
     }
@@ -413,7 +414,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(title, message.ToString(), DiscordColor.Orange, author: author);
     }
 
-    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avaUrl, int ping)
+    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avaUrl, int ping, bool isRunningInContainer)
     {
         const string title = "AzzyBot Hardware Stats";
         const string notLinux = "To display more information you need to have a linux os.";
@@ -425,17 +426,13 @@ public static class EmbedBuilder
         {
             ["Operating System"] = new(os, isInline: true),
             ["Architecture"] = new(osArch, isInline: true),
-#if DOCKER || DOCKER_DEBUG
-            ["Dockerized?"] = new(Misc.GetReadableBool(value: true, ReadableBools.YesNo), isInline: true),
-#else
-            ["Dockerized?"] = new(Misc.GetReadableBool(value: false, ReadableBools.YesNo), isInline: true),
-#endif
+            ["Dockerized?"] = new(Misc.GetReadableBool(isRunningInContainer, ReadableBools.YesNo), isInline: true),
             ["System Uptime"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{uptime}>"), isInline: true),
-            ["Bot Memory"] = new(string.Create(CultureInfo.InvariantCulture, $"{SoftwareStats.GetAppMemoryUsage()} GB"), isInline: true)
+            ["Bot Memory"] = new(string.Create(CultureConstants.UserText, $"{SoftwareStats.GetAppMemoryUsage()} GB"), isInline: true)
         };
 
         if (ping is not 0)
-            fields.Add("Discord Ping", new(string.Create(CultureInfo.InvariantCulture, $"{ping} ms"), isInline: true));
+            fields.Add("Discord Ping", new(string.Create(CultureConstants.UserText, $"{ping} ms"), isInline: true));
 
         if (!HardwareStats.CheckIfLinuxOs)
             return CreateBasicEmbed(title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, footerText: notLinux, fields: fields);
@@ -452,7 +449,7 @@ public static class EmbedBuilder
             StringBuilder cpuTempBuilder = new();
             foreach (KeyValuePair<string, double> kvp in cpuTemp)
             {
-                cpuTempBuilder.AppendLine(CultureInfo.InvariantCulture, $"{kvp.Key}: **{kvp.Value} °C**");
+                cpuTempBuilder.AppendLine(CultureConstants.UserText, $"{kvp.Key}: **{kvp.Value} °C**");
             }
 
             fields.Add("Temperatures", new(cpuTempBuilder.ToString()));
@@ -467,11 +464,11 @@ public static class EmbedBuilder
 
                 if (counter is 0)
                 {
-                    cpuUsageBuilder.AppendLine(CultureInfo.InvariantCulture, $"Total: **{kvp.Value}%**");
+                    cpuUsageBuilder.AppendLine(CultureConstants.UserText, $"Total: **{kvp.Value}%**");
                     continue;
                 }
 
-                cpuUsageBuilder.AppendLine(CultureInfo.InvariantCulture, $"Core {counter}: **{kvp.Value}%**");
+                cpuUsageBuilder.AppendLine(CultureConstants.UserText, $"Core {counter}: **{kvp.Value}%**");
             }
 
             fields.Add("CPU Usage", new(cpuUsageBuilder.ToString()));
@@ -479,19 +476,19 @@ public static class EmbedBuilder
 
         if (cpuLoads is not null)
         {
-            string cpuLoad = string.Create(CultureInfo.InvariantCulture, $"1-Min: **{cpuLoads.OneMin}**\n5-Min: **{cpuLoads.FiveMin}**\n15-Min: **{cpuLoads.FifteenMin}**");
+            string cpuLoad = string.Create(CultureConstants.UserText, $"1-Min: **{cpuLoads.OneMin}**\n5-Min: **{cpuLoads.FiveMin}**\n15-Min: **{cpuLoads.FifteenMin}**");
             fields.Add("CPU Load", new(cpuLoad, isInline: true));
         }
 
         if (memory is not null)
         {
-            string memoryUsage = string.Create(CultureInfo.InvariantCulture, $"Total: **{memory.Total} GB**\nUsed: **{memory.Used} GB**\nFree: **{Math.Round(memory.Total - memory.Used, 2, MidpointRounding.ToEven)} GB**");
+            string memoryUsage = string.Create(CultureConstants.UserText, $"Total: **{memory.Total} GB**\nUsed: **{memory.Used} GB**\nFree: **{Math.Round(memory.Total - memory.Used, 2, MidpointRounding.ToEven)} GB**");
             fields.Add("Memory Usage", new(memoryUsage, isInline: true));
         }
 
         if (disk is not null)
         {
-            string diskUsage = string.Create(CultureInfo.InvariantCulture, $"Total: **{disk.TotalSize} GB**\nUsed: **{disk.TotalUsedSpace} GB**\nFree: **{disk.TotalFreeSpace} GB**");
+            string diskUsage = string.Create(CultureConstants.UserText, $"Total: **{disk.TotalSize} GB**\nUsed: **{disk.TotalUsedSpace} GB**\nFree: **{disk.TotalFreeSpace} GB**");
             fields.Add("Disk Usage", new(diskUsage, isInline: true));
         }
 
@@ -502,7 +499,7 @@ public static class EmbedBuilder
                 if (fields.Count is 25)
                     break;
 
-                fields.Add($"Interface: {kvp.Key}", new(string.Create(CultureInfo.InvariantCulture, $"Received: **{kvp.Value.Received} KB**\nTransmitted: **{kvp.Value.Transmitted} KB**"), isInline: true));
+                fields.Add($"Interface: {kvp.Key}", new(string.Create(CultureConstants.UserText, $"Received: **{kvp.Value.Received} KB**\nTransmitted: **{kvp.Value.Transmitted} KB**"), isInline: true));
             }
         }
 
@@ -554,7 +551,7 @@ public static class EmbedBuilder
     {
         const string title = "AzzyBot Informational Stats";
         string[] authors = SoftwareStats.GetAppAuthors.Split(',');
-        string sourceCode = string.Create(CultureInfo.InvariantCulture, $"{loc} lines");
+        string sourceCode = string.Create(CultureConstants.UserText, $"{loc} lines");
         string formattedAuthors = $"- [{authors[0].Trim()}]({UriStrings.GitHubCreatorUri})\n- [{authors[1].Trim()}]({UriStrings.GitHubRepoContribUri})";
         string formattedCommit = $"[{commit}]({UriStrings.GitHubRepoCommitUri}/{commit})";
 
@@ -562,7 +559,7 @@ public static class EmbedBuilder
         {
             ["Authors"] = new(formattedAuthors, isInline: true),
             ["Repository"] = new($"[GitHub]({UriStrings.GitHubRepoUri})", isInline: true),
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
             ["Environment"] = new(Environments.Development, isInline: true),
 #else
             ["Environment"] = new(Environments.Production, isInline: true),
@@ -575,7 +572,7 @@ public static class EmbedBuilder
             ["Compilation Date"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{compileDate.ToLocalTime().ToUnixTimeSeconds()}>"), isInline: true),
             ["AzzyBot GitHub Commit"] = new(formattedCommit),
             ["Uptime"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{SoftwareStats.GetAppUptime().ToLocalTime().ToUnixTimeSeconds()}>")),
-            ["License"] = new($"[AGPL-3.0]({UriStrings.GitHubRepoLicenseUrl})", isInline: true),
+            ["Licence"] = new($"[AGPL-3.0]({UriStrings.GitHubRepoLicenseUrl})", isInline: true),
             ["Terms Of Service"] = new($"[Terms Of Service]({UriStrings.GitHubRepoTosUrl})", isInline: true),
             ["Privacy Policy"] = new($"[Privacy Policy]({UriStrings.GitHubRepoPrivacyPolicyUrl})", isInline: true)
         };
@@ -603,7 +600,7 @@ public static class EmbedBuilder
 
     public static DiscordEmbed BuildAzzyUpdatesChangelogEmbed(string changelog, Uri url)
     {
-        // This should never be null or empty but to satisfy the analyzer
+        // This should never be null or empty but to satisfy the analyser
         ArgumentException.ThrowIfNullOrEmpty(changelog);
 
         const string title = "Changelog";
@@ -635,7 +632,7 @@ public static class EmbedBuilder
         {
             ["Configuration Complete"] = new(Misc.GetReadableBool(guild.ConfigSet, ReadableBools.YesNo)),
             ["Legals Accepted"] = new(Misc.GetReadableBool(guild.LegalsAccepted, ReadableBools.YesNo)),
-            ["Server ID"] = new(guild.UniqueId.ToString(CultureInfo.InvariantCulture)),
+            ["Server ID"] = new(guild.UniqueId.ToString(CultureConstants.UserText)),
             ["Admin Role"] = new((!string.IsNullOrEmpty(adminRole?.Trim()) && adminRole.Trim() is not "()") ? adminRole.Trim() : NotSetString),
             ["Admin Notify Channel"] = new((guild.Preferences.AdminNotifyChannelId is > 0) ? $"<#{guild.Preferences.AdminNotifyChannelId}>" : NotSetString)
         };
@@ -678,7 +675,7 @@ public static class EmbedBuilder
         foreach (AzuraCastStationEntity station in azuraCast.Stations)
         {
             string stationName = stationNames.FirstOrDefault(x => x.Key == station.Id).Value;
-            string stationId = station.StationId.ToString(CultureInfo.InvariantCulture);
+            string stationId = station.StationId.ToString(CultureConstants.UserText);
             string stationApiKey = $"||{((!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : NotSetString)}||";
 
             string stationAdminRole = (station.Preferences.StationAdminRoleId is > 0 && roleMap.TryGetValue(station.Preferences.StationAdminRoleId, out string? adminName))
@@ -706,7 +703,7 @@ public static class EmbedBuilder
                 ["File Upload Path"] = new(fileUploadPath),
                 ["Now Playing Channel"] = new(nowPlayingChannel),
                 ["Song Requests Channel"] = new(requestsChannel),
-                ["Song Request Count"] = new(requestCount.ToString(CultureInfo.InvariantCulture)),
+                ["Song Request Count"] = new(requestCount.ToString(CultureConstants.UserText)),
                 ["Show Playlist In Now Playing"] = new(showPlaylist),
                 ["Station Admin Role"] = new(stationAdminRole),
                 ["Station DJ Role"] = new(stationDjRole),
@@ -729,10 +726,10 @@ public static class EmbedBuilder
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(4, StringComparer.Ordinal)
         {
-            ["Guild ID"] = new(guild.Id.ToString(CultureInfo.InvariantCulture)),
+            ["Guild ID"] = new(guild.Id.ToString(CultureConstants.UserText)),
             ["Creation Date"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{guild.CreationTimestamp.ToUnixTimeSeconds()}>")),
             ["Owner"] = new($"{owner.DisplayName} ({owner.Id})", isInline: true),
-            ["Members"] = new(guild.MemberCount.ToString(CultureInfo.InvariantCulture), isInline: true)
+            ["Members"] = new(guild.MemberCount.ToString(CultureConstants.UserText), isInline: true)
         };
 
         return CreateBasicEmbed(title, description, DiscordColor.Gold, thumbnailUrl: guild.IconUrl, fields: fields);
@@ -748,9 +745,9 @@ public static class EmbedBuilder
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(3, StringComparer.Ordinal);
         if (guild is not null)
         {
-            fields.Add("Guild ID", new(guild.Id.ToString(CultureInfo.InvariantCulture)));
+            fields.Add("Guild ID", new(guild.Id.ToString(CultureConstants.UserText)));
             fields.Add("Removal Date", new(string.Create(CultureInfo.InvariantCulture, $"<t:{DateTimeOffset.Now.ToUnixTimeSeconds()}>")));
-            fields.Add("Owner", new(guild.OwnerId.ToString(CultureInfo.InvariantCulture)));
+            fields.Add("Owner", new(guild.OwnerId.ToString(CultureConstants.UserText)));
         }
 
         return CreateBasicEmbed(title, description, DiscordColor.Gold, fields: fields);
@@ -769,12 +766,12 @@ public static class EmbedBuilder
 
             if (isQueue)
             {
-                builder.AppendLine(CultureInfo.InvariantCulture, $"- [{count}] **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)})");
+                builder.AppendLine(CultureConstants.UserText, $"- [{count}] **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureConstants.UserText)})");
                 count++;
             }
             else
             {
-                builder.AppendLine(CultureInfo.InvariantCulture, $"- **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)})");
+                builder.AppendLine(CultureConstants.UserText, $"- **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureConstants.UserText)})");
             }
         }
 
@@ -799,8 +796,8 @@ public static class EmbedBuilder
         // Evalute this once there is a bug
         // As of 2024-09-26 this should work flawlessly
         // Specificially the *elapsed.Value* variable
-        string songDuration = track.Duration.ToString(DateTimeString, CultureInfo.InvariantCulture);
-        string songElapsed = elapsed.Value.ToString(DateTimeString, CultureInfo.InvariantCulture);
+        string songDuration = track.Duration.ToString(DateTimeString, CultureConstants.UserText);
+        string songElapsed = elapsed.Value.ToString(DateTimeString, CultureConstants.UserText);
         string progressBar = Misc.GetProgressBar(14, elapsed.Value.TotalSeconds, track.Duration.TotalSeconds);
 
         fields.Add("Duration", new($"{progressBar} `[{songElapsed} / {songDuration}]`"));

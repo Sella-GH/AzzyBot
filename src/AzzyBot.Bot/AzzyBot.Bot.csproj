@@ -1,35 +1,31 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <RootNamespace>AzzyBot.Bot</RootNamespace>
-    <OutputType>Exe</OutputType>
-    <Product>AzzyBot</Product>
-    <Title>AzzyBot</Title>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <AssemblyName>AzzyBot-Dev</AssemblyName>
-    <Product>AzzyBot-Dev</Product>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Docker'">
-    <AssemblyName>AzzyBot-Docker</AssemblyName>
-    <Product>AzzyBot-Docker</Product>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Docker-debug'">
-    <AssemblyName>AzzyBot-Docker-Dev</AssemblyName>
-    <Product>AzzyBot-Docker-Dev</Product>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
     <AssemblyName>AzzyBot</AssemblyName>
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(Configuration)'=='Release' OR '$(Configuration)'=='Docker'">
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Compile Remove="Commands\DebugCommands.cs" />
     <Compile Remove="Structs\AzzyDebugWebRequestStruct.cs" />
   </ItemGroup>
+
+  <!-- AppStats.json holds what the bot shows about its build: the commit, its date and the lines of code. Only an image knows the last one, and it has no Git history, so its build gives the commit and the lines as properties. -->
+  <PropertyGroup>
+    <AzzyBotLocCs Condition="'$(AzzyBotLocCs)' == ''">0</AzzyBotLocCs>
+  </PropertyGroup>
+  <Target Name="WriteAppStats" DependsOnTargets="InitializeSourceControlInformation;ResolveSourceDate" BeforeTargets="BeforeBuild">
+    <PropertyGroup>
+      <AzzyBotCommit Condition="'$(AzzyBotCommit)' == ''">$(SourceRevisionId)</AzzyBotCommit>
+      <AzzyBotCommit Condition="'$(AzzyBotCommit)' == ''">Unknown</AzzyBotCommit>
+      <_AppStats>{ "AppStats": { "Commit": "$(AzzyBotCommit)", "CompilationDate": "$(SourceDateTime.Replace(' ', 'T'))Z", "LocCs": $(AzzyBotLocCs) } }</_AppStats>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)AppStats.json" Lines="$([MSBuild]::Escape($(_AppStats)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)AppStats.json" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Compile Update="Resources\UriStrings.Designer.cs">
@@ -43,7 +39,7 @@
       <LastGenOutput>UriStrings.Designer.cs</LastGenOutput>
     </EmbeddedResource>
 
-    <None Update="Modules\Core\Files\AppStats.json">
+    <None Include="$(IntermediateOutputPath)AppStats.json" Link="Modules\Core\Files\AppStats.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Modules\MusicStreaming\Files\application.yml">

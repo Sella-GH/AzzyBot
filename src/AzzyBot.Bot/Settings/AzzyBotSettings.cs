@@ -41,6 +41,12 @@ public sealed record class AzzyBotSettings
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
     public string? SettingsFile { get; set; }
+
+    /// <summary>
+    /// Whether the bot runs inside a container.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
+    public bool IsRunningInContainer { get; set; }
 }
 
 public sealed record class DiscordStatusSettings

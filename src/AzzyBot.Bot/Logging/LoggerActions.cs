@@ -14,7 +14,7 @@ namespace AzzyBot.Bot.Logging;
 
 public static partial class LoggerActions
 {
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
     [LoggerMessage(LogLevel.Debug, "Cluster logging test interval {i}")]
     public static partial void ClusterLoggingTest(this ILogger<DebugCommands.DebugGroup> logger, int i);
 #endif
@@ -175,7 +175,7 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
 
-    [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialized")]
+    [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialised")]
     public static partial void OnlineVersionUnserializable(this ILogger<UpdaterService> logger);
 
     [LoggerMessage(LogLevel.Error, "An error occurred while logging the exception to discord: {ex}")]
@@ -192,6 +192,9 @@ public static partial class LoggerActions
 
     [LoggerMessage(LogLevel.Critical, "An exception occurred: ")]
     public static partial void ExceptionOccurred(this ILogger<DiscordBotService> logger, Exception ex);
+
+    [LoggerMessage(LogLevel.Information, "Read the settings from {settingsFile}")]
+    public static partial void SettingsFileLoaded(this ILogger logger, string settingsFile);
 
     [LoggerMessage(LogLevel.Critical, "The host terminated unexpectedly: ")]
     public static partial void HostTerminated(this ILogger logger, Exception ex);

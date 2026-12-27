@@ -14,7 +14,7 @@ When the code and a document disagree, trust the code and correct the document t
 Run every command from the root of the repository.
 
 - Before every push: `pwsh scripts/Invoke-LocalCheck.ps1 -Push` runs the checks that the change needs and pushes ([the gate](docs/000-handbook/010-working-rules.md#the-gate-and-the-push)).
-- Build all four [configurations](docs/200-development/015-build-and-test.md#the-configurations) as the gate does: `pwsh scripts/Invoke-LocalCheck.ps1 -Part build`
+- Build both [configurations](docs/200-development/015-build-and-test.md#the-configurations) as the gate does: `pwsh scripts/Invoke-LocalCheck.ps1 -Part build`
 - Run CodeQL, only when you want it: `pwsh scripts/Invoke-LocalCheck.ps1 -Part codeql`
 - Once in each clone: `git config core.hooksPath .githooks`
 - Restore: `dotnet restore AzzyBot.slnx --configfile Nuget.config`

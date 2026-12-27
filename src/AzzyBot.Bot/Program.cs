@@ -1,16 +1,13 @@
 using System;
-#if DOCKER_DEBUG || DOCKER
 using System.Globalization;
-#endif
 using System.IO;
-#if DEBUG || RELEASE
 using System.Linq;
-#endif
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Extensions;
 using AzzyBot.Bot.Logging;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Extensions;
 using AzzyBot.Core.Utilities;
 
@@ -25,12 +22,13 @@ namespace AzzyBot.Bot;
 
 public static class Program
 {
-#if DEBUG || RELEASE
     public static async Task Main(string[] args)
-#else
-    public static async Task Main()
-#endif
     {
+        CultureInfo.DefaultThreadCurrentCulture = CultureConstants.UserText;
+        CultureInfo.DefaultThreadCurrentUICulture = CultureConstants.UserText;
+        CultureInfo.CurrentCulture = CultureConstants.UserText;
+        CultureInfo.CurrentUICulture = CultureConstants.UserText;
+
         #region Local Methods
 
         static void ShowSettingsError(OptionsValidationException ex)
@@ -44,27 +42,33 @@ public static class Program
 
         #region Parse arguments
 
-#if DEBUG || RELEASE
-        string? logLevelArg = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
-#endif
+        // The .NET base images set this variable in every container
+        bool isRunningInContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
 
 #if DEBUG
-        LogLevel logLevel = Enum.Parse<LogLevel>(logLevelArg ?? "Debug", ignoreCase: true);
-#elif RELEASE
-        LogLevel logLevel = Enum.Parse<LogLevel>(logLevelArg ?? "Information", ignoreCase: true);
-#endif
-
-#if DEBUG || RELEASE
-        const int logDays = 7;
+        const string defaultLogLevel = "Debug";
 #else
-        bool skipWaiting = string.Equals(Environment.GetEnvironmentVariable("SKIP_WAITING"), "true", StringComparison.OrdinalIgnoreCase);
-        LogLevel logLevel = Enum.Parse<LogLevel>(Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information", ignoreCase: true);
-        int logDays = int.Parse(Environment.GetEnvironmentVariable("LOG_RETENTION_DAYS") ?? "7", NumberStyles.Integer, CultureInfo.InvariantCulture);
-
-        // Give the database time to start up
-        if (!skipWaiting)
-            await Task.Delay(TimeSpan.FromSeconds(30));
+        const string defaultLogLevel = "Information";
 #endif
+
+        LogLevel logLevel;
+        int logDays;
+        if (isRunningInContainer)
+        {
+            bool skipWaiting = string.Equals(Environment.GetEnvironmentVariable("SKIP_WAITING"), "true", StringComparison.OrdinalIgnoreCase);
+            logLevel = Enum.Parse<LogLevel>(Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information", ignoreCase: true);
+            logDays = int.Parse(Environment.GetEnvironmentVariable("LOG_RETENTION_DAYS") ?? "7", NumberStyles.Integer, CultureInfo.InvariantCulture);
+
+            // Give the database time to start up
+            if (!skipWaiting)
+                await Task.Delay(TimeSpan.FromSeconds(30));
+        }
+        else
+        {
+            string? logLevelArg = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
+            logLevel = Enum.Parse<LogLevel>(logLevelArg ?? defaultLogLevel, ignoreCase: true);
+            logDays = 7;
+        }
 
         #endregion Parse arguments
 
@@ -73,7 +77,7 @@ public static class Program
         HostApplicationBuilderSettings appSettings = new()
         {
             ContentRootPath = Directory.GetCurrentDirectory(),
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
             EnvironmentName = Environments.Development
 #else
             EnvironmentName = Environments.Production
@@ -92,12 +96,10 @@ public static class Program
 
         #region Add configuration
 
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
         const string settingsFile = "AzzyBotSettings-Dev.json";
-#elif DOCKER
-        const string settingsFile = "AzzyBotSettings-Docker.json";
 #else
-        const string settingsFile = "AzzyBotSettings.json";
+        string settingsFile = (isRunningInContainer) ? "AzzyBotSettings-Docker.json" : "AzzyBotSettings.json";
 #endif
         string settingsFilePath = Path.Combine("Settings", settingsFile);
 
@@ -107,10 +109,13 @@ public static class Program
 
         #region Add services
 
+        // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production
+        bool usesFastSchedule = appBuilder.Environment.IsDevelopment() && !isRunningInContainer;
+
         try
         {
-            appBuilder.Services.AddAppSettings(settingsFilePath);
-            appBuilder.Services.AzzyBotServices(logDays);
+            appBuilder.Services.AddAppSettings(settingsFilePath, isRunningInContainer);
+            appBuilder.Services.AzzyBotServices(usesFastSchedule, logDays);
         }
         catch (OptionsValidationException ex)
         {
@@ -124,6 +129,8 @@ public static class Program
         #region Run host
 
         using IHost app = appBuilder.Build();
+
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(settingsFile);
 
         // Validate the settings before the database or any job is touched
         try

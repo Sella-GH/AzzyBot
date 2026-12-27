@@ -43,7 +43,7 @@ public static class IServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         [SuppressMessage("Minor Vulnerability", "S5332:Clear-text protocols should not be used", Justification = "Lavalink traffic works over HTTP")]
-        public void AzzyBotServices(int logDays = 7)
+        public void AzzyBotServices(bool usesFastSchedule, int logDays = 7)
         {
             IServiceProvider serviceProvider = services.BuildServiceProvider();
             DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -87,31 +87,22 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IAzuraCastUpdateService, AzuraCastUpdateService>();
             services.AddNCronJob(o =>
             {
-#if DEBUG && !DOCKER_DEBUG
-                const string everyMinute = "* * * * *"; // Every minute
-                const string every15Minutes = "*/2 * * * *"; // Every 2 minutes
-                const string everyHour = "*/3 * * * *"; // Every 3 minutes
-                const string every6Hours = "*/4 * * * *"; // Every 4 minutes
-                const string every12Hours = "*/5 * * * *"; // Every 5 minutes
-                const string everyDay = "*/6 * * * *"; // Every 6 minutes
-#else
                 const string everyMinute = "* * * * *";
-                const string every15Minutes = "*/15 * * * *";
-                const string everyHour = "0 * * * *";
-                const string every6Hours = "0 */6 * * *";
-                const string every12Hours = "0 */12 * * *";
-                const string everyDay = "0 0 * * *";
-#endif
-                o.AddJob<AzuraCheckApiPermissionsJob>(static j => j.WithName(nameof(AzuraCheckApiPermissionsJob)).WithCronExpression(every12Hours));
-                o.AddJob<AzuraCheckFileChangesJob>(static j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
-                o.AddJob<AzuraCheckUpdatesJob>(static j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));
+                string every15Minutes = (usesFastSchedule) ? "*/2 * * * *" : "*/15 * * * *";
+                string everyHour = (usesFastSchedule) ? "*/3 * * * *" : "0 * * * *";
+                string every6Hours = (usesFastSchedule) ? "*/4 * * * *" : "0 */6 * * *";
+                string every12Hours = (usesFastSchedule) ? "*/5 * * * *" : "0 */12 * * *";
+                string everyDay = (usesFastSchedule) ? "*/6 * * * *" : "0 0 * * *";
+                o.AddJob<AzuraCheckApiPermissionsJob>(j => j.WithName(nameof(AzuraCheckApiPermissionsJob)).WithCronExpression(every12Hours));
+                o.AddJob<AzuraCheckFileChangesJob>(j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
+                o.AddJob<AzuraCheckUpdatesJob>(j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));
                 o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(everyMinute));
                 o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob))); // This job is not intended to be run at a certain time, it will only be requested!
-                o.AddJob<AzuraStatusPingJob>(static j => j.WithName(nameof(AzuraStatusPingJob)).WithCronExpression(every15Minutes));
-                o.AddJob<AzzyBotCheckPermissionsJob>(static j => j.WithName(nameof(AzzyBotCheckPermissionsJob)).WithCronExpression(every12Hours));
-                o.AddJob<AzzyBotInactiveGuildJob>(static j => j.WithName(nameof(AzzyBotInactiveGuildJob)).WithCronExpression(everyDay));
-                o.AddJob<AzzyBotUpdateCheckJob>(static j => j.WithName(nameof(AzzyBotUpdateCheckJob)).WithCronExpression(every6Hours));
-                o.AddJob<DatabaseCleaningJob>(static j => j.WithName(nameof(DatabaseCleaningJob)).WithCronExpression(everyDay).RunAtStartup());
+                o.AddJob<AzuraStatusPingJob>(j => j.WithName(nameof(AzuraStatusPingJob)).WithCronExpression(every15Minutes));
+                o.AddJob<AzzyBotCheckPermissionsJob>(j => j.WithName(nameof(AzzyBotCheckPermissionsJob)).WithCronExpression(every12Hours));
+                o.AddJob<AzzyBotInactiveGuildJob>(j => j.WithName(nameof(AzzyBotInactiveGuildJob)).WithCronExpression(everyDay));
+                o.AddJob<AzzyBotUpdateCheckJob>(j => j.WithName(nameof(AzzyBotUpdateCheckJob)).WithCronExpression(every6Hours));
+                o.AddJob<DatabaseCleaningJob>(j => j.WithName(nameof(DatabaseCleaningJob)).WithCronExpression(everyDay).RunAtStartup());
                 o.AddJob<LogfileCleaningJob>(j => j.WithName(nameof(LogfileCleaningJob)).WithCronExpression(everyDay).WithParameter(logDays).RunAtStartup());
                 o.AddJob<MusicStreamingPersistentNowPlayingJob>(static j => j.WithName(nameof(MusicStreamingPersistentNowPlayingJob)).WithCronExpression(everyMinute));
             });
@@ -120,11 +111,7 @@ public static class IServiceCollectionExtensions
             services.AddLavalink();
             services.ConfigureLavalink(config =>
             {
-#if DOCKER || DOCKER_DEBUG
-                Uri baseAddress = new("http://AzzyBot-Ms:2333");
-#else
-                Uri baseAddress = new("http://localhost:2333");
-#endif
+                Uri baseAddress = new((botSettings.IsRunningInContainer) ? "http://AzzyBot-Ms:2333" : "http://localhost:2333");
                 if (musicSettings is not null)
                 {
                     if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
@@ -137,11 +124,8 @@ public static class IServiceCollectionExtensions
                     }
                     else if (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
                     {
-#if DOCKER || DOCKER_DEBUG
-                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://AzzyBot-Ms:{musicSettings.LavalinkPort}"));
-#else
-                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://localhost:{musicSettings.LavalinkPort}"));
-#endif
+                        string host = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
+                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{host}:{musicSettings.LavalinkPort}"));
                     }
 
                     if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkPassword))
@@ -156,12 +140,16 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IMusicStreamingService, MusicStreamingService>();
         }
 
-        public void AddAppSettings(string settingsFile)
+        public void AddAppSettings(string settingsFile, bool isRunningInContainer)
         {
             services.AddOptionsWithValidateOnStart<AzzyBotSettings>()
                 .Validate<AzzyBotSettingsValidator>()
                 .BindConfiguration(nameof(AzzyBotSettings))
-                .Configure(c => c.SettingsFile = settingsFile);
+                .Configure(c =>
+                {
+                    c.SettingsFile = settingsFile;
+                    c.IsRunningInContainer = isRunningInContainer;
+                });
 
             services.AddOptionsWithValidateOnStart<DatabaseSettings>()
                 .Validate<DatabaseSettingsValidator>()
@@ -216,7 +204,7 @@ public static class IServiceCollectionExtensions
                 c.AddCommand(typeof(CoreCommands.CoreGroup));
                 c.AddCommand(typeof(MusicStreamingCommands.PlayerGroup));
 
-#if DEBUG || DOCKER_DEBUG
+#if DEBUG
                 c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
 #endif
 

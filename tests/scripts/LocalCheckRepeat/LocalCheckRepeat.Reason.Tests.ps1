@@ -59,15 +59,18 @@ Describe 'The reasons of Get-LocalCheckRepeat to keep nothing' {
             Reason = 'the local check or its tools changed since *'
         }
         @{
-            Case = 'when main moved on and the branch took it over'
+            Case = 'when main brings a change of the local check'
+            Prepare = { Update-FromMain $repository { Add-RepositoryCommit $repository @('scripts/LocalCheckRun.psm1') } }
+            Reason = 'the local check or its tools changed since *'
+        }
+        @{
+            Case = 'when git no longer has the merge base of the results'
             Prepare = {
-                git -C $repository checkout --quiet main
-                Add-RepositoryCommit $repository @('docs/main.md')
-                git -C $repository push --quiet origin main 2> $null
-                git -C $repository checkout --quiet feature
-                git -C $repository rebase --quiet main
+                $file = Get-LocalCheckResultPath -Root $repository -Branch feature
+                $mergeBase = git -C $repository merge-base origin/main HEAD
+                [System.IO.File]::WriteAllText($file, [System.IO.File]::ReadAllText($file).Replace($mergeBase, 'b' * 40))
             }
-            Reason = 'the merge base with main is another one'
+            Reason = 'git could not compare * with this commit'
         }
         @{
             Case = 'with another version of a program'
