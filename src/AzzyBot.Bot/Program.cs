@@ -46,9 +46,9 @@ public static class Program
         bool isRunningInContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
 
 #if DEBUG
-        const string defaultLogLevel = "Debug";
+        const string DefaultLogLevel = "Debug";
 #else
-        const string defaultLogLevel = "Information";
+        const string DefaultLogLevel = "Information";
 #endif
 
         LogLevel logLevel;
@@ -66,7 +66,7 @@ public static class Program
         else
         {
             string? logLevelArg = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
-            logLevel = Enum.Parse<LogLevel>(logLevelArg ?? defaultLogLevel, ignoreCase: true);
+            logLevel = Enum.Parse<LogLevel>(logLevelArg ?? DefaultLogLevel, ignoreCase: true);
             logDays = 7;
         }
 
@@ -97,11 +97,11 @@ public static class Program
         #region Add configuration
 
 #if DEBUG
-        const string settingsFile = "AzzyBotSettings-Dev.json";
+        string settingsFilePath = Path.Join("Settings", "AzzyBotSettings-Dev.json");
 #else
         string settingsFile = (isRunningInContainer) ? "AzzyBotSettings-Docker.json" : "AzzyBotSettings.json";
+        string settingsFilePath = Path.Join("Settings", settingsFile);
 #endif
-        string settingsFilePath = Path.Combine("Settings", settingsFile);
 
         appBuilder.Configuration.AddAppConfiguration(settingsFilePath);
 
@@ -130,7 +130,7 @@ public static class Program
 
         using IHost app = appBuilder.Build();
 
-        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(settingsFile);
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(Path.GetFileName(settingsFilePath));
 
         // Validate the settings before the database or any job is touched.
         try

@@ -87,7 +87,7 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IAzuraCastUpdateService, AzuraCastUpdateService>();
             services.AddNCronJob(o =>
             {
-                const string everyMinute = "* * * * *";
+                const string EveryMinute = "* * * * *";
                 string every15Minutes = (usesFastSchedule) ? "*/2 * * * *" : "*/15 * * * *";
                 string everyHour = (usesFastSchedule) ? "*/3 * * * *" : "0 * * * *";
                 string every6Hours = (usesFastSchedule) ? "*/4 * * * *" : "0 */6 * * *";
@@ -96,7 +96,7 @@ public static class IServiceCollectionExtensions
                 o.AddJob<AzuraCheckApiPermissionsJob>(j => j.WithName(nameof(AzuraCheckApiPermissionsJob)).WithCronExpression(every12Hours));
                 o.AddJob<AzuraCheckFileChangesJob>(j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
                 o.AddJob<AzuraCheckUpdatesJob>(j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));
-                o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(everyMinute));
+                o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
                 o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob))); // This job is not intended to be run at a certain time, it will only be requested!
                 o.AddJob<AzuraStatusPingJob>(j => j.WithName(nameof(AzuraStatusPingJob)).WithCronExpression(every15Minutes));
                 o.AddJob<AzzyBotCheckPermissionsJob>(j => j.WithName(nameof(AzzyBotCheckPermissionsJob)).WithCronExpression(every12Hours));
@@ -104,7 +104,7 @@ public static class IServiceCollectionExtensions
                 o.AddJob<AzzyBotUpdateCheckJob>(j => j.WithName(nameof(AzzyBotUpdateCheckJob)).WithCronExpression(every6Hours));
                 o.AddJob<DatabaseCleaningJob>(j => j.WithName(nameof(DatabaseCleaningJob)).WithCronExpression(everyDay).RunAtStartup());
                 o.AddJob<LogfileCleaningJob>(j => j.WithName(nameof(LogfileCleaningJob)).WithCronExpression(everyDay).WithParameter(logDays).RunAtStartup());
-                o.AddJob<MusicStreamingPersistentNowPlayingJob>(static j => j.WithName(nameof(MusicStreamingPersistentNowPlayingJob)).WithCronExpression(everyMinute));
+                o.AddJob<MusicStreamingPersistentNowPlayingJob>(static j => j.WithName(nameof(MusicStreamingPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
             });
             services.AddSingleton<ICronJobManager, CronJobManager>();
 

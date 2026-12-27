@@ -681,13 +681,13 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         List<FileStream> streams = [with(10)];
         if (filePaths?.Count > 0)
         {
-            const int maxFileSize = FileSizes.DiscordFileSize;
+            const int MaxFileSize = FileSizes.DiscordFileSize;
             long allFileSize = 0;
 
             foreach (string path in filePaths)
             {
                 FileInfo fileInfo = new(path);
-                if (fileInfo.Length > maxFileSize || allFileSize > maxFileSize)
+                if (fileInfo.Length > MaxFileSize || allFileSize > MaxFileSize)
                     break;
 
                 allFileSize += fileInfo.Length;

@@ -42,16 +42,16 @@ public static class IServiceCollectionExtensions
                 {
                     builder.SslMode = sslMode;
                     builder.SslNegotiation = sslNegotiation;
-                    const string certificatesDir = "Certificates";
+                    const string CertificatesDir = "Certificates";
 
                     if (!string.IsNullOrWhiteSpace(sslRootCert))
-                        builder.RootCertificate = Path.Combine(certificatesDir, sslRootCert);
+                        builder.RootCertificate = Path.Combine(CertificatesDir, sslRootCert);
 
                     if (!string.IsNullOrWhiteSpace(sslClientCert))
-                        builder.SslCertificate = Path.Combine(certificatesDir, sslClientCert);
+                        builder.SslCertificate = Path.Combine(CertificatesDir, sslClientCert);
 
                     if (!string.IsNullOrWhiteSpace(sslClientPassword))
-                        builder.SslPassword = Path.Combine(certificatesDir, sslClientPassword);
+                        builder.SslPassword = Path.Combine(CertificatesDir, sslClientPassword);
                 }
 
                 return builder.ConnectionString;

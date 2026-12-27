@@ -101,14 +101,14 @@ public static class AdminCommands
             if (string.IsNullOrWhiteSpace(serverId))
             {
                 // If no server id is provided, show all servers the bot is in.
-                const string tooManyServers = "... and more!";
+                const string TooManyServers = "... and more!";
                 StringBuilder stringBuilder = new();
                 stringBuilder.AppendLine("I am in the following servers:");
                 foreach (DiscordGuild guild in guilds.Values)
                 {
-                    if (stringBuilder.Length + tooManyServers.Length > 2000)
+                    if (stringBuilder.Length + TooManyServers.Length > 2000)
                     {
-                        stringBuilder.AppendLine(tooManyServers);
+                        stringBuilder.AppendLine(TooManyServers);
                         break;
                     }
 
@@ -270,7 +270,7 @@ public static class AdminCommands
 
         private async ValueTask SendMessageAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, string message)
         {
-            const string dmAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
+            const string DmAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
             string newMessage = message.Replace("\\n", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
             IReadOnlyList<GuildEntity> dbGuilds = await _dbActions.ReadGuildsAsync(loadGuildPrefs: true);
             foreach (DiscordGuild guild in guilds.Values)
@@ -292,8 +292,8 @@ public static class AdminCommands
                 {
                     DiscordMember owner = await guild.GetGuildOwnerAsync();
                     string ownerMessage = newMessage;
-                    if (newMessage.Length < 2000 - dmAddition.Length)
-                        ownerMessage += dmAddition;
+                    if (newMessage.Length < 2000 - DmAddition.Length)
+                        ownerMessage += DmAddition;
 
                     await owner.SendMessageAsync(ownerMessage);
                 }

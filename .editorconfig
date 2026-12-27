@@ -2465,10 +2465,6 @@ dotnet_diagnostic.IDE0010.severity = none
 ## Off until the code is corrected (2026-12-27): 10 places.
 dotnet_diagnostic.IDE0391.severity = none
 
-## IDE1006: Naming styles
-## Off until the code is corrected (2026-12-27): 52 names.
-dotnet_diagnostic.IDE1006.severity = none
-
 ## MA0015: Specify the parameter name in ArgumentException
 ## Off until the code is corrected (2026-12-27): 84 places.
 dotnet_diagnostic.MA0015.severity = none

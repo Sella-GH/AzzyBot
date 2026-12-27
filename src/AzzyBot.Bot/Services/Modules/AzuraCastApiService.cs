@@ -406,8 +406,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
 
-        const string endpoint = $"{AzuraApiEndpoints.Admin}/{AzuraApiEndpoints.Server}/{AzuraApiEndpoints.Stats}";
-        AzuraHardwareStatsModel? stats = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraHardwareStatsModel, CreateHeader(apiKey));
+        const string Endpoint = $"{AzuraApiEndpoints.Admin}/{AzuraApiEndpoints.Server}/{AzuraApiEndpoints.Stats}";
+        AzuraHardwareStatsModel? stats = await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraHardwareStatsModel, CreateHeader(apiKey));
         if (stats is null)
             return null;
 
@@ -418,9 +418,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
     public async Task<AzuraStatusModel?> GetInstanceStatusAsync(Uri baseUrl)
     {
-        const string endpoint = AzuraApiEndpoints.Status;
+        const string Endpoint = AzuraApiEndpoints.Status;
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraStatusModel, noLogging: true);
+        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatusModel, noLogging: true);
     }
 
     public async Task<AzuraNowPlayingDataModel?> GetNowPlayingAsync(Uri baseUrl, string apiKey, int stationId, bool noLogging = false)
