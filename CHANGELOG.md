@@ -25,7 +25,7 @@
 - Added [Microsoft.EntityFrameworkCore.Design](https://github.com/dotnet/efcore) in version 11.0.1
 - Removed [EntityFrameworkCore.Exceptions.PostgreSQL](https://github.com/Giorgi/EntityFramework.Exceptions) in version 10.0.2
 - Removed [Npgsql](https://github.com/npgsql/npgsql) as a direct dependency
-- Updated [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus) to version 5.0.0-nightly-02624
+- Updated [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus) to version 5.0.0-nightly-02625
 - Updated [Lavalink4NET](https://github.com/lavalink4net/Lavalink4NET) to version 4.2.2
 - Updated [Microsoft.EntityFrameworkCore.Tools](https://github.com/dotnet/efcore) to version 11.0.1
 - Updated [Microsoft.Extensions.X](https://github.com/dotnet/runtime) libraries to version 11.0.1
