@@ -33,7 +33,7 @@ public sealed class WebRequestServiceTests
         => Enumerable.Repeat(TooManyRequests(), times);
 
     private static async Task<string?> WithLimitAsync(Task<string?> request)
-        => await request.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        => await request.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, TestContext.Current.CancellationToken);
 
     private WebRequestService CreateService(FakeHttpMessageHandler handler)
     {

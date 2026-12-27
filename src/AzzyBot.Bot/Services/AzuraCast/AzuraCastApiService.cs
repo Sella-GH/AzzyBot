@@ -960,7 +960,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         await ModifyStationAdminConfigAsync(baseUrl, apiKey, stationId, config);
 
         await context.EditResponseAsync("I activated the station, please wait for it to start up.");
-        await Task.Delay(TimeSpan.FromSeconds(10));
+        await Task.Delay(TimeSpan.FromSeconds(10), _timeProvider);
 
         endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Status}");
         AzuraStationStatus? status = await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraStationStatus, CreateHeader(apiKey));
@@ -974,7 +974,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             return true;
 
         // Delay to ensure the station is fully started.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), _timeProvider);
 
         AzuraNowPlayingData? nowPlaying = null;
         bool? firstTime = null;
@@ -993,7 +993,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
                     firstTime = false;
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(30));
+                await Task.Delay(TimeSpan.FromSeconds(30), _timeProvider);
             }
         }
 
@@ -1098,7 +1098,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         AzuraStatus? status;
         while (!online)
         {
-            await Task.Delay(TimeSpan.FromSeconds(10));
+            await Task.Delay(TimeSpan.FromSeconds(10), _timeProvider);
 
             try
             {

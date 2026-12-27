@@ -29,6 +29,7 @@ public static class IHostExtensions
         private async Task ApplyDbMigrationsCoreAsync()
         {
             await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+            TimeProvider timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
             IDbContextFactory<AzzyDbContext> factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AzzyDbContext>>();
             await using AzzyDbContext dbContext = await factory.CreateDbContextAsync();
 
@@ -46,7 +47,7 @@ public static class IHostExtensions
                 {
                     // EnableRetryOnFailure wraps the NpgsqlException after its own retries.
                     await Console.Out.WriteLineAsync("Database is not online yet. Retrying in 5 seconds...");
-                    await Task.Delay(TimeSpan.FromSeconds(5));
+                    await Task.Delay(TimeSpan.FromSeconds(5), timeProvider);
                 }
             }
         }

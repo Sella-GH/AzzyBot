@@ -57,7 +57,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             {
                 TimeSpan difference = station.LastRequestTime - queueItem.Timestamp;
                 _logger.BackgroundServiceSongRequestWaiting(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId, difference.Seconds);
-                await Task.Delay(difference, token);
+                await Task.Delay(difference, _timeProvider, token);
             }
 
             try

@@ -653,7 +653,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
                 await botChannel.SendMessageAsync(GeneralTextConstants.VoiceStationStopped);
 
             await context.EditResponseAsync(GeneralTextConstants.StationUsersDisconnected);
-            await Task.Delay(TimeSpan.FromSeconds(30));
+            await Task.Delay(TimeSpan.FromSeconds(30), _timeProvider);
         }
 
         await _azuraCastApi.StopStationAsync(baseUrl, apiKey, station);

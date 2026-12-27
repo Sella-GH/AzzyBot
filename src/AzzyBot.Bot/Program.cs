@@ -61,7 +61,7 @@ public static class Program
 
             // Give the database time to start up.
             if (!skipWaiting)
-                await Task.Delay(TimeSpan.FromSeconds(30));
+                await Task.Delay(TimeSpan.FromSeconds(30), TimeProvider.System);
         }
         else
         {
