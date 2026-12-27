@@ -234,7 +234,9 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
 
         try
         {
-            return (player is QueuedLavalinkPlayer queuedPlayer) ? queuedPlayer.Position?.Position : player.Position?.Position;
+            return (player is QueuedLavalinkPlayer queuedPlayer)
+                ? queuedPlayer.Position?.Position
+                : player.Position?.Position;
         }
         catch (InvalidOperationException)
         {
@@ -337,7 +339,9 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             await player.PlayAsync(track, enqueue: true);
         }
 
-        return (tracks.Tracks.Length > 2) ? $"I queued the playlist **{tracks.Playlist?.Name}** with **{tracks.Tracks.Length}** tracks." : $"I queued **{tracks.Track.Title}** by **{tracks.Track.Author}**";
+        return (tracks.Tracks.Length > 2)
+            ? $"I queued the playlist **{tracks.Playlist?.Name}** with **{tracks.Tracks.Length}** tracks."
+            : $"I queued **{tracks.Track.Title}** by **{tracks.Track.Author}**";
     }
 
     public async Task<bool> PlayMountMusicAsync(SlashCommandContext context, string mountPoint, float volume)

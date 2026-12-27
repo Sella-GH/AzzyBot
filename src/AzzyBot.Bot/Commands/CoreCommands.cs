@@ -32,7 +32,9 @@ namespace AzzyBot.Bot.Commands;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 public static class CoreCommands
 {
-    [Command("core"), RequireGuild, ModuleActivatedCheck([AzzyModules.LegalTerms])]
+    [Command("core")]
+    [RequireGuild]
+    [ModuleActivatedCheck([AzzyModules.LegalTerms])]
     public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cronJobManager, IDbActions dbActions)
     {
         private readonly ILogger<CoreGroup> _logger = logger;
@@ -40,7 +42,9 @@ public static class CoreCommands
         private readonly ICronJobManager _cronJobManager = cronJobManager;
         private readonly IDbActions _dbActions = dbActions;
 
-        [Command("force-channel-permissions-check"), Description("Forces a check of the permissions for the bot in the necessary channel."), RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+        [Command("force-channel-permissions-check")]
+        [Description("Forces a check of the permissions for the bot in the necessary channel.")]
+        [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
         public async ValueTask ForceChannelPermissionsCheckAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -58,11 +62,12 @@ public static class CoreCommands
             await context.EditResponseAsync("I initiated a check of the permissions for the bot, please wait a little for the result.");
         }
 
-        [Command("help"), Description("Gives you an overview about all the available commands.")]
+        [Command("help")]
+        [Description("Gives you an overview about all the available commands.")]
         public async ValueTask HelpAsync
         (
             SlashCommandContext context,
-            [Description("The command you want to get more information about."), SlashAutoCompleteProvider<AzzyHelpAutocomplete>] string? command = null
+            [Description("The command you want to get more information about.")][SlashAutoCompleteProvider<AzzyHelpAutocomplete>] string? command = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -117,7 +122,8 @@ public static class CoreCommands
             private readonly AzzyBotSettings _settings = settings.Value;
             private readonly ILogger<CoreStats> _logger = logger;
 
-            [Command("hardware"), Description("Shows information about the hardware side of the bot.")]
+            [Command("hardware")]
+            [Description("Shows information about the hardware side of the bot.")]
             public async ValueTask HardwareStatsAsync(SlashCommandContext context)
             {
                 ArgumentNullException.ThrowIfNull(context);
@@ -131,7 +137,8 @@ public static class CoreCommands
                 await context.EditResponseAsync(embed);
             }
 
-            [Command("info"), Description("Shows information about the bot and its components.")]
+            [Command("info")]
+            [Description("Shows information about the bot and its components.")]
             public async ValueTask InfoStatsAsync(SlashCommandContext context)
             {
                 ArgumentNullException.ThrowIfNull(context);
@@ -145,7 +152,8 @@ public static class CoreCommands
                 await context.EditResponseAsync(embed);
             }
 
-            [Command("ping"), Description("Ping the bot and get the latency to discord.")]
+            [Command("ping")]
+            [Description("Ping the bot and get the latency to discord.")]
             public async ValueTask PingAsync(SlashCommandContext context)
             {
                 ArgumentNullException.ThrowIfNull(context);

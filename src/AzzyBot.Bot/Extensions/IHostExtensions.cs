@@ -39,7 +39,7 @@ public static class IHostExtensions
                 }
                 catch (Exception ex) when (ex is NpgsqlException or RetryLimitExceededException)
                 {
-                    // EnableRetryOnFailure wraps the NpgsqlException after its own retries
+                    // EnableRetryOnFailure wraps the NpgsqlException after its own retries.
                     await Console.Out.WriteLineAsync("Database is not online yet. Retrying in 5 seconds...");
                     await Task.Delay(TimeSpan.FromSeconds(5));
                 }

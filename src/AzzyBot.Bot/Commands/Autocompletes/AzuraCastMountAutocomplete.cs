@@ -53,7 +53,9 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             return [];
 
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.AzuraCast.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
+        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
+            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
+            : Crypto.Decrypt(station.ApiKey);
 
         AzuraStationModel? stationModel = null;
         try
@@ -71,7 +73,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             return [];
         }
 
-        // Try to detect if the bot is already listening to the station
+        // Try to detect if the bot is already listening to the station.
         IEnumerable<AzuraStationListenerModel>? listeners = await _azuraCast.GetStationListenersAsync(baseUrl, apiKey, stationId);
         AzzyIpAddressModel ipAddresses = await _webRequest.GetIpAddressesAsync();
         string? playingMountPoint = listeners?.FirstOrDefault(l => string.Equals(l.Ip, ipAddresses.Ipv4, StringComparison.Ordinal) || string.Equals(l.Ip, ipAddresses.Ipv6, StringComparison.Ordinal))?.MountName;

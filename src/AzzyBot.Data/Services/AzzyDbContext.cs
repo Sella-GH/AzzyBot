@@ -10,7 +10,8 @@ public sealed class AzzyDbContext : DbContext
     public AzzyDbContext()
     { }
 
-    public AzzyDbContext(DbContextOptions<AzzyDbContext> options) : base(options)
+    public AzzyDbContext(DbContextOptions<AzzyDbContext> options)
+        : base(options)
     { }
 #pragma warning restore CS8618
 

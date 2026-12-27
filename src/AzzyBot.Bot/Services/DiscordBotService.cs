@@ -379,56 +379,64 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
 
-        return await SendMessageCoreAsync(async builder =>
-        {
-            DiscordChannel? channel = await GetDiscordChannelAsync(channelId);
-            if (channel is null)
+        return await SendMessageCoreAsync
+        (
+            async builder =>
             {
-                _logger.UnableToSendMessage($"{nameof(channel)} is null");
-                return;
-            }
+                DiscordChannel? channel = await GetDiscordChannelAsync(channelId);
+                if (channel is null)
+                {
+                    _logger.UnableToSendMessage($"{nameof(channel)} is null");
+                    return;
+                }
 
-            DiscordMember? dMember = await GetDiscordMemberAsync(channel.Guild.Id);
-            if (dMember is null)
-            {
-                _logger.UnableToSendMessage($"Bot is not a member of server: {channel.Guild.Name} ({channel.Guild.Id})");
-                return;
-            }
+                DiscordMember? dMember = await GetDiscordMemberAsync(channel.Guild.Id);
+                if (dMember is null)
+                {
+                    _logger.UnableToSendMessage($"Bot is not a member of server: {channel.Guild.Name} ({channel.Guild.Id})");
+                    return;
+                }
 
-            if (!(await channel.GetPermissionsForMemberAsync(dMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
-            {
-                _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
-                return;
-            }
+                if (!(await channel.GetPermissionsForMemberAsync(dMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
+                {
+                    _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
+                    return;
+                }
 
-            await channel.SendMessageAsync(builder);
-        }, content, embeds, filePaths, mentions);
+                await channel.SendMessageAsync(builder);
+            },
+            content, embeds, filePaths, mentions
+        );
     }
 
     public async Task<bool> SendMessageToOwnerAsync(ulong guildId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(guildId);
 
-        return await SendMessageCoreAsync(async builder =>
-        {
-            DiscordGuild? guild = GetDiscordGuild(guildId);
-            if (guild is null)
+        return await SendMessageCoreAsync
+        (
+            async builder =>
             {
-                _logger.UnableToSendMessage($"{nameof(guildId)} is null");
-                return;
-            }
+                DiscordGuild? guild = GetDiscordGuild(guildId);
+                if (guild is null)
+                {
+                    _logger.UnableToSendMessage($"{nameof(guildId)} is null");
+                    return;
+                }
 
-            DiscordMember? dMember = await GetDiscordMemberAsync(guildId);
-            if (dMember is null)
-            {
-                _logger.UnableToSendMessage($"Bot is not a member of server: {guild.Name} ({guildId})");
-                return;
-            }
+                DiscordMember? dMember = await GetDiscordMemberAsync(guildId);
+                if (dMember is null)
+                {
+                    _logger.UnableToSendMessage($"Bot is not a member of server: {guild.Name} ({guildId})");
+                    return;
+                }
 
-            DiscordUser owner = await guild.GetGuildOwnerAsync();
+                DiscordUser owner = await guild.GetGuildOwnerAsync();
 
-            await owner.SendMessageAsync(builder);
-        }, content, embeds, filePaths);
+                await owner.SendMessageAsync(builder);
+            },
+            content, embeds, filePaths
+        );
     }
 
     public async Task SetBotStatusAsync(int status, int type, string doing, Uri? url = null, bool reset = false)
@@ -701,7 +709,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             _logger.UnableToSendMessage(e.Message);
         }
 
-        // If filePaths are provided, the streams are automatically there too
+        // If filePaths are provided, the streams are automatically there too.
         if (filePaths is { Count: > 0 })
         {
             foreach (FileStream stream in streams)

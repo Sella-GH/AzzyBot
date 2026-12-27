@@ -38,7 +38,9 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
             Directory.CreateDirectory(_azuraCast.FilePath);
 
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.AzuraCast.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
+        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
+            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
+            : Crypto.Decrypt(station.ApiKey);
 
         AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station.StationId);
         if (azuraStation is null)
@@ -85,7 +87,9 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         if (addedFiles.Count is not 0)
         {
             foreach (AzuraFilesModel addedFile in addedFiles)
+            {
                 added.AppendLine(addedFile.Path);
+            }
 
             await FileOperations.WriteToFileAsync(addedFileName, added.ToString());
             paths.Add(addedFileName);
@@ -94,7 +98,9 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         if (removedFiles.Count is not 0)
         {
             foreach (AzuraFilesModel removedFile in removedFiles)
+            {
                 removed.AppendLine(removedFile.Path);
+            }
 
             await FileOperations.WriteToFileAsync(removedFileName, removed.ToString());
             paths.Add(removedFileName);

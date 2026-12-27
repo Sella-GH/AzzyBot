@@ -50,8 +50,8 @@ public static class IServiceCollectionExtensions
             AzzyBotSettings botSettings = serviceProvider.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
             MusicStreamingSettings musicSettings = serviceProvider.GetRequiredService<IOptions<MusicStreamingSettings>>().Value;
 
-            // Need to register as Singleton first
-            // Otherwise DI doesn't work properly
+            // Need to register as Singleton first.
+            // Otherwise DI doesn't work properly.
             services.AddSingleton<ICoreServiceHost, CoreServiceHost>().AddHostedService(static s => s.GetRequiredService<ICoreServiceHost>());
 
             // Register the database services
@@ -186,47 +186,50 @@ public static class IServiceCollectionExtensions
         private void DiscordClientCommands(AzzyBotSettings settings)
         {
             services.AddSingleton<DiscordCommandsErrorHandler>();
-            services.AddCommandsExtension((sp, c) =>
-            {
-                DiscordCommandsErrorHandler handler = sp.GetRequiredService<DiscordCommandsErrorHandler>();
+            services.AddCommandsExtension
+            (
+                (sp, c) =>
+                {
+                    DiscordCommandsErrorHandler handler = sp.GetRequiredService<DiscordCommandsErrorHandler>();
 
-                c.CommandErrored += handler.CommandErroredAsync;
+                    c.CommandErrored += handler.CommandErroredAsync;
 
-                // Only add admin commands to the main server
-                c.AddCommand(typeof(AdminCommands.AdminGroup), settings.ServerId);
+                    // Only add admin commands to the main server.
+                    c.AddCommand(typeof(AdminCommands.AdminGroup), settings.ServerId);
 
-                // These commands are for every server
-                c.AddCommand(typeof(AzuraCastCommands.AzuraCastGroup));
-                c.AddCommand(typeof(AzuraCastCommands.DjGroup));
-                c.AddCommand(typeof(AzuraCastCommands.MusicGroup));
-                c.AddCommand(typeof(ConfigCommands.ConfigGroup));
-                c.AddCommand(typeof(ConfigCommands.LegalsGroup));
-                c.AddCommand(typeof(CoreCommands.CoreGroup));
-                c.AddCommand(typeof(MusicStreamingCommands.PlayerGroup));
+                    // These commands are for every server.
+                    c.AddCommand(typeof(AzuraCastCommands.AzuraCastGroup));
+                    c.AddCommand(typeof(AzuraCastCommands.DjGroup));
+                    c.AddCommand(typeof(AzuraCastCommands.MusicGroup));
+                    c.AddCommand(typeof(ConfigCommands.ConfigGroup));
+                    c.AddCommand(typeof(ConfigCommands.LegalsGroup));
+                    c.AddCommand(typeof(CoreCommands.CoreGroup));
+                    c.AddCommand(typeof(MusicStreamingCommands.PlayerGroup));
 
 #if DEBUG
-                c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
+                    c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
 #endif
 
-                c.AddCheck<AzuraCastDiscordChannelCheck>();
-                c.AddCheck<AzuraCastDiscordPermCheck>();
-                c.AddCheck<AzuraCastOnlineCheck>();
-                c.AddCheck<FeatureAvailableCheck>();
-                c.AddCheck<ModuleActivatedCheck>();
+                    c.AddCheck<AzuraCastDiscordChannelCheck>();
+                    c.AddCheck<AzuraCastDiscordPermCheck>();
+                    c.AddCheck<AzuraCastOnlineCheck>();
+                    c.AddCheck<FeatureAvailableCheck>();
+                    c.AddCheck<ModuleActivatedCheck>();
 
-                SlashCommandProcessor slashCommandProcessor = new(new SlashCommandConfiguration()
+                    SlashCommandProcessor slashCommandProcessor = new(new SlashCommandConfiguration()
+                    {
+                        NamingPolicy = new KebabCaseNamingPolicy()
+                    });
+                    slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
+
+                    c.AddProcessor(slashCommandProcessor);
+                },
+                new CommandsConfiguration()
                 {
-                    NamingPolicy = new KebabCaseNamingPolicy()
-                });
-                slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
-
-                c.AddProcessor(slashCommandProcessor);
-            },
-            new CommandsConfiguration()
-            {
-                RegisterDefaultCommandProcessors = false,
-                UseDefaultCommandErrorHandler = false
-            });
+                    RegisterDefaultCommandProcessors = false,
+                    UseDefaultCommandErrorHandler = false
+                }
+            );
         }
 
         private void DiscordClientInteractivity()

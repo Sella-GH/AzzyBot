@@ -11,7 +11,8 @@ public sealed record class DatabaseSettings
     /// <summary>
     /// The primary encryption key used to encrypt/decrypt sensitive data in the database.
     /// </summary>
-    [Required, StringLength(32, MinimumLength = 32, ErrorMessage = $"The {nameof(EncryptionKey)} must contain exactly 32 characters!")]
+    [Required]
+    [StringLength(32, MinimumLength = 32, ErrorMessage = $"The {nameof(EncryptionKey)} must contain exactly 32 characters!")]
     public required string EncryptionKey { get; set; }
 
     /// <summary>
@@ -28,25 +29,29 @@ public sealed record class DatabaseSettings
     /// <summary>
     /// The port of the database server.
     /// </summary>
-    [Range(0, ushort.MaxValue, ErrorMessage = "The database port is out of range. Please choose one between 0 and 65535."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [Range(0, ushort.MaxValue, ErrorMessage = "The database port is out of range. Please choose one between 0 and 65535.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Port { get; set; } = 5432;
 
     /// <summary>
     /// The username used to connect to the database.
     /// </summary>
-    [StringLength(63, MinimumLength = 1, ErrorMessage = "Your database username is not accepted. Please choose one between 1 and 63 characters."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [StringLength(63, MinimumLength = 1, ErrorMessage = "Your database username is not accepted. Please choose one between 1 and 63 characters.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string User { get; set; } = "azzybot";
 
     /// <summary>
     /// The password used to connect to the database.
     /// </summary>
-    [StringLength(1000, MinimumLength = 1, ErrorMessage = "Your database password is not accepted. Please choose one between 1 and 1000 characters."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [StringLength(1000, MinimumLength = 1, ErrorMessage = "Your database password is not accepted. Please choose one between 1 and 1000 characters.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string Password { get; set; } = "thisIsAzzyB0!P@ssw0rd";
 
     /// <summary>
     /// The name of the database to connect to.
     /// </summary>
-    [StringLength(63, MinimumLength = 1, ErrorMessage = "Your database name is not accepted. Please choose one between 1 and 63 characters."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [StringLength(63, MinimumLength = 1, ErrorMessage = "Your database name is not accepted. Please choose one between 1 and 63 characters.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string DatabaseName { get; set; } = "azzybot";
 
     /// <summary>

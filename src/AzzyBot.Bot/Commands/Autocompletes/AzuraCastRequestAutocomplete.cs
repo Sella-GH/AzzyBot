@@ -54,7 +54,10 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
         }
 
         string? search = context.UserInput;
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.AzuraCast.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
+        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
+            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
+            : Crypto.Decrypt(station.ApiKey);
+
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
         StringBuilder songResult = new();
         List<DiscordAutoCompleteChoice> results = [with(25)];
@@ -158,7 +161,7 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
                     return results;
                 }
 
-                // Get all files that are in the playlists that have requests enabled
+                // Get all files that are in the playlists that have requests enabled.
                 IEnumerable<AzuraFilesModel> fileRequests = filesOnline.Where(f => f.Playlists.Any(p => playlists.Any(pl => pl.Id == p.Id)));
                 AddResultsFromSong(fileRequests);
             }

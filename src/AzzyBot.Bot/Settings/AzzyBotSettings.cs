@@ -15,19 +15,22 @@ public sealed record class AzzyBotSettings
     /// <summary>
     /// The main server id where the bot is running.
     /// </summary>
-    [Required, Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A server id can only contain numbers!")]
+    [Required]
+    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A server id can only contain numbers!")]
     public required ulong ServerId { get; set; }
 
     /// <summary>
     /// The error channel id where the bot will send error messages.
     /// </summary>
-    [Required, Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
+    [Required]
+    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public required ulong ErrorChannelId { get; set; }
 
     /// <summary>
     /// The notification channel id where the bot will send notifications.
     /// </summary>
-    [Required, Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
+    [Required]
+    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public required ulong NotificationChannelId { get; set; }
 
     /// <summary>
@@ -54,7 +57,8 @@ public sealed record class DiscordStatusSettings
     /// <summary>
     /// The activity type the bot is showing.
     /// </summary>
-    [Range(0, 5, ErrorMessage = "The Activity number is out of range. Please choose one between 0 and 5."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [Range(0, 5, ErrorMessage = "The Activity number is out of range. Please choose one between 0 and 5.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Activity { get; set; } = 2;
 
     /// <summary>
@@ -66,13 +70,15 @@ public sealed record class DiscordStatusSettings
     /// <summary>
     /// The status the bot is showing.
     /// </summary>
-    [Range(0, 5, ErrorMessage = "The Status number is out of range. Please choose one between 0 and 5."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [Range(0, 5, ErrorMessage = "The Status number is out of range. Please choose one between 0 and 5.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Status { get; set; } = 1;
 
     /// <summary>
     /// The stream url if the activity is set to streaming.
     /// </summary>
-    [Url(ErrorMessage = "Your SteamUrl is no real Url!"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [Url(ErrorMessage = "Your SteamUrl is no real Url!")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public Uri? StreamUrl { get; set; }
 }
 
@@ -87,7 +93,8 @@ public sealed record class MusicStreamingSettings
     /// <summary>
     /// The port of the lavalink server.
     /// </summary>
-    [Range(0, ushort.MaxValue, ErrorMessage = "The LavalinkPort number is out of range. Please choose one between 0 and 65535."), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    [Range(0, ushort.MaxValue, ErrorMessage = "The LavalinkPort number is out of range. Please choose one between 0 and 65535.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int LavalinkPort { get; set; } = 2333;
 
     /// <summary>

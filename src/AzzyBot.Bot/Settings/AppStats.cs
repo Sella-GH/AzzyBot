@@ -12,7 +12,8 @@ public sealed record class AppStats
     /// <summary>
     /// The commit hash.
     /// </summary>
-    [Length(0, 40, ErrorMessage = "CommitHash must be exactly 40 characters long."), JsonPropertyName(nameof(Commit))]
+    [Length(0, 40, ErrorMessage = "CommitHash must be exactly 40 characters long.")]
+    [JsonPropertyName(nameof(Commit))]
     public string Commit { get; set; } = "Unknown";
 
     /// <summary>

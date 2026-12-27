@@ -66,13 +66,16 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             return;
         }
 
-        string apiKey = (!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
+        string apiKey = (!string.IsNullOrEmpty(station.ApiKey))
+            ? Crypto.Decrypt(station.ApiKey)
+            : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
+
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
 
         AzuraNowPlayingDataModel? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId);
         if (nowPlaying?.IsOnline is not true)
         {
-            // Fail-fast: If there's no message to delete, we can skip directly to the end
+            // Fail-fast: If there's no message to delete, we can skip directly to the end.
             if (station.Preferences.NowPlayingEmbedMessageId is <= 0)
                 return;
 
@@ -114,7 +117,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             }
         }
 
-        // This should only be reached if the message does not exist
+        // This should only be reached if the message does not exist.
         DiscordMessage sMsg = await channel.SendMessageAsync(embed: embed);
         await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: sMsg.Id);
     }

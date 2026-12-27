@@ -43,7 +43,10 @@ namespace AzzyBot.Bot.Commands;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 public static class ConfigCommands
 {
-    [Command("config"), RequireGuild, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator]), ModuleActivatedCheck([AzzyModules.LegalTerms])]
+    [Command("config")]
+    [RequireGuild]
+    [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+    [ModuleActivatedCheck([AzzyModules.LegalTerms])]
     public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService)
     {
         private readonly ILogger<ConfigGroup> _logger = logger;
@@ -53,18 +56,19 @@ public static class ConfigCommands
         private readonly IDiscordBotService _botService = botService;
 
         [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "This is just a hard check.")]
-        [Command("add-azuracast"), Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
+        [Command("add-azuracast")]
+        [Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
         public async ValueTask AddAzuraCastAsync
         (
             SlashCommandContext context,
             [Description("Set the base Url, an example: https://demo.azuracast.com/")] Uri url,
             [Description("Add an administrator api key. It's enough when it has the permission to access system information.")] string apiKey,
             [Description("Select the group that has the admin permissions on this instance.")] DiscordRole instanceAdminGroup,
-            [Description("Select a channel to get general notifications about your azuracast installation."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel notificationChannel,
-            [Description("Select a channel to get notifications when your azuracast installation is down."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel outagesChannel,
-            [Description("Enable or disable the automatic check if the AzuraCast instance of your server is down."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatus,
-            [Description("Enable or disable the automatic check for AzuraCast updates."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updates,
-            [Description("Enable or disable the addition of the changelog to the posted AzuraCast updates."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updatesChangelog
+            [Description("Select a channel to get general notifications about your azuracast installation.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel notificationChannel,
+            [Description("Select a channel to get notifications when your azuracast installation is down.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel outagesChannel,
+            [Description("Enable or disable the automatic check if the AzuraCast instance of your server is down.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatus,
+            [Description("Enable or disable the automatic check for AzuraCast updates.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updates,
+            [Description("Enable or disable the addition of the changelog to the posted AzuraCast updates.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updatesChangelog
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -133,7 +137,7 @@ public static class ConfigCommands
             }
             catch (Exception ex)
             {
-                // Only log the exceptions here, we want to check if the instance is reachable
+                // Only log the exceptions here, we want to check if the instance is reachable.
                 _logger.WebRequestExpectedFailure(HttpMethod.Get, sanitizedUri, ex.Message);
             }
 
@@ -161,16 +165,19 @@ public static class ConfigCommands
                 _cronJobManager.RunAzuraStatusPingJob(dAzuraCast);
         }
 
-        [Command("add-azuracast-station"), Description("Add an AzuraCast station to your instance."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("add-azuracast-station")]
+        [Description("Add an AzuraCast station to your instance.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask AddAzuraCastStationAsync
         (
             SlashCommandContext context,
-            [Description("Enter the station id of your azuracast station."), SlashAutoCompleteProvider<AzuraCastStationsOnlineAutocomplete>] int station,
+            [Description("Enter the station id of your azuracast station.")][SlashAutoCompleteProvider<AzuraCastStationsOnlineAutocomplete>] int station,
             [Description("Select the group that has the admin permissions on this station.")] DiscordRole adminGroup,
-            [Description("Select a channel to get music requests when a request is not found on the server."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel requestsChannel,
-            [Description("Enable or disable the showing of the playlist in the nowplaying embed."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int showPlaylist,
-            [Description("Enable or disable the check if server files have been changed. This also enables local file caching."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int fileChanges,
-            [Description("Select a channel where users are able to upload their own songs to your station."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
+            [Description("Select a channel to get music requests when a request is not found on the server.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel requestsChannel,
+            [Description("Enable or disable the showing of the playlist in the nowplaying embed.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int showPlaylist,
+            [Description("Enable or disable the check if server files have been changed. This also enables local file caching.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int fileChanges,
+            [Description("Select a channel where users are able to upload their own songs to your station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
             [Description("Enter a custom path where the user uploaded songs are stored. Like /Requests")] string? uploadPath = null,
             [Description("Enter the api key of the new station. This is optional if the admin one has the permission.")] string? apiKey = null,
             [Description("Select the group that has the dj permissions on this station.")] DiscordRole? djGroup = null
@@ -220,7 +227,10 @@ public static class ConfigCommands
                 _cronJobManager.RunAzuraCheckFileChangesJob(dStation);
         }
 
-        [Command("delete-azuracast"), Description("Delete the existing AzuraCast setup."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("delete-azuracast")]
+        [Description("Delete the existing AzuraCast setup.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask DeleteAzuraCastAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -242,11 +252,14 @@ public static class ConfigCommands
             await context.EditResponseAsync(GeneralStrings.ConfigInstanceDeleted);
         }
 
-        [Command("delete-azuracast-station"), Description("Delete an existing AzuraCast station."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("delete-azuracast-station")]
+        [Description("Delete an existing AzuraCast station.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask DeleteAzuraCastStationAsync
         (
             SlashCommandContext context,
-            [Description("Choose the station you want to delete."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+            [Description("Choose the station you want to delete.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -268,15 +281,18 @@ public static class ConfigCommands
             await context.EditResponseAsync(GeneralStrings.ConfigStationDeleted);
         }
 
-        [Command("modify-azuracast"), Description("Modify the general AzuraCast settings."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("modify-azuracast")]
+        [Description("Modify the general AzuraCast settings.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask UpdateAzuraCastAsync
         (
             SlashCommandContext context,
             [Description("Update the base Url, an example: https://demo.azuracast.com/")] Uri? url = null,
             [Description("Update the administrator api key. It's enough when it has the permission to access system info.")] string? apiKey = null,
             [Description("Update the group that has the admin permissions on this instance.")] DiscordRole? instanceAdminGroup = null,
-            [Description("Update the channel to get general notifications about your azuracast instance."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel? notificationsChannel = null,
-            [Description("Update the channel to get notifications when your azuracast instance is down."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel? outagesChannel = null
+            [Description("Update the channel to get general notifications about your azuracast instance.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? notificationsChannel = null,
+            [Description("Update the channel to get notifications when your azuracast instance is down.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? outagesChannel = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -337,13 +353,16 @@ public static class ConfigCommands
             }
         }
 
-        [Command("modify-azuracast-checks"), Description("Modify the automatic checks for your AzuraCast instance."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("modify-azuracast-checks")]
+        [Description("Modify the automatic checks for your AzuraCast instance.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask UpdateAzuraCastChecksAsync
         (
             SlashCommandContext context,
-            [Description("Enable or disable the automatic check if the AzuraCast instance of your server is down."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatus = 0,
-            [Description("Enable or disable the automatic check for AzuraCast updates."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updates = 0,
-            [Description("Enable or disable the addition of the changelog to the posted AzuraCast updates."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updatesChangelog = 0
+            [Description("Enable or disable the automatic check if the AzuraCast instance of your server is down.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatus = 0,
+            [Description("Enable or disable the automatic check for AzuraCast updates.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updates = 0,
+            [Description("Enable or disable the addition of the changelog to the posted AzuraCast updates.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updatesChangelog = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -410,19 +429,22 @@ public static class ConfigCommands
             }
         }
 
-        [Command("modify-azuracast-station"), Description("Modify one AzuraCast station you already added."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("modify-azuracast-station")]
+        [Description("Modify one AzuraCast station you already added.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask UpdateAzuraCastStationAsync
         (
             SlashCommandContext context,
-            [Description("Choose the station you want to modify."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("Choose the station you want to modify.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
             [Description("Modify the station id.")] int? stationId = null,
             [Description("Modify the api key.")] string? apiKey = null,
             [Description("Modify the group that has the admin permissions on this station.")] DiscordRole? adminGroup = null,
             [Description("Modify the group that has the dj permissions on this station.")] DiscordRole? djGroup = null,
-            [Description("Modify the channel where users are able to upload their own songs to your station."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
-            [Description("Modify the channel to get music requests when a request is not found in the station."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel? requestsChannel = null,
+            [Description("Modify the channel where users are able to upload their own songs to your station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
+            [Description("Modify the channel to get music requests when a request is not found in the station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? requestsChannel = null,
             [Description("Modify the custom path where the user uploaded songs are stored. Like /Requests")] string? uploadPath = null,
-            [Description("Enable or disable the showing of the playlist in the nowplaying embed."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int showPlaylist = 0
+            [Description("Enable or disable the showing of the playlist in the nowplaying embed.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int showPlaylist = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -489,12 +511,15 @@ public static class ConfigCommands
             await context.FollowupAsync(GeneralStrings.ConfigStationModified);
         }
 
-        [Command("modify-azuracast-station-checks"), Description("Modify the automatic checks inside an AzuraCast station."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+        [Command("modify-azuracast-station-checks")]
+        [Description("Modify the automatic checks inside an AzuraCast station.")]
+        [ModuleActivatedCheck([AzzyModules.AzuraCast])]
+        [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
         public async ValueTask UpdateAzuraCastStationChecksAsync
         (
             SlashCommandContext context,
-            [Description("Choose the station you want to modify the checks."), SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-            [Description("Enable or disable the check if server files have been changed. This also enables local file caching."), SlashChoiceProvider<BooleanEnableDisableStateProvider>] int fileChanges = 0
+            [Description("Choose the station you want to modify the checks.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+            [Description("Enable or disable the check if server files have been changed. This also enables local file caching.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int fileChanges = 0
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -544,12 +569,13 @@ public static class ConfigCommands
             }
         }
 
-        [Command("modify-core"), Description("Modify the core settings of the bot.")]
+        [Command("modify-core")]
+        [Description("Modify the core settings of the bot.")]
         public async ValueTask UpdateCoreAsync
         (
             SlashCommandContext context,
             [Description("Select the role that has administrative permissions on the bot.")] DiscordRole? adminRole = null,
-            [Description("Select a channel to get administrative notifications about the bot."), ChannelTypes(DiscordChannelType.Text)] DiscordChannel? adminChannel = null
+            [Description("Select a channel to get administrative notifications about the bot.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? adminChannel = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -571,7 +597,8 @@ public static class ConfigCommands
                 _cronJobManager.RunAzzyBotCheckPermissionsJob(context.Guild, [adminChannel.Id]);
         }
 
-        [Command("get-settings"), Description("Get all configured settings in a direct message.")]
+        [Command("get-settings")]
+        [Description("Get all configured settings in a direct message.")]
         public async ValueTask GetSettingsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -633,7 +660,9 @@ public static class ConfigCommands
                         try
                         {
                             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-                            string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(ac.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
+                            string apiKey = (string.IsNullOrEmpty(station.ApiKey))
+                                ? Crypto.Decrypt(ac.AdminApiKey)
+                                : Crypto.Decrypt(station.ApiKey);
 
                             stationModel = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
                         }
@@ -644,7 +673,7 @@ public static class ConfigCommands
                         }
                         catch (InvalidOperationException)
                         {
-                            // This can happen when the permissions are not sufficient to access the station
+                            // This can happen when the permissions are not sufficient to access the station.
                             string resMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
                             await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, resMessage);
                             continue;
@@ -674,7 +703,8 @@ public static class ConfigCommands
             await context.EditResponseAsync(GeneralStrings.ConfigGet);
         }
 
-        [Command("reset-settings"), Description("Reset all of your settings, you have to reconfigure everything again.")]
+        [Command("reset-settings")]
+        [Description("Reset all of your settings, you have to reconfigure everything again.")]
         public async ValueTask ResetSettingsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -702,13 +732,16 @@ public static class ConfigCommands
         }
     }
 
-    [Command("legals"), RequireGuild, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+    [Command("legals")]
+    [RequireGuild]
+    [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
     public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions)
     {
         private readonly ILogger<LegalsGroup> _logger = logger;
         private readonly IDbActions _dbActions = dbActions;
 
-        [Command("accept-legals"), Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
+        [Command("accept-legals")]
+        [Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
         public async ValueTask AcceptLegalsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);

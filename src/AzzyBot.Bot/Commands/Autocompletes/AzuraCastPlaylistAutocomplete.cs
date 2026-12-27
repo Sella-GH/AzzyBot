@@ -57,7 +57,10 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
 
         bool needState = string.Equals(context.Command.Name, "switch-playlist", StringComparison.Ordinal);
         string? search = context.UserInput;
-        string apiKey = (!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
+        string apiKey = (!string.IsNullOrEmpty(station.ApiKey))
+            ? Crypto.Decrypt(station.ApiKey)
+            : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
+
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
         IEnumerable<AzuraPlaylistModel>? playlists;
         try

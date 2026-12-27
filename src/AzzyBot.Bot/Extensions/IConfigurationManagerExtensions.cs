@@ -15,7 +15,7 @@ public static class IConfigurationManagerExtensions
         {
             configurationManager.AddJsonFile(settingsFile);
 
-            // The build writes this file next to the program, and the settings are read from the folder in which the bot starts
+            // The build writes this file next to the program, and the settings are read from the folder in which the bot starts.
             configurationManager.AddJsonFile(Path.Join(AppContext.BaseDirectory, "Modules", "Core", "Files", "AppStats.json"));
         }
     }

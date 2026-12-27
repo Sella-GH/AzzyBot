@@ -65,13 +65,13 @@ public static class HardwareStats
             string[] statLines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "stat"));
             Dictionary<int, long[]> cpuTimes = new()
             {
-                // Index 0 is the aggregate of all cores
+                // Index 0 is the aggregate of all cores.
                 [0] = ConvertToLongArray(statLines[0])
             };
 
             for (int i = 1; i < statLines.Length; i++)
             {
-                // Starting from index 1, each line represents a core
+                // Starting from index 1, each line represents a core.
                 if (statLines[i].StartsWith("cpu", StringComparison.OrdinalIgnoreCase))
                 {
                     cpuTimes.Add(i, ConvertToLongArray(statLines[i]));
@@ -173,7 +173,9 @@ public static class HardwareStats
 
             string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            return (long.TryParse(parts[1], CultureInfo.InvariantCulture, out long value)) ? value : throw new InvalidOperationException("Could not parse value");
+            return (long.TryParse(parts[1], CultureInfo.InvariantCulture, out long value))
+                ? value
+                : throw new InvalidOperationException("Could not parse value");
         }
 
         foreach (string line in memoryInfoLines)

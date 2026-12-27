@@ -140,7 +140,7 @@ public static class EmbedBuilder
         StringBuilder memoryUsage = new();
         StringBuilder diskUsage = new();
 
-        // 5 is the initial count of fields which are def added
+        // 5 is the initial count of fields which are def added.
         int init = 5 + ((stats.Network.Count is > 20) ? 20 : stats.Network.Count);
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(init, StringComparer.Ordinal)
         {
@@ -384,7 +384,9 @@ public static class EmbedBuilder
         }
         else
         {
-            timestamp = (legals) ? DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds() : DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds();
+            timestamp = (legals)
+                ? DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds()
+                : DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds();
         }
 
         StringBuilder message = new();
@@ -600,7 +602,7 @@ public static class EmbedBuilder
 
     public static DiscordEmbed BuildAzzyUpdatesChangelogEmbed(string changelog, Uri url)
     {
-        // This should never be null or empty but to satisfy the analyser
+        // This should never be null or empty but to satisfy the analyser.
         ArgumentException.ThrowIfNullOrEmpty(changelog);
 
         const string title = "Changelog";
@@ -686,10 +688,22 @@ public static class EmbedBuilder
                 ? $"{djName} ({station.Preferences.StationDjRoleId})"
                 : NotSetString;
 
-            string fileUploadChannel = (station.Preferences.FileUploadChannelId is > 0) ? $"<#{station.Preferences.FileUploadChannelId}>" : NotSetString;
-            string fileUploadPath = (!string.IsNullOrEmpty(station.Preferences.FileUploadPath)) ? station.Preferences.FileUploadPath : NotSetString;
-            string nowPlayingChannel = (station.Preferences.NowPlayingEmbedChannelId is > 0) ? $"<#{station.Preferences.NowPlayingEmbedChannelId}>" : NotSetString;
-            string requestsChannel = (station.Preferences.RequestsChannelId is > 0) ? $"<#{station.Preferences.RequestsChannelId}>" : NotSetString;
+            string fileUploadChannel = (station.Preferences.FileUploadChannelId is > 0)
+                ? $"<#{station.Preferences.FileUploadChannelId}>"
+                : NotSetString;
+
+            string fileUploadPath = (!string.IsNullOrEmpty(station.Preferences.FileUploadPath))
+                ? station.Preferences.FileUploadPath
+                : NotSetString;
+
+            string nowPlayingChannel = (station.Preferences.NowPlayingEmbedChannelId is > 0)
+                ? $"<#{station.Preferences.NowPlayingEmbedChannelId}>"
+                : NotSetString;
+
+            string requestsChannel = (station.Preferences.RequestsChannelId is > 0)
+                ? $"<#{station.Preferences.RequestsChannelId}>"
+                : NotSetString;
+
             int requestCount = stationRequests.FirstOrDefault(x => x.Key == station.Id).Value;
             string showPlaylist = Misc.GetReadableBool(station.Preferences.ShowPlaylistInNowPlaying, ReadableBools.EnabledDisabled);
             string fileChanges = Misc.GetReadableBool(station.Checks.FileChanges, ReadableBools.EnabledDisabled);
@@ -721,7 +735,10 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(guild);
 
         string title = (getInfo) ? "Guild Information" : "Guild Added";
-        string description = (getInfo) ? $"Here is everything I know about **{guild.Name}**" : $"I was added to **{guild.Name}**.";
+        string description = (getInfo)
+            ? $"Here is everything I know about **{guild.Name}**"
+            : $"I was added to **{guild.Name}**.";
+
         DiscordMember owner = await guild.GetGuildOwnerAsync();
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(4, StringComparer.Ordinal)

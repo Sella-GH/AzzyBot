@@ -214,7 +214,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             }
             catch (JsonException)
             {
-                // The body is no error model either, so report the original deserialisation failure
+                // The body is no error model either, so report the original deserialisation failure.
                 throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
             }
 
@@ -249,7 +249,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             }
             catch (JsonException)
             {
-                // The body is no error model either, so report the original deserialisation failure
+                // The body is no error model either, so report the original deserialisation failure.
                 throw new InvalidOperationException($"Failed to deserialise body: {body}", jsonEx);
             }
 
@@ -759,7 +759,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         if (!config.BackendConfig.WritePlaylistsToLiquidsoap)
             return true;
 
-        // Delay to ensure the station is fully started
+        // Delay to ensure the station is fully started.
         await Task.Delay(TimeSpan.FromSeconds(5));
 
         AzuraNowPlayingDataModel? nowPlaying = null;

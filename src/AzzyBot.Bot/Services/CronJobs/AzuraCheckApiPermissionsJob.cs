@@ -36,8 +36,8 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
                     return;
             }
 
-            // Preferences needed to send messages to the guilds channel
-            // Stations needed to check the api permissions
+            // Preferences needed to send messages to the guilds channel.
+            // Stations needed to check the api permissions.
             IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPrefs: true, loadStations: true);
             if (azuraCasts.Count is 0)
                 return;

@@ -42,7 +42,7 @@ public static class Program
 
         #region Parse arguments
 
-        // The .NET base images set this variable in every container
+        // The .NET base images set this variable in every container.
         bool isRunningInContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
 
 #if DEBUG
@@ -59,7 +59,7 @@ public static class Program
             logLevel = Enum.Parse<LogLevel>(Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information", ignoreCase: true);
             logDays = int.Parse(Environment.GetEnvironmentVariable("LOG_RETENTION_DAYS") ?? "7", NumberStyles.Integer, CultureInfo.InvariantCulture);
 
-            // Give the database time to start up
+            // Give the database time to start up.
             if (!skipWaiting)
                 await Task.Delay(TimeSpan.FromSeconds(30));
         }
@@ -109,7 +109,7 @@ public static class Program
 
         #region Add services
 
-        // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production
+        // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production.
         bool usesFastSchedule = appBuilder.Environment.IsDevelopment() && !isRunningInContainer;
 
         try
@@ -132,7 +132,7 @@ public static class Program
 
         app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(settingsFile);
 
-        // Validate the settings before the database or any job is touched
+        // Validate the settings before the database or any job is touched.
         try
         {
             await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
@@ -147,7 +147,7 @@ public static class Program
         await app.ApplyDbMigrationsAsync();
         await app.UseNCronJobAsync();
 
-        // RunAsync disposes the host before the catch block could log
+        // RunAsync disposes the host before the catch block could log.
         try
         {
             await app.StartAsync();
@@ -155,7 +155,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            // Since .NET 11 a failing background service ends up here as well
+            // Since .NET 11 a failing background service ends up here as well.
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
             throw;
         }

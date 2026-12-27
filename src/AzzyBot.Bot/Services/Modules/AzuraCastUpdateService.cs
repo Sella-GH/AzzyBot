@@ -43,12 +43,12 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or TaskCanceledException))
         {
-            // The server is probably down or something, check if user has uptime monitoring enabled
-            // If yes then just exit silently
+            // The server is probably down or something, check if user has uptime monitoring enabled.
+            // If yes then just exit silently.
             if (azuraCast.Checks.ServerStatus)
                 return;
 
-            // If no we notify the user that something went wrong
+            // If no we notify the user that something went wrong.
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {ex.Message}");
             return;
         }
