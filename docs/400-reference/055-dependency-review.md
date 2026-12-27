@@ -41,7 +41,7 @@ Read [AGENTS.md](../../AGENTS.md) first, then [the code rules of the bot](../000
 | The .NET SDK | [global.json](../../global.json) | The tags of the base images, on a new major version |
 | The base images of .NET | The four Dockerfiles | The major version of .NET |
 | PostgreSQL and Lavalink images | [docker-compose.yml](../../docker-compose.yml), [docker-compose.dev.yml](../../docker-compose.dev.yml) | The same service in the other file |
-| A tool of the checks | [scripts/tool-pins.json](../../scripts/tool-pins.json) and [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) | The hash of each platform, or of the package of a PowerShell module, which `Update-ToolPin.ps1` writes with the version |
+| A tool of the checks | [scripts/tool-pins.json](../../scripts/tool-pins.json) and [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) | The hash of each platform, or of the package of a PowerShell module, which [Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) writes with the version |
 | An action | A full commit SHA in the workflow with its version in a comment | Nothing |
 | The query packs of CodeQL | [.github/codeql/codeql-config.yml](../../.github/codeql/codeql-config.yml) | Each other |
 

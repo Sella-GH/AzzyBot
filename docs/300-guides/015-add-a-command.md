@@ -40,14 +40,14 @@ public async ValueTask PingAsync(SlashCommandContext context)
 - Give the command and every parameter a `Description`, because the help command leaves out a command without one.
 - A custom check of the command or its group has already deferred the answer, so edit it.
   Without such a check, call `context.DeferResponseAsync()` first.
-- Offer fixed values with a class in `Commands/Choices` and values that depend on the server with one in `Commands/Autocompletes`.
+- Offer fixed values with a class in [Commands/Choices](../../src/AzzyBot.Bot/Commands/Choices) and values that depend on the server with one in [Commands/Autocompletes](../../src/AzzyBot.Bot/Commands/Autocompletes).
 - Put a text that several places use into [GeneralStrings](../../src/AzzyBot.Bot/Helpers/GeneralStrings.cs).
 - Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
 
 ### Add the checks
 
 A check is an attribute on the method or on the group.
-The custom ones are in `Commands/Checks`:
+The custom ones are in [Commands/Checks](../../src/AzzyBot.Bot/Commands/Checks):
 
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|

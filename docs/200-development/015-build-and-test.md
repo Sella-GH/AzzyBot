@@ -3,7 +3,7 @@ title: Build and test
 type: reference
 summary: The four build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
 audience: [agent, human]
-covers: [AzzyBot.slnx, Directory.Build.props, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
+covers: [AzzyBot.slnx, Directory.Build.props, src/AzzyBot.Bot/AzzyBot.Bot.csproj, src/AzzyBot.Bot/Modules/Core/Files/AppStats.json, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
 last_reviewed: 2026-12-27
 status: current
 ---
