@@ -191,7 +191,8 @@ Describe 'New-ReleasePlan.ps1' {
         $origin = New-TestRepository
         Add-Commit -Root $origin
         $clone = Join-Path $TestDrive ([guid]::NewGuid())
-        git clone --quiet --depth 1 ([uri]$origin).AbsoluteUri $clone
+        # Git makes a shallow clone only of an address, and Linux takes a path alone for no address
+        git clone --quiet --depth 1 ([uri]"file://$origin").AbsoluteUri $clone
 
         { Get-Plan -Root $clone } | Should-Throw -ExceptionMessage '*whole history*'
     }

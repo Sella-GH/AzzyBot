@@ -1,0 +1,32 @@
+name: "Refuse an older release"
+description: "Stops when a newer release has come since the tags were planned. A repeated run keeps the plan of its first attempt and would move the shared tags back."
+
+inputs:
+  tags:
+    description: "The planned image tags, separated by spaces, with the version first"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Compare with the newest versions
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAGS: ${{ inputs.tags }}
+      run: |
+        read -r -a planned <<< "${TAGS}"
+        version="${planned[0]}"
+        refs="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v" --jq '.[].ref')"
+        for tag in "${planned[@]:1}"; do
+          # X.Y and X stand for their own versions, and latest for all of them
+          prefix="${tag}."
+          if [[ "${tag}" == latest || "${tag}" != *.* ]]; then
+            prefix=''
+          fi
+          newest="$(awk -v start="refs/tags/v${prefix}" 'index($0, start) == 1 && /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ { print substr($0, 12) }' <<< "${refs}" | sort --version-sort | tail -n 1)"
+          if [[ "${newest}" != "${version}" ]]; then
+            printf '::error::The tag %s belongs to %s by now. Start a new run for %s, which plans its tags again\n' "${tag}" "${newest}" "${version}" >&2
+            exit 1
+          fi
+        done

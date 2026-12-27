@@ -40,11 +40,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      contents: read # the Git tags of the releases
       packages: write # the tags of the images on ghcr.io
     outputs:
       ubuntu-digest: ${{ steps.tag.outputs.ubuntu-digest }}
       alpine-digest: ${{ steps.tag.outputs.alpine-digest }}
     steps:
+      - name: Refuse an older release
+        uses: $/.github/actions/refuse-older-release
+        with:
+          tags: ${{ inputs.tags }}
+
       - name: Download the digests of Ubuntu
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -108,8 +114,14 @@ jobs:
       name: docker-hub
       deployment: false
     permissions:
+      contents: read # the Git tags of the releases
       packages: read
     steps:
+      - name: Refuse an older release
+        uses: $/.github/actions/refuse-older-release
+        with:
+          tags: ${{ inputs.tags }}
+
       - name: Log in to ghcr.io
         uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
         with:
