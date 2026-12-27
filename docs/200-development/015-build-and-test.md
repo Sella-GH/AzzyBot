@@ -1,9 +1,9 @@
 ---
 title: Build and test
 type: reference
-summary: The four build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
+summary: The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
 audience: [agent, human]
-covers: [AzzyBot.slnx, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, src/AzzyBot.Bot/Modules/Core/Files/AppStats.json, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
+covers: [AzzyBot.slnx, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -14,22 +14,22 @@ Run every command from the root of the repository, after [the setup of the machi
 
 ## The configurations
 
-The solution has four configurations.
-Each one defines a constant of its own, which the code reads with `#if`.
+The solution has the configurations `Debug` and `Release`, and the program is called `AzzyBot` in both.
 
-| Configuration | Constant | Assembly | Optimised | Settings file in `Settings/` | Debug commands |
-|---|---|---|---|---|---|
-| `Debug` | `DEBUG` | `AzzyBot-Dev` | No | `AzzyBotSettings-Dev.json` | Yes |
-| `Release` | `RELEASE` | `AzzyBot` | Yes | [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) | No |
-| `Docker` | `DOCKER` | `AzzyBot-Docker` | Yes | [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) | No |
-| `Docker-debug` | `DOCKER_DEBUG` | `AzzyBot-Docker-Dev` | No | `AzzyBotSettings-Dev.json` | Yes |
+| What | `Debug` | `Release` |
+|---|---|---|
+| Optimised | No | Yes |
+| Settings file in `Settings/` | `AzzyBotSettings-Dev.json` | [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json), and in a container [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) |
+| Name that the bot shows | `AzzyBot-Dev` | `AzzyBot` |
+| Debug commands | Yes | No |
+| Most [jobs](../100-architecture/005-overview.md) outside a container | Every few minutes, so that a change of a job shows soon | On their real schedule |
 
-- Released images are built as `Docker`, and the images of `main` and of `dev/` branches as `Docker-debug` ([images](../500-operations/045-images.md)).
-- A `Debug` build also runs most [jobs](../100-architecture/005-overview.md) every few minutes, so that a change of a job shows soon.
-- Only a `Debug` build starts from a plain checkout.
-  The other three read [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json), whose placeholders stop the bot until they are [replaced](005-setup.md#run-the-bot-in-docker).
-- Because code under `#if` compiles in one configuration only, a change can build in one and fail in another.
-  Build all four before a push.
+- Released images are built as `Release`, and the images of `main` and of `dev/` branches as `Debug` ([images](../500-operations/045-images.md)).
+- Whether the bot runs in a container is no matter of the build, because it [finds that out when it starts](../100-architecture/005-overview.md#how-it-starts).
+- Code under `#if DEBUG` compiles in one configuration only, so a change can build in one and fail in the other.
+  Build both before a push.
+- The build writes the file `AppStats.json` with the commit and its date, which the bot shows.
+  Only the image workflow counts the lines of code, so another build shows 0.
 
 ## Build
 
@@ -45,7 +45,7 @@ The rules that the code does not follow yet are switched off at the end of [.edi
 [Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) hold the general settings.
 What only the bot needs is in [Directory.Build.props](../../Directory.Build.props), whose values win.
 
-The [local check](../500-operations/030-local-check.md) restores and builds all four configurations, fails on every warning and runs the tests:
+The [local check](../500-operations/030-local-check.md) restores and builds both configurations, fails on every warning and runs the tests:
 
 ```bash
 pwsh scripts/Invoke-LocalCheck.ps1 -Part build
@@ -70,4 +70,4 @@ The bot has no unit tests, so prove a change of its behaviour with a run of the 
 |---|---|
 | `NETSDK1045`, or a message that no SDK fits [global.json](../../global.json) | Install the SDK that `global.json` names. Never lower the version in the file to fit your machine |
 | A restore that finds no package | Restore with `--configfile Nuget.config`, which holds the source |
-| A warning that only one configuration shows | Look for `#if` around the reported line |
+| A warning that only one configuration shows | Look for `#if DEBUG` around the reported line |

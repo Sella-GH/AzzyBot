@@ -1,4 +1,7 @@
 ## Unreleased
+### Breaking changes
+- The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it
+
 ### General
 - Upgraded to .NET 11
 - The Docker images are also available on GitHub as `ghcr.io/sella-gh/azzybot`
@@ -10,6 +13,10 @@
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
 - Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well
 - HTTP/3 is enabled again
+- The bot shows dates in British English, such as 16/12/2026
+- The song history command reads a date with the day first, so 03/04/2026 is 3 April, and a date such as 2026-12-16 still works
+- The log files and the console write their times in ISO 8601 with the offset of the time zone
+- The bot shows its name as `AzzyBot` instead of the name of one of its parts
 
 ### Fixes
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
@@ -21,6 +28,9 @@
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
 - The IPv6 address lookup is no longer skipped when the IPv4 lookup fails
 - The release archive now holds the empty folders for backups, certificates, logs and AzuraCast files
+- The Docker images start without a mounted `Logs` folder
+- The Docker images use the locale `en_GB.UTF-8` instead of one that does not exist
+- The names of downloaded AzuraCast logs use the 24-hour clock
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

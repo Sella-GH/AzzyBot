@@ -34,21 +34,19 @@ This page lists what the folders of this repository hold and where the facts of 
 
 | File | What it is |
 |---|---|
-| [AzzyBot.slnx](../../AzzyBot.slnx) | The solution, with the four build configurations |
+| [AzzyBot.slnx](../../AzzyBot.slnx) | The solution, with the build configurations `Debug` and `Release` |
 | [Program.cs](../../src/AzzyBot.Bot/Program.cs) | The entry point and the order of the start |
 | [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs) | The registration of the services, the commands, the checks, the jobs and Lavalink |
 | [Commands/](../../src/AzzyBot.Bot/Commands) | The slash commands, their checks, choices and autocompletion |
 | [Services/CronJobs/](../../src/AzzyBot.Bot/Services/CronJobs) | The scheduled jobs |
-| [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) | The settings file of a `Release` build, without values for the secrets |
-| [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) | The settings file of a `Docker` build, which the release archive ships |
+| [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) | The settings file of a `Release` build outside a container, without values for the secrets |
+| [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) | The settings file of a `Release` build in a container, which the release archive ships |
 | [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) | The configuration of Lavalink |
-| [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json) | Placeholders that [images-build.yml](../../.github/workflows/images-build.yml) replaces with the commit, its date and the lines of code |
 | [DbActions.cs](../../src/AzzyBot.Data/Services/DbActions.cs) | The reads and writes of the database |
 | [Migrations/](../../src/AzzyBot.Data/Migrations) | The migrations and the model snapshot of Entity Framework Core |
 | [docker-compose.yml](../../docker-compose.yml) | How a user runs the released bot with its database and Lavalink |
 | [docker-compose.dev.yml](../../docker-compose.dev.yml) | The same with the `dev` image of `main` |
-| [release.Dockerfile](../../release.Dockerfile) and [release.alpine.Dockerfile](../../release.alpine.Dockerfile) | The released images, on Ubuntu and on Alpine |
-| [dev.Dockerfile](../../dev.Dockerfile) and [dev.alpine.Dockerfile](../../dev.alpine.Dockerfile) | The development images, on Ubuntu and on Alpine |
+| [ubuntu.Dockerfile](../../ubuntu.Dockerfile) and [alpine.Dockerfile](../../alpine.Dockerfile) | The two variants of the [images](../500-operations/045-images.md) |
 
 ## What to read for the tasks of this project
 

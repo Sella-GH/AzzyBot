@@ -69,7 +69,7 @@ Change the title or the summary in the document and never here ([the index](000-
 |---|---|
 | [Set up a development machine](200-development/005-setup.md) | Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker. |
 | [Build the documentation site](200-development/010-documentation-site.md) | Build the DocFX site from docs/site/ and the guides on this machine, and view it in a browser before a change is merged. |
-| [Build and test](200-development/015-build-and-test.md) | The four build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
+| [Build and test](200-development/015-build-and-test.md) | The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
 
 ## Guides
 
