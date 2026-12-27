@@ -183,6 +183,7 @@ function Get-LocalCheckChangeNeed
     The parts and Pester folders that the difference between two commits needs, or $null when git cannot compare them.
     .DESCRIPTION
     A rename counts as its two paths, and commits with the same files need nothing.
+    The paths of Extra count as changed too.
     A path takes what every rule that matches it needs, and the part hooks also when the import graph shows that a script of the hooks depends on it.
     Test folders bring the part linux, unless only documents ask for them.
     A test folder whose files, and all files that they use, were checked in this state is left out, as Select-OpenTestFolder of LocalCheckRecord.psm1 says.
@@ -204,7 +205,10 @@ function Get-LocalCheckChangeNeed
         [string]$From,
 
         [Parameter(Mandatory)]
-        [string]$To
+        [string]$To,
+
+        [AllowEmptyCollection()]
+        [string[]]$Extra = @()
     )
 
     $comparison = @('diff', '--name-only', '--no-renames', '--ignore-submodules=none', $From, $To, '--')
@@ -213,7 +217,7 @@ function Get-LocalCheckChangeNeed
     {
         return $null
     }
-    $changed = @($diff.Output -split "`r?`n" | Where-Object { $_ -ne '' })
+    $changed = @(@($diff.Output -split "`r?`n") + $Extra | Where-Object { $_ -ne '' } | Select-Object -Unique)
     $automatic = @(Get-LocalCheckAutomaticPart -Definition $Definition)
 
     $needs = @(foreach ($path in $changed) { Get-LocalCheckPathNeed -Definition $Definition -Path $path })

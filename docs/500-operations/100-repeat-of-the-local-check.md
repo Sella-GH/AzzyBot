@@ -4,7 +4,7 @@ type: reference
 summary: Which results of earlier runs the local check keeps on a branch, what runs again, when everything runs, and the file that holds the results.
 audience: [agent, human]
 covers: [scripts/LocalCheckRepeat.psm1, scripts/LocalCheckResult.psm1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-27
 status: current
 ---
 
@@ -37,6 +37,13 @@ A changed file is one that differs between the commit of the last run and `HEAD`
 [LocalCheckRepeat.psm1](../../scripts/LocalCheckRepeat.psm1) asks the same rules that choose the parts of a change against the base.
 A kept result is therefore as good as these rules: a path whose rule lacks a part hides a fault of that part.
 
+### After a merge or a rebase
+
+The branch keeps its results when it takes over a newer base, because the comparison of the two commits shows every file that came with it.
+A file also counts as changed when the base changed it and the branch still differs from the base in it.
+A step that reads only the files of the change, or compares them with the base, would otherwise miss it.
+So a branch whose lower part was merged as one commit runs almost nothing again.
+
 ### The test folders
 
 The parts `docs`, `pester` and `linux` run [folders of tests](090-choice-of-the-script-tests.md), and each folder keeps its result by itself:
@@ -57,7 +64,7 @@ Nothing is kept in these cases, and the run says which one it is:
 |---|---|
 | `-Full` | Somebody wants a complete run |
 | The branch has no results, or the file cannot be read | Nobody knows what passed |
-| Another merge base with [the base](030-local-check.md#the-base), or another `-Base` | The branch took over other files, or the change is another one |
+| Another `-Base` | The change is another one |
 | A changed path without a rule | Nobody has said yet what reads it |
 | A change of `scripts/LocalCheck*`, `scripts/Invoke-LocalCheck.ps1` or a module that it uses, `scripts/Invoke-ScriptTest.ps1` or `scripts/tool-pins*.json` | The check itself or its tools can change every result |
 | Another version of PowerShell, the system or a program that [LocalCheckResult.psm1](../../scripts/LocalCheckResult.psm1) asks for its version | A step may give another result |

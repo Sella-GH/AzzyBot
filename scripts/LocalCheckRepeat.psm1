@@ -148,6 +148,63 @@ function Get-StepName
     return [string[]]@(foreach ($step in $Definition.Step) { if ($step.Part -eq $Name) { $step.Name } })
 }
 
+function Test-KnownCommit
+{
+    <#
+    .SYNOPSIS
+    Whether the clone still has a commit: git can delete one that no branch reaches any more.
+    #>
+    [OutputType([bool])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root,
+
+        [Parameter(Mandatory)]
+        [string]$Commit
+    )
+
+    return (Invoke-Git -Path $Root -ArgumentList @('cat-file', '-e', $Commit) -OnFailure Result).ExitCode -eq 0
+}
+
+function Get-BaseChange
+{
+    <#
+    .SYNOPSIS
+    The paths that a newer merge base changed and in which the branch still differs from it.
+    .DESCRIPTION
+    A step can read only the files of the change or compare them with the base.
+    For these paths it would read or compare something else than in the last run, although the branch itself may not have touched them since.
+    Every other path of the change was part of it in the last run too, with the same file in the base.
+    It throws when git cannot compare the commits.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root,
+
+        # The merge base of the last run
+        [Parameter(Mandatory)]
+        [string]$From,
+
+        # The merge base of this run
+        [Parameter(Mandatory)]
+        [string]$To,
+
+        [Parameter(Mandatory)]
+        [string]$Head
+    )
+
+    $paths = foreach ($pair in @($From, $To), @($To, $Head))
+    {
+        $comparison = @('diff', '--name-only', '--no-renames', '--ignore-submodules=none') + $pair + '--'
+        [pscustomobject]@{ Name = @(Invoke-Git -Path $Root -ArgumentList $comparison -UnquotedPaths) }
+    }
+
+    return [string[]]@($paths[0].Name | Where-Object { $_ -cin $paths[1].Name })
+}
+
 function Select-ValidResult
 {
     <#
@@ -222,7 +279,8 @@ function Get-LocalCheckRepeat
     A part keeps its result when every step of it passed or was allowed to be skipped and nothing that it needs changed since, by the path rules that also choose the parts of a change.
     A test folder keeps its result in the same way, on this system and on Linux each by itself.
     A part that runs brings the parts that it needs, and a part that -Part names always runs.
-    Nothing is kept in CI, with Full, on a detached HEAD, with uncommitted changes, without readable results, with another base, merge base or version of a tool, after a change without a path rule and after a change of the local check or its tools.
+    After a merge or a rebase, the files that the new merge base changed and in which the branch still differs from it count as changed too.
+    Nothing is kept in CI, with Full, on a detached HEAD, with uncommitted changes, without readable results, with another base or version of a tool, after a change without a path rule and after a change of the local check or its tools.
     .PARAMETER Request
     The object of Resolve-LocalCheckRequest.
     .PARAMETER StateBefore
@@ -293,7 +351,7 @@ function Get-LocalCheckRepeat
 
     $result = Get-LocalCheckResult -Root $Root -Branch $branch
     $repeat.Reason = if (-not $result) { 'the branch has no readable results of an earlier run' }
-    elseif ($result.base -cne $Base -or $result.mergeBase -cne $mergeBase) { "the merge base with $Base is another one" }
+    elseif ($result.base -cne $Base) { "the last run compared with $($result.base) and not with $Base" }
     elseif ((@($result.versions) -join "`n") -cne ($repeat.Version -join "`n")) { 'a program has another version' }
     else { '' }
     if ($repeat.Reason)
@@ -301,7 +359,17 @@ function Get-LocalCheckRepeat
         return $repeat
     }
     $since = $result.head.Substring(0, 12)
-    $need = Get-LocalCheckChangeNeed -Definition $Definition -Root $Root -From $result.head -To $StateBefore.Head
+    $comparison = @{ Definition = $Definition; Root = $Root; From = $result.head; To = $StateBefore.Head; Extra = @() }
+    $need = $null
+    if ($result.mergeBase -ceq $mergeBase)
+    {
+        $need = Get-LocalCheckChangeNeed @comparison
+    }
+    elseif (Test-KnownCommit -Root $Root -Commit $result.mergeBase)
+    {
+        $comparison.Extra = @(Get-BaseChange -Root $Root -From $result.mergeBase -To $mergeBase -Head $StateBefore.Head)
+        $need = Get-LocalCheckChangeNeed @comparison
+    }
     $repeat.Reason = if ($null -eq $need) { "git could not compare $since with this commit" }
     elseif (-not $need.Matched) { "a path without a rule changed since $since" }
     elseif (Test-OwnChange -Root $Root -Changed $need.Path) { "the local check or its tools changed since $since" }
