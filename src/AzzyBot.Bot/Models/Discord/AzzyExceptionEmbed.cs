@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 
-namespace AzzyBot.Bot.Structs.Discord;
+namespace AzzyBot.Bot.Models.Discord;
 
-[StructLayout(LayoutKind.Auto)]
-public readonly record struct AzzyExceptionEmbed
+public sealed record class AzzyExceptionEmbed
 {
     public required Exception Exception { get; init; }
     public required string Timestamp { get; init; }

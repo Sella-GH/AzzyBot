@@ -12,10 +12,10 @@ using AzzyBot.Bot.Checks.AzuraCast;
 using AzzyBot.Bot.Checks.General;
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Logging.General;
+using AzzyBot.Bot.Models.Discord;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Serialization.General;
 using AzzyBot.Bot.Settings;
-using AzzyBot.Bot.Structs.Discord;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Models.General;
 using AzzyBot.Core.Utilities.General;
@@ -204,7 +204,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 CommandOptions = commandOptions
             };
 
-            embed = CreateExceptionEmbed(in values);
+            embed = CreateExceptionEmbed(values);
         }
         else
         {
@@ -215,7 +215,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 JsonMessage = jsonMessage
             };
 
-            embed = CreateExceptionEmbed(in values);
+            embed = CreateExceptionEmbed(values);
         }
 
         try
@@ -596,7 +596,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await owner.SendMessageAsync(builder.ToString());
     }
 
-    private DiscordEmbedBuilder CreateExceptionEmbed(in AzzyExceptionEmbed values)
+    private DiscordEmbedBuilder CreateExceptionEmbed(AzzyExceptionEmbed values)
     {
         string os = HardwareSharedUtils.GetSystemOs;
         string architecture = HardwareSharedUtils.GetSystemOsArchitecture;

@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.CronJobs.AzuraCast;
 using AzzyBot.Bot.CronJobs.General;
 using AzzyBot.Bot.Models.AzuraCast;
+using AzzyBot.Bot.Models.General;
 using AzzyBot.Bot.Services.Discord;
-using AzzyBot.Bot.Structs.General;
 using AzzyBot.Data.Entities;
 
 using DSharpPlus.Entities;

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Models.General;
 using AzzyBot.Bot.Services.Discord;
-using AzzyBot.Bot.Structs.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.General;
 

@@ -1,14 +1,12 @@
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 
 using AzzyBot.Data.Entities;
 
 using DSharpPlus.Entities;
 
-namespace AzzyBot.Bot.Structs.General;
+namespace AzzyBot.Bot.Models.General;
 
-[StructLayout(LayoutKind.Auto)]
-public readonly record struct AzzyPermissionCheck
+public sealed record class AzzyPermissionCheck
 {
     public DiscordGuild? DiscordGuild { get; init; }
     public IReadOnlyList<ulong>? DiscordGuildIds { get; init; }
