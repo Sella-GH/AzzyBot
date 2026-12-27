@@ -31,8 +31,15 @@ $script:GeneralPart = @(
 
 # A path takes the parts of every rule that matches it, so a rule of the project adds to these.
 $script:GeneralPath = @(
-    @{ Pattern = 'scripts/Invoke-LocalCheck.ps1', 'scripts/LocalCheck*.psm1'; Part = 'all'; Test = 'All' }
-    @{ Pattern = '.gitattributes', '.gitignore'; Part = 'all'; Test = 'All' }
+    @{
+        Pattern = 'scripts/Invoke-LocalCheck.ps1', 'scripts/LocalCheck*.psm1'
+        Exclude = $script:ProjectPath
+        Part = 'all'
+        Test = 'All'
+    }
+    # Both can change every step, but only the tests that use the module or read the repository
+    @{ Pattern = $script:ProjectPath, '.gitignore'; Part = 'all'; Test = 'Graph' }
+    @{ Pattern = '.gitattributes'; Part = 'all'; Test = 'All' }
     @{ Pattern = '*.ps1', '*.psm1', '*.psd1'; Part = 'powershell' }
     @{ Pattern = '*.sh', '.githooks/*'; Part = 'shell' }
     @{ Pattern = 'scripts/Test-Shell.ps1', 'scripts/ShellScriptRule.psm1'; Part = 'shell' }

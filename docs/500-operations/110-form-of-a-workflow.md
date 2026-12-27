@@ -19,7 +19,7 @@ The step *Workflow form* of [the local check](030-local-check.md) reads the file
 | `credentials` | `actions/checkout` without `persist-credentials: false` | The token stays in the clone, where every later step can read it |
 | `permissions` | A job without `permissions`, when the workflow has none either | The token gets the default permissions of the repository |
 | `timeout` | A job on a runner without `timeout-minutes` | A stuck job runs for six hours |
-| `concurrency` | A workflow without `concurrency`, unless other workflows can call it | An outdated run goes on beside the new one. In a called workflow the group of the caller holds |
+| `concurrency` | A workflow without `concurrency`, unless other workflows can call it | An outdated run goes on beside the new one. In a called workflow the group of the caller holds, and only one that also starts by hand or has several callers needs its own, as the page *Workflows* of the handbook says |
 | `own` | An action or a workflow of this repository at `./`. Write `$/` | `./` is whatever lies in the folder of the runner, and `$/` is the commit that runs |
 | `queue` | A concurrency group that waits (`cancel-in-progress` is `false` or missing) without `queue: max` or `queue: single`, another value, and `queue: max` beside `cancel-in-progress: true` | Without the key the third run cancels the second one while it waits, and nobody decided that |
 | `group` | Two workflows whose groups have the same name, whatever the capital letters. A name with `github.workflow` differs by itself | One would cancel the other |

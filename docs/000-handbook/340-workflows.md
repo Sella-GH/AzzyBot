@@ -31,6 +31,7 @@ The local check refuses what breaks the [form](../500-operations/110-form-of-a-w
    A new name therefore goes into the settings of the repository at the same moment, because the merge otherwise waits for a check that never comes.
 2. **Give each job a time limit and each workflow a concurrency group,** because a stuck job runs for hours and an outdated run goes on beside the new one.
    A called workflow has no group of its own, because that of its caller holds.
+   One that also starts by hand or has several callers keeps its own, under another name than theirs, because two of its runs could otherwise overlap.
 3. **A run that publishes or deploys is never cancelled while it runs,** because it would leave half of its work behind, and it says what happens to the runs that wait:
 
    | The run | Key | Reason |

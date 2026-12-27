@@ -162,10 +162,16 @@ Describe 'Get-LocalCheckPathNeed' {
     }
 
     It 'maps <_> to every part and every Pester folder' -ForEach 'scripts/Invoke-LocalCheck.ps1',
-    'scripts/LocalCheckRun.psm1', 'scripts/LocalCheckProject.psm1', '.gitattributes', '.gitignore' {
+    'scripts/LocalCheckRun.psm1', '.gitattributes' {
         $need = Get-LocalCheckPathNeed -Definition $Definition -Path $_
         $need.Part | Should-BeCollection $Every
         $need.Test | Should-ContainCollection 'All'
+    }
+
+    It 'maps <_> to every part and only the Pester folders of the graph' -ForEach 'scripts/LocalCheckProject.psm1', '.gitignore' {
+        $need = Get-LocalCheckPathNeed -Definition $Definition -Path $_
+        $need.Part | Should-BeCollection $Every
+        $need.Test | Should-BeCollection @('Graph')
     }
 
     It 'leaves out a path that the rule excludes' {
@@ -257,12 +263,20 @@ Describe 'Get-LocalCheckNeededPart' {
 
     It 'needs every part and every folder for <Case>' -ForEach @(
         @{ Case = 'the local check itself'; Path = 'scripts/LocalCheckRun.psm1' }
-        @{ Case = 'the project module'; Path = 'scripts/LocalCheckProject.psm1' }
         @{ Case = 'a path of no rule'; Path = 'unknown/x.dat' }
     ) {
         $needed = Get-Needed (New-ChangeRepository @('docs/a.md', $Path))
         $needed.Part | Should-BeCollection $Every
         $needed.Pester | Should-BeCollection @('tests/scripts')
+    }
+
+    It 'needs every part for <Case>, and only the folders that depend on it' -ForEach @(
+        @{ Case = 'the project module'; Path = 'scripts/LocalCheckProject.psm1' }
+        @{ Case = 'the ignored files'; Path = '.gitignore' }
+    ) {
+        $needed = Get-Needed (New-ChangeRepository @($Path, 'tests/scripts/Lib/Lib.Tests.ps1'))
+        $needed.Part | Should-BeCollection $Every
+        $needed.Pester | Should-BeCollection @('tests/scripts/Lib')
     }
 
     It 'leaves out the folders of checked files for <Case>' -ForEach @(

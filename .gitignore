@@ -31,6 +31,11 @@ TestResults/
 .idea/
 *.user
 *.suo
+
+# The generated files of the documentation site
+/docs/site/_site/
+/docs/site/api/*.yml
+/docs/site/api/.manifest
 # Shared settings: end
 
 ## Ignore Visual Studio temporary files, build results, and

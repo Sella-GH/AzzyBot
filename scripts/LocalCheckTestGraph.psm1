@@ -11,6 +11,9 @@ $script:TestFilePattern = '\.psm?1$'
 # The folder whose guard reads every test file of tests/scripts, so a change to any of them reaches it
 $script:GuardFolder = 'LocalCheckTestGraph'
 
+# A test that reads the repository can check the module without naming it in a form that the graph reads
+$script:ProjectPath = 'scripts/LocalCheckProject.psm1'
+
 # The comment that says that a string only looks like the name of a script
 $script:WaiverPattern = '^#\s*test-graph:\s*(?<kind>allow-data|allow-file)(?:\s+-\s+(?<reason>\S.*))?\s*\z'
 
@@ -285,6 +288,7 @@ function Get-LocalCheckTestFolder
     The folders of tests/scripts/ that a change reaches: the folder of a changed path and the folder of every file that depends on one, sorted.
     .DESCRIPTION
     A changed .ps1 or .psm1 file of tests/scripts/ also reaches tests/scripts/LocalCheckTestGraph, whose guard reads every test file.
+    The module of the project and a path that the graph does not hold, such as .gitignore, reach every test that reads the repository.
     Only a folder that exists counts.
     A file that does not parse, or a list of files that git could not give, reaches every folder, which is the result tests/scripts.
     #>
@@ -304,6 +308,14 @@ function Get-LocalCheckTestFolder
         return [string[]]@($script:TestRoot)
     }
     $paths = @($Changed) + @(Get-LocalCheckDependent -Graph $Graph -Changed $Changed)
+    $forReader = @($Changed | Where-Object {
+            $_ -eq $script:ProjectPath -or
+            ($_ -notlike 'scripts/*' -and $_ -notlike "$script:TestRoot/*" -and -not $Graph.Node.ContainsKey($_))
+        })
+    if ($forReader.Count -gt 0 -and $Graph.ReadsRepository.Count -gt 0)
+    {
+        $paths += @(Get-LocalCheckDependent -Graph $Graph -Changed ([string[]]@($Graph.ReadsRepository)))
+    }
     $names = [System.Collections.Generic.List[string]]::new()
     $names.AddRange([string[]]@(
             $paths | Where-Object { $_ -like "$script:TestRoot/*/*" } | ForEach-Object { @($_ -split '/')[2] }))

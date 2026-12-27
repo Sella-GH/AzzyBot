@@ -85,7 +85,8 @@ With `auto` each path that differs between the merge base with [the base](#the-b
 
 | Path | Parts | Reason |
 |---|---|---|
-| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1`, `.gitattributes`, `.gitignore` | All, with every test folder | They can change the result of any step |
+| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1` except `scripts/LocalCheckProject.psm1`, `.gitattributes` | All, with every test folder | They can change the result of any step and any test |
+| `scripts/LocalCheckProject.psm1`, `.gitignore` | All, with the test folders of [the test graph](090-choice-of-the-script-tests.md#the-test-graph) | They can change the result of any step, but only the tests that use the module or read the repository |
 | `*.ps1`, `*.psm1`, `*.psd1` | `powershell` | PSScriptAnalyzer reads them |
 | `*.sh`, `.githooks/*` | `shell` | ShellCheck and shfmt read them |
 | `scripts/Test-Shell.ps1`, `scripts/ShellScriptRule.psm1` | `shell` | The step Shell form runs them |
