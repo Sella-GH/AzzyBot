@@ -10,6 +10,11 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckDotnet.psm1')
 $script:Build = @{ Project = 'AzzyBot.slnx' }
 # NU1900 says that nuget.org gave no list of known weaknesses. It says nothing about the code, so it stays a warning.
 $script:Allowed = @{ Arguments = '-warnnotaserror:NU1900' }
+# dotnet ef reads the build of the step before, so it compiles nothing.
+$script:PendingModelChanges = @(
+    'ef', 'migrations', 'has-pending-model-changes', '--project', 'src/AzzyBot.Data', '--startup-project', 'src/AzzyBot.Bot',
+    '--configuration', 'Release', '--no-build'
+)
 
 function Get-LocalCheckProject
 {
@@ -39,7 +44,8 @@ function Get-LocalCheckProject
             }
             @{
                 Pattern = @(
-                    'src/*', 'tests/CodeRules.Analyzers.Tests/*', '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'
+                    'src/*', 'tests/AzzyBot.*', 'tests/CodeRules.Analyzers.Tests/*', '.config/dotnet-tools.json',
+                    '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'
                 )
                 Part = 'build'
             }
@@ -72,6 +78,20 @@ function Get-LocalCheckProject
                 Action = {
                     param($Context, $Log)
                     Invoke-DotnetBuildStep $Context $Log @script:Build @script:Allowed -Configuration Release
+                }
+            }
+            @{
+                Name = 'Migrations'
+                Part = 'build'
+                Action = {
+                    param($Context, $Log)
+                    $arguments = 'tool', 'restore', '--configfile', 'Nuget.config'
+                    $restore = Invoke-DotnetStep $Context $Log @script:Build -Arguments $arguments
+                    if ($restore.Status -ne 'PASS')
+                    {
+                        return $restore
+                    }
+                    Invoke-DotnetStep $Context $Log @script:Build -Arguments $script:PendingModelChanges
                 }
             }
             @{
