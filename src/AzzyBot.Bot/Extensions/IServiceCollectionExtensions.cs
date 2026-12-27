@@ -43,7 +43,7 @@ public static class IServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         [SuppressMessage("Minor Vulnerability", "S5332:Clear-text protocols should not be used", Justification = "Lavalink traffic works over HTTP")]
-        public void AzzyBotServices(int logDays = 7)
+        public void AzzyBotServices(bool usesFastSchedule, int logDays = 7)
         {
             IServiceProvider serviceProvider = services.BuildServiceProvider();
             DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -88,19 +88,11 @@ public static class IServiceCollectionExtensions
             services.AddNCronJob(o =>
             {
                 const string everyMinute = "* * * * *";
-#if DEBUG
-                // The fast schedule is for local development, a container keeps the production one
-                bool fastSchedule = !botSettings.IsRunningInContainer;
-#else
-#pragma warning disable RCS1118 // The lambdas below stay non-static because Debug computes the schedule at run time (2026-12-16)
-                bool fastSchedule = false;
-#pragma warning restore RCS1118
-#endif
-                string every15Minutes = (fastSchedule) ? "*/2 * * * *" : "*/15 * * * *";
-                string everyHour = (fastSchedule) ? "*/3 * * * *" : "0 * * * *";
-                string every6Hours = (fastSchedule) ? "*/4 * * * *" : "0 */6 * * *";
-                string every12Hours = (fastSchedule) ? "*/5 * * * *" : "0 */12 * * *";
-                string everyDay = (fastSchedule) ? "*/6 * * * *" : "0 0 * * *";
+                string every15Minutes = (usesFastSchedule) ? "*/2 * * * *" : "*/15 * * * *";
+                string everyHour = (usesFastSchedule) ? "*/3 * * * *" : "0 * * * *";
+                string every6Hours = (usesFastSchedule) ? "*/4 * * * *" : "0 */6 * * *";
+                string every12Hours = (usesFastSchedule) ? "*/5 * * * *" : "0 */12 * * *";
+                string everyDay = (usesFastSchedule) ? "*/6 * * * *" : "0 0 * * *";
                 o.AddJob<AzuraCheckApiPermissionsJob>(j => j.WithName(nameof(AzuraCheckApiPermissionsJob)).WithCronExpression(every12Hours));
                 o.AddJob<AzuraCheckFileChangesJob>(j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
                 o.AddJob<AzuraCheckUpdatesJob>(j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));

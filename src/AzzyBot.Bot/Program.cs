@@ -109,10 +109,13 @@ public static class Program
 
         #region Add services
 
+        // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production
+        bool usesFastSchedule = appBuilder.Environment.IsDevelopment() && !isRunningInContainer;
+
         try
         {
             appBuilder.Services.AddAppSettings(settingsFilePath, isRunningInContainer);
-            appBuilder.Services.AzzyBotServices(logDays);
+            appBuilder.Services.AzzyBotServices(usesFastSchedule, logDays);
         }
         catch (OptionsValidationException ex)
         {
