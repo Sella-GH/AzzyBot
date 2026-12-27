@@ -1,0 +1,32 @@
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace AzzyBot.Bot.Tests.Services.General;
+
+/// <summary>
+/// Answers every request with the next response of a fixed sequence and counts the requests.
+/// </summary>
+public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) : HttpMessageHandler
+{
+    private readonly Queue<FakeResponse> _responses = new(responses);
+
+    public int RequestCount { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        RequestCount++;
+        if (!_responses.TryDequeue(out FakeResponse? next))
+            throw new InvalidOperationException("No response is left.");
+
+        HttpResponseMessage response = new(next.StatusCode)
+        {
+            Content = new StringContent("content")
+        };
+        response.Headers.RetryAfter = next.RetryAfter;
+
+        return Task.FromResult(response);
+    }
+}
