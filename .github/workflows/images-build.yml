@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       configuration:
-        description: The build configuration, Docker or Docker-debug
+        description: The build configuration, Release or Debug
         type: string
         required: true
       version:
@@ -29,7 +29,7 @@ jobs:
       checks: write # the lines-of-code action records its count as a check run
       contents: read
     outputs:
-      datetime: ${{ steps.build-metadata.outputs.datetime }}
+      epoch: ${{ steps.build-metadata.outputs.epoch }}
       loc_cs: ${{ steps.build-metadata.outputs.loc_cs }}
       labels: ${{ steps.meta.outputs.labels }}
     steps:
@@ -68,16 +68,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Replace values in files
-        env:
-          COMMIT_SHA: ${{ github.sha }}
-          BUILD_DATETIME: ${{ needs.metadata.outputs.datetime }}
-          LOC_CS: ${{ needs.metadata.outputs.loc_cs }}
-        run: |
-          sed -i "s\Commit not found\\${COMMIT_SHA}\g" ./src/AzzyBot.Bot/Modules/Core/Files/AppStats.json
-          sed -i "s\Compilation date not found\\${BUILD_DATETIME}\g" ./src/AzzyBot.Bot/Modules/Core/Files/AppStats.json
-          sed -i "s\Lines of source code not found\\${LOC_CS}\g" ./src/AzzyBot.Bot/Modules/Core/Files/AppStats.json
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
         with:
@@ -97,9 +87,13 @@ jobs:
           DOCKER_BUILD_SUMMARY: false
           DOCKER_BUILD_RECORD_UPLOAD: false
         with:
-          build-args: CONFIG=${{ inputs.configuration }}
+          build-args: |
+            CONFIG=${{ inputs.configuration }}
+            AZZYBOT_COMMIT=${{ github.sha }}
+            AZZYBOT_LOC_CS=${{ needs.metadata.outputs.loc_cs }}
+            SOURCE_DATE_EPOCH=${{ needs.metadata.outputs.epoch }}
           context: .
-          file: ${{ case(inputs.configuration == 'Docker', 'release', 'dev') }}${{ case(matrix.variant == 'alpine', '.alpine', '') }}.Dockerfile
+          file: ${{ matrix.variant }}.Dockerfile
           labels: ${{ needs.metadata.outputs.labels }}
           platforms: linux/${{ matrix.arch }}
           outputs: type=image,name=ghcr.io/sella-gh/azzybot,push-by-digest=true,name-canonical=true,push=true
