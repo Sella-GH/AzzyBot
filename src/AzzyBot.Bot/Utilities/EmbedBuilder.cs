@@ -572,7 +572,7 @@ public static class EmbedBuilder
             ["Compilation Date"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{compileDate.ToLocalTime().ToUnixTimeSeconds()}>"), isInline: true),
             ["AzzyBot GitHub Commit"] = new(formattedCommit),
             ["Uptime"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{SoftwareStats.GetAppUptime().ToLocalTime().ToUnixTimeSeconds()}>")),
-            ["License"] = new($"[AGPL-3.0]({UriStrings.GitHubRepoLicenseUrl})", isInline: true),
+            ["Licence"] = new($"[AGPL-3.0]({UriStrings.GitHubRepoLicenseUrl})", isInline: true),
             ["Terms Of Service"] = new($"[Terms Of Service]({UriStrings.GitHubRepoTosUrl})", isInline: true),
             ["Privacy Policy"] = new($"[Privacy Policy]({UriStrings.GitHubRepoPrivacyPolicyUrl})", isInline: true)
         };
@@ -600,7 +600,7 @@ public static class EmbedBuilder
 
     public static DiscordEmbed BuildAzzyUpdatesChangelogEmbed(string changelog, Uri url)
     {
-        // This should never be null or empty but to satisfy the analyzer
+        // This should never be null or empty but to satisfy the analyser
         ArgumentException.ThrowIfNullOrEmpty(changelog);
 
         const string title = "Changelog";

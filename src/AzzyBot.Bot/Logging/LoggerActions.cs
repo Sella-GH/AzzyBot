@@ -175,7 +175,7 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
 
-    [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialized")]
+    [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialised")]
     public static partial void OnlineVersionUnserializable(this ILogger<UpdaterService> logger);
 
     [LoggerMessage(LogLevel.Error, "An error occurred while logging the exception to discord: {ex}")]

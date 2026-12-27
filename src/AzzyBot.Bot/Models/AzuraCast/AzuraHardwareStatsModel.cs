@@ -86,7 +86,7 @@ public record class AzuraCpuTotalData
 /// <summary>
 /// Represents the cpu data per core for an AzuraCast instance.
 /// </summary>
-[SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "Required for deserialization.")]
+[SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "Required for deserialisation.")]
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
 public sealed record class AzuraCoreData : AzuraCpuTotalData;
 
