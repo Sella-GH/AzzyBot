@@ -1,9 +1,9 @@
 ---
 title: Code rules of AzzyBot
 type: rules
-summary: The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the changelog and branches.
+summary: The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
 audience: [agent, human]
-covers: [Directory.Packages.props, src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Utilities/JsonSourceGen.cs, src/AzzyBot.Bot/Utilities/AzzyHelp.cs, src/AzzyBot.Bot/Commands/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
+covers: [Directory.Packages.props, src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Utilities/JsonSourceGen.cs, src/AzzyBot.Bot/Utilities/AzzyHelp.cs, src/AzzyBot.Bot/Commands/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -53,9 +53,22 @@ Where one of them differs from another page, it says which rule it changes and w
 2. **The address and the API keys of a user's AzuraCast instance are encrypted before they are stored,** with [Crypto](../../src/AzzyBot.Core/Utilities/Crypto.cs), and decrypted where they are used.
    They give access to the instance of somebody else.
 
+## Culture
+
+1. **Text for people is formatted with [`CultureConstants.UserText`](../../src/AzzyBot.Core/Constants/CultureConstants.cs), which is British English.**
+   [Program.cs](../../src/AzzyBot.Bot/Program.cs) also sets it once as the culture of every thread, so a text without a named culture looks the same.
+   This changes the rule for [invariant data and texts](120-csharp-json-aot-and-analysers.md#native-aot-and-trimming) to follow `CultureInfo.CurrentCulture` as the region of the user and never to set it.
+   The bot runs on a server, whose region says nothing about the person who reads the answer in Discord, and the same date would otherwise look different on every server.
+2. **Data for programs is formatted with `CultureInfo.InvariantCulture`, and its dates follow ISO 8601.**
+   Name the culture each time, because the default is the one for people.
+   Such data is a stored value, an address, a file name or the time of a log line.
+   A file name writes a time as `HH-mm-ss`, because Windows allows no colon there.
+
 ## Projects and files
 
-1. **A new project gets its own `COPY` line in both Dockerfiles,** because the restore layer of each names the project files one by one.
+1. **A project stands in `src/<name>/`, or both Dockerfiles get a pattern for it.**
+   The `COPY` line before the restore takes the project files and each `Directory.Build.props` one folder below `src/`, and the build files in the root of the repository.
+   A project in a deeper folder needs a pattern of its own there, and so does another kind of file that the restore reads.
    A pull request builds no image, so the mistake shows only when the images are built.
 2. **The headings of the changelog have no brackets:** `## Unreleased` and `## <version> - <YYYY-MM-DD>`.
    This changes the form on the page [community files](090-community-files.md#the-changelog), because [New-ReleasePlan.ps1](../../scripts/New-ReleasePlan.ps1) reads the headings in this form.

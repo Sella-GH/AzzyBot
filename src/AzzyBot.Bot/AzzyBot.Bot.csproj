@@ -6,7 +6,6 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
-  <!-- The debug commands exist only in Debug -->
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Compile Remove="Commands\DebugCommands.cs" />
     <Compile Remove="Structs\AzzyDebugWebRequestStruct.cs" />
