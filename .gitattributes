@@ -1,3 +1,28 @@
+# Shared settings: start
+# Git normalises the line endings of every text file
+* text=auto
+
+# Shells run these files, and a carriage return breaks them
+*.sh text eol=lf
+.githooks/* text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+
+# The command prompt of Windows needs CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.woff2 binary
+
+# CRLF on every checkout, because RCS0044 asks for it and a build on Linux reads the same files
+*.cs text eol=crlf
+*.snk binary
+# Shared settings: end
+
 ###############################################################################
 # Set default behavior to automatically normalize line endings.
 ###############################################################################

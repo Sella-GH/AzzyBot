@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Refuses a commit while the conventions check (scripts/Test-Conventions.ps1) reports findings in the staged lines
+# or the documentation check (scripts/Test-Documentation.ps1) reports a finding. Git calls it without an argument.
+# Checks of the project stand in .githooks/pre-commit-project, a Bash script that runs last.
+# docs/500-operations/050-hooks.md#the-pre-commit-hook describes it. It finds the scripts beside itself, so it works from every checkout and worktree.
+set -euo pipefail
+shopt -s inherit_errexit
+
+hook_folder="$(dirname "${BASH_SOURCE[0]}")"
+root="$(cd "${hook_folder}/.." && pwd)"
+top="$(git rev-parse --show-toplevel)"
+
+# A merge, cherry-pick or revert in progress commits what was checked elsewhere
+for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+  marker_file="$(git rev-parse --path-format=absolute --git-path "${marker}")"
+  if [[ -e "${marker_file}" ]]; then
+    exit 0
+  fi
+done
+
+if ! command -v pwsh > /dev/null 2>&1; then
+  printf 'pre-commit: pwsh (PowerShell 7.6 or later) is not installed, so the checks cannot run. Install it and commit again.\n' >&2
+  exit 1
+fi
+
+status=0
+pwsh -NoProfile -NonInteractive -File "${root}/scripts/Test-Conventions.ps1" -Path "${top}" -Staged >&2 || status=$?
+if ((status == 1)); then
+  printf 'pre-commit: the conventions check reports findings in the staged lines. Fix them and commit again.\n' >&2
+  exit 1
+elif ((status != 0)); then
+  printf 'pre-commit: the conventions check failed with exit code %s.\n' "${status}" >&2
+  exit "${status}"
+fi
+
+# The documentation check reads the working tree, so it runs only when a Markdown file is staged
+staged=0
+git diff --cached --quiet -- '*.md' || staged=$?
+if ((staged > 1)); then
+  printf 'pre-commit: git diff failed with exit code %s.\n' "${staged}" >&2
+  exit "${staged}"
+elif ((staged == 1)); then
+  status=0
+  pwsh -NoProfile -NonInteractive -File "${root}/scripts/Test-Documentation.ps1" -Root "${top}" >&2 || status=$?
+  if ((status == 1)); then
+    printf 'pre-commit: the documentation check reports findings. Fix them and commit again.\n' >&2
+    exit 1
+  elif ((status != 0)); then
+    printf 'pre-commit: the documentation check failed with exit code %s.\n' "${status}" >&2
+    exit "${status}"
+  fi
+fi
+
+if [[ -f "${root}/.githooks/pre-commit-project" ]]; then
+  bash "${root}/.githooks/pre-commit-project" >&2
+fi

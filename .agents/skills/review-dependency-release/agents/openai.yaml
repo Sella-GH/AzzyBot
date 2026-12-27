@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Review a dependency release'
+  short_description: 'Find and apply what a release of a package, SDK, analyser, tool or action offers this repository'
+  default_prompt: 'Use $review-dependency-release to review this release for this repository and apply what fits: '

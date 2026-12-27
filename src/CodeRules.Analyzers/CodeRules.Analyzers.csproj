@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Roslyn loads an analyser into the compiler host, which supports netstandard2.0 on every SDK. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- The version of C# in SDK 11, because netstandard2.0 has an old one as its default -->
+    <LangVersion>15</LangVersion>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <!-- Reports analyser code that breaks the rules of the compiler host (RS1035 and others). -->
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IsPackable>False</IsPackable>
+    <!-- For applications, not for a part of the compiler -->
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 5.12 is the compiler of SDK 11.0.1xx. An SDK with an older compiler refuses the analysers (CS9057), so a higher version ends the support of that SDK. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" PrivateAssets="all" />
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CodeRules.Analyzers.Tests" />
+  </ItemGroup>
+
+</Project>

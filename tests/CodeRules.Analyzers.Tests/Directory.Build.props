@@ -1,0 +1,15 @@
+<Project>
+  <!-- This project takes the settings of Shared.Build.props and no other setting, target or package from the root folder, so a change of the others cannot break its build. -->
+  <Import Project="../../Shared.Build.props" />
+
+  <PropertyGroup>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <!-- The one artifacts/ folder is in the root folder, not beside this file -->
+    <ArtifactsPath>$(MSBuildThisFileDirectory)../../artifacts</ArtifactsPath>
+    <!-- The analysers run over this project only when the file below exists, which names their packages -->
+    <RunAnalyzers>false</RunAnalyzers>
+  </PropertyGroup>
+
+  <Import Project="../../CodeRules.Analysis.props" Condition="Exists('../../CodeRules.Analysis.props')" />
+</Project>

@@ -1,0 +1,36 @@
+# Checks the links of the Markdown files that leave the repository, once a week and by hand (docs/500-operations/005-ci.md#workflows).
+# The documentation check reads the links inside the repository. This workflow alone needs the network, so a site that is down fails this run and no pull request.
+# .github/lychee.toml lists the exceptions.
+name: Links
+
+on:
+  schedule:
+    # Monday, away from the start of the hour, when GitHub delays or drops scheduled runs
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: External links
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The action passes the token of the run to lychee, which asks the API of GitHub when a page of GitHub refuses the request
+      # One request a second for each host, because a site with many links here answers faster ones with 429 Too Many Requests
+      - name: Check the external links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          fail: true
+          args: --config .github/lychee.toml --no-progress --scheme https --scheme http --host-concurrency 1 --host-request-interval 1s './**/*.md'

@@ -1,0 +1,46 @@
+# Checks the title, the text and the commit messages of a pull request (docs/500-operations/010-text-checks.md#the-checks-of-the-pull-request-text).
+# A workflow of its own, because an edited title or text starts it again and must not repeat the builds of another workflow.
+# It runs the scripts of the pull request, so it never gets a secret or a write permission and never starts on pull_request_target.
+name: Pull request text
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-text-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  text:
+    name: Pull request text
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the title, the text and the commits
+        shell: pwsh
+        env:
+          # Environment variables, so that the text of the author never becomes part of the script text.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          [int]$failed = 0
+          foreach ($check in 'Test-Attribution', 'Test-FrameworkFirst', 'Test-TitleLength', 'Test-DocumentationCoverage')
+          {
+              pwsh -NoProfile -NonInteractive -File "scripts/$check.ps1" --base $env:PR_BASE --head $env:PR_HEAD
+              if ($LASTEXITCODE -ne 0) { $failed = 1 }
+          }
+          exit $failed
