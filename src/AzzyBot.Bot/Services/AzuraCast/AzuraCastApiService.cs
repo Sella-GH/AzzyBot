@@ -26,11 +26,12 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDiscordBotService botService, IWebRequestService webService) : IAzuraCastApiService
+public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDiscordBotService botService, IWebRequestService webService, TimeProvider timeProvider) : IAzuraCastApiService
 {
     private readonly ILogger<AzuraCastApiService> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
     private readonly IWebRequestService _webService = webService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public string AzuraCastPermissionsWiki { get; } = "Please review your [permissions](https://github.com/Sella-GH/AzzyBot/wiki/AzuraCast-API-Key-required-permissions) set.";
     public string FilePath { get; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Modules", "AzuraCast", "Files");
@@ -238,7 +239,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
                 error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraError);
                 if (error is not null && error.Code is not 0)
                 {
-                    await _botService.LogExceptionAsync(new InvalidOperationException($"API returned an error: {error.Message}"), DateTimeOffset.Now);
+                    await _botService.LogExceptionAsync(new InvalidOperationException($"API returned an error: {error.Message}"), _timeProvider.GetLocalNow());
                     return default;
                 }
             }
@@ -277,7 +278,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
                 error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraError);
                 if (error is not null)
                 {
-                    await _botService.LogExceptionAsync(new InvalidOperationException($"API returned an error: {error.Message}"), DateTimeOffset.Now);
+                    await _botService.LogExceptionAsync(new InvalidOperationException($"API returned an error: {error.Message}"), _timeProvider.GetLocalNow());
                     return default;
                 }
             }

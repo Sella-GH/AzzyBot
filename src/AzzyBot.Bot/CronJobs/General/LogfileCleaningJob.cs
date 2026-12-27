@@ -14,10 +14,11 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDiscordBotService botService) : IJob<int?>
+public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDiscordBotService botService, TimeProvider timeProvider) : IJob<int?>
 {
     private readonly ILogger<LogfileCleaningJob> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task RunAsync(IJobExecutionContext<int?> context, CancellationToken token)
     {
@@ -38,7 +39,7 @@ public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDisc
             if (context.Parameter is not int logDays)
                 throw new InvalidOperationException($"{nameof(LogfileCleaningJob)} requires a parameter of type int.");
 
-            List<string> files = [.. Directory.EnumerateFiles("Logs").Where(f => f.Contains("AzzyBot_", StringComparison.OrdinalIgnoreCase) && DateTimeOffset.UtcNow - new DateTimeOffset(File.GetLastWriteTimeUtc(f)) > TimeSpan.FromDays(logDays))];
+            List<string> files = [.. Directory.EnumerateFiles("Logs").Where(f => f.Contains("AzzyBot_", StringComparison.OrdinalIgnoreCase) && _timeProvider.GetUtcNow() - new DateTimeOffset(File.GetLastWriteTimeUtc(f)) > TimeSpan.FromDays(logDays))];
             foreach (string file in files)
             {
                 File.Delete(file);
@@ -48,7 +49,7 @@ public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDisc
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 }

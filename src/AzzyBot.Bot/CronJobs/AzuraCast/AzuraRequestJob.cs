@@ -18,13 +18,14 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.AzuraCast;
 
-public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastApiService apiService, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService) : IJob<AzuraCustomQueueItem?>
+public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastApiService apiService, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzuraCustomQueueItem?>
 {
     private readonly ILogger<AzuraRequestJob> _logger = logger;
     private readonly IAzuraCastApiService _apiService = apiService;
     private readonly ICronJobManager _cronJobManager = cronJobManager;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task RunAsync(IJobExecutionContext<AzuraCustomQueueItem?> context, CancellationToken token)
     {
@@ -69,7 +70,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             }
             catch (HttpRequestException)
             {
-                queueItem.Timestamp = DateTimeOffset.UtcNow;
+                queueItem.Timestamp = _timeProvider.GetUtcNow();
                 _cronJobManager.RunAzuraRequestJob(queueItem);
 
                 _logger.BackgroundServiceSongRequestRequeued(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
@@ -77,7 +78,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 }

@@ -23,12 +23,13 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService discordBotService) : IAzuraCastFileService
+public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService discordBotService, TimeProvider timeProvider) : IAzuraCastFileService
 {
     private readonly ILogger<AzuraCastFileService> _logger = logger;
     private readonly IAzuraCastApiService _azuraCast = azuraCast;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = discordBotService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task CheckForFileChangesAsync(AzuraCastStationEntity station)
     {
@@ -88,8 +89,8 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
 
         _logger.BackgroundServiceStationFilesChanged(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
 
-        string addedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-added.txt"));
-        string removedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-removed.txt"));
+        string addedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-added.txt"));
+        string removedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-removed.txt"));
         StringBuilder added = new();
         StringBuilder removed = new();
         List<string> paths = [with(addedFiles.Count + removedFiles.Count)];

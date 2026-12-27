@@ -400,9 +400,9 @@ public sealed class WebRequestService : IWebRequestService
     {
         RetryConditionHeaderValue? retryAfter = response.Headers.RetryAfter;
         TimeSpan? requested = retryAfter?.Delta ?? (retryAfter?.Date - _timeProvider.GetUtcNow());
-        double seconds = requested?.TotalSeconds ?? Math.Pow(2, retries);
+        double seconds = requested?.TotalSeconds ?? double.Pow(2, retries);
 
-        return TimeSpan.FromSeconds(Math.Clamp(seconds, 0, MaxRetryDelaySeconds));
+        return TimeSpan.FromSeconds(double.Clamp(seconds, 0, MaxRetryDelaySeconds));
     }
 
     private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool useCache = false)

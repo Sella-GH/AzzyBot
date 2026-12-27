@@ -50,7 +50,10 @@ public static class IServiceCollectionExtensions
         [SuppressMessage("Minor Vulnerability", "S5332:Clear-text protocols should not be used", Justification = "Lavalink traffic works over HTTP")]
         public void AzzyBotServices(bool usesFastSchedule, int logDays = 7)
         {
+            // What gets registered depends on the settings, which are read before the container exists (2026-12-28).
+#pragma warning disable RS0030 // Do not use banned APIs
             IServiceProvider serviceProvider = services.BuildServiceProvider();
+#pragma warning restore RS0030 // Do not use banned APIs
             DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
             AzzyBotSettings botSettings = serviceProvider.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
             MusicStreamingSettings musicSettings = serviceProvider.GetRequiredService<IOptions<MusicStreamingSettings>>().Value;
@@ -165,7 +168,10 @@ public static class IServiceCollectionExtensions
                 .Validate<DatabaseSettingsValidator>()
                 .BindConfiguration(nameof(DatabaseSettings));
 
+            // A wrong key ends the start while the services are added, before the container exists (2026-12-28).
+#pragma warning disable RS0030 // Do not use banned APIs
             IServiceProvider serviceProvider = services.BuildServiceProvider();
+#pragma warning restore RS0030 // Do not use banned APIs
             DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
             if (!string.IsNullOrWhiteSpace(dbSettings.NewEncryptionKey) && dbSettings.NewEncryptionKey.Length is not 32)
                 throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!", nameof(settingsFile));

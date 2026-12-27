@@ -13,10 +13,11 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHandler> logger, IDiscordBotService botService)
+public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHandler> logger, IDiscordBotService botService, TimeProvider timeProvider)
 {
     private readonly ILogger<DiscordCommandsErrorHandler> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task CommandErroredAsync(CommandsExtension extension, CommandErroredEventArgs e)
     {
@@ -32,7 +33,7 @@ public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHand
         _logger.CommandsErrorType(e.Exception);
 
         Exception exception = e.Exception;
-        DateTimeOffset now = DateTimeOffset.Now;
+        DateTimeOffset now = _timeProvider.GetLocalNow();
 
         if (e.Context is not SlashCommandContext slashContext)
         {

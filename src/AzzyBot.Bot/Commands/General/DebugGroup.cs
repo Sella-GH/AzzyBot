@@ -34,11 +34,12 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("debug")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService)
+public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService, TimeProvider timeProvider)
 {
     private readonly ILogger<DebugGroup> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IWebRequestService _webRequestService = webRequestService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("cluster-logging")]
     [Description("Test the logging file rotation feature of the bot.")]
@@ -238,7 +239,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
             return;
         }
 
-        string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{DateTime.UtcNow:yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
+        string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{_timeProvider.GetUtcNow():yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
         string filePath = await FileSharedUtils.CreateTemporaryFileAsync(request.Content, fileName);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordInteractionResponseBuilder builder = new();

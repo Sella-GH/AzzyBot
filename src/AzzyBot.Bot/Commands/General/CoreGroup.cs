@@ -122,11 +122,12 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     }
 
     [Command("stats")]
-    public sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger)
+    public sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger, TimeProvider timeProvider)
     {
         private readonly AppStats _stats = stats.Value;
         private readonly AzzyBotSettings _settings = settings.Value;
         private readonly ILogger<CoreStats> _logger = logger;
+        private readonly TimeProvider _timeProvider = timeProvider;
 
         [Command("hardware")]
         [Description("Shows information about the hardware side of the bot.")]
@@ -143,7 +144,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
             _logger.CommandRequested(nameof(HardwareStatsAsync), context.User.Username);
 
             Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
-            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(guild.Id).Milliseconds, _settings.IsRunningInContainer);
+            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(guild.Id).Milliseconds, _settings.IsRunningInContainer, _timeProvider.GetLocalNow());
 
             await context.EditResponseAsync(embed);
         }

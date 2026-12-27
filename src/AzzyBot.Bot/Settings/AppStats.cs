@@ -20,7 +20,7 @@ public sealed record class AppStats
     /// The compilation date.
     /// </summary>
     [JsonPropertyName(nameof(CompilationDate))]
-    public DateTimeOffset CompilationDate { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset CompilationDate { get; set; } = TimeProvider.System.GetUtcNow();
 
     /// <summary>
     /// The lines of code in C#.

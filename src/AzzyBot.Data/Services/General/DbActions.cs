@@ -18,10 +18,11 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Data.Services.General;
 
-public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyDbContext> dbContextFactory) : IDbActions
+public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyDbContext> dbContextFactory, TimeProvider timeProvider) : IDbActions
 {
     private readonly ILogger<DbActions> _logger = logger;
     private readonly IDbContextFactory<AzzyDbContext> _dbContextFactory = dbContextFactory;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     private async Task HandleConcurrencyExceptionAsync(IReadOnlyList<EntityEntry> entries)
     {
@@ -166,7 +167,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             SongId = songId,
             StationId = station.Id,
-            Timestamp = DateTimeOffset.UtcNow,
+            Timestamp = _timeProvider.GetUtcNow(),
             IsInternal = isInternal
         };
 
@@ -570,10 +571,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             checks.UpdateNotificationCounter = updateNotificationCounter.Value;
 
         if (updateLastUpdateCheck)
-            checks.LastUpdateCheck = DateTimeOffset.UtcNow;
+            checks.LastUpdateCheck = _timeProvider.GetUtcNow();
 
         if (updateLastServerStatusCheck)
-            checks.LastServerStatusCheck = DateTimeOffset.UtcNow;
+            checks.LastServerStatusCheck = _timeProvider.GetUtcNow();
 
         dbContext.AzuraCastChecks.Update(checks);
 
@@ -653,10 +654,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             azuraStation.ApiKey = Crypto.Encrypt(apiKey);
 
         if (updateLastSkipTime)
-            azuraStation.LastSkipTime = DateTimeOffset.UtcNow;
+            azuraStation.LastSkipTime = _timeProvider.GetUtcNow();
 
         if (updateLastRequestTime)
-            azuraStation.LastRequestTime = DateTimeOffset.UtcNow.AddSeconds(16);
+            azuraStation.LastRequestTime = _timeProvider.GetUtcNow().AddSeconds(16);
 
         dbContext.AzuraCastStations.Update(azuraStation);
 
@@ -693,7 +694,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             checks.FileChanges = fileChanges.Value;
 
         if (updateLastFileChangesCheck)
-            checks.LastFileChangesCheck = DateTimeOffset.UtcNow;
+            checks.LastFileChangesCheck = _timeProvider.GetUtcNow();
 
         dbContext.AzuraCastStationChecks.Update(checks);
 
@@ -778,7 +779,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _timeProvider.GetUtcNow();
         if (updateLastDatabaseCleanup)
             azzyBot.LastDatabaseCleanup = now;
 
@@ -819,7 +820,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _timeProvider.GetUtcNow();
         if (updateLastPermissionCheck)
             guild.LastPermissionCheck = now;
 

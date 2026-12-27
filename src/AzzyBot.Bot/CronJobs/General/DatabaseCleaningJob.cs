@@ -13,11 +13,12 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBotService botService, DiscordClient discordClient) : IJob
+public sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBotService botService, DiscordClient discordClient, TimeProvider timeProvider) : IJob
 {
     private readonly IDbMaintenance _dbMaintenance = dbMaintenance;
     private readonly IDiscordBotService _botService = botService;
     private readonly DiscordClient _discordClient = discordClient;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
@@ -29,7 +30,7 @@ public sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBo
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 }

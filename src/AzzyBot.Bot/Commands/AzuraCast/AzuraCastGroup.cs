@@ -44,7 +44,7 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
-public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IMusicStreamingService musicStreaming)
+public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IMusicStreamingService musicStreaming, TimeProvider timeProvider)
 {
     private readonly ILogger<AzuraCastGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
@@ -52,6 +52,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IMusicStreamingService _musicStreaming = musicStreaming;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("export-playlists")]
     [Description("Export all playlists from the selected AzuraCast station into a zip file.")]
@@ -141,7 +142,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         }
 
         string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
-        string zipFileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
+        string zipFileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
         await FileSharedUtils.CreateZipFileAsync(zipFileName, _azuraCastApi.FilePath, temporaryDirectory);
         filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zipFileName));
 
@@ -353,7 +354,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
         }
 
-        string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}_{logName}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}.log");
+        string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}_{logName}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}.log");
         string filePath = await FileSharedUtils.CreateTemporaryFileAsync(systemLog.Content, fileName);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new()
@@ -415,7 +416,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
         }
 
-        string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{azuraCastStation.StationId}_{logName}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}.log");
+        string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{azuraCastStation.StationId}_{logName}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}.log");
         string filePath = await FileSharedUtils.CreateTemporaryFileAsync(stationLog.Content, fileName);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new()

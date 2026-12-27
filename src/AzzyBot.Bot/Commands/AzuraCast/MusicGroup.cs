@@ -44,7 +44,7 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [RequireGuild]
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
 [AzuraCastOnlineCheck]
-public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webRequest)
+public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webRequest, TimeProvider timeProvider)
 {
     private readonly ILogger<MusicGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
@@ -52,6 +52,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IWebRequestService _webRequest = webRequest;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("get-song-history")]
     [Description("Get the song history of the selected station.")]
@@ -75,7 +76,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         DateTimeOffset dateTime;
         if (date is null)
         {
-            dateTime = new(DateTime.Today);
+            dateTime = new(_timeProvider.GetLocalNow().Date);
         }
         else if (!DateTimeOffset.TryParse(date, CultureConstants.UserText, out dateTime))
         {
@@ -308,7 +309,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         DiscordEmbed embed;
         if (nowPlaying.Station.IsPublic)
         {
-            embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, playlistName);
+            embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
             builder.AddEmbed(embed);
             await context.EditResponseAsync(builder);
 
@@ -320,7 +321,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         string artId = artUri[artIdStart..];
 
         // Create and then replace the file path, because we don't know if it's only .jpg or else.
-        string filePath = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{artId}"));
+        string filePath = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{artId}"));
         filePath = await _azuraCastApi.DownloadSongArtworkAsync(new(artUri), apiKey, filePath);
 
         int fileTypeStart = filePath.LastIndexOf('.', StringComparison.Ordinal) + 1;
@@ -332,7 +333,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
         // Also replace it in the embed to get the right file name.
         nowPlaying.NowPlaying.Song.Art = $"attachment://{fileName}";
-        embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, playlistName);
+        embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
         builder.AddEmbed(embed);
 
         await context.EditResponseAsync(builder);
@@ -445,7 +446,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
                 return;
             }
 
-            long threshold = DateTimeOffset.UtcNow.AddMinutes(-requestThreshold).ToUnixTimeSeconds();
+            long threshold = _timeProvider.GetUtcNow().AddMinutes(-requestThreshold).ToUnixTimeSeconds();
             isPlayed = requestsPlayed.Any(r => (string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) || string.Equals(r.Track.UniqueId, songRequest.Song.UniqueId, StringComparison.OrdinalIgnoreCase)) && r.Timestamp.ToUnixTimeSeconds() >= threshold);
         }
 
@@ -469,7 +470,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"request_song_{context.User.Id}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}"), "Request Song");
+        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"request_song_{context.User.Id}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}"), "Request Song");
         DiscordMessageBuilder builder = new();
         builder.AddEmbed(embed);
         builder.AddActionRowComponent(button);
@@ -478,7 +479,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result = await message.WaitForButtonAsync(context.User, TimeSpan.FromMinutes(1));
         if (!result.TimedOut)
         {
-            AzuraCustomQueueItem queueItem = new(guild.Id, baseUrl, station, songRequest.RequestId, songRequest.Song.SongId, DateTimeOffset.UtcNow);
+            AzuraCustomQueueItem queueItem = new(guild.Id, baseUrl, station, songRequest.RequestId, songRequest.Song.SongId, _timeProvider.GetUtcNow());
             _cronJobManager.RunAzuraRequestJob(queueItem);
 
             DiscordInteractionResponseBuilder interaction = new()
@@ -565,7 +566,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
 
-        string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{fileName}"));
+        string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{fileName}"));
         await _webRequest.DownloadAsync(new(file.Url), filePath);
 
         AzuraFileCompliance compliance = await AzuraFileChecker.FileIsCompliantAsync(filePath);

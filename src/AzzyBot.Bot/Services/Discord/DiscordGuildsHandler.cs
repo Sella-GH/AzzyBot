@@ -18,7 +18,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService)
+public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
     : IEventHandler<GuildCreatedEventArgs>, IEventHandler<GuildDeletedEventArgs>, IEventHandler<GuildDownloadCompletedEventArgs>
 {
     private readonly ILogger<DiscordGuildsHandler> _logger = logger;
@@ -26,6 +26,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
     private readonly ICronJobManager _cron = cron;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task HandleEventAsync(DiscordClient sender, GuildCreatedEventArgs eventArgs)
     {
@@ -76,7 +77,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
 
         await _dbActions.DeleteGuildAsync(eventArgs.Guild.Id);
 
-        DiscordEmbed embed = EmbedBuilder.BuildGuildRemovedEmbed(eventArgs.Guild.Id, eventArgs.Guild);
+        DiscordEmbed embed = EmbedBuilder.BuildGuildRemovedEmbed(eventArgs.Guild.Id, _timeProvider.GetLocalNow(), eventArgs.Guild);
         await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
     }
 
@@ -100,7 +101,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
         {
             foreach (ulong removedGuild in removedGuilds)
             {
-                embed = EmbedBuilder.BuildGuildRemovedEmbed(removedGuild);
+                embed = EmbedBuilder.BuildGuildRemovedEmbed(removedGuild, _timeProvider.GetLocalNow());
                 await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
             }
         }
@@ -112,12 +113,12 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
 #if DEBUG
         if (azzyBot is null)
 #else
-        if (azzyBot is null || azzyBot.LastGuildReminderCheck.AddDays(0.98) > DateTimeOffset.UtcNow)
+        if (azzyBot is null || azzyBot.LastGuildReminderCheck.AddDays(0.98) > _timeProvider.GetUtcNow())
 #endif
             return;
 
         _cron.RunAzzyBotInactiveGuildJob();
-        azzyBot.LastGuildReminderCheck = DateTimeOffset.UtcNow;
+        azzyBot.LastGuildReminderCheck = _timeProvider.GetUtcNow();
         await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
     }
 

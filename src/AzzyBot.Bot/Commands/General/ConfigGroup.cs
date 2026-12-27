@@ -46,13 +46,14 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService)
+public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
 {
     private readonly ILogger<ConfigGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly ICronJobManager _cronJobManager = cronJobManager;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("add-azuracast")]
     [Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
@@ -765,7 +766,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     {
         _logger.CommandRequested(nameof(ResetSettingsAsync), context.User.Username);
 
-        DiscordButtonComponent button = new(DiscordButtonStyle.Danger, string.Create(CultureInfo.InvariantCulture, $"reset_settings_{context.User.Id}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}"), "Confirm reset.");
+        DiscordButtonComponent button = new(DiscordButtonStyle.Danger, string.Create(CultureInfo.InvariantCulture, $"reset_settings_{context.User.Id}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}"), "Confirm reset.");
         DiscordMessageBuilder messageBuilder = new();
         messageBuilder.AddActionRowComponent(button);
         messageBuilder.WithContent("Are you sure you want to reset all of your settings?");

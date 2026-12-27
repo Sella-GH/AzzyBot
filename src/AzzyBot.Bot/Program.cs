@@ -90,7 +90,7 @@ public static class Program
 
         #region Add logging
 
-        appBuilder.Logging.AzzyBotLogging(logLevel);
+        appBuilder.Logging.AzzyBotLogging(logLevel, TimeProvider.System);
 
         #endregion Add logging
 

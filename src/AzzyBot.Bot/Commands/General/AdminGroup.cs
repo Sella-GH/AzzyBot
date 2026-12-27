@@ -36,12 +36,13 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequireApplicationOwner]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService)
+public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
 {
     private readonly ILogger<AdminGroup> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("change-bot-status")]
     [Description("Change the global bot status according to your likes.")]
@@ -277,7 +278,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
         }
         else
         {
-            fileDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            fileDate = _timeProvider.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             logfile = FileSharedUtils.GetFilesInDirectory("Logs", latest: true).First();
         }
 

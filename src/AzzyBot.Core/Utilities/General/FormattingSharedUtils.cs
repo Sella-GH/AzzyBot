@@ -8,9 +8,9 @@ namespace AzzyBot.Core.Utilities.General;
 
 public static class FormattingSharedUtils
 {
-    public static bool CheckUpdateNotification(int notifyCounter, in DateTimeOffset lastNotificationTime)
+    public static bool CheckUpdateNotification(int notifyCounter, in DateTimeOffset lastNotificationTime, in DateTimeOffset now)
     {
-        TimeSpan elapsed = DateTimeOffset.UtcNow - lastNotificationTime;
+        TimeSpan elapsed = now - lastNotificationTime;
 
         return notifyCounter switch
         {
@@ -27,7 +27,7 @@ public static class FormattingSharedUtils
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(elapsed);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(duration);
 
-        int position = Convert.ToInt32(Math.Floor(number * (elapsed / duration)));
+        int position = Convert.ToInt32(double.Floor(number * (elapsed / duration)));
 
         StringBuilder bar = new();
         for (int i = 0; i <= number; i++)

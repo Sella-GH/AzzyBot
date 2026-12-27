@@ -17,13 +17,14 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiService, IDbActions dbActions, IDiscordBotService botService, IUpdaterService updaterService, IWebRequestService webRequest) : IAzuraCastUpdateService
+public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiService, IDbActions dbActions, IDiscordBotService botService, IUpdaterService updaterService, IWebRequestService webRequest, TimeProvider timeProvider) : IAzuraCastUpdateService
 {
     private readonly IAzuraCastApiService _azuraCastApiService = azuraCastApiService;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IUpdaterService _updaterService = updaterService;
     private readonly IWebRequestService _webRequest = webRequest;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false)
     {
@@ -84,7 +85,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         }
 
         AzuraCastChecksEntity checks = azuraCast.Checks;
-        if (!forced && !FormattingSharedUtils.CheckUpdateNotification(checks.UpdateNotificationCounter, checks.LastUpdateCheck))
+        if (!forced && !FormattingSharedUtils.CheckUpdateNotification(checks.UpdateNotificationCounter, checks.LastUpdateCheck, _timeProvider.GetUtcNow()))
             return;
 
         await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateNotificationCounter: checks.UpdateNotificationCounter + 1, updateLastUpdateCheck: true);

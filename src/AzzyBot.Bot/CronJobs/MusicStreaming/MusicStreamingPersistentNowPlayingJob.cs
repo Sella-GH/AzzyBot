@@ -20,12 +20,13 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.MusicStreaming;
 
-public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreamingPersistentNowPlayingJob> logger, IMusicStreamingService musicStreaming, IDbActions dbActions, IDiscordBotService botService) : IJob
+public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreamingPersistentNowPlayingJob> logger, IMusicStreamingService musicStreaming, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob
 {
     private readonly ILogger<MusicStreamingPersistentNowPlayingJob> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IMusicStreamingService _musicStreaming = musicStreaming;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
@@ -43,7 +44,7 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 

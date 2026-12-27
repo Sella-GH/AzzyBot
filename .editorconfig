@@ -1521,6 +1521,9 @@ dotnet_diagnostic.MA0136.severity = none
 # Generated code
 [**/Migrations/**]
 generated_code = true
+## RS0030: Do not use banned APIs
+## Off: the EF Core tool writes the migrations, and one that was applied is not changed (2026-12-28).
+dotnet_diagnostic.RS0030.severity = none
 
 # C# files
 [*.cs]
@@ -2463,10 +2466,6 @@ dotnet_diagnostic.CA1515.severity = none
 ## MA0032: Use an overload with a CancellationToken argument
 ## Off until the code is corrected (2026-12-27): 34 calls.
 dotnet_diagnostic.MA0032.severity = none
-
-## RS0030: Do not use banned APIs
-## Off until the code is corrected (2026-12-27): 90 places, most of them the clock and Math.
-dotnet_diagnostic.RS0030.severity = none
 
 ## RUL0013: A catch names the exceptions that it handles
 ## Off until the code is corrected (2026-12-27): 13 places.

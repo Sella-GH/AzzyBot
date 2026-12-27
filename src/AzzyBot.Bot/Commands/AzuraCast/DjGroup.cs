@@ -39,12 +39,13 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [RequireGuild]
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
 [AzuraCastOnlineCheck]
-public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IDiscordBotService botService)
+public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
 {
     private readonly ILogger<DjGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("add-internal-song-request")]
     [Description("Adds an internal song request which will be played ASAP. This bypasses the usual api.")]
@@ -219,7 +220,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
             return;
         }
 
-        if (azuraCastStation.LastSkipTime.AddSeconds(30) > DateTimeOffset.UtcNow)
+        if (azuraCastStation.LastSkipTime.AddSeconds(30) > _timeProvider.GetUtcNow())
         {
             await context.EditResponseAsync(GeneralTextConstants.SkipToFast);
             return;

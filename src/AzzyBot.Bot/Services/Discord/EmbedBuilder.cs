@@ -161,9 +161,9 @@ public static class EmbedBuilder
 
         fields.Add("CPU Usage", new(cpuUsage.ToString()));
 
-        cpuLoads.AppendLine(CultureConstants.UserText, $"1-Min: **{Math.Round(stats.Cpu.Load[0], 2, MidpointRounding.ToEven)}**");
-        cpuLoads.AppendLine(CultureConstants.UserText, $"5-Min: **{Math.Round(stats.Cpu.Load[1], 2, MidpointRounding.ToEven)}**");
-        cpuLoads.AppendLine(CultureConstants.UserText, $"15-Min: **{Math.Round(stats.Cpu.Load[2], 2, MidpointRounding.ToEven)}**");
+        cpuLoads.AppendLine(CultureConstants.UserText, $"1-Min: **{double.Round(stats.Cpu.Load[0], 2, MidpointRounding.ToEven)}**");
+        cpuLoads.AppendLine(CultureConstants.UserText, $"5-Min: **{double.Round(stats.Cpu.Load[1], 2, MidpointRounding.ToEven)}**");
+        cpuLoads.AppendLine(CultureConstants.UserText, $"15-Min: **{double.Round(stats.Cpu.Load[2], 2, MidpointRounding.ToEven)}**");
         fields.Add("CPU Load", new(cpuLoads.ToString(), isInline: true));
 
         memoryUsage.AppendLine(CultureConstants.UserText, $"Total: **{stats.Memory.Total}**");
@@ -188,7 +188,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
     }
 
-    public static DiscordEmbed BuildAzuraCastMusicNowPlayingEmbed(AzuraNowPlayingData data, string? playlistName = null)
+    public static DiscordEmbed BuildAzuraCastMusicNowPlayingEmbed(AzuraNowPlayingData data, in DateTimeOffset now, string? playlistName = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
@@ -231,9 +231,9 @@ public static class EmbedBuilder
         {
             DateTimeOffset streamStart = (data.Live.BroadcastStart is not null)
                 ? DateTimeOffset.FromUnixTimeSeconds(data.Live.BroadcastStart.Value)
-                : DateTimeOffset.Now;
+                : now;
 
-            DateTimeOffset streamingTime = DateTimeOffset.Now.AddTicks(-streamStart.Ticks);
+            DateTimeOffset streamingTime = now.AddTicks(-streamStart.Ticks);
 
             message = $"Currently served *live* by the one and only **{data.Live.StreamerName}**";
             fields.Add("Streaming live since", new(string.Create(CultureInfo.InvariantCulture, $"<t:{streamingTime.ToUnixTimeSeconds()}>")));
@@ -363,7 +363,7 @@ public static class EmbedBuilder
         if (!string.IsNullOrEmpty(file.Isrc))
             fields.Add("ISRC", new(file.Isrc));
 
-        fields.Add("File Size", new(string.Create(CultureConstants.UserText, $"{Math.Round(fileSize / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB")));
+        fields.Add("File Size", new(string.Create(CultureConstants.UserText, $"{double.Round(fileSize / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB")));
 
         return CreateBasicEmbed(Title, Description, DiscordColor.SpringGreen, thumbnailUrl: new(stationArt), fields: fields);
     }
@@ -382,7 +382,7 @@ public static class EmbedBuilder
     }
 
     [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    public static DiscordEmbed BuildAzzyInactiveGuildEmbed(bool hasConfig, bool hasAcceptedLegals, DiscordGuild guild, in DateTimeOffset leaveDate)
+    public static DiscordEmbed BuildAzzyInactiveGuildEmbed(bool hasConfig, bool hasAcceptedLegals, DiscordGuild guild, in DateTimeOffset leaveDate, in DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(guild);
 
@@ -394,9 +394,7 @@ public static class EmbedBuilder
         }
         else
         {
-            timestamp = (hasAcceptedLegals)
-                ? DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds()
-                : DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds();
+            timestamp = (hasAcceptedLegals) ? now.AddDays(7).ToUnixTimeSeconds() : now.AddDays(3).ToUnixTimeSeconds();
         }
 
         StringBuilder message = new();
@@ -415,7 +413,7 @@ public static class EmbedBuilder
             message.AppendLine(GeneralTextConstants.ReminderConfigFix);
         }
 
-        message.AppendLine(GeneralTextConstants.ReminderForceLeaveThreat.Replace("{%TIMEFRAME%}", string.Create(CultureInfo.InvariantCulture, $"<t:{timestamp}:R>"), StringComparison.InvariantCulture));
+        message.AppendLine(GeneralTextConstants.ReminderForceLeaveThreat.Replace("{%TIMEFRAME%}", string.Create(CultureInfo.InvariantCulture, $"<t:{timestamp}:R>"), StringComparison.Ordinal));
 
         EmbedAuthor author = new()
         {
@@ -426,13 +424,13 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, message.ToString(), DiscordColor.Orange, author: author);
     }
 
-    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avatarUrl, int ping, bool isRunningInContainer)
+    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avatarUrl, int ping, bool isRunningInContainer, DateTimeOffset now)
     {
         const string Title = "AzzyBot Hardware Stats";
         const string NotLinux = "To display more information you need to have a linux os.";
         string os = HardwareSharedUtils.GetSystemOs;
         string osArchitecture = HardwareSharedUtils.GetSystemOsArchitecture;
-        long uptime = HardwareSharedUtils.GetSystemUptime.ToUnixTimeSeconds();
+        long uptime = HardwareSharedUtils.GetSystemUptime(in now).ToUnixTimeSeconds();
 
         Dictionary<string, EmbedField> fields = new(25, StringComparer.Ordinal)
         {
@@ -494,7 +492,7 @@ public static class EmbedBuilder
 
         if (memory is not null)
         {
-            string memoryUsage = string.Create(CultureConstants.UserText, $"Total: **{memory.Total} GB**\nUsed: **{memory.Used} GB**\nFree: **{Math.Round(memory.Total - memory.Used, 2, MidpointRounding.ToEven)} GB**");
+            string memoryUsage = string.Create(CultureConstants.UserText, $"Total: **{memory.Total} GB**\nUsed: **{memory.Used} GB**\nFree: **{double.Round(memory.Total - memory.Used, 2, MidpointRounding.ToEven)} GB**");
             fields.Add("Memory Usage", new(memoryUsage, isInline: true));
         }
 
@@ -792,7 +790,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(title, description, DiscordColor.Gold, thumbnailUrl: guild.IconUrl, fields: fields);
     }
 
-    public static DiscordEmbed BuildGuildRemovedEmbed(ulong guildId, DiscordGuild? guild = null)
+    public static DiscordEmbed BuildGuildRemovedEmbed(ulong guildId, in DateTimeOffset now, DiscordGuild? guild = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(guildId);
 
@@ -803,7 +801,7 @@ public static class EmbedBuilder
         if (guild is not null)
         {
             fields.Add("Guild ID", new(guild.Id.ToString(CultureConstants.UserText)));
-            fields.Add("Removal Date", new(string.Create(CultureInfo.InvariantCulture, $"<t:{DateTimeOffset.Now.ToUnixTimeSeconds()}>")));
+            fields.Add("Removal Date", new(string.Create(CultureInfo.InvariantCulture, $"<t:{now.ToUnixTimeSeconds()}>")));
             fields.Add("Owner", new(guild.OwnerId.ToString(CultureConstants.UserText)));
         }
 

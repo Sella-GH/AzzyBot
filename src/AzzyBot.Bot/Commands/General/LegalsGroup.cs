@@ -25,10 +25,11 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("legals")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions)
+public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions, TimeProvider timeProvider)
 {
     private readonly ILogger<LegalsGroup> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("accept-legals")]
     [Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
@@ -60,7 +61,7 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
             return;
         }
 
-        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"accept_legals_{discordGuild.Id}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}"), "Accept Legals.");
+        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"accept_legals_{discordGuild.Id}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}"), "Accept Legals.");
         DiscordMessageBuilder messageBuilder = new();
         messageBuilder.AddActionRowComponent(button);
         string content = GeneralTextConstants.LegalsInformation

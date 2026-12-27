@@ -99,7 +99,7 @@ public static class HardwareSharedUtils
 
             double coreUsage = CalculateCpuUsage(previousCoreTimes[IdleTime], currentCoreTimes[IdleTime], CalculateTimes(previousCoreTimes), CalculateTimes(currentCoreTimes));
 
-            coreUsages.Add(coreIndex, Math.Round(coreUsage, 2, MidpointRounding.ToEven));
+            coreUsages.Add(coreIndex, double.Round(coreUsage, 2, MidpointRounding.ToEven));
         }
 
         return coreUsages;
@@ -132,7 +132,7 @@ public static class HardwareSharedUtils
 
             string tempInfo = await File.ReadAllTextAsync(temporaryFilePath);
 
-            result.Add(type, Math.Round(double.Parse(tempInfo, CultureInfo.InvariantCulture) / 1000.0, MidpointRounding.ToEven));
+            result.Add(type, double.Round(double.Parse(tempInfo, CultureInfo.InvariantCulture) / 1000.0, MidpointRounding.ToEven));
         }
 
         return result;
@@ -156,7 +156,7 @@ public static class HardwareSharedUtils
         double totalFreeSpace = drive.TotalFreeSpace / (1024.0 * 1024.0 * 1024.0);
         double totalUsedSpace = totalSize - totalFreeSpace;
 
-        return new(Math.Round(totalSize, 2, MidpointRounding.ToEven), Math.Round(totalFreeSpace, 2, MidpointRounding.ToEven), Math.Round(totalUsedSpace, 2, MidpointRounding.ToEven));
+        return new(double.Round(totalSize, 2, MidpointRounding.ToEven), double.Round(totalFreeSpace, 2, MidpointRounding.ToEven), double.Round(totalUsedSpace, 2, MidpointRounding.ToEven));
     }
 
     public static async Task<AppMemoryUsage> GetSystemMemoryUsageAsync()
@@ -192,8 +192,8 @@ public static class HardwareSharedUtils
             }
         }
 
-        double totalMemoryGigabytes = Math.Round(totalMemoryKilobytes / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
-        double usedMemoryGigabytes = Math.Round((totalMemoryKilobytes - freeMemoryKilobytes) / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
+        double totalMemoryGigabytes = double.Round(totalMemoryKilobytes / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
+        double usedMemoryGigabytes = double.Round((totalMemoryKilobytes - freeMemoryKilobytes) / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
 
         return new(totalMemoryGigabytes, usedMemoryGigabytes);
     }
@@ -236,7 +236,7 @@ public static class HardwareSharedUtils
             double receivedSpeedKilobits = (currentNetworkStats[networkName].Received - pair.Value.Received) * 8.0 / BytesPerKilobit / (DelayInMilliseconds / 1000.0);
             double transmittedSpeedKilobits = (currentNetworkStats[networkName].Transmitted - pair.Value.Transmitted) * 8.0 / BytesPerKilobit / (DelayInMilliseconds / 1000.0);
 
-            networkSpeeds.Add(networkName, new(Math.Round(receivedSpeedKilobits, 2, MidpointRounding.ToEven), Math.Round(transmittedSpeedKilobits, 2, MidpointRounding.ToEven)));
+            networkSpeeds.Add(networkName, new(double.Round(receivedSpeedKilobits, 2, MidpointRounding.ToEven), double.Round(transmittedSpeedKilobits, 2, MidpointRounding.ToEven)));
         }
 
         return networkSpeeds;
@@ -248,6 +248,6 @@ public static class HardwareSharedUtils
     public static string GetSystemOsArchitecture
         => RuntimeInformation.OSArchitecture.ToString();
 
-    public static DateTimeOffset GetSystemUptime
-        => DateTimeOffset.Now.AddMilliseconds(-Environment.TickCount64);
+    public static DateTimeOffset GetSystemUptime(in DateTimeOffset now)
+        => now.AddMilliseconds(-Environment.TickCount64);
 }

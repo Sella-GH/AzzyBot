@@ -20,12 +20,13 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService) : ICoreService
+public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : ICoreService
 {
     private readonly ILogger<CoreService> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync()
     {
@@ -131,11 +132,11 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             else
             {
                 leaveDate = (guild.Value.HasAcceptedLegals)
-                    ? DateTimeOffset.UtcNow.AddDays(7)
-                    : DateTimeOffset.UtcNow.AddDays(3);
+                    ? _timeProvider.GetUtcNow().AddDays(7)
+                    : _timeProvider.GetUtcNow().AddDays(3);
             }
 
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value.HasConfig, guild.Value.HasAcceptedLegals, guild.Value.Guild, in leaveDate);
+            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value.HasConfig, guild.Value.HasAcceptedLegals, guild.Value.Guild, in leaveDate, _timeProvider.GetUtcNow());
 
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)
