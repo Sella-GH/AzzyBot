@@ -1,0 +1,124 @@
+# Builds the Ubuntu and the Alpine image for amd64 and arm64 and pushes each one to ghcr.io by its digest, without a tag.
+# The digests are handed on as artifacts to images-publish.yml, which tags them.
+name: Build images
+
+on:
+  workflow_call:
+    inputs:
+      configuration:
+        description: The build configuration, Docker or Docker-debug
+        type: string
+        required: true
+      version:
+        description: The version in the labels of the images
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Nobody signs or checks a cache, and a changed one would end in the published images
+cache-mode: none
+
+jobs:
+  metadata:
+    name: Build metadata
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      checks: write # the lines-of-code action records its count as a check run
+      contents: read
+    outputs:
+      datetime: ${{ steps.build-metadata.outputs.datetime }}
+      loc_cs: ${{ steps.build-metadata.outputs.loc_cs }}
+      labels: ${{ steps.meta.outputs.labels }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get build metadata
+        id: build-metadata
+        uses: $/.github/actions/build-metadata
+
+      - name: Get the labels of the images
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/sella-gh/azzybot
+          labels: org.opencontainers.image.version=${{ inputs.version }}
+
+  build:
+    name: Build ${{ matrix.variant }} for ${{ matrix.arch }}
+    needs: metadata
+    # Docker, on a runner of the architecture that the image is for
+    runs-on: ubuntu-24.04${{ case(matrix.arch == 'arm64', '-arm', '') }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # the image on ghcr.io
+    strategy:
+      matrix:
+        variant: [ubuntu, alpine]
+        arch: [amd64, arm64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Replace values in files
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          BUILD_DATETIME: ${{ needs.metadata.outputs.datetime }}
+          LOC_CS: ${{ needs.metadata.outputs.loc_cs }}
+        run: |
+          sed -i "s\Commit not found\\${COMMIT_SHA}\g" ./src/AzzyBot.Bot/Modules/Core/Files/AppStats.json
+          sed -i "s\Compilation date not found\\${BUILD_DATETIME}\g" ./src/AzzyBot.Bot/Modules/Core/Files/AppStats.json
+          sed -i "s\Lines of source code not found\\${LOC_CS}\g" ./src/AzzyBot.Bot/Modules/Core/Files/AppStats.json
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+        with:
+          cache-binary: false
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          build-args: CONFIG=${{ inputs.configuration }}
+          context: .
+          file: ${{ case(inputs.configuration == 'Docker', 'release', 'dev') }}${{ case(matrix.variant == 'alpine', '.alpine', '') }}.Dockerfile
+          labels: ${{ needs.metadata.outputs.labels }}
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=ghcr.io/sella-gh/azzybot,push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=max
+          sbom: true
+
+      - name: Export the digest
+        env:
+          BUILD_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/digests"
+          touch "${RUNNER_TEMP}/digests/${BUILD_DIGEST#sha256:}"
+
+      - name: Upload the digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.variant }}-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          # Failed jobs can be repeated for 30 days, and the jobs behind this one then read the digest again
+          retention-days: 30
+          overwrite: true

@@ -30,7 +30,7 @@ using Microsoft.Extensions.Logging;
 namespace AzzyBot.Bot.Commands;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
-public sealed class DebugCommands
+public static class DebugCommands
 {
     [Command("debug"), RequireGuild, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
     public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService)

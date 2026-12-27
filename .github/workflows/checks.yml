@@ -1,0 +1,50 @@
+# Builds every configuration of the solution and tests the scripts. A pull request and a release call it.
+name: Checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    # More speed than ubuntu-slim has: the solution is built four times
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # NU1900 says that nuget.org gave no list of known weaknesses. It says nothing about the code, so it stays a warning.
+      - name: Restore
+        run: dotnet restore AzzyBot.slnx --configfile Nuget.config -warnaserror -warnnotaserror:NU1900
+
+      - name: Build every configuration
+        shell: bash
+        run: |
+          for configuration in Debug Release Docker Docker-debug; do
+            dotnet build AzzyBot.slnx --configuration "${configuration}" --no-restore -warnaserror -warnnotaserror:NU1900
+          done
+
+      - name: Test the scripts
+        shell: pwsh
+        run: |
+          # The runner comes with Pester 5, and the tests need the assertions of Pester 6
+          Install-PSResource -Name Pester -Version 6.3.0 -TrustRepository
+          Import-Module Pester -RequiredVersion 6.3.0
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = 'tests/scripts'
+          $configuration.Run.Throw = $true
+          $configuration.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $configuration

@@ -1,0 +1,79 @@
+# Publishes the images of a branch.
+# main goes to ghcr.io and Docker Hub as dev. A dev/ branch goes to ghcr.io only, under the name of the branch.
+name: Images
+
+on:
+  push:
+    branches:
+      - main
+      - dev/**
+    paths:
+      - "**.cs"
+      - "**.csproj"
+      - "**.json"
+      - "**.props"
+      - "**.slnx"
+      - "CHANGELOG.md"
+      - "**.Dockerfile"
+      - ".github/actions/build-metadata/**"
+      - ".github/workflows/images*.yml"
+
+permissions:
+  contents: read
+
+# Nobody signs or checks a cache, and a changed one would end in the published images
+cache-mode: none
+
+# The newest push holds everything of an older one, so it may replace an older one that still waits
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+  queue: single
+
+jobs:
+  tags:
+    name: Name the images
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      tag: ${{ steps.name.outputs.tag }}
+    steps:
+      - name: Name the tag after the branch
+        id: name
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "${REF_NAME}" == main ]]; then
+            tag=dev
+          else
+            tag="$(printf '%s' "${REF_NAME}" | tr -c 'a-zA-Z0-9._-' '-')"
+          fi
+          printf 'tag=%s\n' "${tag}" >> "${GITHUB_OUTPUT}"
+
+  build:
+    name: Build
+    needs: tags
+    permissions:
+      checks: write # the lines-of-code action records its count as a check run
+      contents: read
+      packages: write # the images on ghcr.io
+    uses: $/.github/workflows/images-build.yml
+    with:
+      configuration: Docker-debug
+      version: ${{ needs.tags.outputs.tag }}
+
+  publish:
+    name: Publish
+    needs: [tags, build]
+    permissions:
+      contents: read
+      packages: write # the tags of the images on ghcr.io
+    uses: $/.github/workflows/images-publish.yml
+    with:
+      tags: ${{ needs.tags.outputs.tag }}
+      docker-hub: ${{ github.ref == 'refs/heads/main' }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}

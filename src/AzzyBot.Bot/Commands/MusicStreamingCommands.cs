@@ -36,7 +36,7 @@ using Microsoft.Extensions.Logging;
 namespace AzzyBot.Bot.Commands;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
-public sealed class MusicStreamingCommands
+public static class MusicStreamingCommands
 {
     [Command("player"), RequireGuild, RequirePermissions(botPermissions: [DiscordPermission.Connect, DiscordPermission.Speak], userPermissions: [DiscordPermission.Connect]), ModuleActivatedCheck([AzzyModules.LegalTerms])]
     public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IMusicStreamingService musicStreaming)
