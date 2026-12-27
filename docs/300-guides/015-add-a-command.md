@@ -65,7 +65,7 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 A subcommand of an existing group needs nothing here.
 A new group needs two entries by hand:
 
-1. `c.AddCommand(typeof(...))` in `IServiceCollectionExtensions`, with `settings.ServerId` as the second argument when only the home server gets it.
+1. `extension.AddCommand(typeof(...))` in `IServiceCollectionExtensions`, with `settings.ServerId` as the second argument when only the home server gets it.
 2. A case with its name in `CheckIfMemberHasPermission` of [AzzyHelp](../../src/AzzyBot.Bot/Services/General/AzzyHelp.cs), or the help command hides the group.
 
 ### Tell the users

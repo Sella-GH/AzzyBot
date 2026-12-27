@@ -57,7 +57,7 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} finished")]
     public static partial void BackgroundServiceSongRequestFinished(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId);
 
-    [LoggerMessage(LogLevel.Debug, "AzuraCastDiscordPerm is {Permission}")]
+    [LoggerMessage(LogLevel.Debug, "AzuraCastDiscordPermission is {Permission}")]
     public static partial void AzuraCastDiscordPermission(this ILogger<AzuraCastDiscordPermissionCheck> logger, string permission);
 
     [LoggerMessage(LogLevel.Debug, "User {User} is not connected to a voice channel")]
