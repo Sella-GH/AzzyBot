@@ -1,5 +1,5 @@
 name: "Refuse an older release"
-description: "Stops when a newer release has come since the tags were planned. A repeated run keeps the plan of its first attempt and would move the shared tags back."
+description: "Stops when a newer release has come since the tags were planned. A repeat of the failed jobs keeps the old plan and would move the shared tags back."
 
 inputs:
   tags:
@@ -26,7 +26,7 @@ runs:
           fi
           newest="$(awk -v start="refs/tags/v${prefix}" 'index($0, start) == 1 && /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ { print substr($0, 12) }' <<< "${refs}" | sort --version-sort | tail -n 1)"
           if [[ "${newest}" != "${version}" ]]; then
-            printf '::error::The tag %s belongs to %s by now. Start a new run for %s, which plans its tags again\n' "${tag}" "${newest}" "${version}" >&2
+            printf '::error::The tag %s belongs to %s by now. Re-run all jobs of this run, not only the failed ones, so %s gets a new plan\n' "${tag}" "${newest}" "${version}" >&2
             exit 1
           fi
         done

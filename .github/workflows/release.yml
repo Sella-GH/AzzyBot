@@ -2,7 +2,7 @@
 # It starts from main or a release/<version> branch. The images and the archive are built and checked before the tag.
 # The release stays a draft until its archive and images are published and attested.
 # When a job fails, repeat the failed jobs. The tag may then exist already, on the same commit.
-# After a newer release, start a new run instead, because a repeated one keeps the plan of its first attempt.
+# After a newer release, repeat all jobs instead, because only then the tags are planned again.
 name: Release
 
 on:
