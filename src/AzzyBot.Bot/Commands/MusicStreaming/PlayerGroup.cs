@@ -18,7 +18,6 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.MusicStreaming;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging.General;
@@ -42,12 +41,13 @@ namespace AzzyBot.Bot.Commands.MusicStreaming;
 [RequireGuild]
 [RequirePermissions(botPermissions: [DiscordPermission.Connect, DiscordPermission.Speak], userPermissions: [DiscordPermission.Connect])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IMusicStreamingService musicStreamingService)
+public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IMusicStreamingService musicStreamingService, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<PlayerGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IMusicStreamingService _musicStreamingService = musicStreamingService;
+    private readonly IAzuraCastLookupService _lookup = lookup;
     private static readonly string AppName = SoftwareSharedUtils.GetAppName;
 
     [Command("change-volume")]
@@ -325,27 +325,15 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guild.Id, azuraCast, station);
         if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
-            await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
-        }
 
-        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
-            ? Crypto.Decrypt(azuraCastStation.ApiKey)
-            : Crypto.Decrypt(azuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         AzuraNowPlayingData? nowPlaying;
         try

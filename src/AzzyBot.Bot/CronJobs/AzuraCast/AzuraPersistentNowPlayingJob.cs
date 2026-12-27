@@ -8,7 +8,6 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.General;
 
@@ -71,11 +70,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             return;
         }
 
-        string apiKey = (!string.IsNullOrEmpty(station.ApiKey))
-            ? Crypto.Decrypt(station.ApiKey)
-            : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
 
         AzuraNowPlayingData? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId);
         if (nowPlaying?.IsOnline is not true)

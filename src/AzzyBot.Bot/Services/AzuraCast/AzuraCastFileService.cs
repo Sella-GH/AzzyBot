@@ -12,7 +12,6 @@ using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Serialization.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.General;
@@ -43,10 +42,7 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         if (!Directory.Exists(_azuraCast.FilePath))
             Directory.CreateDirectory(_azuraCast.FilePath);
 
-        Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
-            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
-            : Crypto.Decrypt(station.ApiKey);
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
 
         AzuraStation? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station.StationId);
         if (azuraStation is null)

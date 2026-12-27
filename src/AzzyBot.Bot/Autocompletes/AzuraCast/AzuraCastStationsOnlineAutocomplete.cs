@@ -6,10 +6,8 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Core.Enums.General;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
-using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -36,18 +34,14 @@ public sealed class AzuraCastStationsOnlineAutocomplete(ILogger<AzuraCastStation
 
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id, loadStations: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
             return [];
-        }
 
         if (!azuraCast.IsOnline)
             return [];
 
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
-        string apiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForInstance(azuraCast);
         IEnumerable<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
         IEnumerable<AzuraAdminStationConfig>? stationsOnline = await _azuraCast.GetStationsAdminConfigAsync(baseUrl, apiKey);
         if (stationsOnline is null)

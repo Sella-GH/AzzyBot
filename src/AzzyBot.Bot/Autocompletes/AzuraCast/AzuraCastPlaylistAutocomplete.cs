@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -11,10 +9,8 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Enums.General;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
-using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -43,19 +39,16 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
 
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
-        int stationId = Convert.ToInt32(context.Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+        int stationId = AzuraCastAutocompleteLookup.ReadStationOption(context);
         if (stationId is 0)
             return [];
 
         AzuraCastStationEntity? station;
         try
         {
-            station = await _dbActions.ReadAzuraCastStationAsync(guild.Id, stationId, loadAzuraCast: true, loadAzuraCastPreferences: true);
+            station = await AzuraCastAutocompleteLookup.ReadStationAsync(_dbActions, _logger, guild.Id, stationId);
             if (station is null)
-            {
-                _logger.DatabaseAzuraCastStationNotFound(guild.Id, 0, stationId);
                 return [];
-            }
         }
         catch (InvalidOperationException)
         {
@@ -64,11 +57,7 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
 
         bool needState = string.Equals(context.Command.Name, "switch-playlist", StringComparison.Ordinal);
         string? search = context.UserInput;
-        string apiKey = (!string.IsNullOrEmpty(station.ApiKey))
-            ? Crypto.Decrypt(station.ApiKey)
-            : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
         IEnumerable<AzuraPlaylist>? playlists;
         try
         {

@@ -91,6 +91,7 @@ public static class IServiceCollectionExtensions
 
             services.AddSingleton<IAzuraCastApiService, AzuraCastApiService>();
             services.AddSingleton<IAzuraCastFileService, AzuraCastFileService>();
+            services.AddSingleton<IAzuraCastLookupService, AzuraCastLookupService>();
             services.AddSingleton<IAzuraCastPingService, AzuraCastPingService>();
             services.AddSingleton<IAzuraCastUpdateService, AzuraCastUpdateService>();
             services.AddNCronJob(options =>

@@ -8,7 +8,6 @@ using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Serialization.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.General;
@@ -35,8 +34,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
 
     private async Task CheckForAzuraCastUpdatesCoreAsync(AzuraCastEntity azuraCast, bool forced)
     {
-        string apiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForInstance(azuraCast);
 
         string? body;
         try

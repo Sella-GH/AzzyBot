@@ -21,11 +21,8 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
-using AzzyBot.Data.Logging.General;
-using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.ContextChecks;
@@ -44,15 +41,15 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [RequireGuild]
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
 [AzuraCastOnlineCheck]
-public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webRequest, TimeProvider timeProvider)
+public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDiscordBotService botService, IWebRequestService webRequest, TimeProvider timeProvider, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<MusicGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly ICronJobManager _cronJobManager = cronJobManager;
-    private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IWebRequestService _webRequest = webRequest;
     private readonly TimeProvider _timeProvider = timeProvider;
+    private readonly IAzuraCastLookupService _lookup = lookup;
 
     [Command("get-song-history")]
     [Description("Get the song history of the selected station.")]
@@ -84,26 +81,15 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guild.Id, azuraCast, station);
         if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
-            await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
-        }
 
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
-        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
-            ? Crypto.Decrypt(azuraCastStation.ApiKey)
-            : Crypto.Decrypt(azuraCast.AdminApiKey);
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         string dateString = dateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         string dateStringFile = dateTime.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
@@ -176,26 +162,15 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(GetSongsInPlaylistAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guild.Id, azuraCast, station);
         if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
-            await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
-        }
 
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
-        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
-            ? Crypto.Decrypt(azuraCastStation.ApiKey)
-            : Crypto.Decrypt(azuraCast.AdminApiKey);
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         AzuraPlaylist? playlist;
         try
@@ -257,27 +232,15 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(GetNowPlayingAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guild.Id, azuraCast, station);
         if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
-            await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
-        }
 
-        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
-            ? Crypto.Decrypt(azuraCastStation.ApiKey)
-            : Crypto.Decrypt(azuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         AzuraNowPlayingData? nowPlaying;
         try
@@ -362,27 +325,15 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(SearchSongAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true, loadStationChecks: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true, loadStationChecks: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guild.Id, azuraCast, station);
         if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
-            await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
-        }
 
-        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
-            ? Crypto.Decrypt(azuraCastStation.ApiKey)
-            : Crypto.Decrypt(azuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         AzuraAdminStationConfig? stationConfig = await _azuraCastApi.GetStationAdminConfigAsync(baseUrl, apiKey, station);
         if (stationConfig is null)
@@ -544,27 +495,15 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guild.Id, azuraCast, station);
         if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
-            await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
-        }
 
-        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
-            ? Crypto.Decrypt(azuraCastStation.ApiKey)
-            : Crypto.Decrypt(azuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{fileName}"));
         await _webRequest.DownloadAsync(new(file.Url), filePath);

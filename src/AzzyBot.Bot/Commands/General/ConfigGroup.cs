@@ -22,7 +22,6 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Structs.AzuraCast;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging.General;
@@ -46,7 +45,7 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
+public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<ConfigGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
@@ -54,6 +53,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
+    private readonly IAzuraCastLookupService _lookup = lookup;
 
     [Command("add-azuracast")]
     [Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
@@ -253,13 +253,9 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     {
         _logger.CommandRequested(nameof(DeleteAzuraCastAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
-            await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
-        }
 
         FileSharedUtils.DeleteFiles(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-"));
         await _dbActions.DeleteAzuraCastAsync(guild.Id);
@@ -708,10 +704,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
                     AzuraStation? azuraStation = null;
                     try
                     {
-                        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
-                        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
-                            ? Crypto.Decrypt(azuraCast.AdminApiKey)
-                            : Crypto.Decrypt(station.ApiKey);
+                        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, station);
 
                         azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
                     }
