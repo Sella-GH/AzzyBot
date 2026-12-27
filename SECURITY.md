@@ -1,60 +1,41 @@
-# AzzyBot Security Policy
+# Security policy
 
-## Supported Versions
+This policy tells you how to report a vulnerability in AzzyBot privately, and what happens after you do.
+Thank you for helping to keep the project and its users safe.
 
-We expect that all users of the software, if they are interested in taking advantage of the latest bug and security fixes, remain up-to-date with the latest version of the software. Older versions of the software are not officially supported or maintained.
+## What this policy covers
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 2.11.x | :white_check_mark: |
-| 2.10.x | :x: |
-| 2.9.x | :x: |
-| 2.8.x | :x: |
-| 2.7.x | :x: |
-| 2.6.x | :x: |
-| 2.5.x | :x: |
-| 2.4.x | :x: |
-| 2.3.x | :x: |
-| 2.2.x | :x: |
-| 2.1.x | :x: |
-| 2.0.x | :x: |
-| 1.10.x | :x: |
-| 1.9.x | :x: |
-| 1.8.x | :x: |
-| 1.7.x | :x: |
+- The [bot](https://github.com/Sella-GH/AzzyBot/tree/main/src), its container images on ghcr.io and Docker Hub, and the archive of each release.
+- The scripts and workflows of this repository.
 
-## Reporting a Vulnerability
+A weakness in a service or library that the bot builds on, such as [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus), [Lavalink](https://github.com/lavalink-devs/Lavalink) or [AzuraCast](https://github.com/AzuraCast/AzuraCast), belongs to that project, not here.
+When it also changes what AzzyBot has to do, tell us once a fix exists.
 
-AzzyBot utilizes code scanning via GitHub Actions and various checks from our development team to keep our software as secure as possible for our users, however, no software is perfect.
+## Supported versions
 
-We recommend using GitHub [Security Advisories](https://github.com/Sella-GH/AzzyBot/security/advisories/new) to report vulnerabilities directly to us.
+Only the newest version receives fixes.
 
-## In Scope
+## Reporting a vulnerability
 
-AzzyBot uses several pieces of upstream software as part of our project's operation. If the security issue being reported is relevant to one of those tools, you should contact the maintainers of that piece of software directly to work toward a resolution, then follow up with our team to inform us when a fix is available that we should incorporate into our software.
+Do not open a public issue, discussion or pull request about a vulnerability, and never post a password, a key or a host name anywhere.
 
-You can report any vulnerabilities directly to us if they relate to the core AzzyBot application.
+1. Open [Report a vulnerability](https://github.com/Sella-GH/AzzyBot/security/advisories/new), also found in the **Security** tab of the repository.
+   The report stays private to you and the maintainers until a fix is published.
+2. Name the affected version or commit, the steps that reproduce the problem and what an attacker gains.
+   Replace your secrets and host names with placeholders such as `<key>` and `<host>`.
 
-## Out of Scope
+## What happens next
 
-AzzyBot is not responsible for the development or maintenance of several pieces of "upstream" software that we incorporate into our own product. This list of software includes, but is not limited to:
-* [.NET 11](https://github.com/dotnet/runtime/)
-* [AzuraCast](https://github.com/AzuraCast/AzuraCast)
-* [Dameng.SepEx](https://github.com/dameng324/Dameng.SepEx)
-* [Docker](https://docker.com/)
-* [Docker Compose](https://docker.com/)
-* [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus)
-* [Lavalink](https://github.com/lavalink-devs/Lavalink)
-* [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET)
-* [Microsoft.EntityFrameworkCore](https://github.com/dotnet/efcore)
-* [Microsoft.Extensions.X Libs](https://github.com/dotnet/runtime)
-* [NCronJob](https://github.com/NCronJob-Dev/NCronJob)
-* [Npsql](https://github.com/npgsql/npgsql)
-* [Npsql.EntityFrameworkCore.PostgreSQL](https://github.com/npgsql/efcore.pg)
-* [NReco.Logging.File](https://github.com/NReco/Logging)
-* [Roslynator](https://github.com/dotnet/roslynator)
-* [Sep](https://github.com/nietras/Sep)
-* [SonarAnalyzer.CSharp](https://github.com/SonarSource/sonar-dotnet)
-* [TagLibSharp2](https://github.com/decriptor/TagLibSharp2)
+The maintainers confirm the report, work on a fix with you, and agree with you on a date to publish it.
+The fix is published with a GitHub security advisory, which can credit you if you wish.
 
-If you identify a security issue with any of those pieces of software, we encourage you to report it to them directly. If the issue also affects AzzyBot's implementation of the software, please let us know if and when a resolution is available so that we can update our own software to incorporate the fix.
+## If your own secret leaked
+
+A secret that was posted publicly, also in an issue that was deleted later, must be treated as known.
+This holds for your bot token and your AzuraCast API keys, for example.
+Revoke it where it was issued and create a new one, because removing the post is not enough.
+
+## Related
+
+- The rules that the code follows for secrets, logs and outside input are in the [security rules](https://github.com/Sella-GH/AzzyBot/blob/main/docs/000-handbook/080-security.md).
+- The [code of conduct](https://github.com/Sella-GH/AzzyBot/blob/main/CODE_OF_CONDUCT.md) covers how people treat each other in this project.

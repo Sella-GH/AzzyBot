@@ -1,0 +1,88 @@
+---
+title: Add a command
+type: guide
+summary: Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date.
+audience: [agent, human]
+covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Utilities/AzzyHelp.cs, src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/DiscordBotService.cs]
+last_reviewed: 2026-12-27
+status: current
+---
+
+# Add a command
+
+Follow this guide to add a slash command, in a group that exists or in a new one.
+The bot builds its commands with [DSharpPlus.Commands](https://dsharpplus.github.io/DSharpPlus/).
+
+## Before you start
+
+- [Set up your machine](../200-development/005-setup.md), so that you can try the command on your own server.
+- Read [the rules for commands](../000-handbook/145-code-rules-of-azzybot.md#commands) and [the list of the groups](../100-architecture/005-overview.md).
+
+## Steps
+
+### Write the method
+
+The groups are nested classes in `src/AzzyBot.Bot/Commands`, one file for each module.
+A method of a group becomes a subcommand, and its parameters become the options:
+
+```csharp
+[Command("ping"), Description("Answers with a short sign of life.")]
+public async ValueTask PingAsync(SlashCommandContext context)
+{
+    ArgumentNullException.ThrowIfNull(context);
+
+    _logger.CommandRequested(nameof(PingAsync), context.User.Username);
+
+    await context.EditResponseAsync("Pong!");
+}
+```
+
+- Give the command and every parameter a `Description`, because the help command leaves out a command without one.
+- A custom check of the command or its group has already deferred the answer, so edit it.
+  Without such a check, call `context.DeferResponseAsync()` first.
+- Offer fixed values with a class in `Commands/Choices` and values that depend on the server with one in `Commands/Autocompletes`.
+- Put a text that several places use into [GeneralStrings](../../src/AzzyBot.Bot/Helpers/GeneralStrings.cs).
+- Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
+
+### Add the checks
+
+A check is an attribute on the method or on the group.
+The custom ones are in `Commands/Checks`:
+
+| Attribute | What it refuses | A list that names commands |
+|---|---|---|
+| `ModuleActivatedCheck` | A server without accepted legal terms or without the module | No |
+| `AzuraCastOnlineCheck` | An instance that is offline | No |
+| `AzuraCastDiscordPermCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
+| `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
+| `FeatureAvailableCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
+
+- Where a list names commands, add yours with its group, such as `dj skip-song`.
+- A new check needs an attribute class, its registration with `AddCheck` in [IServiceCollectionExtensions](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs) and an answer in `RespondToChecksExceptionAsync` of [DiscordBotService](../../src/AzzyBot.Bot/Services/DiscordBotService.cs).
+
+### Register a new group
+
+A subcommand of an existing group needs nothing here.
+A new group needs two entries by hand:
+
+1. `c.AddCommand(typeof(...))` in `IServiceCollectionExtensions`, with `settings.ServerId` as the second argument when only the home server gets it.
+2. A case with its name in `CheckIfMemberHasPermission` of [AzzyHelp](../../src/AzzyBot.Bot/Utilities/AzzyHelp.cs), or the help command hides the group.
+
+### Tell the users
+
+Add the command under `## Unreleased` in [CHANGELOG.md](../../CHANGELOG.md), and to the features in [README.md](../../README.md) when it adds one.
+
+## Check the result
+
+Build all four [configurations](../200-development/015-build-and-test.md#the-configurations), then start the bot and try the command on your server:
+
+```bash
+cd src/AzzyBot.Bot
+dotnet run
+```
+
+The command appears when you type `/`, `/core help` describes it, and a member without the permission gets the answer of the check.
+
+## Related
+
+- [Change the database](005-change-the-database.md), when the command stores something.
