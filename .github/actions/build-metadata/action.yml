@@ -1,9 +1,9 @@
 name: "Build Metadata"
-description: "Computes build datetime and lines-of-code metrics shared across workflows"
+description: "Gets the date of the commit and the lines of source code. Needs a checkout before it."
 
 outputs:
   datetime:
-    description: "Current date/time in YYYY-MM-DDTHH:mm:ss"
+    description: "Date and time of the commit in UTC, as YYYY-MM-DDTHH:mm:ss"
     value: ${{ steps.get-datetime.outputs.time }}
   loc_cs:
     description: "Total lines of C#/MSBuild source code"
@@ -12,14 +12,17 @@ outputs:
 runs:
   using: "composite"
   steps:
+    # The date of the commit and not of the run, so a build of the same commit has the same value
     - name: Get Date and Time
       id: get-datetime
-      uses: Kaven-Universe/github-action-current-date-time@7c1d8465d1bfd7d35466d2ee82a8e460780561ae # v1.5.0
-      with:
-        format: "YYYY-MM-DDTHH:mm:ss"
+      shell: bash
+      env:
+        TZ: UTC0
+      run: |
+        time="$(git log -1 --date=format-local:'%Y-%m-%dT%H:%M:%S' --format=%cd)"
+        printf 'time=%s\n' "${time}" >> "${GITHUB_OUTPUT}"
 
     - name: Calculate Lines of Source Code
-      if: ${{ github.actor != 'dependabot[bot]' }}
       id: get-loc_cs
       uses: PavanMudigonda/lines-of-code-reporter@de8bca4aac0aa952e9c9f771b30b0b3ad2c73958 # v1.8
       with:

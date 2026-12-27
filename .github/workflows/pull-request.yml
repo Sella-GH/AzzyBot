@@ -1,0 +1,19 @@
+# Checks a pull request. It reads the repository only and gets no secret, because anybody can open one.
+name: Pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    permissions:
+      contents: read
+    uses: $/.github/workflows/checks.yml

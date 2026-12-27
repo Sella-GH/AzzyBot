@@ -111,26 +111,30 @@ The bot uses a modular architecture with two main modules:
 ## GitHub Actions & CI/CD Pipeline
 
 ### Workflow Files
-- **docker.yml**: Multi-platform Docker image builds (Ubuntu/Alpine, AMD64/ARM64)
+- **pull-request.yml**: Calls `checks.yml` for every pull request, without a secret
+- **checks.yml**: Builds the solution in all four configurations without warnings and tests the scripts (called only)
+- **images.yml**: Publishes the images of `main` and `dev/**`
+- **images-build.yml**: Multi-platform Docker image builds (Ubuntu/Alpine, AMD64/ARM64), pushed to ghcr.io by digest (called only)
+- **images-publish.yml**: Tags the images on ghcr.io and copies them to Docker Hub (called only)
 - **sonarcloud.yml**: Code quality analysis with SonarCloud
 - **codeql-csharp.yml**: Security analysis with GitHub CodeQL for C# code
 - **codeql-actions.yml**: Security analysis with GitHub CodeQL for GitHub Actions
 - **hcl-appscan-codesweep.yml**: Additional security scanning with HCL AppScan CodeSweep
 - **dependabot.yml**: Automated dependency updates configuration
-- **release.yml**: Automated releases with tagging and artifact building
-- **tag-creation.yml**: Automated tag creation workflow (reusable)
+- **release.yml**: Releases a version, started by hand only
 - **backports.yml**: Backports a merged pull request when the owner, a member or a collaborator comments `/backport to rel/<version>` on it
 
 ### Action Pinning
 - Every `uses:` of an external action or reusable workflow is pinned to a full commit SHA, with the version or branch in a comment (for example `# v6.1.0`)
-- The repository's Actions allowlist permits `korthout/backport-action` and the reusable workflow of `dotnet/arcade` in `docker.yml` with `@*`, so a new SHA needs no settings change
+- The repository's Actions allowlist permits `korthout/backport-action` with `@*`, so a new SHA needs no settings change
 
 ### CI/CD Process
 1. **Triggers**:
    - CodeQL for C# and for GitHub Actions run on every push except to `rel/**`, because both checks (`Analyze (csharp)`, `Analyze (actions)`) are required on `main`
-   - No workflow except `docker.yml` deletes old runs: a run records what happened, and deleting it also deletes its check runs, without which a pull request cannot merge
+   - No workflow deletes old runs: a run records what happened, and deleting it also deletes its check runs, without which a pull request cannot merge
    - SonarCloud runs on pushes that change `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.slnx` or `**.yml`, except pushes by Dependabot, whose runs get no `SONAR_TOKEN`
-   - Docker builds run on pushes to `dev/**`, `main` and `rel/**` that change code, `CHANGELOG.md` or a Dockerfile
+   - Images are published on pushes to `main` and `dev/**` that change code, `CHANGELOG.md`, a Dockerfile or these image workflows
+   - A release is started by hand, and nothing in a commit message starts anything
    - HCL AppScan CodeSweep runs on pull requests
 2. **Build Process**:
         ```bash
@@ -143,13 +147,17 @@ The bot uses a modular architecture with two main modules:
    - SonarCloud analysis (code quality, bugs, code smells)
    - CodeQL security scanning for C# code and GitHub Actions
    - HCL AppScan CodeSweep (additional security scanning on PRs)
-5. **Docker Builds**: Multi-platform images (linux/amd64, linux/arm64) for both Ubuntu and Alpine, pushed to Docker Hub
-6. **Release Process**:
-   - Automated on commit messages containing `[release]` or `[pre-release]`
-   - Creates git tags automatically
-   - Builds Docker images and .NET binaries
-   - Generates release notes from CHANGELOG.md
-   - Publishes to GitHub Releases and Docker Hub
+5. **Docker Builds**: Multi-platform images (linux/amd64, linux/arm64) for both Ubuntu and Alpine, on Docker Hub (`sellagh/azzybot`) and ghcr.io (`ghcr.io/sella-gh/azzybot`)
+   - `main` publishes `dev` and `dev-alpine` (configuration `Docker-debug`) on both
+   - A `dev/**` branch publishes its own name, with and without `-alpine`, on ghcr.io only
+   - No other branch publishes anything
+   - Only the Docker Hub job of `images-publish.yml` reads the Docker Hub secrets, from the environment `docker-hub`
+6. **Release Process** (`release.yml`, `scripts/New-ReleasePlan.ps1`):
+   - Raise `<Version>` in `Directory.Build.props` and move the entries under `## Unreleased` in `CHANGELOG.md` below `## <version> - <YYYY-MM-DD>`
+   - Start the workflow by hand on `main` or a `release/<version>` branch
+   - It runs the checks, builds the images and the archive, tags the commit, publishes the images, attests them and publishes the GitHub release last
+   - Image tags: `X.Y.Z` always, `X.Y` for the highest patch of its minor, `X` and `latest` for the highest release, each also with `-alpine`
+   - A prerelease (`X.Y.Z-rc.N`) gets only its own tag
 7. **Dependabot Integration**:
    - Daily dependency checks for NuGet packages, GitHub Actions, and .NET SDK
    - Every pull request of Dependabot is merged by hand after its checks pass
@@ -192,6 +200,7 @@ docker-compose -f docker-compose.dev.yml down
 - `sellagh/azzybot:dev` - Development Ubuntu-based image
 - `sellagh/azzybot:latest-alpine` - Production Alpine-based image (smaller size)
 - `sellagh/azzybot:dev-alpine` - Development Alpine-based image
+- The same tags on `ghcr.io/sella-gh/azzybot`, and the version tags of a release (`X.Y.Z`, `X.Y`, `X`)
 
 **Multi-Platform Support:**
 - linux/amd64 (x86-64)

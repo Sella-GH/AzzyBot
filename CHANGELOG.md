@@ -1,6 +1,8 @@
 ## Unreleased
 ### General
 - Upgraded to .NET 11
+- The Docker images are also available on GitHub as `ghcr.io/sella-gh/azzybot`
+- Every release has version tags that you can pin, such as `X.Y.Z`, `X.Y` or `X`, each also with `-alpine`
 
 ### Improvements
 - Reworked a lot of code to comply with new Analyzer rules and to be more aligned with C# best practices
@@ -19,6 +21,7 @@
 - Errors that stop the bot are logged again instead of being hidden behind a follow-up error
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
 - The IPv6 address lookup is no longer skipped when the IPv4 lookup fails
+- The release archive now holds the empty folders for backups, certificates, logs and AzuraCast files
 
 ### Dependencies
 - Added [Meziantou.Analyzer](https://github.com/Meziantou/Meziantou.Analyzer) in version 3.0.355

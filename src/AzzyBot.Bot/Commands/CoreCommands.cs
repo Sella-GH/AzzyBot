@@ -30,7 +30,7 @@ using Microsoft.Extensions.Options;
 namespace AzzyBot.Bot.Commands;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
-public sealed class CoreCommands
+public static class CoreCommands
 {
     [Command("core"), RequireGuild, ModuleActivatedCheck([AzzyModules.LegalTerms])]
     public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cronJobManager, IDbActions dbActions)
