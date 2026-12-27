@@ -37,12 +37,12 @@ public static class Crypto
         ArgumentException.ThrowIfNullOrWhiteSpace(plain);
         ArgumentOutOfRangeException.ThrowIfNotEqual(key.Length, 32);
 
-        byte[] nonce = new byte[12]; // 96-bit nonce
+        byte[] nonce = new byte[12];
         RandomNumberGenerator.Fill(nonce);
 
         byte[] plainBytes = Encoding.UTF8.GetBytes(plain);
         byte[] cipherBytes = new byte[plainBytes.Length];
-        byte[] tagBytes = new byte[16]; // 128-bit tag
+        byte[] tagBytes = new byte[16];
 
         using AesGcm aes = new(key, 16);
         aes.Encrypt(nonce, plainBytes, cipherBytes, tagBytes);

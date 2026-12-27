@@ -171,7 +171,8 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (await dbContext.Guilds.AnyAsync(g => g.UniqueId == guildId))
             return;
 
-        await dbContext.Guilds.AddAsync(new() { UniqueId = guildId });
+        GuildEntity guild = new() { UniqueId = guildId };
+        await dbContext.Guilds.AddAsync(guild);
         await dbContext.SaveChangesAsync();
     }
 
@@ -805,7 +806,6 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             guild.ReminderLeaveDate = reminderLeaveDate.Value;
         }
-        // Reset the leave date if the guild has accepted the legals and configured the bot
         else if (guild.LegalsAccepted && guild.ConfigSet)
         {
             guild.ReminderLeaveDate = DateTimeOffset.MinValue;

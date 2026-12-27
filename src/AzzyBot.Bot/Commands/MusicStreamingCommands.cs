@@ -373,7 +373,11 @@ public static class MusicStreamingCommands
             if (!await _musicStreaming.ClearQueueAsync(context, songNumber))
                 return;
 
-            await context.EditResponseAsync((songNumber is -1) ? "The queue was cleared successfully." : string.Create(CultureConstants.UserText, $"I removed the song with the number **{songNumber}**."));
+            string response = (songNumber is -1)
+                ? "The queue was cleared successfully."
+                : string.Create(CultureConstants.UserText, $"I removed the song with the number **{songNumber}**.");
+
+            await context.EditResponseAsync(response);
         }
 
         [Command("resume")]
@@ -431,7 +435,8 @@ public static class MusicStreamingCommands
             if (!await _musicStreaming.SkipSongAsync(context, count))
                 return;
 
-            string textRes = string.Create(CultureConstants.UserText, $"I skipped **{count}** {((count is 1) ? "song" : "songs")}.");
+            string songWord = (count is 1) ? "song" : "songs";
+            string textRes = string.Create(CultureConstants.UserText, $"I skipped **{count}** {songWord}.");
             await context.EditResponseAsync(textRes);
         }
 

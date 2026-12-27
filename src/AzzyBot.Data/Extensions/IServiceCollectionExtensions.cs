@@ -24,7 +24,6 @@ public static class IServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(settings);
 
-            // Set the encryption key
             Crypto.SetEncryptionKey(Encoding.UTF8.GetBytes(settings.EncryptionKey));
 
             #region Local Methods

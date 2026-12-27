@@ -327,7 +327,7 @@ public static class ConfigCommands
                 if (notificationsChannel is not null)
                     channels[0] = notificationsChannel.Id;
 
-                if (outagesChannel is not null && channels.Length > 1)
+                if (outagesChannel is not null && channels.Length is > 1)
                 {
                     channels[1] = outagesChannel.Id;
                 }

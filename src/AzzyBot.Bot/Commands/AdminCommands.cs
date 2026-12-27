@@ -106,7 +106,7 @@ public static class AdminCommands
                 stringBuilder.AppendLine("I am in the following servers:");
                 foreach (DiscordGuild guild in guilds.Values)
                 {
-                    if (stringBuilder.Length + TooManyServers.Length > 2000)
+                    if (stringBuilder.Length + TooManyServers.Length is > 2000)
                     {
                         stringBuilder.AppendLine(TooManyServers);
                         break;
@@ -119,12 +119,10 @@ public static class AdminCommands
             }
             else if (!ulong.TryParse(serverId, out ulong guildIdValue))
             {
-                // If an invalid server id is provided error out
                 await context.EditResponseAsync(GeneralStrings.GuildIdInvalid);
             }
             else if (guildIdValue is not 0)
             {
-                // If a valid server id is provided, show detailed information about that server
                 if (!guilds.TryGetValue(guildIdValue, out DiscordGuild? guild))
                 {
                     _logger.DiscordItemNotFound(nameof(DiscordGuild), guildIdValue);
@@ -271,7 +269,7 @@ public static class AdminCommands
         private async ValueTask SendMessageAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, string message)
         {
             const string DmAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
-            string newMessage = message.Replace("\\n", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
+            string newMessage = message.Replace("""\n""", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
             IReadOnlyList<GuildEntity> dbGuilds = await _dbActions.ReadGuildsAsync(loadGuildPrefs: true);
             foreach (DiscordGuild guild in guilds.Values)
             {
@@ -282,8 +280,6 @@ public static class AdminCommands
                     continue;
                 }
 
-                // If there is a notification channel set we use that
-                // Otherwise we send a DM to the owner
                 if (guildEntity.ConfigSet && guildEntity.Preferences.AdminNotifyChannelId is not 0)
                 {
                     await _botService.SendMessageAsync(guildEntity.Preferences.AdminNotifyChannelId, newMessage);

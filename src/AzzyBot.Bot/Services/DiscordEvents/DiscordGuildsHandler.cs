@@ -102,7 +102,6 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
 #endif
             return;
 
-        // Start the Guild Reminder Check
         _cron.RunAzzyBotInactiveGuildJob();
         azzy.LastGuildReminderCheck = DateTimeOffset.UtcNow;
         await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);

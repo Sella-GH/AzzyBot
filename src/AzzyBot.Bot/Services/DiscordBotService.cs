@@ -181,7 +181,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         _logger.ExceptionOccurred(ex);
 
-        // Handle the special case when it's a command exception
         string timestampString = timestamp.ToString("G", CultureConstants.UserText);
         DiscordEmbed embed;
         if (ctx is not null)
@@ -343,7 +342,11 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 }
                 else if (string.Equals(info[0], "DJ", StringComparison.Ordinal))
                 {
-                    message = message.Replace("{0}", $"<@&{((station.Preferences.StationDjRoleId is 0) ? station.Preferences.StationAdminRoleId : station.Preferences.StationDjRoleId)}>", StringComparison.OrdinalIgnoreCase);
+                    ulong djRoleId = (station.Preferences.StationDjRoleId is 0)
+                        ? station.Preferences.StationAdminRoleId
+                        : station.Preferences.StationDjRoleId;
+
+                    message = message.Replace("{0}", $"<@&{djRoleId}>", StringComparison.OrdinalIgnoreCase);
                 }
             }
 
@@ -602,10 +605,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         string botVersion = SoftwareStats.GetAppVersion;
         string botIconUrl = _client.CurrentUser.AvatarUrl;
 
+        string description = (values.Exception.Message.Length is <= 4096)
+            ? values.Exception.Message
+            : "Description too big for embed.";
+
         DiscordEmbedBuilder builder = new()
         {
             Title = values.Exception.GetType().Name,
-            Description = (values.Exception.Message.Length is <= 4096) ? values.Exception.Message : "Description too big for embed.",
+            Description = description,
             Color = DiscordColor.Red
         };
 
@@ -667,7 +674,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         if (embeds?.Count > 0)
         {
-            if (embeds.Count > 10)
+            if (embeds.Count is > 10)
             {
                 _logger.TooManyEmbeds(embeds.Count);
                 builder.AddEmbeds(embeds.Take(10));
@@ -690,7 +697,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             foreach (string path in filePaths)
             {
                 FileInfo fileInfo = new(path);
-                if (fileInfo.Length > MaxFileSize || allFileSize > MaxFileSize)
+                if (fileInfo.Length is > MaxFileSize || allFileSize is > MaxFileSize)
                     break;
 
                 allFileSize += fileInfo.Length;

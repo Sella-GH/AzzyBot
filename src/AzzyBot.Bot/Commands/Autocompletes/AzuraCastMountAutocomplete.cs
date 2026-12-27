@@ -78,7 +78,6 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
         AzzyIpAddressModel ipAddresses = await _webRequest.GetIpAddressesAsync();
         string? playingMountPoint = listeners?.FirstOrDefault(l => string.Equals(l.Ip, ipAddresses.Ipv4, StringComparison.Ordinal) || string.Equals(l.Ip, ipAddresses.Ipv6, StringComparison.Ordinal))?.MountName;
 
-        // List all available mounts
         string? search = context.UserInput;
         int maxMounts = (stationModel.HlsEnabled) ? 24 : 25;
         List<DiscordAutoCompleteChoice> results = [with(25)];
@@ -103,7 +102,8 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
                 name.Append(mount.Name);
             }
 
-            name.Append(CultureConstants.UserText, $" - {mount.Listeners.Total} {((mount.Listeners.Total is not 1) ? "Listeners" : "Listener")}");
+            string listenerWord = (mount.Listeners.Total is not 1) ? "Listeners" : "Listener";
+            name.Append(CultureConstants.UserText, $" - {mount.Listeners.Total} {listenerWord}");
             if (mount.IsDefault && !stationModel.HlsIsDefault)
                 name.Append(" (Default)");
 
@@ -126,7 +126,8 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
 
             name.Append("HTTP Live Streaming ");
             name.Append(CultureConstants.UserText, $"({hlsMinBitrate} - {hlsMaxBitrate} kbps - AAC) ");
-            name.Append(CultureConstants.UserText, $"- {hlsListeners} {((hlsListeners is not 1) ? "Listeners" : "Listener")}");
+            string listenerWord = (hlsListeners is not 1) ? "Listeners" : "Listener";
+            name.Append(CultureConstants.UserText, $"- {hlsListeners} {listenerWord}");
             if (stationModel.HlsIsDefault)
                 name.Append(" (Default)");
 

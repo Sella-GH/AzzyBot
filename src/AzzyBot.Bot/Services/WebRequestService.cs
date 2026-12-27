@@ -370,7 +370,7 @@ public sealed class WebRequestService : IWebRequestService
             PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
 
             HttpResponseMessage response = await client.SendAsync(request);
-            if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries >= MaxRetries)
+            if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries is >= MaxRetries)
                 return new(response, request.Headers, retries);
 
             TimeSpan delay;
@@ -401,8 +401,9 @@ public sealed class WebRequestService : IWebRequestService
         if (acceptImage && acceptJson)
             throw new ArgumentException("Cannot accept both image and JSON content types.");
 
+        // Manual to allow all image types.
         if (acceptImage)
-            request.Headers.Accept.Add(new("image/*")); // Manual to allow all image types
+            request.Headers.Accept.Add(new("image/*"));
 
         if (acceptJson)
             request.Headers.Accept.Add(new(MediaTypeJson));

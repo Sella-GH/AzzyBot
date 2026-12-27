@@ -54,7 +54,6 @@ public static class IServiceCollectionExtensions
             // Otherwise DI doesn't work properly.
             services.AddSingleton<ICoreServiceHost, CoreServiceHost>().AddHostedService(static s => s.GetRequiredService<ICoreServiceHost>());
 
-            // Register the database services
             services.AzzyBotDataServices(dbSettings);
 
             services.DiscordClient(botSettings.BotToken);
@@ -97,7 +96,8 @@ public static class IServiceCollectionExtensions
                 o.AddJob<AzuraCheckFileChangesJob>(j => j.WithName(nameof(AzuraCheckFileChangesJob)).WithCronExpression(everyHour));
                 o.AddJob<AzuraCheckUpdatesJob>(j => j.WithName(nameof(AzuraCheckUpdatesJob)).WithCronExpression(every6Hours));
                 o.AddJob<AzuraPersistentNowPlayingJob>(static j => j.WithName(nameof(AzuraPersistentNowPlayingJob)).WithCronExpression(EveryMinute));
-                o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob))); // This job is not intended to be run at a certain time, it will only be requested!
+                // This job is not intended to be run at a certain time, it will only be requested!
+                o.AddJob<AzuraRequestJob>(static j => j.WithName(nameof(AzuraRequestJob)));
                 o.AddJob<AzuraStatusPingJob>(j => j.WithName(nameof(AzuraStatusPingJob)).WithCronExpression(every15Minutes));
                 o.AddJob<AzzyBotCheckPermissionsJob>(j => j.WithName(nameof(AzzyBotCheckPermissionsJob)).WithCronExpression(every12Hours));
                 o.AddJob<AzzyBotInactiveGuildJob>(j => j.WithName(nameof(AzzyBotInactiveGuildJob)).WithCronExpression(everyDay));
@@ -111,7 +111,11 @@ public static class IServiceCollectionExtensions
             services.AddLavalink();
             services.ConfigureLavalink(config =>
             {
-                Uri baseAddress = new((botSettings.IsRunningInContainer) ? "http://AzzyBot-Ms:2333" : "http://localhost:2333");
+                string defaultAddress = (botSettings.IsRunningInContainer)
+                    ? "http://AzzyBot-Ms:2333"
+                    : "http://localhost:2333";
+
+                Uri baseAddress = new(defaultAddress);
                 if (musicSettings is not null)
                 {
                     if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
@@ -186,6 +190,12 @@ public static class IServiceCollectionExtensions
         private void DiscordClientCommands(AzzyBotSettings settings)
         {
             services.AddSingleton<DiscordCommandsErrorHandler>();
+            CommandsConfiguration commandsConfiguration = new()
+            {
+                RegisterDefaultCommandProcessors = false,
+                UseDefaultCommandErrorHandler = false
+            };
+
             services.AddCommandsExtension
             (
                 (sp, c) =>
@@ -216,19 +226,17 @@ public static class IServiceCollectionExtensions
                     c.AddCheck<FeatureAvailableCheck>();
                     c.AddCheck<ModuleActivatedCheck>();
 
-                    SlashCommandProcessor slashCommandProcessor = new(new SlashCommandConfiguration()
+                    SlashCommandConfiguration slashCommandConfiguration = new()
                     {
                         NamingPolicy = new KebabCaseNamingPolicy()
-                    });
+                    };
+
+                    SlashCommandProcessor slashCommandProcessor = new(slashCommandConfiguration);
                     slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
 
                     c.AddProcessor(slashCommandProcessor);
                 },
-                new CommandsConfiguration()
-                {
-                    RegisterDefaultCommandProcessors = false,
-                    UseDefaultCommandErrorHandler = false
-                }
+                commandsConfiguration
             );
         }
 

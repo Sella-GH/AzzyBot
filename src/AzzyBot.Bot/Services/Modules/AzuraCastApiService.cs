@@ -64,7 +64,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     private async Task CheckForAdminApiPermissionsAsync(AzuraCastEntity azuraCast)
     {
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
-        string apiUrl = $"{baseUrl}api"; // Omit the trailing slash because it's an Uri
+        // No slash before "api", because the text of the Uri already ends with one.
+        string apiUrl = $"{baseUrl}api";
         string adminApiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
         List<Uri> apis =
         [
@@ -96,7 +97,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     private async Task CheckForStationApiPermissionsAsync(AzuraCastStationEntity station)
     {
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        string apiUrl = $"{baseUrl}api"; // Omit the trailing slash because it's an Uri
+        // No slash before "api", because the text of the Uri already ends with one.
+        string apiUrl = $"{baseUrl}api";
         int stationId = station.StationId;
         string adminApiKey = Crypto.Decrypt(station.AzuraCast.AdminApiKey);
         AzuraAdminStationConfigModel? config = await GetStationAdminConfigAsync(baseUrl, adminApiKey, stationId);
@@ -204,7 +206,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             AzuraErrorModel? error;
             try
             {
-                // See if we can catch an error message
                 error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraErrorModel);
                 if (error is not null && error.Code is not 0)
                 {
@@ -239,7 +240,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             AzuraErrorModel? error;
             try
             {
-                // See if we can catch an error message
                 error = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraErrorModel);
                 if (error is not null)
                 {
@@ -323,7 +323,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
-        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Reports}/{AzuraApiEndpoints.Requests}/{((requestId is 0) ? AzuraApiEndpoints.Clear : requestId)}");
+        string target = (requestId is 0) ? AzuraApiEndpoints.Clear : requestId.ToString(CultureInfo.InvariantCulture);
+        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Reports}/{AzuraApiEndpoints.Requests}/{target}");
 
         if (requestId is 0)
         {
@@ -701,7 +702,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Files}/{AzuraApiEndpoints.Batch}");
 
-        // Get the last slash to separate the path from the song
         int lastSlash = songPath.LastIndexOf('/', StringComparison.Ordinal);
         if (lastSlash is -1)
             throw new InvalidOperationException($"Invalid song path: {songPath}.");

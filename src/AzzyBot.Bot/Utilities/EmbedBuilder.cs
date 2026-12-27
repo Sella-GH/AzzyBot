@@ -41,7 +41,7 @@ public static class EmbedBuilder
     private const string NotSetString = "Not set.";
     private const string StationString = "Station";
     private const string TitleString = "Title";
-    private const string DateTimeString = @"hh\:mm\:ss";
+    private const string DateTimeString = """hh\:mm\:ss""";
 
     #endregion Constants
 
@@ -201,27 +201,31 @@ public static class EmbedBuilder
 
         if (!string.IsNullOrEmpty(data.NowPlaying.Song.Artist))
         {
-            fields.Add(ArtistString, new(data.NowPlaying.Song.Artist
+            string artist = data.NowPlaying.Song.Artist
                 .Replace(",", " &", StringComparison.Ordinal)
-                .Replace(";", " & ", StringComparison.Ordinal), isInline: true));
+                .Replace(";", " & ", StringComparison.Ordinal);
+
+            fields.Add(ArtistString, new(artist, isInline: true));
         }
 
         if (!string.IsNullOrEmpty(data.NowPlaying.Song.Album))
         {
-            fields.Add(AlbumString, new(data.NowPlaying.Song.Album
+            string album = data.NowPlaying.Song.Album
                 .Replace(",", " &", StringComparison.Ordinal)
-                .Replace(";", " & ", StringComparison.Ordinal), isInline: true));
+                .Replace(";", " & ", StringComparison.Ordinal);
+
+            fields.Add(AlbumString, new(album, isInline: true));
         }
 
         if (!string.IsNullOrEmpty(data.NowPlaying.Song.Genre))
             fields.Add(GenreString, new(data.NowPlaying.Song.Genre, isInline: true));
 
         bool isLive = data.Live.IsLive;
-        bool isIcecastLive = data.NowPlaying.Duration is 0; // Fix for #305 because you can also stream over Icecast
+        // Fix for #305 because you can also stream over Icecast.
+        bool isIcecastLive = data.NowPlaying.Duration is 0;
 
         if (isLive)
         {
-            // Calculate the streaming time before we use it
             DateTimeOffset streamStart = (data.Live.BroadcastStart is not null)
                 ? DateTimeOffset.FromUnixTimeSeconds(data.Live.BroadcastStart.Value)
                 : DateTimeOffset.Now;
@@ -322,7 +326,10 @@ public static class EmbedBuilder
             body.AppendLine(onlineChangelog);
 
         if (body.Length is > 4096 || Title.Length + body.Length is > 6000)
-            body = new($"The changelog is too big to display it in an Embed, you can view it [here]({((isRolling) ? AzuraCastRollingUrl : AzuraCastStableUrl)}).");
+        {
+            Uri changelogUrl = (isRolling) ? AzuraCastRollingUrl : AzuraCastStableUrl;
+            body = new($"The changelog is too big to display it in an Embed, you can view it [here]({changelogUrl}).");
+        }
 
         return CreateBasicEmbed(Title, body.ToString(), DiscordColor.White);
     }
@@ -529,7 +536,6 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(commands.Count);
 
-        // Make the first letter an uppercase one and append the rest
         string title = $"Command List For {string.Concat(commands[0].SubCommand[0].ToString().ToUpperInvariant(), commands[0].SubCommand.AsSpan(1))} Group";
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(commands.Count, StringComparer.Ordinal);
@@ -630,13 +636,21 @@ public static class EmbedBuilder
         const string Title = "Settings Overview";
         string description = $"Here are all settings which are currently set for **{serverName}**";
 
+        string adminRoleName = (!string.IsNullOrEmpty(adminRole?.Trim()) && adminRole.Trim() is not "()")
+            ? adminRole.Trim()
+            : NotSetString;
+
+        string adminNotifyChannel = (guild.Preferences.AdminNotifyChannelId is > 0)
+            ? $"<#{guild.Preferences.AdminNotifyChannelId}>"
+            : NotSetString;
+
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(5, StringComparer.Ordinal)
         {
             ["Configuration Complete"] = new(Misc.GetReadableBool(guild.ConfigSet, ReadableBools.YesNo)),
             ["Legals Accepted"] = new(Misc.GetReadableBool(guild.LegalsAccepted, ReadableBools.YesNo)),
             ["Server ID"] = new(guild.UniqueId.ToString(CultureConstants.UserText)),
-            ["Admin Role"] = new((!string.IsNullOrEmpty(adminRole?.Trim()) && adminRole.Trim() is not "()") ? adminRole.Trim() : NotSetString),
-            ["Admin Notify Channel"] = new((guild.Preferences.AdminNotifyChannelId is > 0) ? $"<#{guild.Preferences.AdminNotifyChannelId}>" : NotSetString)
+            ["Admin Role"] = new(adminRoleName),
+            ["Admin Notify Channel"] = new(adminNotifyChannel)
         };
 
         return CreateBasicEmbed(Title, description, DiscordColor.White, fields: fields);
@@ -647,14 +661,31 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(azuraCast);
 
         const string Title = "AzuraCast Settings";
+        string baseUrl = (!string.IsNullOrEmpty(azuraCast.BaseUrl)) ? Crypto.Decrypt(azuraCast.BaseUrl) : NotSetString;
+        string adminApiKey = (!string.IsNullOrEmpty(azuraCast.AdminApiKey))
+            ? Crypto.Decrypt(azuraCast.AdminApiKey)
+            : NotSetString;
+
+        string instanceRoleName = (!string.IsNullOrEmpty(instanceRole?.Trim()) && instanceRole.Trim() is not "()")
+            ? instanceRole.Trim()
+            : NotSetString;
+
+        string notificationChannel = (azuraCast.Preferences.NotificationChannelId is > 0)
+            ? $"<#{azuraCast.Preferences.NotificationChannelId}>"
+            : NotSetString;
+
+        string outagesChannel = (azuraCast.Preferences.OutagesChannelId is > 0)
+            ? $"<#{azuraCast.Preferences.OutagesChannelId}>"
+            : NotSetString;
+
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(7, StringComparer.Ordinal)
         {
-            ["Base Url"] = new($"||{((!string.IsNullOrEmpty(azuraCast.BaseUrl)) ? Crypto.Decrypt(azuraCast.BaseUrl) : NotSetString)}||"),
-            ["Admin Api Key"] = new($"||{((!string.IsNullOrEmpty(azuraCast.AdminApiKey)) ? Crypto.Decrypt(azuraCast.AdminApiKey) : NotSetString)}||"),
+            ["Base Url"] = new($"||{baseUrl}||"),
+            ["Admin Api Key"] = new($"||{adminApiKey}||"),
             ["Instance Online"] = new(Misc.GetReadableBool(azuraCast.IsOnline, ReadableBools.EnabledDisabled)),
-            ["Instance Admin Role"] = new((!string.IsNullOrEmpty(instanceRole?.Trim()) && instanceRole.Trim() is not "()") ? instanceRole.Trim() : NotSetString),
-            ["Notification Channel"] = new((azuraCast.Preferences.NotificationChannelId is > 0) ? $"<#{azuraCast.Preferences.NotificationChannelId}>" : NotSetString),
-            ["Outages Channel"] = new((azuraCast.Preferences.OutagesChannelId is > 0) ? $"<#{azuraCast.Preferences.OutagesChannelId}>" : NotSetString),
+            ["Instance Admin Role"] = new(instanceRoleName),
+            ["Notification Channel"] = new(notificationChannel),
+            ["Outages Channel"] = new(outagesChannel),
             ["Automatic Checks"] = new($"- Server Status: {Misc.GetReadableBool(azuraCast.Checks.ServerStatus, ReadableBools.EnabledDisabled)}\n- Updates: {Misc.GetReadableBool(azuraCast.Checks.Updates, ReadableBools.EnabledDisabled)}\n- Updates Changelog: {Misc.GetReadableBool(azuraCast.Checks.UpdatesShowChangelog, ReadableBools.EnabledDisabled)}")
         };
 
@@ -678,7 +709,8 @@ public static class EmbedBuilder
         {
             string stationName = stationNames.FirstOrDefault(x => x.Key == station.Id).Value;
             string stationId = station.StationId.ToString(CultureConstants.UserText);
-            string stationApiKey = $"||{((!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : NotSetString)}||";
+            string apiKey = (!string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.ApiKey) : NotSetString;
+            string stationApiKey = $"||{apiKey}||";
 
             string stationAdminRole = (station.Preferences.StationAdminRoleId is > 0 && roleMap.TryGetValue(station.Preferences.StationAdminRoleId, out string? adminName))
                 ? $"{adminName} ({station.Preferences.StationAdminRoleId})"
@@ -778,17 +810,17 @@ public static class EmbedBuilder
         int count = 0;
         foreach (LavalinkTrack item in history.Where(static i => i.Track is not null).Select(static i => i.Track!))
         {
-            if (title.Length + builder.Length > 6000)
+            if (title.Length + builder.Length is > 6000)
                 break;
 
             if (isQueue)
             {
-                builder.AppendLine(CultureConstants.UserText, $"- [{count}] **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureConstants.UserText)})");
+                builder.AppendLine(CultureConstants.UserText, $"- [{count}] **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(DateTimeString, CultureConstants.UserText)})");
                 count++;
             }
             else
             {
-                builder.AppendLine(CultureConstants.UserText, $"- **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(@"hh\:mm\:ss", CultureConstants.UserText)})");
+                builder.AppendLine(CultureConstants.UserText, $"- **[{item.Title}]({item.Uri})** by **{item.Author}** ({item.Duration.ToString(DateTimeString, CultureConstants.UserText)})");
             }
         }
 
@@ -810,9 +842,6 @@ public static class EmbedBuilder
             [ArtistString] = new(track.Author, isInline: true)
         };
 
-        // Evalute this once there is a bug
-        // As of 2024-09-26 this should work flawlessly
-        // Specificially the *elapsed.Value* variable
         string songDuration = track.Duration.ToString(DateTimeString, CultureConstants.UserText);
         string songElapsed = elapsed.Value.ToString(DateTimeString, CultureConstants.UserText);
         string progressBar = Misc.GetProgressBar(14, elapsed.Value.TotalSeconds, track.Duration.TotalSeconds);

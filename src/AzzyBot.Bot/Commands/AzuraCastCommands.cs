@@ -140,7 +140,8 @@ public static class AzuraCastCommands
                 await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
             }
 
-            string zFileName = string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-{acStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{((filePaths.Count > 1) ? "Playlists" : "Playlist")}_{format}.zip");
+            string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
+            string zFileName = string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-{acStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
             await FileOperations.CreateZipFileAsync(zFileName, _azuraCastApi.FilePath, tempDir);
             filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zFileName));
 
@@ -154,7 +155,8 @@ public static class AzuraCastCommands
                 return;
             }
 
-            string message = ((filePaths.Count > 1) ? "Here are the playlists " : "Here is your desired playlist ") + $"from station **{azuraStation.Name}**";
+            string introduction = (filePaths.Count is > 1) ? "Here are the playlists" : "Here is your desired playlist";
+            string message = $"{introduction} from station **{azuraStation.Name}**";
             builder.WithContent(message).AddFile(zFileName, fileStream, AddFileOptions.CloseStream);
             await context.EditResponseAsync(builder);
 
@@ -985,7 +987,8 @@ public static class AzuraCastCommands
             }
 
             StringBuilder message = new();
-            message.AppendLine(CultureConstants.UserText, $"I switched the {((states.Count is 1) ? "playlist" : "playlists")} for **{azuraStation.Name}**.");
+            string playlistWord = (states.Count is 1) ? "playlist" : "playlists";
+            message.AppendLine(CultureConstants.UserText, $"I switched the {playlistWord} for **{azuraStation.Name}**.");
             foreach (AzuraPlaylistStateModel state in states)
             {
                 message.AppendLine(CultureConstants.UserText, $"**{state.PlaylistName}** is now **{Misc.GetReadableBool(state.PlaylistState, ReadableBools.EnabledDisabled, lower: true)}**.");
@@ -1248,7 +1251,6 @@ public static class AzuraCastCommands
             DiscordEmbed embed;
             if (nowPlaying.Station.IsPublic)
             {
-                // This is the easy way because we just grab and smack it
                 embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, playlistName);
                 builder.AddEmbed(embed);
                 await context.EditResponseAsync(builder);
@@ -1256,7 +1258,6 @@ public static class AzuraCastCommands
                 return;
             }
 
-            // Calculate the position of the artwork id
             string artUri = nowPlaying.NowPlaying.Song.Art;
             int artPos = artUri.LastIndexOf('/', StringComparison.Ordinal) + 1;
             string artId = artUri[artPos..];
@@ -1265,7 +1266,6 @@ public static class AzuraCastCommands
             string filePath = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{artId}"));
             filePath = await _azuraCast.DownloadSongArtworkAsync(new(artUri), apiKey, filePath);
 
-            // Get the file type from the path
             int filePos = filePath.LastIndexOf('.', StringComparison.Ordinal) + 1;
             string fileType = filePath[filePos..];
             string fileName = $"{artId}.{fileType}";
@@ -1341,9 +1341,6 @@ public static class AzuraCastCommands
             }
             else
             {
-                // First we check if the instance is online
-                // If not we check if the station allows file changes
-                // If not we return that the we can't search
                 AzuraSongDataModel? songData = null;
                 if (ac.IsOnline)
                 {
@@ -1400,7 +1397,8 @@ public static class AzuraCastCommands
             }
 
             isQueued = stationQueue.Any(q => string.Equals(q.Song.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(q.Song.UniqueId, songRequest.Song.UniqueId, StringComparison.OrdinalIgnoreCase));
-            isRequested = requestsPending.Any(r => string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(r.Track.UniqueId, songRequest.RequestId, StringComparison.OrdinalIgnoreCase)); // Need to use RequestId because those are the same... dunno why
+            // Need to use RequestId because those are the same... dunno why.
+            isRequested = requestsPending.Any(r => string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(r.Track.UniqueId, songRequest.RequestId, StringComparison.OrdinalIgnoreCase));
 
             DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(songRequest, isQueued || isRequested, isPlayed);
             if (!stationConfig.IsEnabled || !stationConfig.EnableRequests || isQueued || isRequested || isPlayed)

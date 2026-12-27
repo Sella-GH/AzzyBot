@@ -93,7 +93,15 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
 
         PlayerResult<LavalinkPlayer> defaultPlayer;
         PlayerResult<QueuedLavalinkPlayer> queuedPlayer;
-        PlayerRetrieveOptions retrieveOptions = new((connectToVoice) ? PlayerChannelBehavior.Join : PlayerChannelBehavior.None, (ignoreVoice) ? MemberVoiceStateBehavior.Ignore : MemberVoiceStateBehavior.RequireSame);
+        PlayerChannelBehavior channelBehaviour = (connectToVoice)
+            ? PlayerChannelBehavior.Join
+            : PlayerChannelBehavior.None;
+
+        MemberVoiceStateBehavior voiceStateBehaviour = (ignoreVoice)
+            ? MemberVoiceStateBehavior.Ignore
+            : MemberVoiceStateBehavior.RequireSame;
+
+        PlayerRetrieveOptions retrieveOptions = new(channelBehaviour, voiceStateBehaviour);
 
         string errorMessage;
         if (useDefault)
@@ -174,17 +182,19 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
 
         LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, suppressResponse: true, ignoreVoice: true);
 
-        // Guild has no player
         if (player is null)
             return false;
 
-        // Player doesn't play anything
         Uri? playedUri = player.CurrentTrack?.Uri;
         if (playedUri is null)
             return false;
 
         bool playingHls = playedUri.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase);
-        Uri stationUri = new((playingHls) ? station.Replace("/listen/", "/hls/", StringComparison.OrdinalIgnoreCase) : station);
+        string address = (playingHls)
+            ? station.Replace("/listen/", "/hls/", StringComparison.OrdinalIgnoreCase)
+            : station;
+
+        Uri stationUri = new(address);
 
         return (Uri.Compare(playedUri, stationUri, UriComponents.Host, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) is 0) && playedUri.AbsolutePath.StartsWith(stationUri.AbsolutePath, StringComparison.OrdinalIgnoreCase);
     }
@@ -339,7 +349,7 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             await player.PlayAsync(track, enqueue: true);
         }
 
-        return (tracks.Tracks.Length > 2)
+        return (tracks.Tracks.Length is > 2)
             ? $"I queued the playlist **{tracks.Playlist?.Name}** with **{tracks.Tracks.Length}** tracks."
             : $"I queued **{tracks.Track.Title}** by **{tracks.Track.Author}**";
     }

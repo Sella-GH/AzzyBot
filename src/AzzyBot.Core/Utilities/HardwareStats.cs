@@ -22,7 +22,6 @@ public static class HardwareStats
 
     public static async Task<IReadOnlyDictionary<int, double>> GetSystemCpuAsync()
     {
-        // Declare some variable stuff
         const int IdleTime = 3;
         const double Percentage = 100.0;
         const int DelayInMs = 1000;
@@ -121,7 +120,6 @@ public static class HardwareStats
 
             string content = await File.ReadAllTextAsync(typeFilePath);
 
-            // This can be extendend when needed
             string type = content switch
             {
                 string c when c.StartsWith("pch_", StringComparison.OrdinalIgnoreCase) => "Chipset",
@@ -188,7 +186,7 @@ public static class HardwareStats
             {
                 memFreeKb = ParseValue(line);
             }
-            else if (memTotalKb > 0 && memFreeKb > 0)
+            else if (memTotalKb is > 0 && memFreeKb is > 0)
             {
                 break;
             }
@@ -214,7 +212,7 @@ public static class HardwareStats
             {
                 string[] parts = lines[i].Split([' ', ':'], StringSplitOptions.RemoveEmptyEntries);
 
-                if (parts.Length >= 10)
+                if (parts.Length is >= 10)
                 {
                     string networkName = parts[0];
                     long rxBytes = long.Parse(parts[1], CultureInfo.InvariantCulture);

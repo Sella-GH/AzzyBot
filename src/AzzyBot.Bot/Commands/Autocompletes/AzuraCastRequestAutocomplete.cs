@@ -106,7 +106,11 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
                 if (!string.IsNullOrEmpty(artist))
                     songResult.Append(CultureConstants.UserText, $" - {artist}");
 
-                results.Add(new(songResult.ToString(), (string.IsNullOrEmpty(uniqueId)) ? requestId.ToString(CultureInfo.InvariantCulture) : uniqueId));
+                string choiceValue = (string.IsNullOrEmpty(uniqueId))
+                    ? requestId.ToString(CultureInfo.InvariantCulture)
+                    : uniqueId;
+
+                results.Add(new(songResult.ToString(), choiceValue));
                 songResult.Clear();
             }
         }
