@@ -16,9 +16,9 @@ This page lists the labels of the bot, next to the rules for [issues and labels]
 
 | Label | For | Applied by |
 |---|---|---|
-| `area-bot` | The bot itself in `src/AzzyBot.Bot`: commands, services and what a user sees on Discord | Hand |
-| `area-core` | The core library in `src/AzzyBot.Core` | Hand |
-| `area-database` | The database, its entities and migrations in `src/AzzyBot.Data` | Hand |
+| `area-bot` | The bot itself in [src/AzzyBot.Bot](../../src/AzzyBot.Bot): commands, services and what a user sees on Discord | Hand |
+| `area-core` | The core library in [src/AzzyBot.Core](../../src/AzzyBot.Core) | Hand |
+| `area-database` | The database, its entities and migrations in [src/AzzyBot.Data](../../src/AzzyBot.Data) | Hand |
 | `area-docker` | The Dockerfiles, the compose files and the images | The update bot for base images, hand |
 | `area-music-streaming` | Music streaming and Lavalink | Hand |
 

@@ -25,8 +25,8 @@ The same release or commit has the same digest on both registries.
 
 | Source | Tags | Configuration | Dockerfiles |
 |---|---|---|---|
-| A release | `X.Y.Z`, and the moving tags below | `Docker` | `release.Dockerfile`, `release.alpine.Dockerfile` |
-| A push to `main` | `dev` | `Docker-debug` | `dev.Dockerfile`, `dev.alpine.Dockerfile` |
+| A release | `X.Y.Z`, and the moving tags below | `Docker` | [release.Dockerfile](../../release.Dockerfile), [release.alpine.Dockerfile](../../release.alpine.Dockerfile) |
+| A push to `main` | `dev` | `Docker-debug` | [dev.Dockerfile](../../dev.Dockerfile), [dev.alpine.Dockerfile](../../dev.alpine.Dockerfile) |
 | A push to a `dev/**` branch | The name of the branch, with `-` for every character that a tag cannot hold | `Docker-debug` | `dev.Dockerfile`, `dev.alpine.Dockerfile` |
 
 A stable release also moves these tags:

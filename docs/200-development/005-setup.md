@@ -38,7 +38,7 @@ git config core.hooksPath .githooks
 dotnet restore AzzyBot.slnx --configfile Nuget.config
 ```
 
-Name the file, because NuGet finds `Nuget.config` by itself only where the case of a file name does not matter.
+Name the file, because NuGet finds [Nuget.config](../../Nuget.config) by itself only where the case of a file name does not matter.
 
 ### Start a database and Lavalink
 
@@ -50,11 +50,13 @@ docker run -d --name azzybot-db -e POSTGRES_USER=azzybot -e POSTGRES_DB=azzybot 
 docker run -d --name azzybot-ms -p 127.0.0.1:2333:2333 -v "$PWD/src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml:/opt/Lavalink/application.yml" ghcr.io/lavalink-devs/lavalink:4-alpine
 ```
 
+In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before the second command, because Git Bash otherwise rewrites the path of the mount ([Windows tooling](../000-handbook/200-windows-tooling.md)).
+
 The bot creates and updates its tables itself when it starts.
 
 ### Write the settings file
 
-Copy `src/AzzyBot.Bot/Settings/AzzyBotSettings.json` to `AzzyBotSettings-Dev.json` in the same folder.
+Copy [src/AzzyBot.Bot/Settings/AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) to `AzzyBotSettings-Dev.json` in the same folder.
 Git ignores the copy, and a Debug build stops at its start without it.
 Set these values:
 
@@ -63,7 +65,7 @@ Set these values:
 | `BotToken` | The token of your Discord application |
 | `ServerId` | The id of your home server |
 | `ErrorChannelId`, `NotificationChannelId` | Ids of channels on that server |
-| `EncryptionKey` | Exactly 32 characters of your own, under which the bot encrypts the stored AzuraCast values |
+| `EncryptionKey` | Exactly 32 letters, digits or signs of ASCII, under which the bot encrypts the stored AzuraCast values |
 | `Password` under `DatabaseSettings` | The password that you gave the database container |
 
 The other values of the copy already fit the two containers above.
@@ -87,9 +89,9 @@ It ends itself when it is not on the home server, so invite it there with that a
 
 1. Make a folder outside the clone and copy `docker-compose.dev.yml` into it, because the folders that it mounts would otherwise appear in your checkout.
 2. Create the folders that the file mounts, below `AzzyBot/` in that folder, so that Docker does not create them as `root`.
-3. Copy `src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json` to `AzzyBot/Settings/AzzyBotSettings-Dev.json` and set the values above.
+3. Copy [src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) to `AzzyBot/Settings/AzzyBotSettings-Dev.json` and set the values above.
    Under `DatabaseSettings` add `User`, `DatabaseName` and `Password` with the values that the compose file gives its database, because the defaults of the bot differ.
-4. Copy `application.yml` to `AzzyBot/Modules/MusicStreaming/Files/`.
+4. Copy [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) to `AzzyBot/Modules/MusicStreaming/Files/`.
 5. Start the containers from that folder and follow the log:
 
    ```bash
@@ -97,7 +99,12 @@ It ends itself when it is not on the home server, so invite it there with that a
    CURRENT_UID="$(id -u):$(id -g)" docker compose -f docker-compose.dev.yml logs -f AzzyBot
    ```
 
-To run your checkout instead of the published image, build it in the clone:
+To run your checkout instead of the published image, first give the bot the facts of its build.
+In [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json), replace the text of `CompilationDate` with a date such as `2026-01-31T12:00:00` and the text of `LocCS` with a number.
+The bot does not start with the placeholders, which only the image workflow replaces.
+Do not commit that change.
+
+Then build the image in the clone:
 
 ```bash
 docker build -f dev.Dockerfile --build-arg CONFIG=Docker-debug -t azzybot:local .

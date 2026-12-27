@@ -42,7 +42,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) | The settings file of a `Release` build, without values for the secrets |
 | [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) | The settings file of a `Docker` build, which the release archive ships |
 | [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) | The configuration of Lavalink |
-| [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json) | Placeholders that the build of an image replaces with the commit, its date and the lines of code |
+| [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json) | Placeholders that [images-build.yml](../../.github/workflows/images-build.yml) replaces with the commit, its date and the lines of code |
 | [DbActions.cs](../../src/AzzyBot.Data/Services/DbActions.cs) | The reads and writes of the database |
 | [Migrations/](../../src/AzzyBot.Data/Migrations) | The migrations and the model snapshot of Entity Framework Core |
 | [docker-compose.yml](../../docker-compose.yml) | How a user runs the released bot with its database and Lavalink |

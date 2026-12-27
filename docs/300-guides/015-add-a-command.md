@@ -22,7 +22,7 @@ The bot builds its commands with [DSharpPlus.Commands](https://dsharpplus.github
 
 ### Write the method
 
-The groups are nested classes in `src/AzzyBot.Bot/Commands`, one file for each module.
+The groups are nested classes in [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), one file for each module.
 A method of a group becomes a subcommand, and its parameters become the options:
 
 ```csharp
@@ -51,7 +51,7 @@ The custom ones are in `Commands/Checks`:
 
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|
-| `ModuleActivatedCheck` | A server without accepted legal terms or without the module | No |
+| `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks only the first module that the attribute names | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
 | `AzuraCastDiscordPermCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |

@@ -20,12 +20,14 @@ Each one defines a constant of its own, which the code reads with `#if`.
 | Configuration | Constant | Assembly | Optimised | Settings file in `Settings/` | Debug commands |
 |---|---|---|---|---|---|
 | `Debug` | `DEBUG` | `AzzyBot-Dev` | No | `AzzyBotSettings-Dev.json` | Yes |
-| `Release` | `RELEASE` | `AzzyBot` | Yes | `AzzyBotSettings.json` | No |
-| `Docker` | `DOCKER` | `AzzyBot-Docker` | Yes | `AzzyBotSettings-Docker.json` | No |
+| `Release` | `RELEASE` | `AzzyBot` | Yes | [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) | No |
+| `Docker` | `DOCKER` | `AzzyBot-Docker` | Yes | [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) | No |
 | `Docker-debug` | `DOCKER_DEBUG` | `AzzyBot-Docker-Dev` | No | `AzzyBotSettings-Dev.json` | Yes |
 
 - Released images are built as `Docker`, and the images of `main` and of `dev/` branches as `Docker-debug` ([images](../500-operations/045-images.md)).
 - A `Debug` build also runs most [jobs](../100-architecture/005-overview.md) every few minutes, so that a change of a job shows soon.
+- Only a `Debug` build starts from a plain checkout.
+  The other three read [AppStats.json](../../src/AzzyBot.Bot/Modules/Core/Files/AppStats.json), whose placeholders stop the bot until they are [replaced](005-setup.md#run-the-bot-in-docker).
 - Because code under `#if` compiles in one configuration only, a change can build in one and fail in another.
   Build all four before a push.
 
@@ -57,7 +59,7 @@ The bot has no unit tests, so prove a change of its behaviour with a run of the 
 | The scripts of the repository, with [Pester](https://pester.dev/) | `pwsh scripts/Invoke-ScriptTest.ps1` |
 | The Git hooks | `bash tests/githooks/test.sh` |
 
-The tests in `tests/CodeRules.Analyzers.Tests` are not part of the solution, and no step runs them.
+The tests in [tests/CodeRules.Analyzers.Tests](../../tests/CodeRules.Analyzers.Tests) are not part of the solution, and no step runs them.
 
 ## When a build fails
 

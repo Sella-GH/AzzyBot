@@ -28,7 +28,7 @@ The bot applies pending migrations itself when it starts, on the database of eve
 
 ### Change the entity
 
-The entity classes are in `src/AzzyBot.Data/Entities`.
+The entity classes are in [src/AzzyBot.Data/Entities](../../src/AzzyBot.Data/Entities).
 A new entity also needs its `DbSet` in [AzzyDbContext](../../src/AzzyBot.Data/Services/AzzyDbContext.cs).
 The rest of the bot reads and writes through [DbActions](../../src/AzzyBot.Data/Services/DbActions.cs), so add the access there.
 
@@ -42,8 +42,11 @@ dotnet ef migrations add <Name> --project src/AzzyBot.Data --startup-project src
 
 ### Read what the tool wrote
 
-Open the new file in `src/AzzyBot.Data/Migrations` and read `Up` and `Down`.
-A renamed property can appear as a dropped column and a new one, which would delete the data, so correct it to a rename.
+Open the new file in [src/AzzyBot.Data/Migrations](../../src/AzzyBot.Data/Migrations) and read `Up` and `Down`.
+> [!WARNING]
+> A dropped column deletes the data of every user at the next start of the bot.
+> The tool can write a renamed property as a dropped column and a new one, so correct that to a rename.
+
 A new column that is not nullable needs a default value that is right for the rows that exist.
 
 ### Try it on a database with data
@@ -62,7 +65,11 @@ dotnet ef migrations has-pending-model-changes --project src/AzzyBot.Data --star
 ```
 
 The tool reports that no change of the model is pending.
-To start again, take the last migration back with `dotnet ef migrations remove` and the same two arguments.
+To start again, take the last migration back, also from the database that already has it:
+
+```bash
+dotnet ef migrations remove --force --project src/AzzyBot.Data --startup-project src/AzzyBot.Bot
+```
 
 ## Related
 

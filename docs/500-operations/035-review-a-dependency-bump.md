@@ -46,7 +46,7 @@ Follow it from the top and skip no check.
 
 ## Move a pin of a tool
 
-`scripts/tool-pins-project.json` holds the tools of this project and `scripts/tool-pins.json` the other ones ([the pinned tools](170-pinned-tools.md)).
+[scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) holds the tools of this project and [scripts/tool-pins.json](../../scripts/tool-pins.json) the other ones ([the pinned tools](170-pinned-tools.md)).
 
 1. List the pins that are behind:
 
@@ -56,7 +56,8 @@ Follow it from the top and skip no check.
 
    **Expect:** one line for each pin that is behind, with the page of the release, and the count.
    **Otherwise:** `Failed:` names the request that gave no answer, so sign in with `gh auth login` when the limit is reached.
-2. Read the notes of the versions in between, then move the pin:
+2. For a tool of `scripts/tool-pins-project.json`, read the notes of the versions in between and move the pin.
+   The pins of `scripts/tool-pins.json` stay, because they belong to the general scripts and move together with them.
 
    ```bash
    pwsh scripts/Update-ToolPin.ps1 -Tool <tool>
@@ -106,10 +107,10 @@ Follow it from the top and skip no check.
    **Expect:** the files, options and members that use it.
    **Otherwise:** nothing uses it, so say so and stop.
 2. Read the place where it is used most:
-   - **DSharpPlus:** `src/AzzyBot.Bot/Commands`, the services that send messages and `IServiceCollectionExtensions.cs`, where a new version can change commands, checks and registration.
-   - **Lavalink4NET:** `MusicStreamingService.cs`, and `application.yml` for what the server has to offer.
-   - **Entity Framework Core and Npgsql:** `src/AzzyBot.Data`, where a new version can change the model and so ask for a migration.
-   - **NCronJob:** the jobs in `src/AzzyBot.Bot/Services/CronJobs` and their registration.
+   - **DSharpPlus:** [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), the services that send messages and `IServiceCollectionExtensions.cs`, where a new version can change commands, checks and registration.
+   - **Lavalink4NET:** [MusicStreamingService.cs](../../src/AzzyBot.Bot/Services/Modules/MusicStreamingService.cs), and [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) for what the server has to offer.
+   - **Entity Framework Core and Npgsql:** [src/AzzyBot.Data](../../src/AzzyBot.Data), where a new version can change the model and so ask for a migration.
+   - **NCronJob:** the jobs in [src/AzzyBot.Bot/Services/CronJobs](../../src/AzzyBot.Bot/Services/CronJobs) and their registration.
 
    **Expect:** a list of the members, options and rules in use, to hold against the release notes.
    **Otherwise:** for a dependency that the list does not name, read the files of step 1.
@@ -136,7 +137,7 @@ Follow it from the top and skip no check.
      When the diff shows a whole file as changed, `git add --renormalize <file>` stores it with the line endings of `.gitattributes`.
    - **DSharpPlus:** raise all its packages to the same nightly build.
    - **New package:** pin it where [Placement](../400-reference/055-dependency-review.md#placement) says, check its licence and its own dependencies, and name it as a call-out in the pull request ([framework first](../000-handbook/010-working-rules.md#framework-first)).
-   - **Changelog:** a new version gets a line in the `## Unreleased` section of `CHANGELOG.md` only when a user notices it ([the changelog](../000-handbook/090-community-files.md#the-changelog)).
+   - **Changelog:** a new version gets a line in the `## Unreleased` section of [CHANGELOG.md](../../CHANGELOG.md) only when a user notices it ([the changelog](../000-handbook/090-community-files.md#the-changelog)).
 
    **Expect:** the diff holds only what a finding of the review asks for.
    **Otherwise:** move the rest to a pull request of its own.
@@ -157,7 +158,7 @@ Follow it from the top and skip no check.
    **Otherwise:** fix the finding that the failed step names.
 2. Check what the local check does not:
    - The publish output of the base branch and of the branch, with `dotnet publish src/AzzyBot.Bot -c Release -o <folder>`: the files that went out and came in, and the size.
-   - An image, when a base image or a package with native parts changed: `docker build -f release.Dockerfile --build-arg CONFIG=Docker -t azzybot:local .`, and the same with `release.alpine.Dockerfile`.
+   - An image, when a base image or a package with native parts changed: `docker build -f release.Dockerfile --build-arg CONFIG=Docker -t azzybot:local .`, and the same with [release.alpine.Dockerfile](../../release.alpine.Dockerfile).
    - The running bot: start it as in [the setup](../200-development/005-setup.md), use a command of each part that the dependency touches and read the log.
    - For an action, name the workflows that use it and did not run.
 

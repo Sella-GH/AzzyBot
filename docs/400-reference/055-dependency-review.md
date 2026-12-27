@@ -32,18 +32,18 @@ Read [AGENTS.md](../../AGENTS.md) first, then [the code rules of the bot](../000
 
 | Kind | Where | Moves together with |
 |---|---|---|
-| `DSharpPlus`, `DSharpPlus.Commands`, `DSharpPlus.Interactivity` | `Directory.Packages.props` | Each other, on the same nightly build |
+| `DSharpPlus`, `DSharpPlus.Commands`, `DSharpPlus.Interactivity` | [Directory.Packages.props](../../Directory.Packages.props) | Each other, on the same nightly build |
 | `Lavalink4NET.DSharpPlus.Nightly` | `Directory.Packages.props` | DSharpPlus, when the new version asks for a newer nightly |
 | `Microsoft.EntityFrameworkCore.*`, `Microsoft.Extensions.*` | `Directory.Packages.props` | Each other, and the `dotnet-ef` tool on your machine |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `Directory.Packages.props` | The major version of Entity Framework Core |
-| The analysers | Versions in `Directory.Packages.props`, references for every project in `Directory.Build.props` | The `Roslynator` packages with each other |
+| The analysers | Versions in `Directory.Packages.props`, references for every project in [Directory.Build.props](../../Directory.Build.props) | The `Roslynator` packages with each other |
 | Every other package | `Directory.Packages.props` | Nothing |
-| The .NET SDK | `global.json` | The tags of the base images, on a new major version |
+| The .NET SDK | [global.json](../../global.json) | The tags of the base images, on a new major version |
 | The base images of .NET | The four Dockerfiles | The major version of .NET |
-| PostgreSQL and Lavalink images | `docker-compose.yml`, `docker-compose.dev.yml` | The same service in the other file |
-| A tool of the checks | `scripts/tool-pins.json` and `scripts/tool-pins-project.json` | The hash of each platform, or of the package of a PowerShell module, which `Update-ToolPin.ps1` writes with the version |
+| PostgreSQL and Lavalink images | [docker-compose.yml](../../docker-compose.yml), [docker-compose.dev.yml](../../docker-compose.dev.yml) | The same service in the other file |
+| A tool of the checks | [scripts/tool-pins.json](../../scripts/tool-pins.json) and [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) | The hash of each platform, or of the package of a PowerShell module, which `Update-ToolPin.ps1` writes with the version |
 | An action | A full commit SHA in the workflow with its version in a comment | Nothing |
-| The query packs of CodeQL | `.github/codeql/codeql-config.yml` | Each other |
+| The query packs of CodeQL | [.github/codeql/codeql-config.yml](../../.github/codeql/codeql-config.yml) | Each other |
 
 A package with a known vulnerability shows in the audit of each restore, which covers the packages that others bring, too.
 
@@ -67,7 +67,7 @@ The commands that find the workarounds are in the [runbook](../500-operations/03
 |---|---|---|
 | `GenerateDocumentationFile` is on | `Directory.Build.props` | [roslyn issue 41640](https://github.com/dotnet/roslyn/issues/41640) is fixed |
 | `CA1034` is suppressed on the classes with extension blocks | The `Extensions` folders under `src/` | [sdk issue 51681](https://github.com/dotnet/sdk/issues/51681) is fixed |
-| `StopAsync` of the Discord host does nothing | `src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs` | `DiscordClient.Dispose` no longer throws after a disconnect |
+| `StopAsync` of the Discord host does nothing | [src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs](../../src/AzzyBot.Bot/Services/DiscordBotServiceHost.cs) | `DiscordClient.Dispose` no longer throws after a disconnect |
 
 ## Notes
 

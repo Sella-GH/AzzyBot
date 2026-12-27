@@ -74,7 +74,7 @@ The bot has slash commands only, made with DSharpPlus.Commands, and their names 
 | `player` | [MusicStreamingCommands](../../src/AzzyBot.Bot/Commands/MusicStreamingCommands.cs) | Every server |
 | `debug` | [DebugCommands](../../src/AzzyBot.Bot/Commands/DebugCommands.cs) | The home server, in `Debug` and `Docker-debug` |
 
-Before a command runs, its [context checks](../../src/AzzyBot.Bot/Commands/Checks) decide whether it may: the legal terms are accepted, AzuraCast is set up and online, the user has the role and the channel is the right one.
+Before a command runs, its [context checks](../../src/AzzyBot.Bot/Commands/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
 A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/DiscordEvents/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
 
 ## Database
@@ -97,7 +97,8 @@ The connection settings are in the section `DatabaseSettings`, with an optional 
 
 The bot sends no audio itself.
 [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET) tells a [Lavalink](https://github.com/lavalink-devs/Lavalink) server what to play, and that server streams into the voice channel.
-The address and the password come from `MusicStreamingSettings`, and without them the bot takes port 2333 on `localhost`, or on the host `AzzyBot-Ms` in a Docker build.
+The address and the password come from `MusicStreamingSettings`.
+Without an address the bot takes port 2333 on the host `AzzyBot-Ms`, which is the name in the compose files, so a bot outside Docker needs `LavalinkHost` in its settings.
 The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and leaves the other built-in sources off.
 
 ## Encryption of stored values
@@ -108,7 +109,7 @@ These values are encrypted with AES-GCM and a 256-bit key before they are stored
 - the administrative API key of an instance
 - the API key of a station
 
-The key is the setting `EncryptionKey`, which has 32 characters.
+The key is the setting `EncryptionKey`, which has 32 ASCII characters.
 When `NewEncryptionKey` is set, the bot encrypts the stored values again at its next start and writes the new key into its settings file.
 
 ## Scheduled jobs

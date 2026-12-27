@@ -1518,25 +1518,7 @@ dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.MA0136.severity = none
 # Shared settings: end
 
-# editorconfig.org
-
-
-# Default settings:
-# A newline ending every file
-# Use 4 spaces as indentation
-# Use UTF-8 charset
-[*]
-insert_final_newline = true
-indent_style = space
-indent_size = 4
-trim_trailing_whitespace = true
-end_of_line = crlf
-charset = utf-8
-
 # Generated code
-[*{_AssemblyInfo.cs,.notsupported.cs,AsmOffsets.cs}]
-generated_code = true
-
 [**/Migrations/**]
 generated_code = true
 
@@ -2429,8 +2411,6 @@ dotnet_diagnostic.rcs9010.severity = warning
 ## Specify ExportCodeFixProviderAttribute.Name
 dotnet_diagnostic.rcs9011.severity = warning
 
-# SonarLinting
-
 # DSharpPlus Analysers
 ## DSP0006: DiscordPermissions.HasPermission should always be preferred over bitwise operations.
 dotnet_diagnostic.DSP0006.severity = warning
@@ -2512,34 +2492,3 @@ dotnet_diagnostic.RCS1052.severity = none
 ## RCS1060: Declare each type in separate file
 ## Off until the code is corrected (2026-12-27): 49 files.
 dotnet_diagnostic.RCS1060.severity = none
-
-# Json files
-[*.{json,JSON}]
-indent_size = 2
-
-# Xml project files
-[*.{csproj,vbproj,vcxproj,vcxproj.filters,proj,nativeproj,locproj}]
-indent_size = 2
-
-[*.{csproj,vbproj,proj,nativeproj,locproj}]
-charset = utf-8
-
-# Xml build files
-[*.builds]
-indent_size = 2
-
-# Xml files
-[*.{xml,stylecop,resx,ruleset}]
-indent_size = 2
-
-# Xml config files
-[*.{props,targets,config,nuspec}]
-indent_size = 2
-
-# YAML config files
-[*.{yml,yaml}]
-indent_size = 2
-
-# Windows scripts
-[*.{cmd,bat}]
-end_of_line = crlf

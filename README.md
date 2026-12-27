@@ -96,7 +96,7 @@ The [release runbook](https://github.com/Sella-GH/AzzyBot/blob/main/docs/500-ope
 - [Microsoft.Extensions](https://github.com/dotnet/runtime), the host, the configuration and the HTTP clients.
 - [NCronJob](https://github.com/NCronJob-Dev/NCronJob), the scheduled jobs.
 - [NReco.Logging.File](https://github.com/NReco/Logging), the log files.
-- [Sep](https://github.com/nietras/Sep) and [Dameng.SepEx](https://github.com/dameng324/Dameng.SepEx), the export of playlists as CSV.
+- [Sep](https://github.com/nietras/Sep) and [Dameng.SepEx](https://github.com/dameng324/Dameng.SepEx), the export of the song history and of the songs in a playlist as CSV.
 - [TagLibSharp2](https://github.com/decriptor/TagLibSharp2), the tags of uploaded files.
 - [Roslynator](https://github.com/dotnet/roslynator), [SonarAnalyzer](https://github.com/SonarSource/sonar-dotnet) and [Meziantou.Analyzer](https://github.com/meziantou/Meziantou.Analyzer), the analysers of the build.
 
