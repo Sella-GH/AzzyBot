@@ -1,0 +1,62 @@
+# Builds the documentation site with the local check and publishes it to GitHub Pages (docs/500-operations/180-documentation-site.md#the-workflow).
+# Another workflow calls it, or a person starts it on the branch whose state the site shall show.
+name: Site
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Nobody signs or checks a cache, and a changed one would end in the published site
+cache-mode: none
+
+# A newer run holds everything of an older one that still waits
+concurrency:
+  group: pages
+  cancel-in-progress: false
+  queue: single
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan of the local check reads the whole history, and its conventions check compares with origin/main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build the site
+        shell: pwsh
+        run: ./scripts/Invoke-LocalCheck.ps1 -Part site -Strict
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs/site/_site/
+
+  deploy:
+    name: Publish the site
+    needs: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write # the deployment to GitHub Pages
+      id-token: write # the identity that GitHub Pages checks
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

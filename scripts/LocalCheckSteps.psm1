@@ -29,6 +29,7 @@ function Invoke-GitleaksStep
     .SYNOPSIS
     gitleaks over the whole history of HEAD, with every value redacted in the log.
     .DESCRIPTION
+    A shallow clone fails, because the commits that it lacks could hold a secret.
     The rules are those of the file that the project names, else of .gitleaks.toml, else the default ones of gitleaks.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
@@ -43,6 +44,10 @@ function Invoke-GitleaksStep
         [string]$Log
     )
 
+    if ((Invoke-Git -Path $Context.Root -ArgumentList @('rev-parse', '--is-shallow-repository')) -eq 'true')
+    {
+        return New-StepResult -Status FAIL -Detail 'the clone is shallow, so a part of the history is missing: git fetch --unshallow'
+    }
     $gitleaks = Install-PinnedTool -Name gitleaks
     $configuration = $Context.Definition.GitleaksConfiguration
     if (-not $configuration -and (Test-Path -LiteralPath (Join-Path $Context.Root '.gitleaks.toml') -PathType Leaf))

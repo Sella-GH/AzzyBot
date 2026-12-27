@@ -37,9 +37,12 @@ function Get-LocalCheckProject
                 Pattern = @('*.editorconfig', 'BannedSymbols*.txt', 'Shared.*.props', 'Shared.*.targets')
                 Part = 'all'
             }
-            @{ Pattern = 'src/*', '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'; Part = 'build' }
-            # The solution does not list the tests of the analysers, so no step reads them
-            @{ Pattern = 'tests/CodeRules.Analyzers.Tests/*' }
+            @{
+                Pattern = @(
+                    'src/*', 'tests/CodeRules.Analyzers.Tests/*', '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'
+                )
+                Part = 'build'
+            }
             @{ Pattern = 'docker-compose*.yml' }
             @{ Pattern = 'LICENSE', 'legal/*' }
         )
@@ -69,6 +72,14 @@ function Get-LocalCheckProject
                 Action = {
                     param($Context, $Log)
                     Invoke-DotnetBuildStep $Context $Log @script:Build @script:Allowed -Configuration Release
+                }
+            }
+            @{
+                Name = 'Test'
+                Part = 'build'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DotnetTestStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m
                 }
             }
             @{

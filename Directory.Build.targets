@@ -1,0 +1,11 @@
+<Project>
+
+  <Import Project="Shared.Build.targets" />
+
+  <!-- These two switches bind every package in the process that reads JSON, such as Lavalink4NET with the answers of Lavalink, and nobody has tested the packages with them (2026-12-27). JsonSourceGen sets both for the JSON of the bot itself. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Remove="System.Text.Json.Serialization.RespectNullableAnnotationsDefault" />
+    <RuntimeHostConfigurationOption Remove="System.Text.Json.Serialization.RespectRequiredConstructorParametersDefault" />
+  </ItemGroup>
+
+</Project>

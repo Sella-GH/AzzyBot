@@ -617,7 +617,7 @@ dotnet_diagnostic.rcs0027.severity = warning
 ## Place new line after/before '?:' operator
 dotnet_diagnostic.rcs0028.severity = warning
 
-## Put constructor initializer on its own line
+## Put constructor initialiser on its own line
 dotnet_diagnostic.rcs0029.severity = warning
 
 ## Put embedded statement on its own line
@@ -658,7 +658,7 @@ dotnet_diagnostic.rcs0045.severity = none
 ## Use spaces instead of tab
 dotnet_diagnostic.rcs0046.severity = warning
 
-## Put initializer on a single line
+## Put initialiser on a single line
 ## Off: an object initialiser puts every member on its own line (csharp_new_line_before_members_in_object_initializers = true).
 dotnet_diagnostic.rcs0048.severity = none
 
@@ -2466,7 +2466,7 @@ dotnet_diagnostic.IDE0010.severity = none
 dotnet_diagnostic.IDE0391.severity = none
 
 ## IDE1006: Naming styles
-## Off until the code is corrected (2026-12-27): 53 names.
+## Off until the code is corrected (2026-12-27): 52 names.
 dotnet_diagnostic.IDE1006.severity = none
 
 ## MA0015: Specify the parameter name in ArgumentException
@@ -2492,3 +2492,59 @@ dotnet_diagnostic.RCS1052.severity = none
 ## RCS1060: Declare each type in separate file
 ## Off until the code is corrected (2026-12-27): 49 files.
 dotnet_diagnostic.RCS1060.severity = none
+
+## RS0030: Do not use banned APIs
+## Off until the code is corrected (2026-12-27): 98 places, most of them the clock and Math.
+dotnet_diagnostic.RS0030.severity = none
+
+## RUL0001: Braces around a body that is not one line
+## Off until the code is corrected (2026-12-27): 2 places.
+dotnet_diagnostic.RUL0001.severity = none
+
+## RUL0002: Comparisons as a pattern
+## Off until the code is corrected (2026-12-27): 15 places.
+dotnet_diagnostic.RUL0002.severity = none
+
+## RUL0003: No mutable collection in a public signature
+## Off until the code is corrected (2026-12-27): 4 properties.
+dotnet_diagnostic.RUL0003.severity = none
+
+## RUL0004: A new object gets a name
+## Off until the code is corrected (2026-12-27): 5 places.
+dotnet_diagnostic.RUL0004.severity = none
+
+## RUL0006: The parentheses of a multi-line list on their own lines
+## Off until the code is corrected (2026-12-27): 5 places.
+dotnet_diagnostic.RUL0006.severity = none
+
+## RUL0008: A conditional expression over three lines
+## Off until the code is corrected (2026-12-27): 135 places.
+dotnet_diagnostic.RUL0008.severity = none
+
+## RUL0010: An argument is checked before the async part
+## Off until the code is corrected (2026-12-27): 184 methods.
+dotnet_diagnostic.RUL0010.severity = none
+
+## RUL0013: A catch names the exceptions that it handles
+## Off until the code is corrected (2026-12-27): 13 places.
+dotnet_diagnostic.RUL0013.severity = none
+
+## RUL0014: OperationCanceledException instead of TaskCanceledException
+## Off until the code is corrected (2026-12-27): 23 places.
+dotnet_diagnostic.RUL0014.severity = none
+
+## RUL0017: The message of an exception ends with a full stop
+## Off until the code is corrected (2026-12-27): 24 messages.
+dotnet_diagnostic.RUL0017.severity = none
+
+## RUL0023: The form of a comment
+## Off until the code is corrected (2026-12-27): 71 comments.
+dotnet_diagnostic.RUL0023.severity = none
+
+## RUL0024: A raw string literal instead of escapes
+## Off until the code is corrected (2026-12-27): 4 strings.
+dotnet_diagnostic.RUL0024.severity = none
+
+## RUL0025: Not more than one bool parameter
+## Off until the code is corrected (2026-12-27): 22 methods.
+dotnet_diagnostic.RUL0025.severity = none

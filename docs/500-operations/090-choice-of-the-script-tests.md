@@ -20,6 +20,7 @@ After an earlier run on the branch, a folder can [keep its result](100-repeat-of
 - A file depends on each file that it names in the arguments of `Import-Module`, `Import-ScriptModule`, `Join-Path` or a dot-source, directly or through other files.
 - A name anywhere else is no dependency, so a test names each script that it reads, runs or imports in one of those forms.
 - A script that does not parse selects every folder.
+- `scripts/LocalCheckProject.psm1` and a path outside the graph, such as `.gitignore`, also select every folder with a test that reads the repository around it.
 - The folders of the documentation check and of the checks of the pull request text belong to the part `docs`, all others to `pester`.
 - The folders bring [the run on Linux](080-script-tests-on-linux.md) too, unless only documents ask for them.
 - A part `docs` or `pester` that is named runs all its folders, and it brings no run on Linux.

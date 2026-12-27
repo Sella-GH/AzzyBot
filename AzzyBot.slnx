@@ -36,11 +36,17 @@
     <File Path=".github/workflows/sonarcloud.yml" />
   </Folder>
   <Folder Name="/global/">
+    <File Path=".editorconfig" />
+    <File Path="BannedSymbols.Aot.txt" />
+    <File Path="BannedSymbols.txt" />
     <File Path="CHANGELOG.md" />
     <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
     <File Path="SECURITY.md" />
+    <File Path="Shared.Build.props" />
+    <File Path="Shared.Build.targets" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AzzyBot.Bot/AzzyBot.Bot.csproj">
@@ -49,11 +55,15 @@
     </Project>
     <Project Path="src/AzzyBot.Core/AzzyBot.Core.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />
-    <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="src/AzzyBot.Data/AzzyBot.Data.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />
       <Platform Solution="*|x64" Project="x64" />
     </Project>
+    <Project Path="src/CodeRules.Analyzers/CodeRules.Analyzers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj" />
   </Folder>
 </Solution>

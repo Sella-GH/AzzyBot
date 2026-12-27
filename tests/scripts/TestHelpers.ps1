@@ -10,6 +10,16 @@ $ErrorActionPreference = 'Stop'
 $script:Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $script:Scripts = Join-Path $script:Root 'scripts'
 
+# Written at once, because the suite makes hundreds of repositories and each git config starts a program.
+# Without maintenance.auto each commit starts one more, which looks for work that such a small repository never has.
+$script:RepositorySetting = [string[]]@(
+    '[user]', 'name = test', 'email = test@example.test'
+    '[commit]', 'gpgsign = false'
+    '[core]', 'autocrlf = false', 'quotepath = true'
+    '[status]', 'renames = true'
+    '[maintenance]', 'auto = false'
+)
+
 function script:Import-ScriptModule
 {
     <#
@@ -55,12 +65,7 @@ function script:New-Repository
     $path = Join-Path $TestDrive "$Name-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
     $null = New-Item -ItemType Directory -Path $path
     git -C $path init --quiet --initial-branch=main
-    git -C $path config user.name test
-    git -C $path config user.email test@example.test
-    git -C $path config commit.gpgsign false
-    git -C $path config core.autocrlf false
-    git -C $path config core.quotepath true
-    git -C $path config status.renames true
+    [System.IO.File]::AppendAllLines((Join-Path $path '.git/config'), $script:RepositorySetting)
     Set-RepositoryFile $path 'keep.txt' 'one'
     foreach ($key in $File.Keys)
     {

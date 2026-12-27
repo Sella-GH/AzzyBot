@@ -18,11 +18,16 @@ ARG CONFIG
 COPY ./Nuget.config ./Nuget.config
 COPY ./global.json ./global.json
 COPY ./Directory.Build.props ./Directory.Build.props
+COPY ./Directory.Build.targets ./Directory.Build.targets
 COPY ./Directory.Packages.props ./Directory.Packages.props
+COPY ./Shared.Build.props ./Shared.Build.props
+COPY ./Shared.Build.targets ./Shared.Build.targets
 COPY ./AzzyBot.slnx ./AzzyBot.slnx
 COPY ./src/AzzyBot.Bot/AzzyBot.Bot.csproj ./src/AzzyBot.Bot/AzzyBot.Bot.csproj
 COPY ./src/AzzyBot.Core/AzzyBot.Core.csproj ./src/AzzyBot.Core/AzzyBot.Core.csproj
 COPY ./src/AzzyBot.Data/AzzyBot.Data.csproj ./src/AzzyBot.Data/AzzyBot.Data.csproj
+COPY ./src/CodeRules.Analyzers/CodeRules.Analyzers.csproj ./src/CodeRules.Analyzers/CodeRules.Analyzers.csproj
+COPY ./src/CodeRules.Analyzers/Directory.Build.props ./src/CodeRules.Analyzers/Directory.Build.props
 
 RUN dotnet restore ./src/AzzyBot.Bot/AzzyBot.Bot.csproj --configfile ./Nuget.config --ucr
 

@@ -69,7 +69,7 @@ This page lists what the folders of this repository hold and where the facts of 
 |---|---|
 | The version and how it is chosen | [The version scheme](../500-operations/025-releases.md#the-version-scheme) |
 | Versions of the dependencies | [Directory.Packages.props](../../Directory.Packages.props), [global.json](../../global.json) and [what moves together](../400-reference/055-dependency-review.md#placement) |
-| Build settings | [Directory.Build.props](../../Directory.Build.props) |
+| Build settings | [Directory.Build.props](../../Directory.Build.props) for what only the bot needs, [Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) for the rest |
 | Code style and severities | [.editorconfig](../../.editorconfig) |
 | Settings of the bot and their defaults | [AzzyBotSettings.cs](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.cs) and [DatabaseSettings.cs](../../src/AzzyBot.Data/Settings/DatabaseSettings.cs) |
 | Addresses that the bot shows | [UriStrings.resx](../../src/AzzyBot.Bot/Resources/UriStrings.resx) |

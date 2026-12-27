@@ -55,6 +55,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Containers](000-handbook/420-containers.md) | How a Dockerfile chooses, pins and builds its images, which user and rights a container gets, how a published image is kept up to date, and what a Compose file for users holds. |
 | [Security in C#](000-handbook/460-csharp-security.md) | The types and calls with which C# code keeps the security rules - secrets in memory and in records, encryption, comparisons, named pipes, paths, sizes, enums, patterns, strict decoding and metrics. |
 | [Unsafe code and native functions in C#](000-handbook/500-csharp-native-code.md) | When unsafe code is allowed, the limit for stackalloc, how long a method may use borrowed memory, and how a native function is declared and its error code read. |
+| [Guides and the site](000-handbook/510-guides-and-the-site.md) | How the guides and the hand-written pages of the DocFX site differ from other documents, with their addresses, versions, links, images, alerts, tabs and code blocks. |
 
 ## Architecture
 
@@ -67,6 +68,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | Document | Summary |
 |---|---|
 | [Set up a development machine](200-development/005-setup.md) | Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker. |
+| [Build the documentation site](200-development/010-documentation-site.md) | Build the DocFX site from docs/site/ and the guides on this machine, and view it in a browser before a change is merged. |
 | [Build and test](200-development/015-build-and-test.md) | The four build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
 
 ## Guides
@@ -105,6 +107,8 @@ Change the title or the summary in the document and never here ([the index](000-
 | [The pins of the actions](500-operations/120-pins-of-the-actions.md) | What the local check and Test-WorkflowPin.ps1 ask GitHub about each pinned action, what each finding means, and the exception for an advisory without a fix. |
 | [The documentation check](500-operations/160-documentation-check.md) | The parameters, rules and notices of Test-Documentation.ps1, the links into neighbouring repositories, the files that it treats differently, the waiver for a line and the markers of the index. |
 | [The pinned tools](500-operations/170-pinned-tools.md) | What the pin of a tool holds, in which file it stands, where the local check takes the tool from, and what to look at when a pin moves. |
+| [The documentation site](500-operations/180-documentation-site.md) | The files and settings of the DocFX site, its icon, its steps in the local check with the project module, the workflows that publish it, and the tests that compile the C# blocks of a library. |
+| [Publish the documentation site](500-operations/190-publish-the-documentation-site.md) | What the owner sets once on GitHub and at the DNS provider before the first publication of the documentation site, in order, and how to publish the site again by hand. |
 
 ## Templates
 

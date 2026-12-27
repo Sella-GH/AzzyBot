@@ -85,7 +85,8 @@ With `auto` each path that differs between the merge base with [the base](#the-b
 
 | Path | Parts | Reason |
 |---|---|---|
-| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1`, `.gitattributes`, `.gitignore` | All, with every test folder | They can change the result of any step |
+| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1` except `scripts/LocalCheckProject.psm1`, `.gitattributes` | All, with every test folder | They can change the result of any step and any test |
+| `scripts/LocalCheckProject.psm1`, `.gitignore` | All, with the test folders of [the test graph](090-choice-of-the-script-tests.md#the-test-graph) | They can change the result of any step, but only the tests that use the module or read the repository |
 | `*.ps1`, `*.psm1`, `*.psd1` | `powershell` | PSScriptAnalyzer reads them |
 | `*.sh`, `.githooks/*` | `shell` | ShellCheck and shfmt read them |
 | `scripts/Test-Shell.ps1`, `scripts/ShellScriptRule.psm1` | `shell` | The step Shell form runs them |
@@ -113,7 +114,7 @@ The steps Pester and Documentation check tests run only the folders of `tests/sc
 
 | Step | Fails when |
 |---|---|
-| gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
+| gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches, or the clone is shallow, so that a part of the history is missing. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
 | Documentation check | A Markdown file breaks a rule of the [documentation check](160-documentation-check.md). A [notice](160-documentation-check.md#the-notice-for-a-long-page) for a long page does not fail it, and the result counts them |
 | Documentation coverage | The check itself cannot run. It lists the documents that the change should review, and the text of the pull request settles them |
 | Documentation check tests, Pester | A test fails. The last lines name the failed tests, ten at most |

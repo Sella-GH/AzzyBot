@@ -294,6 +294,24 @@ Describe 'Get-LocalCheckTestFolder' {
         ) | Should-BeCollection @('tests/scripts/Base', 'tests/scripts/Middle', 'tests/scripts/Other')
     }
 
+    It 'gives the folders that read the repository, directly or through a helper, for a path outside the graph and the module of the project' {
+        $repository = New-GraphRepository ($script:Layout + @{
+                'scripts/LocalCheckProject.psm1' = 'x'
+                'tests/scripts/Module/Module.Tests.ps1' = 'Import-ScriptModule ''LocalCheckProject'''
+                'tests/scripts/Reader.ps1' = 'Get-Content (Join-Path $Root ''a.txt'')'
+                'tests/scripts/Direct/Direct.Tests.ps1' = 'Get-ChildItem $Root'
+                'tests/scripts/Through/Through.Tests.ps1' = '. (Join-Path $PSScriptRoot ''../Reader.ps1'')'
+            })
+        Get-Folder $repository @('.gitignore') | Should-BeCollection @('tests/scripts/Direct', 'tests/scripts/Through')
+        Get-Folder $repository @('scripts/LocalCheckProject.psm1') |
+            Should-BeCollection @('tests/scripts/Direct', 'tests/scripts/Module', 'tests/scripts/Through')
+        Get-Folder $repository @('scripts/Gone.psm1') | Should-BeCollection -Count 0
+    }
+
+    It 'gives no folder for a path outside the graph when no test reads the repository' {
+        Get-Folder (New-GraphRepository $script:Layout) @('.gitignore') | Should-BeCollection -Count 0
+    }
+
     It 'leaves out a folder that does not exist any more' {
         $repository = New-GraphRepository $script:Layout
         Remove-Item -Recurse (Join-Path $repository 'tests/scripts/Other')
