@@ -59,11 +59,16 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return victims;
     }
 
-    public async Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    public Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
 
+        return DeleteUnusedGuildsCoreAsync(guilds);
+    }
+
+    private async Task<int> DeleteUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    {
         StringBuilder builder = new();
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
@@ -104,12 +109,17 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return count;
     }
 
-    [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    public async Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    public Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
 
+        return NotifyUnusedGuildsCoreAsync(guilds);
+    }
+
+    [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
+    private async Task<int> NotifyUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    {
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {

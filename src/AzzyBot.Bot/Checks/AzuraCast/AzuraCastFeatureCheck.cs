@@ -22,12 +22,17 @@ public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger,
     private readonly ILogger<AzuraCastFeatureCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
 
-    public async ValueTask<string?> ExecuteCheckAsync(AzuraCastFeatureCheckAttribute attribute, CommandContext context)
+    public ValueTask<string?> ExecuteCheckAsync(AzuraCastFeatureCheckAttribute attribute, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ExecuteCheckCoreAsync(attribute, context, context.Guild);
+    }
+
+    private async ValueTask<string?> ExecuteCheckCoreAsync(AzuraCastFeatureCheckAttribute attribute, CommandContext context, DiscordGuild guild)
+    {
         SlashCommandContext? slashContext = context as SlashCommandContext;
         if (slashContext?.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
@@ -39,10 +44,10 @@ public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger,
         switch (attribute.Feature)
         {
             case AzuraCastFeatures.FileUploading:
-                AzuraCastStationPreferencesEntity? azuraCastStation = await _dbActions.ReadAzuraCastStationPreferencesAsync(context.Guild.Id, stationId);
+                AzuraCastStationPreferencesEntity? azuraCastStation = await _dbActions.ReadAzuraCastStationPreferencesAsync(guild.Id, stationId);
                 if (azuraCastStation is null)
                 {
-                    _logger.DatabaseAzuraCastStationPreferencesNotFound(context.Guild.Id, 0, stationId);
+                    _logger.DatabaseAzuraCastStationPreferencesNotFound(guild.Id, 0, stationId);
                     return "AzuraCast station is null!";
                 }
 

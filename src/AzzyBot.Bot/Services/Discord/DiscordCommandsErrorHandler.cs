@@ -18,11 +18,16 @@ public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHand
     private readonly ILogger<DiscordCommandsErrorHandler> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task CommandErroredAsync(CommandsExtension extension, CommandErroredEventArgs e)
+    public Task CommandErroredAsync(CommandsExtension extension, CommandErroredEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(extension);
         ArgumentNullException.ThrowIfNull(e);
 
+        return CommandErroredCoreAsync(e);
+    }
+
+    private async Task CommandErroredCoreAsync(CommandErroredEventArgs e)
+    {
         _logger.CommandsError();
         _logger.CommandsErrorType(e.Exception);
 

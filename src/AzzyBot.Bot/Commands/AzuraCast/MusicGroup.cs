@@ -55,7 +55,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
     [Command("get-song-history")]
     [Description("Get the song history of the selected station.")]
-    public async ValueTask GetSongHistoryAsync
+    public ValueTask GetSongHistoryAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to see the song history.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -65,6 +65,11 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return GetSongHistoryCoreAsync(context, context.Guild, station, date);
+    }
+
+    private async ValueTask GetSongHistoryCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, string? date)
+    {
         _logger.CommandRequested(nameof(GetSongHistoryAsync), context.User.Username);
 
         DateTimeOffset dateTime;
@@ -78,10 +83,10 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -89,7 +94,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -153,7 +158,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
     [Command("get-songs-in-playlist")]
     [Description("Get all songs in the selected playlist.")]
-    public async ValueTask GetSongsInPlaylistAsync
+    public ValueTask GetSongsInPlaylistAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to see the songs in the playlist.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -163,12 +168,17 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return GetSongsInPlaylistCoreAsync(context, context.Guild, station, playlistId);
+    }
+
+    private async ValueTask GetSongsInPlaylistCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, int playlistId)
+    {
         _logger.CommandRequested(nameof(GetSongsInPlaylistAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -176,7 +186,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -230,7 +240,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
     [Command("now-playing")]
     [Description("Get the currently playing song on the selected station.")]
-    public async ValueTask GetNowPlayingAsync
+    public ValueTask GetNowPlayingAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to see what's played.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
@@ -239,12 +249,17 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return GetNowPlayingCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask GetNowPlayingCoreAsync(SlashCommandContext context, DiscordGuild guild, int station)
+    {
         _logger.CommandRequested(nameof(GetNowPlayingAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -252,7 +267,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -329,7 +344,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     [Command("search-song")]
     [Description("Search for a song on the selected station.")]
     [AzuraCastDiscordChannelCheck]
-    public async ValueTask SearchSongAsync
+    public ValueTask SearchSongAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to search for a song.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -339,12 +354,17 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return SearchSongCoreAsync(context, context.Guild, station, song);
+    }
+
+    private async ValueTask SearchSongCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, string song)
+    {
         _logger.CommandRequested(nameof(SearchSongAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true, loadStationChecks: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true, loadStationChecks: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -352,7 +372,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -458,7 +478,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result = await message.WaitForButtonAsync(context.User, TimeSpan.FromMinutes(1));
         if (!result.TimedOut)
         {
-            AzuraCustomQueueItem queueItem = new(context.Guild.Id, baseUrl, station, songRequest.RequestId, songRequest.Song.SongId, DateTimeOffset.UtcNow);
+            AzuraCustomQueueItem queueItem = new(guild.Id, baseUrl, station, songRequest.RequestId, songRequest.Song.SongId, DateTimeOffset.UtcNow);
             _cronJobManager.RunAzuraRequestJob(queueItem);
 
             DiscordInteractionResponseBuilder interaction = new()
@@ -479,7 +499,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.AttachFiles])]
     [AzuraCastFeatureCheck(AzuraCastFeatures.FileUploading)]
     [AzuraCastDiscordChannelCheck]
-    public async ValueTask UploadFilesAsync
+    public ValueTask UploadFilesAsync
     (
         SlashCommandContext context,
         [Description("The station you want to upload the file to.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -489,6 +509,11 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return UploadFilesCoreAsync(context, context.Guild, station, file);
+    }
+
+    private async ValueTask UploadFilesCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, DiscordAttachment file)
+    {
         _logger.CommandRequested(nameof(UploadFilesAsync), context.User.Username);
 
         if (file is null || string.IsNullOrWhiteSpace(file.FileName) || string.IsNullOrWhiteSpace(file.Url))
@@ -518,10 +543,10 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -529,7 +554,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }

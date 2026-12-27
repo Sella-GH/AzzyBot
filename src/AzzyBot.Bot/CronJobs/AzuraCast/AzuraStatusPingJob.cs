@@ -19,10 +19,15 @@ public sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbAct
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext<AzuraCastEntity?> context, CancellationToken token)
+    public Task RunAsync(IJobExecutionContext<AzuraCastEntity?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RunCoreAsync(context);
+    }
+
+    private async Task RunCoreAsync(IJobExecutionContext<AzuraCastEntity?> context)
+    {
         try
         {
             if (context.Parameter is AzuraCastEntity azuraCast)

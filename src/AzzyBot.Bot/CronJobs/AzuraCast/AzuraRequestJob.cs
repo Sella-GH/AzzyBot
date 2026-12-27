@@ -26,10 +26,15 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext<AzuraCustomQueueItem?> context, CancellationToken token)
+    public Task RunAsync(IJobExecutionContext<AzuraCustomQueueItem?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RunCoreAsync(context, token);
+    }
+
+    private async Task RunCoreAsync(IJobExecutionContext<AzuraCustomQueueItem?> context, CancellationToken token)
+    {
         try
         {
             _logger.BackgroundServiceWorkItem(nameof(RunAsync));

@@ -49,7 +49,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     [Command("add-internal-song-request")]
     [Description("Adds an internal song request which will be played ASAP. This bypasses the usual api.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
-    public async ValueTask AddInternalSongRequestAsync
+    public ValueTask AddInternalSongRequestAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to add the song request.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -59,12 +59,17 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return AddInternalSongRequestCoreAsync(context, context.Guild, station, song);
+    }
+
+    private async ValueTask AddInternalSongRequestCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, string song)
+    {
         _logger.CommandRequested(nameof(AddInternalSongRequestAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -72,7 +77,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -113,7 +118,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         }
 
         await _azuraCastApi.RequestInternalSongAsync(baseUrl, apiKey, station, songData.Path);
-        await _dbActions.CreateAzuraCastStationRequestAsync(context.Guild.Id, station, songData.SongId, isInternal: true);
+        await _dbActions.CreateAzuraCastStationRequestAsync(guild.Id, station, songData.SongId, isInternal: true);
 
         AzuraRequest? request = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
         if (request is not null)
@@ -129,7 +134,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     [Command("delete-song-request")]
     [Description("Delete a song request from the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
-    public async ValueTask DeleteSongRequestAsync
+    public ValueTask DeleteSongRequestAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to delete the song request.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -139,12 +144,17 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return DeleteSongRequestCoreAsync(context, context.Guild, station, requestId);
+    }
+
+    private async ValueTask DeleteSongRequestCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, int requestId)
+    {
         _logger.CommandRequested(nameof(DeleteSongRequestAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -152,7 +162,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -177,7 +187,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     [Command("skip-song")]
     [Description("Skips the current song of the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
-    public async ValueTask SkipSongAsync
+    public ValueTask SkipSongAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to skip the song.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
@@ -186,12 +196,17 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return SkipSongCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask SkipSongCoreAsync(SlashCommandContext context, DiscordGuild guild, int station)
+    {
         _logger.CommandRequested(nameof(SkipSongAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -199,7 +214,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -230,7 +245,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
         await _azuraCastApi.SkipSongAsync(baseUrl, apiKey, station);
 
-        await _dbActions.UpdateAzuraCastStationAsync(context.Guild.Id, station, updateLastSkipTime: true);
+        await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, updateLastSkipTime: true);
 
         await context.EditResponseAsync($"I skipped **{nowPlaying.NowPlaying.Song.Title}** by **{nowPlaying.NowPlaying.Song.Artist}**.");
     }
@@ -238,7 +253,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     [Command("switch-playlist")]
     [Description("Switch the current playlist of the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
-    public async ValueTask SwitchPlaylistAsync
+    public ValueTask SwitchPlaylistAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to switch the playlist.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -249,12 +264,17 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return SwitchPlaylistCoreAsync(context, context.Guild, station, playlistId, removeOld);
+    }
+
+    private async ValueTask SwitchPlaylistCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, int playlistId, int removeOld)
+    {
         _logger.CommandRequested(nameof(SwitchPlaylistAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -262,7 +282,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }

@@ -30,10 +30,15 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = discordBotService;
 
-    public async Task CheckForFileChangesAsync(AzuraCastStationEntity station)
+    public Task CheckForFileChangesAsync(AzuraCastStationEntity station)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return CheckForFileChangesCoreAsync(station);
+    }
+
+    private async Task CheckForFileChangesCoreAsync(AzuraCastStationEntity station)
+    {
         if (!Directory.Exists(_azuraCast.FilePath))
             Directory.CreateDirectory(_azuraCast.FilePath);
 
@@ -61,11 +66,16 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         await CheckIfFilesWereModifiedAsync(onlineFiles, localFiles, station, azuraStation.Name, station.AzuraCast.Preferences.NotificationChannelId);
     }
 
-    private async Task CheckIfFilesWereModifiedAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
+    private Task CheckIfFilesWereModifiedAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
         ArgumentException.ThrowIfNullOrWhiteSpace(stationName);
 
+        return CheckIfFilesWereModifiedCoreAsync(onlineFiles, localFiles, station, stationName, channelId);
+    }
+
+    private async Task CheckIfFilesWereModifiedCoreAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
+    {
         HashSet<AzuraFile> onlineHashSet = new(onlineFiles, new AzuraFileComparer());
         HashSet<AzuraFile> localHashSet = new(localFiles, new AzuraFileComparer());
 

@@ -21,12 +21,17 @@ public sealed class ModuleActivatedCheck(ILogger<ModuleActivatedCheck> logger, I
     private readonly ILogger<ModuleActivatedCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
 
-    public async ValueTask<string?> ExecuteCheckAsync(ModuleActivatedCheckAttribute attribute, CommandContext context)
+    public ValueTask<string?> ExecuteCheckAsync(ModuleActivatedCheckAttribute attribute, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ExecuteCheckCoreAsync(attribute, context, context.Guild);
+    }
+
+    private async ValueTask<string?> ExecuteCheckCoreAsync(ModuleActivatedCheckAttribute attribute, CommandContext context, DiscordGuild discordGuild)
+    {
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
@@ -35,20 +40,20 @@ public sealed class ModuleActivatedCheck(ILogger<ModuleActivatedCheck> logger, I
             switch (module)
             {
                 case AzzyModules.AzuraCast:
-                    AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+                    AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(discordGuild.Id);
                     if (azuraCast is null)
                     {
-                        _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+                        _logger.DatabaseAzuraCastNotFound(discordGuild.Id);
                         return ModuleCheckTextConstants.AzuraCastIsNull;
                     }
 
                     return null;
 
                 case AzzyModules.LegalTerms:
-                    GuildEntity? guild = await _dbActions.ReadGuildAsync(context.Guild.Id);
+                    GuildEntity? guild = await _dbActions.ReadGuildAsync(discordGuild.Id);
                     if (guild is null)
                     {
-                        _logger.DatabaseGuildNotFound(context.Guild.Id);
+                        _logger.DatabaseGuildNotFound(discordGuild.Id);
                         return ModuleCheckTextConstants.GuildIsNull;
                     }
 

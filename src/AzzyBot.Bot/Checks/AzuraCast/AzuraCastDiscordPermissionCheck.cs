@@ -28,22 +28,27 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
     private readonly ILogger<AzuraCastDiscordPermissionCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
 
-    [SuppressMessage("Style", "IDE0066:Convert switch statement to expression", Justification = "Better reading style")]
-    public async ValueTask<string?> ExecuteCheckAsync(AzuraCastDiscordPermissionCheckAttribute attribute, CommandContext context)
+    public ValueTask<string?> ExecuteCheckAsync(AzuraCastDiscordPermissionCheckAttribute attribute, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
         ArgumentNullException.ThrowIfNull(context.Member);
 
+        return ExecuteCheckCoreAsync(attribute, context, context.Guild, context.Member);
+    }
+
+    [SuppressMessage("Style", "IDE0066:Convert switch statement to expression", Justification = "Better reading style")]
+    private async ValueTask<string?> ExecuteCheckCoreAsync(AzuraCastDiscordPermissionCheckAttribute attribute, CommandContext context, DiscordGuild guild, DiscordMember member)
+    {
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
         int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             return "AzuraCast is null!";
         }
 
@@ -79,14 +84,14 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
             station = azuraCast.Stations.SingleOrDefault(o => o.StationId == stationId);
             if (station is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, stationId);
+                _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, stationId);
                 return "Station is null!";
             }
         }
 
         string? result = null;
-        IReadOnlyList<DiscordRole> guildRoles = await context.Guild.GetRolesAsync();
-        IEnumerable<DiscordRole> userRoles = context.Member.Roles;
+        IReadOnlyList<DiscordRole> guildRoles = await guild.GetRolesAsync();
+        IEnumerable<DiscordRole> userRoles = member.Roles;
         foreach (AzuraCastDiscordPermission permission in attribute.Permissions)
         {
             result = CheckPermission(permission, guildRoles, azuraCast, station, [.. userRoles], context.Command.FullName);

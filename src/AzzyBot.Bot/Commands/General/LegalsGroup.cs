@@ -32,19 +32,24 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
 
     [Command("accept-legals")]
     [Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
-    public async ValueTask AcceptLegalsAsync(SlashCommandContext context)
+    public ValueTask AcceptLegalsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return AcceptLegalsCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask AcceptLegalsCoreAsync(SlashCommandContext context, DiscordGuild discordGuild)
+    {
         _logger.CommandRequested(nameof(AcceptLegalsAsync), context.User.Username);
 
         await context.DeferResponseAsync();
 
-        GuildEntity? guild = await _dbActions.ReadGuildAsync(context.Guild.Id);
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(discordGuild.Id);
         if (guild is null)
         {
-            _logger.DatabaseGuildNotFound(context.Guild.Id);
+            _logger.DatabaseGuildNotFound(discordGuild.Id);
             await context.EditResponseAsync(GeneralTextConstants.GuildNotFound);
             return;
         }
@@ -55,7 +60,7 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
             return;
         }
 
-        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"accept_legals_{context.Guild.Id}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}"), "Accept Legals.");
+        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"accept_legals_{discordGuild.Id}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}"), "Accept Legals.");
         DiscordMessageBuilder messageBuilder = new();
         messageBuilder.AddActionRowComponent(button);
         string content = GeneralTextConstants.LegalsInformation
@@ -73,7 +78,7 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
             return;
         }
 
-        await _dbActions.UpdateGuildAsync(context.Guild.Id, legalsAccepted: true);
+        await _dbActions.UpdateGuildAsync(discordGuild.Id, legalsAccepted: true);
 
         await context.EditResponseAsync(GeneralTextConstants.LegalsAccepted);
     }

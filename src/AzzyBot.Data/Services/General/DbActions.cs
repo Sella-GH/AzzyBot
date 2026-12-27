@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -51,10 +52,15 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         _logger.DatabaseConcurrencyHandlerExit();
     }
 
-    public async Task CreateAzuraCastAsync(ulong guildId, Uri baseUrl, string apiKey, ulong instanceAdminGroup, ulong notificationId, ulong outagesId, bool serverStatus, bool updates, bool changelog)
+    public Task CreateAzuraCastAsync(ulong guildId, Uri baseUrl, string apiKey, ulong instanceAdminGroup, ulong notificationId, ulong outagesId, bool serverStatus, bool updates, bool changelog)
     {
         ArgumentNullException.ThrowIfNull(baseUrl);
 
+        return CreateAzuraCastCoreAsync(guildId, baseUrl, apiKey, instanceAdminGroup, notificationId, outagesId, serverStatus, updates, changelog);
+    }
+
+    private async Task CreateAzuraCastCoreAsync(ulong guildId, Uri baseUrl, string apiKey, ulong instanceAdminGroup, ulong notificationId, ulong outagesId, bool serverStatus, bool updates, bool changelog)
+    {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         GuildEntity? guild = await dbContext.Guilds.SingleOrDefaultAsync(g => g.UniqueId == guildId);
@@ -138,10 +144,15 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         await dbContext.SaveChangesAsync();
     }
 
-    public async Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false)
+    public Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(songId);
 
+        return CreateAzuraCastStationRequestCoreAsync(guildId, stationId, songId, isInternal);
+    }
+
+    private async Task CreateAzuraCastStationRequestCoreAsync(ulong guildId, int stationId, string songId, bool isInternal)
+    {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         AzuraCastStationEntity? station = await dbContext.AzuraCastStations.SingleOrDefaultAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == stationId);
@@ -180,10 +191,15 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     /// </summary>
     /// <param name="guilds">The list of <see cref="DiscordGuild"/> in which the bot is a member of.</param>
     /// <returns>An <see cref="IEnumerable{T}"/>with the added <see cref="DiscordGuild"/>s.</returns>
-    public async Task<IEnumerable<DiscordGuild>> CreateGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds)
+    public Task<IEnumerable<DiscordGuild>> CreateGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
 
+        return CreateGuildsCoreAsync(guilds);
+    }
+
+    private async Task<IEnumerable<DiscordGuild>> CreateGuildsCoreAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds)
+    {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         IEnumerable<GuildEntity> existingGuilds = dbContext.Guilds;
@@ -289,10 +305,16 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     /// </summary>
     /// <param name="guilds">The list of <see cref="DiscordGuild"/>s in which the bot is a member of.</param>
     /// <returns>An <see cref="IEnumerable{T}"/>with the deleted <see cref="DiscordGuild"/> ids as a <see langword="ulong"/>.</returns>
-    public async Task<IEnumerable<ulong>> DeleteGuildsAsync(IAsyncEnumerable<DiscordGuild> guilds)
+    public Task<IEnumerable<ulong>> DeleteGuildsAsync(IAsyncEnumerable<DiscordGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
 
+        return DeleteGuildsCoreAsync(guilds);
+    }
+
+    [SuppressMessage("Usage", "MA0080:Use a cancellation token using .WithCancellation()", Justification = "The interface method takes no token that could be passed on (2026-12-28).")]
+    private async Task<IEnumerable<ulong>> DeleteGuildsCoreAsync(IAsyncEnumerable<DiscordGuild> guilds)
+    {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         HashSet<ulong> currentGuildIds = [];

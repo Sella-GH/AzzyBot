@@ -10,10 +10,15 @@ public sealed class DiscordErrorsHandler(IDiscordBotService botService) : IClien
 {
     private readonly IDiscordBotService _botService = botService;
 
-    public async ValueTask HandleEventHandlerError(string name, Exception exception, Delegate invokedDelegate, object sender, object args)
+    public ValueTask HandleEventHandlerError(string name, Exception exception, Delegate invokedDelegate, object sender, object args)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
+        return HandleEventHandlerErrorCoreAsync(exception);
+    }
+
+    private async ValueTask HandleEventHandlerErrorCoreAsync(Exception exception)
+    {
         if (_botService is null)
             return;
 

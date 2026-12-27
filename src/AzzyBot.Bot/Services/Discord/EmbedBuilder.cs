@@ -765,10 +765,15 @@ public static class EmbedBuilder
         return embeds;
     }
 
-    public static async Task<DiscordEmbed> BuildGuildAddedEmbedAsync(DiscordGuild guild, bool getInfo = false)
+    public static Task<DiscordEmbed> BuildGuildAddedEmbedAsync(DiscordGuild guild, bool getInfo = false)
     {
         ArgumentNullException.ThrowIfNull(guild);
 
+        return BuildGuildAddedEmbedCoreAsync(guild, getInfo);
+    }
+
+    private static async Task<DiscordEmbed> BuildGuildAddedEmbedCoreAsync(DiscordGuild guild, bool getInfo)
+    {
         string title = (getInfo) ? "Guild Information" : "Guild Added";
         string description = (getInfo)
             ? $"Here is everything I know about **{guild.Name}**"

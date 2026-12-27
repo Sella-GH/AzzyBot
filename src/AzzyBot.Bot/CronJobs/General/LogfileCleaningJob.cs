@@ -19,10 +19,15 @@ public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDisc
     private readonly ILogger<LogfileCleaningJob> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext<int?> context, CancellationToken token)
+    public Task RunAsync(IJobExecutionContext<int?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RunCoreAsync(context);
+    }
+
+    private async Task RunCoreAsync(IJobExecutionContext<int?> context)
+    {
         _logger.LogfileCleanupStart();
 
         try

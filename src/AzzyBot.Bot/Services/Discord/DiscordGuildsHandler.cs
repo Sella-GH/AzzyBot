@@ -27,20 +27,37 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task HandleEventAsync(DiscordClient sender, GuildCreatedEventArgs eventArgs)
+    public Task HandleEventAsync(DiscordClient sender, GuildCreatedEventArgs eventArgs)
     {
         ArgumentNullException.ThrowIfNull(eventArgs);
 
+        return HandleEventCoreAsync(eventArgs);
+    }
+
+    public Task HandleEventAsync(DiscordClient sender, GuildDeletedEventArgs eventArgs)
+    {
+        ArgumentNullException.ThrowIfNull(eventArgs);
+
+        return HandleEventCoreAsync(eventArgs);
+    }
+
+    public Task HandleEventAsync(DiscordClient sender, GuildDownloadCompletedEventArgs eventArgs)
+    {
+        ArgumentNullException.ThrowIfNull(eventArgs);
+
+        return HandleEventCoreAsync(eventArgs);
+    }
+
+    private async Task HandleEventCoreAsync(GuildCreatedEventArgs eventArgs)
+    {
         _logger.GuildCreated(eventArgs.Guild.Name);
 
         await _dbActions.CreateGuildAsync(eventArgs.Guild.Id);
         await GuildCreatedHelperAsync([eventArgs.Guild]);
     }
 
-    public async Task HandleEventAsync(DiscordClient sender, GuildDeletedEventArgs eventArgs)
+    private async Task HandleEventCoreAsync(GuildDeletedEventArgs eventArgs)
     {
-        ArgumentNullException.ThrowIfNull(eventArgs);
-
         if (eventArgs.Guild.Id == _settings.ServerId)
         {
             _logger.RemovedFromHomeGuild(_settings.ServerId);
@@ -63,10 +80,8 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
         await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
     }
 
-    public async Task HandleEventAsync(DiscordClient sender, GuildDownloadCompletedEventArgs eventArgs)
+    private async Task HandleEventCoreAsync(GuildDownloadCompletedEventArgs eventArgs)
     {
-        ArgumentNullException.ThrowIfNull(eventArgs);
-
         if (!eventArgs.Guilds.ContainsKey(_settings.ServerId))
         {
             _logger.NotInHomeGuild(_settings.ServerId);

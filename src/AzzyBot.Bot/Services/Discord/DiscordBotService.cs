@@ -47,11 +47,16 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     private bool CheckIfClientIsConnected
         => _client.AllShardsConnected;
 
-    public async Task<bool> CheckChannelPermissionsAsync(DiscordMember member, ulong channelId, DiscordPermissions permissions)
+    public Task<bool> CheckChannelPermissionsAsync(DiscordMember member, ulong channelId, DiscordPermissions permissions)
     {
         ArgumentNullException.ThrowIfNull(member);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
 
+        return CheckChannelPermissionsCoreAsync(member, channelId, permissions);
+    }
+
+    private async Task<bool> CheckChannelPermissionsCoreAsync(DiscordMember member, ulong channelId, DiscordPermissions permissions)
+    {
         DiscordChannel? channel = await GetDiscordChannelAsync(channelId);
         if (channel is null)
         {
@@ -62,11 +67,30 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return (await channel.GetPermissionsForMemberAsync(member)).HasAllPermissions(permissions);
     }
 
-    public async Task CheckPermissionsAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds)
+    public Task CheckPermissionsAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds)
     {
         ArgumentNullException.ThrowIfNull(guild);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelIds.Length);
 
+        return CheckPermissionsInChannelsCoreAsync(guild, channelIds);
+    }
+
+    public Task CheckPermissionsAsync(GuildEntity guildEntity)
+    {
+        ArgumentNullException.ThrowIfNull(guildEntity);
+
+        return CheckPermissionsOfGuildCoreAsync(guildEntity);
+    }
+
+    public Task CheckPermissionsAsync(IReadOnlyList<GuildEntity> guilds)
+    {
+        ArgumentNullException.ThrowIfNull(guilds);
+
+        return CheckPermissionsOfGuildsCoreAsync(guilds);
+    }
+
+    private async Task CheckPermissionsInChannelsCoreAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds)
+    {
         DiscordMember? member = await GetDiscordMemberAsync(guild.Id);
         if (member is null)
         {
@@ -77,10 +101,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await CheckPermissionsCoreAsync(guild, member, channelIds);
     }
 
-    public async Task CheckPermissionsAsync(GuildEntity guildEntity)
+    private async Task CheckPermissionsOfGuildCoreAsync(GuildEntity guildEntity)
     {
-        ArgumentNullException.ThrowIfNull(guildEntity);
-
         DiscordGuild? guild = GetDiscordGuild(guildEntity.UniqueId);
         if (guild is null)
         {
@@ -129,10 +151,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await CheckPermissionsCoreAsync(guild, member, channelArray);
     }
 
-    public async Task CheckPermissionsAsync(IReadOnlyList<GuildEntity> guilds)
+    private async Task CheckPermissionsOfGuildsCoreAsync(IReadOnlyList<GuildEntity> guilds)
     {
-        ArgumentNullException.ThrowIfNull(guilds);
-
         foreach (GuildEntity guild in guilds)
         {
             await CheckPermissionsAsync(guild);
@@ -174,10 +194,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return member;
     }
 
-    public async Task LogExceptionAsync(Exception exception, DateTimeOffset timestamp, SlashCommandContext? context = null, string? jsonMessage = null)
+    public Task LogExceptionAsync(Exception exception, DateTimeOffset timestamp, SlashCommandContext? context = null, string? jsonMessage = null)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
+        return LogExceptionCoreAsync(exception, timestamp, context, jsonMessage);
+    }
+
+    private async Task LogExceptionCoreAsync(Exception exception, DateTimeOffset timestamp, SlashCommandContext? context, string? jsonMessage)
+    {
         _logger.ExceptionOccurred(exception);
 
         string timestampString = timestamp.ToString("G", CultureConstants.UserText);
@@ -255,18 +280,23 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         }
     }
 
-    public async Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context)
+    public Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context)
     {
         if (!CheckIfClientIsConnected)
         {
             _logger.BotNotConnected();
-            return;
+            return Task.CompletedTask;
         }
 
         ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return RespondToChecksExceptionCoreAsync(exception, context, context.Guild);
+    }
+
+    private async Task RespondToChecksExceptionCoreAsync(ChecksFailedException exception, SlashCommandContext context, DiscordGuild guild)
+    {
         DiscordMessageBuilder builder = new();
         builder.WithAllowedMention(RoleMention.All);
 
@@ -301,10 +331,10 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             return;
         }
 
@@ -331,7 +361,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 AzuraCastStationEntity? station = azuraCast.Stations.FirstOrDefault(s => s.StationId == Convert.ToInt32(info[1], CultureInfo.InvariantCulture));
                 if (station is null)
                 {
-                    _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, Convert.ToInt32(info[1], CultureInfo.InvariantCulture));
+                    _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, Convert.ToInt32(info[1], CultureInfo.InvariantCulture));
                     return;
                 }
 
@@ -380,10 +410,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await AcknowledgeExceptionAsync(context);
     }
 
-    public async Task<bool> SendMessageAsync(ulong channelId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null)
+    public Task<bool> SendMessageAsync(ulong channelId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
 
+        return SendChannelMessageCoreAsync(channelId, content, embeds, filePaths, mentions);
+    }
+
+    private async Task<bool> SendChannelMessageCoreAsync(ulong channelId, string? content, IReadOnlyList<DiscordEmbed>? embeds, IReadOnlyList<string>? filePaths, ReadOnlyMemory<IMention>? mentions)
+    {
         return await SendMessageCoreAsync
         (
             async builder =>
@@ -414,10 +449,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         );
     }
 
-    public async Task<bool> SendMessageToOwnerAsync(ulong guildId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null)
+    public Task<bool> SendMessageToOwnerAsync(ulong guildId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(guildId);
 
+        return SendMessageToOwnerCoreAsync(guildId, content, embeds, filePaths);
+    }
+
+    private async Task<bool> SendMessageToOwnerCoreAsync(ulong guildId, string? content, IReadOnlyList<DiscordEmbed>? embeds, IReadOnlyList<string>? filePaths)
+    {
         return await SendMessageCoreAsync
         (
             async builder =>

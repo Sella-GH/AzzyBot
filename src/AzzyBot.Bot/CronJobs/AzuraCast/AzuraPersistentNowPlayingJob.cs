@@ -51,10 +51,15 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
         }
     }
 
-    private async Task UpdateNowPlayingEmbedAsync(AzuraCastStationEntity station)
+    private Task UpdateNowPlayingEmbedAsync(AzuraCastStationEntity station)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return UpdateNowPlayingEmbedCoreAsync(station);
+    }
+
+    private async Task UpdateNowPlayingEmbedCoreAsync(AzuraCastStationEntity station)
+    {
         if (station.Preferences.NowPlayingEmbedChannelId is <= 0)
             return;
 

@@ -21,10 +21,15 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = discordBotService;
 
-    public async Task PingInstanceAsync(AzuraCastEntity azuraCast)
+    public Task PingInstanceAsync(AzuraCastEntity azuraCast)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
+        return PingInstanceCoreAsync(azuraCast);
+    }
+
+    private async Task PingInstanceCoreAsync(AzuraCastEntity azuraCast)
+    {
         Uri uri = new(Crypto.Decrypt(azuraCast.BaseUrl));
         AzuraStatus? status = null;
         try

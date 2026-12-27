@@ -43,10 +43,15 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     [Command("force-channel-permissions-check")]
     [Description("Forces a check of the permissions for the bot in the necessary channel.")]
     [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-    public async ValueTask ForceChannelPermissionsCheckAsync(SlashCommandContext context)
+    public ValueTask ForceChannelPermissionsCheckAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return ForceChannelPermissionsCheckCoreAsync(context);
+    }
+
+    private async ValueTask ForceChannelPermissionsCheckCoreAsync(SlashCommandContext context)
+    {
         _logger.CommandRequested(nameof(ForceChannelPermissionsCheckAsync), context.User.Username);
 
         GuildEntity? guild = await _dbActions.ReadGuildAsync(_settings.ServerId, loadEverything: true);
@@ -62,7 +67,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
 
     [Command("help")]
     [Description("Gives you an overview about all the available commands.")]
-    public async ValueTask HelpAsync
+    public ValueTask HelpAsync
     (
         SlashCommandContext context,
         [Description("The command you want to get more information about.")][SlashAutoCompleteProvider<AzzyHelpAutocomplete>] string? command = null
@@ -73,11 +78,14 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         ArgumentNullException.ThrowIfNull(context.Guild);
         ArgumentNullException.ThrowIfNull(context.Member);
 
+        return HelpCoreAsync(context, context.Client.CurrentApplication.Owners, context.Guild, context.Member, command);
+    }
+
+    private async ValueTask HelpCoreAsync(SlashCommandContext context, IEnumerable<DiscordUser> botOwners, DiscordGuild guild, DiscordMember member, string? command)
+    {
         _logger.CommandRequested(nameof(HelpAsync), context.User.Username);
 
-        IEnumerable<DiscordUser> botOwners = context.Client.CurrentApplication.Owners;
-        ulong guildId = context.Guild.Id;
-        DiscordMember member = context.Member;
+        ulong guildId = guild.Id;
 
         bool adminServer = botOwners.Any(u => u.Id == context.User.Id && member.Permissions.HasPermission(DiscordPermission.Administrator) && guildId == _settings.ServerId);
         bool approvedDebug = guildId == _settings.ServerId;
@@ -100,7 +108,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
             embeds.Add(embed);
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id);
         if (embeds.Count is not 10 && azuraCast is null)
         {
             DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpSetupEmbed();
@@ -122,25 +130,35 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
 
         [Command("hardware")]
         [Description("Shows information about the hardware side of the bot.")]
-        public async ValueTask HardwareStatsAsync(SlashCommandContext context)
+        public ValueTask HardwareStatsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(context.Guild);
 
+            return HardwareStatsCoreAsync(context, context.Guild);
+        }
+
+        private async ValueTask HardwareStatsCoreAsync(SlashCommandContext context, DiscordGuild guild)
+        {
             _logger.CommandRequested(nameof(HardwareStatsAsync), context.User.Username);
 
             Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
-            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds, _settings.IsRunningInContainer);
+            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(guild.Id).Milliseconds, _settings.IsRunningInContainer);
 
             await context.EditResponseAsync(embed);
         }
 
         [Command("info")]
         [Description("Shows information about the bot and its components.")]
-        public async ValueTask InfoStatsAsync(SlashCommandContext context)
+        public ValueTask InfoStatsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
 
+            return InfoStatsCoreAsync(context);
+        }
+
+        private async ValueTask InfoStatsCoreAsync(SlashCommandContext context)
+        {
             _logger.CommandRequested(nameof(InfoStatsAsync), context.User.Username);
 
             Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
@@ -152,14 +170,19 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
 
         [Command("ping")]
         [Description("Ping the bot and get the latency to discord.")]
-        public async ValueTask PingAsync(SlashCommandContext context)
+        public ValueTask PingAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(context.Guild);
 
+            return PingCoreAsync(context, context.Guild);
+        }
+
+        private async ValueTask PingCoreAsync(SlashCommandContext context, DiscordGuild guild)
+        {
             _logger.CommandRequested(nameof(PingAsync), context.User.Username);
 
-            await context.RespondAsync(string.Create(CultureConstants.UserText, $"Pong! {context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds} ms"));
+            await context.RespondAsync(string.Create(CultureConstants.UserText, $"Pong! {context.Client.GetConnectionLatency(guild.Id).Milliseconds} ms"));
         }
     }
 }

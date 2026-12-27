@@ -17,10 +17,15 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext<AzzyPermissionCheck?> context, CancellationToken token)
+    public Task RunAsync(IJobExecutionContext<AzzyPermissionCheck?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RunCoreAsync(context);
+    }
+
+    private async Task RunCoreAsync(IJobExecutionContext<AzzyPermissionCheck?> context)
+    {
         try
         {
             if (context.Parameter is AzzyPermissionCheck permissionCheck)

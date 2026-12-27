@@ -19,10 +19,15 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task RunAsync(IJobExecutionContext<object?> context, CancellationToken token)
+    public Task RunAsync(IJobExecutionContext<object?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RunCoreAsync(context);
+    }
+
+    private async Task RunCoreAsync(IJobExecutionContext<object?> context)
+    {
         try
         {
             switch (context.Parameter)

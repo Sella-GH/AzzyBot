@@ -47,10 +47,15 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
         }
     }
 
-    private async Task UpdateNowPlayingEmbedAsync(MusicStreamingEntity stream)
+    private Task UpdateNowPlayingEmbedAsync(MusicStreamingEntity stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
+        return UpdateNowPlayingEmbedCoreAsync(stream);
+    }
+
+    private async Task UpdateNowPlayingEmbedCoreAsync(MusicStreamingEntity stream)
+    {
         if (stream.NowPlayingEmbedChannelId is <= 0)
             return;
 

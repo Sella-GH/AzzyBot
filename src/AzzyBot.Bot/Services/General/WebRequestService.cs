@@ -44,11 +44,16 @@ public sealed class WebRequestService : IWebRequestService
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
 
-    public async Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
+    public Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
     {
         ArgumentNullException.ThrowIfNull(urls);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(urls.Count);
 
+        return CheckForApiPermissionsCoreAsync(urls, headers);
+    }
+
+    private async Task<IReadOnlyList<bool>> CheckForApiPermissionsCoreAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
+    {
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
         List<bool> results = [with(urls.Count)];
@@ -159,10 +164,15 @@ public sealed class WebRequestService : IWebRequestService
         return new(addresses[0], addresses[1]);
     }
 
-    public async Task<long> GetPingAsync(Uri uri)
+    public Task<long> GetPingAsync(Uri uri)
     {
         ArgumentNullException.ThrowIfNull(uri);
 
+        return GetPingCoreAsync(uri);
+    }
+
+    private async Task<long> GetPingCoreAsync(Uri uri)
+    {
         try
         {
             using Ping ping = new();

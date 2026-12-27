@@ -19,10 +19,15 @@ public static class IHostExtensions
 {
     extension(IHost app)
     {
-        public async Task ApplyDbMigrationsAsync()
+        public Task ApplyDbMigrationsAsync()
         {
             ArgumentNullException.ThrowIfNull(app);
 
+            return app.ApplyDbMigrationsCoreAsync();
+        }
+
+        private async Task ApplyDbMigrationsCoreAsync()
+        {
             await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
             IDbContextFactory<AzzyDbContext> factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AzzyDbContext>>();
             await using AzzyDbContext dbContext = await factory.CreateDbContextAsync();

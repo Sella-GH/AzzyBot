@@ -25,10 +25,15 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
     private readonly IUpdaterService _updaterService = updaterService;
     private readonly IWebRequestService _webRequest = webRequest;
 
-    public async Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false)
+    public Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
+        return CheckForAzuraCastUpdatesCoreAsync(azuraCast, forced);
+    }
+
+    private async Task CheckForAzuraCastUpdatesCoreAsync(AzuraCastEntity azuraCast, bool forced)
+    {
         string apiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
         Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
 

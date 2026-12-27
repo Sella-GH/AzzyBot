@@ -57,7 +57,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Export all playlists from the selected AzuraCast station into a zip file.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask ExportPlaylistsAsync
+    public ValueTask ExportPlaylistsAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to export the playlists.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -68,12 +68,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ExportPlaylistsCoreAsync(context, context.Guild, station, format, userPlaylist);
+    }
+
+    private async ValueTask ExportPlaylistsCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, string format, int? userPlaylist)
+    {
         _logger.CommandRequested(nameof(ExportPlaylistsAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -81,7 +86,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -162,7 +167,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Force the bot to check if the entered api key has access to all required permissions.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask ForceApiPermissionCheckAsync
+    public ValueTask ForceApiPermissionCheckAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to check the api key.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int? station = null
@@ -171,12 +176,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ForceApiPermissionCheckCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask ForceApiPermissionCheckCoreAsync(SlashCommandContext context, DiscordGuild guild, int? station)
+    {
         _logger.CommandRequested(nameof(ForceApiPermissionCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadStationChecks: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true, loadStationChecks: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -190,7 +200,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
             if (azuraCastStation is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station.Value);
+                _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station.Value);
                 await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
                 return;
             }
@@ -205,7 +215,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Force the bot to refresh its local song cache for a specific station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask ForceCacheRefreshAsync
+    public ValueTask ForceCacheRefreshAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to refresh the cache.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int? station = null
@@ -214,12 +224,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ForceCacheRefreshCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask ForceCacheRefreshCoreAsync(SlashCommandContext context, DiscordGuild guild, int? station)
+    {
         _logger.CommandRequested(nameof(ForceCacheRefreshAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadStationChecks: true, loadGuild: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true, loadStationChecks: true, loadGuild: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -233,7 +248,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
             if (azuraCastStation is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station.Value);
+                _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station.Value);
                 await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
                 return;
             }
@@ -249,17 +264,22 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Command("force-online-check")]
     [Description("Force the bot to check if the AzuraCast instance is online.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
-    public async ValueTask ForceOnlineCheckAsync(SlashCommandContext context)
+    public ValueTask ForceOnlineCheckAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ForceOnlineCheckCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask ForceOnlineCheckCoreAsync(SlashCommandContext context, DiscordGuild guild)
+    {
         _logger.CommandRequested(nameof(ForceOnlineCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadGuild: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadGuild: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -272,17 +292,22 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Force the bot to search for AzuraCast Updates.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask ForceUpdateCheckAsync(SlashCommandContext context)
+    public ValueTask ForceUpdateCheckAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ForceUpdateCheckCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask ForceUpdateCheckCoreAsync(SlashCommandContext context, DiscordGuild guild)
+    {
         _logger.CommandRequested(nameof(ForceUpdateCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadChecks: true, loadPreferences: true, loadGuild: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadChecks: true, loadPreferences: true, loadGuild: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -295,7 +320,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Get the system logs of the AzuraCast instance.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask GetSystemLogsAsync
+    public ValueTask GetSystemLogsAsync
     (
         SlashCommandContext context,
         [Description("The system log you want to see.")][SlashAutoCompleteProvider<AzuraCastSystemLogAutocomplete>] string logName
@@ -304,12 +329,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return GetSystemLogsCoreAsync(context, context.Guild, logName);
+    }
+
+    private async ValueTask GetSystemLogsCoreAsync(SlashCommandContext context, DiscordGuild guild, string logName)
+    {
         _logger.CommandRequested(nameof(GetSystemLogsAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -340,7 +370,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Get the station logs of the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask GetStationLogsAsync
+    public ValueTask GetStationLogsAsync
     (
         SlashCommandContext context,
         [Description("The station of which you want to see the logs.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -350,12 +380,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return GetStationLogsCoreAsync(context, context.Guild, station, logName);
+    }
+
+    private async ValueTask GetStationLogsCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, string logName)
+    {
         _logger.CommandRequested(nameof(GetStationLogsAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -363,7 +398,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -396,17 +431,22 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Command("hardware-stats")]
     [Description("Get the hardware stats of the running server.")]
     [AzuraCastOnlineCheck]
-    public async ValueTask GetHardwareStatsAsync(SlashCommandContext context)
+    public ValueTask GetHardwareStatsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return GetHardwareStatsCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask GetHardwareStatsCoreAsync(SlashCommandContext context, DiscordGuild guild)
+    {
         _logger.CommandRequested(nameof(GetHardwareStatsAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -431,7 +471,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Start the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask StartStationAsync
+    public ValueTask StartStationAsync
     (
         SlashCommandContext context,
         [Description("The station you want to start.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
@@ -440,12 +480,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return StartStationCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask StartStationCoreAsync(SlashCommandContext context, DiscordGuild guild, int station)
+    {
         _logger.CommandRequested(nameof(StartStationAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -453,7 +498,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -481,7 +526,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Configure the channel where the now playing embed should be sent. Leave empty to remove it.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask SetStationNowPlayingEmbedAsync
+    public ValueTask SetStationNowPlayingEmbedAsync
     (
         SlashCommandContext context,
         [Description("The station you want to set the now playing embed for.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
@@ -491,12 +536,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return SetStationNowPlayingEmbedCoreAsync(context, context.Guild, station, channel);
+    }
+
+    private async ValueTask SetStationNowPlayingEmbedCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, DiscordChannel? channel)
+    {
         _logger.CommandRequested(nameof(SetStationNowPlayingEmbedAsync), context.User.Username);
 
         string response = string.Empty;
         if (channel is null)
         {
-            AzuraCastStationPreferencesEntity? preferences = await _dbActions.ReadAzuraCastStationPreferencesAsync(context.Guild.Id, station);
+            AzuraCastStationPreferencesEntity? preferences = await _dbActions.ReadAzuraCastStationPreferencesAsync(guild.Id, station);
             if (preferences is null)
             {
                 response = GeneralTextConstants.StationNotFound;
@@ -530,7 +580,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             }
         }
 
-        await _dbActions.UpdateAzuraCastStationPreferencesAsync(context.Guild.Id, station, nowPlayingEmbedChannelId: channel?.Id ?? 0, nowPlayingEmbedMessageId: 0);
+        await _dbActions.UpdateAzuraCastStationPreferencesAsync(guild.Id, station, nowPlayingEmbedChannelId: channel?.Id ?? 0, nowPlayingEmbedMessageId: 0);
 
         if (string.IsNullOrEmpty(response))
         {
@@ -546,7 +596,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Stop the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask StopStationAsync
+    public ValueTask StopStationAsync
     (
         SlashCommandContext context,
         [Description("The station you want to stop.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
@@ -555,12 +605,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return StopStationCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask StopStationCoreAsync(SlashCommandContext context, DiscordGuild guild, int station)
+    {
         _logger.CommandRequested(nameof(StopStationAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -568,7 +623,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -592,7 +647,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         {
             await _musicStreaming.StopMusicAsync(context);
 
-            DiscordMember? bot = await _botService.GetDiscordMemberAsync(context.Guild.Id);
+            DiscordMember? bot = await _botService.GetDiscordMemberAsync(guild.Id);
             if (bot?.VoiceState?.ChannelId is not null && await bot.VoiceState.GetChannelAsync() is DiscordChannel botChannel)
                 await botChannel.SendMessageAsync(GeneralTextConstants.VoiceStationStopped);
 
@@ -617,7 +672,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Enable or disable song requests for the selected station.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask ToggleSongRequestsAsync
+    public ValueTask ToggleSongRequestsAsync
     (
         SlashCommandContext context,
         [Description("The station you want to toggle song requests for.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
@@ -626,12 +681,17 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return ToggleSongRequestsCoreAsync(context, context.Guild, station);
+    }
+
+    private async ValueTask ToggleSongRequestsCoreAsync(SlashCommandContext context, DiscordGuild guild, int station)
+    {
         _logger.CommandRequested(nameof(ToggleSongRequestsAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadStations: true);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
@@ -639,7 +699,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
         if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
@@ -668,17 +728,22 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     [Description("Update the AzuraCast instance to the latest version.")]
     [AzuraCastDiscordPermissionCheck([AzuraCastDiscordPermission.InstanceAdminGroup])]
     [AzuraCastOnlineCheck]
-    public async ValueTask UpdateInstanceAsync(SlashCommandContext context)
+    public ValueTask UpdateInstanceAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
+        return UpdateInstanceCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask UpdateInstanceCoreAsync(SlashCommandContext context, DiscordGuild guild)
+    {
         _logger.CommandRequested(nameof(UpdateInstanceAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
