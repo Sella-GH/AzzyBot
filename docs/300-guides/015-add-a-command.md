@@ -27,16 +27,23 @@ A method of a group becomes a subcommand, and its parameters become the options:
 
 ```csharp
 [Command("ping"), Description("Answers with a short sign of life.")]
-public async ValueTask PingAsync(SlashCommandContext context)
+public ValueTask PingAsync(SlashCommandContext context)
 {
     ArgumentNullException.ThrowIfNull(context);
 
+    return PingCoreAsync(context);
+}
+
+private async ValueTask PingCoreAsync(SlashCommandContext context)
+{
     _logger.CommandRequested(nameof(PingAsync), context.User.Username);
 
     await context.EditResponseAsync("Pong!");
 }
 ```
 
+- Check the arguments in the method that carries the attributes and put the work into the private `Core` method below it ([asynchronous C# code](../000-handbook/250-csharp-async.md#waiting-for-a-task)).
+- A command of a group with `[RequireGuild]` checks `context.Guild` with `ArgumentNullException.ThrowIfNull(context.Guild, nameof(context))` and hands the guild to the `Core` method.
 - Give the command and every parameter a `Description`, because the help command leaves out a command without one.
 - A custom check of the command or its group has already deferred the answer, so edit it.
   Without such a check, call `context.DeferResponseAsync()` first.

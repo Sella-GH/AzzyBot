@@ -2450,7 +2450,7 @@ dotnet_diagnostic.S3236.severity = none
 dotnet_diagnostic.CA1502.severity = none
 
 ## CA1506: Avoid excessive class coupling
-## Off until the code is corrected (2026-12-27): 19 types and methods are over the limit.
+## Off until the code is corrected (2026-12-28): 14 types and methods are over the limit.
 dotnet_diagnostic.CA1506.severity = none
 
 ## CA1515: Consider making public types internal
@@ -2458,7 +2458,7 @@ dotnet_diagnostic.CA1506.severity = none
 dotnet_diagnostic.CA1515.severity = none
 
 ## MA0032: Use an overload with a CancellationToken argument
-## Off until the code is corrected (2026-12-27): 34 calls.
+## Off until the code is corrected (2026-12-28): 65 calls.
 dotnet_diagnostic.MA0032.severity = none
 
 ## RUL0013: A catch names the exceptions that it handles
