@@ -355,7 +355,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        ContextCheckFailedData? azuraCastFeatureCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is FeatureAvailableCheckAttribute);
+        ContextCheckFailedData? azuraCastFeatureCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastFeatureCheckAttribute);
         if (azuraCastFeatureCheck is not null)
         {
             builder.WithContent($"This feature is not activated on this station! Please inform <@&{azuraCastFeatureCheck.ErrorMessage}>.");

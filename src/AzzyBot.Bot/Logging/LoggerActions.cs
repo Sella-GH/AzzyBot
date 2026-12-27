@@ -16,7 +16,7 @@ public static partial class LoggerActions
 {
 #if DEBUG
     [LoggerMessage(LogLevel.Debug, "Cluster logging test interval {I}")]
-    public static partial void ClusterLoggingTest(this ILogger<DebugCommands.DebugGroup> logger, int i);
+    public static partial void ClusterLoggingTest(this ILogger<DebugGroup> logger, int i);
 #endif
 
     [LoggerMessage(LogLevel.Debug, "Starting logfile cleanup")]
@@ -104,7 +104,7 @@ public static partial class LoggerActions
     public static partial void GuildUnavailable(this ILogger<DiscordGuildsHandler> logger, string guild);
 
     [LoggerMessage(LogLevel.Information, "Sent the bot-wide info message to {Count} guilds")]
-    public static partial void BotWideMessageSent(this ILogger<AdminCommands.AdminGroup> logger, int count);
+    public static partial void BotWideMessageSent(this ILogger<AdminGroup> logger, int count);
 
     [LoggerMessage(LogLevel.Information, "Bot status activity type set to {ActivityType} with doing '{Doing}'")]
     public static partial void BotStatusActivitySet(this ILogger<DiscordBotService> logger, string activityType, string doing);

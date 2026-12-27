@@ -68,8 +68,8 @@ The bot has slash commands only, made with DSharpPlus.Commands, and their names 
 | Group | Class | Where it is registered |
 |---|---|---|
 | `admin` | [AdminGroup](../../src/AzzyBot.Bot/Commands/AdminGroup.cs) | The home server only |
-| `azuracast`, `dj`, `music` | [AzuraCastGroup](../../src/AzzyBot.Bot/Commands/AzuraCastGroup.cs) | Every server |
-| `config`, `legals` | [ConfigGroup](../../src/AzzyBot.Bot/Commands/ConfigGroup.cs) | Every server |
+| `azuracast`, `dj`, `music` | [AzuraCastGroup](../../src/AzzyBot.Bot/Commands/AzuraCastGroup.cs), [DjGroup](../../src/AzzyBot.Bot/Commands/DjGroup.cs), [MusicGroup](../../src/AzzyBot.Bot/Commands/MusicGroup.cs) | Every server |
+| `config`, `legals` | [ConfigGroup](../../src/AzzyBot.Bot/Commands/ConfigGroup.cs), [LegalsGroup](../../src/AzzyBot.Bot/Commands/LegalsGroup.cs) | Every server |
 | `core` | [CoreGroup](../../src/AzzyBot.Bot/Commands/CoreGroup.cs) | Every server |
 | `player` | [PlayerGroup](../../src/AzzyBot.Bot/Commands/PlayerGroup.cs) | Every server |
 | `debug` | [DebugGroup](../../src/AzzyBot.Bot/Commands/DebugGroup.cs) | The home server, in `Debug` |

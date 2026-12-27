@@ -17,12 +17,12 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Commands.Checks;
 
-public sealed class FeatureAvailableCheck(ILogger<FeatureAvailableCheck> logger, IDbActions dbActions) : IContextCheck<FeatureAvailableCheckAttribute>
+public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastFeatureCheckAttribute>
 {
-    private readonly ILogger<FeatureAvailableCheck> _logger = logger;
+    private readonly ILogger<AzuraCastFeatureCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
 
-    public async ValueTask<string?> ExecuteCheckAsync(FeatureAvailableCheckAttribute attribute, CommandContext context)
+    public async ValueTask<string?> ExecuteCheckAsync(AzuraCastFeatureCheckAttribute attribute, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);

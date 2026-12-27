@@ -2462,14 +2462,6 @@ dotnet_diagnostic.MA0015.severity = none
 ## Off until the code is corrected (2026-12-27): 34 calls.
 dotnet_diagnostic.MA0032.severity = none
 
-## MA0048: File name must match type name
-## Off until the code is corrected (2026-12-27): 39 types share a file with another one.
-dotnet_diagnostic.MA0048.severity = none
-
-## RCS1060: Declare each type in separate file
-## Off until the code is corrected (2026-12-27): 49 files.
-dotnet_diagnostic.RCS1060.severity = none
-
 ## RS0030: Do not use banned APIs
 ## Off until the code is corrected (2026-12-27): 101 places, most of them the clock and Math.
 dotnet_diagnostic.RS0030.severity = none

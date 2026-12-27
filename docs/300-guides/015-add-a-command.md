@@ -22,7 +22,7 @@ The bot builds its commands with [DSharpPlus.Commands](https://dsharpplus.github
 
 ### Write the method
 
-The groups are nested classes in [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), one file for each module.
+Each group is a class in a file of its own in [src/AzzyBot.Bot/Commands](../../src/AzzyBot.Bot/Commands), and a class nested in a group becomes a sub-group of it.
 A method of a group becomes a subcommand, and its parameters become the options:
 
 ```csharp
@@ -55,7 +55,7 @@ The custom ones are in [Commands/Checks](../../src/AzzyBot.Bot/Commands/Checks):
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
 | `AzuraCastDiscordPermCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
-| `FeatureAvailableCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
+| `AzuraCastFeatureCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
 
 - Where a list names commands, add yours with its group, such as `dj skip-song`.
 - A new check needs an attribute class, its registration with `AddCheck` in [IServiceCollectionExtensions](../../src/AzzyBot.Bot/Extensions/IServiceCollectionExtensions.cs) and an answer in `RespondToChecksExceptionAsync` of [DiscordBotService](../../src/AzzyBot.Bot/Services/DiscordBotService.cs).

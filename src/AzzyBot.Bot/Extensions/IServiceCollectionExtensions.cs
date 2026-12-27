@@ -205,25 +205,25 @@ public static class IServiceCollectionExtensions
                     c.CommandErrored += handler.CommandErroredAsync;
 
                     // Only add admin commands to the main server.
-                    c.AddCommand(typeof(AdminCommands.AdminGroup), settings.ServerId);
+                    c.AddCommand(typeof(AdminGroup), settings.ServerId);
 
                     // These commands are for every server.
-                    c.AddCommand(typeof(AzuraCastCommands.AzuraCastGroup));
-                    c.AddCommand(typeof(AzuraCastCommands.DjGroup));
-                    c.AddCommand(typeof(AzuraCastCommands.MusicGroup));
-                    c.AddCommand(typeof(ConfigCommands.ConfigGroup));
-                    c.AddCommand(typeof(ConfigCommands.LegalsGroup));
-                    c.AddCommand(typeof(CoreCommands.CoreGroup));
-                    c.AddCommand(typeof(MusicStreamingCommands.PlayerGroup));
+                    c.AddCommand(typeof(AzuraCastGroup));
+                    c.AddCommand(typeof(DjGroup));
+                    c.AddCommand(typeof(MusicGroup));
+                    c.AddCommand(typeof(ConfigGroup));
+                    c.AddCommand(typeof(LegalsGroup));
+                    c.AddCommand(typeof(CoreGroup));
+                    c.AddCommand(typeof(PlayerGroup));
 
 #if DEBUG
-                    c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
+                    c.AddCommand(typeof(DebugGroup), settings.ServerId);
 #endif
 
                     c.AddCheck<AzuraCastDiscordChannelCheck>();
                     c.AddCheck<AzuraCastDiscordPermCheck>();
                     c.AddCheck<AzuraCastOnlineCheck>();
-                    c.AddCheck<FeatureAvailableCheck>();
+                    c.AddCheck<AzuraCastFeatureCheck>();
                     c.AddCheck<ModuleActivatedCheck>();
 
                     SlashCommandConfiguration slashCommandConfiguration = new()

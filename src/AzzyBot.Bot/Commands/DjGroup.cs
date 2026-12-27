@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+
+using AzzyBot.Bot.Commands.Autocompletes;
+using AzzyBot.Bot.Commands.Checks;
+using AzzyBot.Bot.Commands.Choices;
+using AzzyBot.Bot.Enums;
+using AzzyBot.Bot.Helpers;
+using AzzyBot.Bot.Logging;
+using AzzyBot.Bot.Models.AzuraCast;
+using AzzyBot.Bot.Services.Interfaces;
+using AzzyBot.Bot.Services.Modules.Interfaces;
+using AzzyBot.Bot.Utilities;
+using AzzyBot.Core.Constants;
+using AzzyBot.Core.Enums;
+using AzzyBot.Core.Utilities;
+using AzzyBot.Data.Entities;
+using AzzyBot.Data.Logging;
+using AzzyBot.Data.Services.Interfaces;
+
+using DSharpPlus.Commands;
+using DSharpPlus.Commands.ContextChecks;
+using DSharpPlus.Commands.Processors.SlashCommands;
+using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
+using DSharpPlus.Entities;
+
+using Microsoft.Extensions.Logging;
+
+namespace AzzyBot.Bot.Commands;
+
+[Command("dj")]
+[RequireGuild]
+[ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
+[AzuraCastOnlineCheck]
+public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService botService)
+{
+    private readonly ILogger<DjGroup> _logger = logger;
+    private readonly IAzuraCastApiService _azuraCast = azuraCast;
+    private readonly IDbActions _dbActions = dbActions;
+    private readonly IDiscordBotService _botService = botService;
+
+    [Command("add-internal-song-request")]
+    [Description("Adds an internal song request which will be played ASAP. This bypasses the usual api.")]
+    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    public async ValueTask AddInternalSongRequestAsync
+    (
+        SlashCommandContext context,
+        [Description("The station of which you want to add the song request.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+        [Description("The song you want to request.")][SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] string song
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.Guild);
+
+        _logger.CommandRequested(nameof(AddInternalSongRequestAsync), context.User.Username);
+
+        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        if (ac is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            await context.EditResponseAsync(GeneralStrings.InstanceNotFound);
+            return;
+        }
+
+        AzuraCastStationEntity? acStation = ac.Stations.FirstOrDefault(s => s.StationId == station);
+        if (acStation is null)
+        {
+            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, ac.Id, station);
+            await context.EditResponseAsync(GeneralStrings.StationNotFound);
+            return;
+        }
+
+        string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+            ? Crypto.Decrypt(acStation.ApiKey)
+            : Crypto.Decrypt(ac.AdminApiKey);
+
+        Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
+
+        AzuraAdminStationConfigModel? stationConfig = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, station);
+        if (stationConfig is null)
+        {
+            await context.EditResponseAsync(GeneralStrings.PermissionIssue);
+            await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **administrative station** endpoint on station {station}.\n{_azuraCast.AzuraCastPermissionsWiki}"));
+            return;
+        }
+
+        if (!stationConfig.IsEnabled)
+        {
+            await context.EditResponseAsync(GeneralStrings.StationOffline);
+            return;
+        }
+
+        IEnumerable<AzuraFilesModel>? songs = await _azuraCast.GetFilesOnlineBasicAsync(baseUrl, apiKey, station);
+        if (songs is null)
+        {
+            await context.EditResponseAsync(GeneralStrings.PermissionIssue);
+            await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station {station}.\n{_azuraCast.AzuraCastPermissionsWiki}"));
+            return;
+        }
+
+        AzuraFilesModel? songData = songs.FirstOrDefault(s => string.Equals(s.SongId, song, StringComparison.OrdinalIgnoreCase));
+        if (songData is null)
+        {
+            await context.EditResponseAsync(GeneralStrings.SongRequestNotFound);
+            return;
+        }
+
+        await _azuraCast.RequestInternalSongAsync(baseUrl, apiKey, station, songData.Path);
+        await _dbActions.CreateAzuraCastStationRequestAsync(context.Guild.Id, station, songData.SongId, isInternal: true);
+
+        AzuraRequestModel? request = await _azuraCast.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
+        if (request is not null)
+        {
+            DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(request, isQueued: false, isPlayed: false);
+            await context.EditResponseAsync("You're sneaky! But I slid in the song quietly.", embed);
+            return;
+        }
+
+        await context.EditResponseAsync($"You're sneaky! I slid in the song **{songData.Title}** by **{songData.Artist}**.");
+    }
+
+    [Command("delete-song-request")]
+    [Description("Delete a song request from the selected station.")]
+    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    public async ValueTask DeleteSongRequestAsync
+    (
+        SlashCommandContext context,
+        [Description("The station of which you want to delete the song request.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+        [Description("The request id of the song you want to delete.")][SlashAutoCompleteProvider<AzuraCastRequestAutocomplete>] int requestId = 0
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.Guild);
+
+        _logger.CommandRequested(nameof(DeleteSongRequestAsync), context.User.Username);
+
+        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        if (ac is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            await context.EditResponseAsync(GeneralStrings.InstanceNotFound);
+            return;
+        }
+
+        AzuraCastStationEntity? acStation = ac.Stations.FirstOrDefault(s => s.StationId == station);
+        if (acStation is null)
+        {
+            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, ac.Id, station);
+            await context.EditResponseAsync(GeneralStrings.StationNotFound);
+            return;
+        }
+
+        string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+            ? Crypto.Decrypt(acStation.ApiKey)
+            : Crypto.Decrypt(ac.AdminApiKey);
+
+        Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
+
+        await _azuraCast.DeleteStationSongRequestAsync(baseUrl, apiKey, station, requestId);
+
+        if (requestId is 0)
+        {
+            await context.EditResponseAsync("I deleted all song requests.");
+            return;
+        }
+
+        await context.EditResponseAsync(string.Create(CultureConstants.UserText, $"I deleted the song request with the id **{requestId}**."));
+    }
+
+    [Command("skip-song")]
+    [Description("Skips the current song of the selected station.")]
+    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    public async ValueTask SkipSongAsync
+    (
+        SlashCommandContext context,
+        [Description("The station of which you want to skip the song.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.Guild);
+
+        _logger.CommandRequested(nameof(SkipSongAsync), context.User.Username);
+
+        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        if (ac is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            await context.EditResponseAsync(GeneralStrings.InstanceNotFound);
+            return;
+        }
+
+        AzuraCastStationEntity? acStation = ac.Stations.FirstOrDefault(s => s.StationId == station);
+        if (acStation is null)
+        {
+            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, ac.Id, station);
+            await context.EditResponseAsync(GeneralStrings.StationNotFound);
+            return;
+        }
+
+        if (acStation.LastSkipTime.AddSeconds(30) > DateTimeOffset.UtcNow)
+        {
+            await context.EditResponseAsync(GeneralStrings.SkipToFast);
+            return;
+        }
+
+        string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+            ? Crypto.Decrypt(acStation.ApiKey)
+            : Crypto.Decrypt(ac.AdminApiKey);
+
+        Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
+
+        AzuraNowPlayingDataModel? nowPlaying;
+        try
+        {
+            nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
+                ?? throw new HttpRequestException("NowPlaying is null.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+        {
+            await context.EditResponseAsync(GeneralStrings.StationOffline);
+            return;
+        }
+
+        await _azuraCast.SkipSongAsync(baseUrl, apiKey, station);
+
+        await _dbActions.UpdateAzuraCastStationAsync(context.Guild.Id, station, updateLastSkipTime: true);
+
+        await context.EditResponseAsync($"I skipped **{nowPlaying.NowPlaying.Song.Title}** by **{nowPlaying.NowPlaying.Song.Artist}**.");
+    }
+
+    [Command("switch-playlist")]
+    [Description("Switch the current playlist of the selected station.")]
+    [AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationDJGroup, AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
+    public async ValueTask SwitchPlaylistAsync
+    (
+        SlashCommandContext context,
+        [Description("The station of which you want to switch the playlist.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
+        [Description("The playlist you want to switch to.")][SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int playlistId,
+        [Description("Choose if you want to disable all other active playlists from the station. Defaults to Yes.")][SlashChoiceProvider<BooleanYesNoStateProvider>] int removeOld = 0
+    )
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.Guild);
+
+        _logger.CommandRequested(nameof(SwitchPlaylistAsync), context.User.Username);
+
+        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        if (ac is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
+            await context.EditResponseAsync(GeneralStrings.InstanceNotFound);
+            return;
+        }
+
+        AzuraCastStationEntity? acStation = ac.Stations.FirstOrDefault(s => s.StationId == station);
+        if (acStation is null)
+        {
+            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, ac.Id, station);
+            await context.EditResponseAsync(GeneralStrings.StationNotFound);
+            return;
+        }
+
+        string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
+            ? Crypto.Decrypt(acStation.ApiKey)
+            : Crypto.Decrypt(ac.AdminApiKey);
+
+        Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
+        AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
+        if (azuraStation is null)
+        {
+            await context.EditResponseAsync(GeneralStrings.PermissionIssue);
+            await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCast.AzuraCastPermissionsWiki}"));
+            return;
+        }
+
+        IReadOnlyList<AzuraPlaylistStateModel>? states = await _azuraCast.SwitchPlaylistsAsync(baseUrl, apiKey, station, playlistId, removeOld is 1);
+        if (states is null)
+        {
+            await context.EditResponseAsync(GeneralStrings.PermissionIssue);
+            await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **playlists** endpoint on station {station}.\n{_azuraCast.AzuraCastPermissionsWiki}"));
+            return;
+        }
+
+        StringBuilder message = new();
+        string playlistWord = (states.Count is 1) ? "playlist" : "playlists";
+        message.AppendLine(CultureConstants.UserText, $"I switched the {playlistWord} for **{azuraStation.Name}**.");
+        foreach (AzuraPlaylistStateModel state in states)
+        {
+            message.AppendLine(CultureConstants.UserText, $"**{state.PlaylistName}** is now **{Misc.GetReadableBool(state.PlaylistState, ReadableBools.EnabledDisabled, lower: true)}**.");
+        }
+
+        await context.EditResponseAsync(message.ToString());
+    }
+}
