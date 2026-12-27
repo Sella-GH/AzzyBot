@@ -98,8 +98,8 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        AzuraCastEntity? azura = await dbContext.AzuraCast.SingleOrDefaultAsync(a => a.Guild.UniqueId == guildId);
-        if (azura is null)
+        AzuraCastEntity? azuraCast = await dbContext.AzuraCast.SingleOrDefaultAsync(a => a.Guild.UniqueId == guildId);
+        if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
             return;
@@ -114,7 +114,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             ApiKey = (string.IsNullOrEmpty(apiKey)) ? string.Empty : Crypto.Encrypt(apiKey),
             LastSkipTime = DateTimeOffset.MinValue,
             LastRequestTime = DateTimeOffset.MinValue,
-            AzuraCastId = azura.Id
+            AzuraCastId = azuraCast.Id
         };
 
         station.Checks = new()
@@ -236,11 +236,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
 
             await DeleteAzuraCastAsync(guildId);
         }
@@ -254,11 +254,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.AzuraCastStations.Where(s => s.StationId == stationId).ExecuteDeleteAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
 
             await DeleteAzuraCastStationAsync(stationId);
         }
@@ -274,11 +274,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
             await dbContext.Guilds.Where(g => g.UniqueId == guildId).ExecuteDeleteAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
 
             await DeleteGuildAsync(guildId);
         }
@@ -312,11 +312,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             await dbContext.AzuraCast.Where(a => guildsToDelete.Select(static g => g.UniqueId).Contains(a.Guild.UniqueId)).ExecuteDeleteAsync();
             await dbContext.Guilds.Where(g => guildsToDelete.Select(static g => g.UniqueId).Contains(g.UniqueId)).ExecuteDeleteAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
 
             return await DeleteGuildsAsync(guilds);
         }
@@ -334,17 +334,17 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.MusicStreaming.Where(m => m.Guild.UniqueId == guildId).ExecuteDeleteAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
 
             await DeleteMusicStreamingAsync(guildId);
         }
     }
 
-    public async Task<AzuraCastEntity?> ReadAzuraCastAsync(ulong guildId, bool loadChecks = false, bool loadPrefs = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPrefs = false, bool loadGuild = false)
+    public async Task<AzuraCastEntity?> ReadAzuraCastAsync(ulong guildId, bool loadChecks = false, bool loadPreferences = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPreferences = false, bool loadGuild = false)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -352,30 +352,30 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .AsNoTracking()
             .Where(a => a.Guild.UniqueId == guildId)
             .IncludeIf(loadChecks, static q => q.Include(static a => a.Checks))
-            .IncludeIf(loadPrefs, static q => q.Include(static a => a.Preferences))
+            .IncludeIf(loadPreferences, static q => q.Include(static a => a.Preferences))
             .IncludeIf(loadStations, static q => q.Include(static a => a.Stations))
             .IncludeIf(loadStations && loadStationChecks, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(loadStations && loadStationPrefs, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(loadStations && loadStationPreferences, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
             .IncludeIf(loadGuild, static q => q.Include(static a => a.Guild))
             .SingleOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<AzuraCastEntity>> ReadAzuraCastsAsync(bool loadChecks = false, bool loadPrefs = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPrefs = false, bool loadGuild = false)
+    public async Task<IReadOnlyList<AzuraCastEntity>> ReadAzuraCastsAsync(bool loadChecks = false, bool loadPreferences = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPreferences = false, bool loadGuild = false)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.AzuraCast
             .AsNoTracking()
             .IncludeIf(loadChecks, static q => q.Include(static a => a.Checks))
-            .IncludeIf(loadPrefs, static q => q.Include(static a => a.Preferences))
+            .IncludeIf(loadPreferences, static q => q.Include(static a => a.Preferences))
             .IncludeIf(loadStations, static q => q.Include(static a => a.Stations))
             .IncludeIf(loadStations && loadStationChecks, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(loadStations && loadStationPrefs, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(loadStations && loadStationPreferences, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
             .IncludeIf(loadGuild, static q => q.Include(static a => a.Guild))
             .ToListAsync();
     }
 
-    public async Task<AzuraCastStationEntity?> ReadAzuraCastStationAsync(ulong guildId, int stationId, bool loadChecks = false, bool loadPrefs = false, bool loadRequests = false, bool loadAzuraCast = false, bool loadAzuraCastPrefs = false)
+    public async Task<AzuraCastStationEntity?> ReadAzuraCastStationAsync(ulong guildId, int stationId, bool loadChecks = false, bool loadPreferences = false, bool loadRequests = false, bool loadAzuraCast = false, bool loadAzuraCastPreferences = false)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -383,10 +383,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .AsNoTracking()
             .Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == stationId)
             .IncludeIf(loadChecks, static q => q.Include(static s => s.Checks))
-            .IncludeIf(loadPrefs, static q => q.Include(static s => s.Preferences))
+            .IncludeIf(loadPreferences, static q => q.Include(static s => s.Preferences))
             .IncludeIf(loadRequests, static q => q.Include(static s => s.Requests))
             .IncludeIf(loadAzuraCast, static q => q.Include(static s => s.AzuraCast))
-            .IncludeIf(loadAzuraCastPrefs, static q => q.Include(static s => s.AzuraCast.Preferences))
+            .IncludeIf(loadAzuraCastPreferences, static q => q.Include(static s => s.AzuraCast.Preferences))
             .SingleOrDefaultAsync();
     }
 
@@ -435,13 +435,13 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .SingleOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<GuildEntity>> ReadGuildsAsync(bool loadGuildPrefs = false, bool loadEverything = false)
+    public async Task<IReadOnlyList<GuildEntity>> ReadGuildsAsync(bool loadGuildPreferences = false, bool loadEverything = false)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.Guilds
             .AsNoTracking()
-            .IncludeIf(loadGuildPrefs || loadEverything, static q => q.Include(static g => g.Preferences))
+            .IncludeIf(loadGuildPreferences || loadEverything, static q => q.Include(static g => g.Preferences))
             .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
             .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
             .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
@@ -510,11 +510,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateAzuraCastAsync(guildId, baseUrl, apiKey, isOnline);
 
             _logger.DatabaseConcurrencyResolved();
@@ -559,11 +559,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateAzuraCastChecksAsync(guildId, serverStatus, updates, changelog, updateNotificationCounter, updateLastUpdateCheck, updateLastServerStatusCheck);
 
             _logger.DatabaseConcurrencyResolved();
@@ -599,28 +599,28 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateAzuraCastPreferencesAsync(guildId, instanceAdminGroup, notificationId, outagesId);
 
             _logger.DatabaseConcurrencyResolved();
         }
     }
 
-    public async Task UpdateAzuraCastStationAsync(ulong guildId, int currStationId, int? newStationId = null, string? apiKey = null, bool updateLastSkipTime = false, bool updateLastRequestTime = false)
+    public async Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, int? newStationId = null, string? apiKey = null, bool updateLastSkipTime = false, bool updateLastRequestTime = false)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         AzuraCastStationEntity? azuraStation = await dbContext.AzuraCastStations
-            .Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == currStationId)
+            .Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == currentStationId)
             .SingleOrDefaultAsync();
 
         if (azuraStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(guildId, 0, currStationId);
+            _logger.DatabaseAzuraCastStationNotFound(guildId, 0, currentStationId);
             return;
         }
 
@@ -642,12 +642,12 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
-            await UpdateAzuraCastStationAsync(guildId, currStationId, newStationId, apiKey, updateLastSkipTime, updateLastRequestTime);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
+            await UpdateAzuraCastStationAsync(guildId, currentStationId, newStationId, apiKey, updateLastSkipTime, updateLastRequestTime);
 
             _logger.DatabaseConcurrencyResolved();
         }
@@ -679,11 +679,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateAzuraCastStationChecksAsync(guildId, stationId, fileChanges, updateLastFileChangesCheck);
 
             _logger.DatabaseConcurrencyResolved();
@@ -734,11 +734,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateAzuraCastStationPreferencesAsync(guildId, stationId, stationAdminGroup, stationDjGroup, fileUploadId, nowPlayingEmbedChannelId, nowPlayingEmbedMessageId, requestId, fileUploadPath, playlist);
 
             _logger.DatabaseConcurrencyResolved();
@@ -772,11 +772,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateAzzyBotAsync(updateLastDatabaseCleanup, updateLastGuildReminder, updateLastUpdateCheck);
 
             _logger.DatabaseConcurrencyResolved();
@@ -819,11 +819,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateGuildAsync(guildId, updateLastPermissionCheck, reminderLeaveDate, legalsAccepted);
 
             _logger.DatabaseConcurrencyResolved();
@@ -838,11 +838,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.Guilds.ExecuteUpdateAsync(static g => g.SetProperty(static p => p.LegalsAccepted, valueExpression: false));
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateGuildsLegalsAsync();
 
             _logger.DatabaseConcurrencyResolved();
@@ -880,11 +880,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateGuildPreferencesAsync(guildId, adminRoleId, adminNotifyChannelId);
 
             _logger.DatabaseConcurrencyResolved();
@@ -920,11 +920,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         {
             await dbContext.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException ex)
+        catch (DbUpdateConcurrencyException exception)
         {
-            _logger.DatabaseConcurrencyException(ex);
+            _logger.DatabaseConcurrencyException(exception);
 
-            await HandleConcurrencyExceptionAsync(ex.Entries);
+            await HandleConcurrencyExceptionAsync(exception.Entries);
             await UpdateMusicStreamingAsync(guildId, nowPlayingEmbedChannelId, nowPlayingEmbedMessageId, volume);
 
             _logger.DatabaseConcurrencyResolved();

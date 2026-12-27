@@ -69,7 +69,7 @@ public static class AzzyHelp
 
     private static List<CommandHelp> GetCommands(IReadOnlyList<Command> commands, string subCommand = "", bool singleCommand = false)
     {
-        List<CommandHelp> models = [with(commands.Count)];
+        List<CommandHelp> commandHelps = [with(commands.Count)];
         foreach (Command command in commands)
         {
             string description = command.Description ?? "No description provided.";
@@ -77,10 +77,10 @@ public static class AzzyHelp
             if (singleCommand)
                 parameters = GetCommandParameters(command);
 
-            models.Add(new CommandHelp(subCommand, command.FullName, description, parameters));
+            commandHelps.Add(new CommandHelp(subCommand, command.FullName, description, parameters));
         }
 
-        return models;
+        return commandHelps;
     }
 
     private static Dictionary<string, string> GetCommandParameters(Command command)
@@ -90,18 +90,18 @@ public static class AzzyHelp
         Dictionary<string, string> parameters = new(command.Parameters.Count, StringComparer.Ordinal);
         foreach (CommandParameter parameter in command.Parameters)
         {
-            string paramName = parameter.Name ?? "No name provided";
-            string paramDescription = parameter.Description ?? "No description provided.";
+            string parameterName = parameter.Name ?? "No name provided";
+            string parameterDescription = parameter.Description ?? "No description provided.";
             if (parameter.DefaultValue.HasValue)
             {
-                paramName += " (optional)";
+                parameterName += " (optional)";
             }
             else
             {
-                paramName += " (required)";
+                parameterName += " (required)";
             }
 
-            parameters.Add(paramName, paramDescription);
+            parameters.Add(parameterName, parameterDescription);
         }
 
         return parameters;

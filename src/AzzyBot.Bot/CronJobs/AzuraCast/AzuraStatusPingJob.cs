@@ -31,16 +31,16 @@ public sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbAct
                 return;
             }
 
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPrefs: true, loadGuild: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPreferences: true, loadGuild: true);
             if (azuraCasts.Count is 0)
                 return;
 
             IEnumerable<AzuraCastEntity> azuraCastsToPing = azuraCasts.Where(static a => a.Checks.ServerStatus);
             await Task.WhenAll(azuraCastsToPing.Select(_pingService.PingInstanceAsync));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

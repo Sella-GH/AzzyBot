@@ -27,7 +27,7 @@ public static class IServiceCollectionExtensions
 
             #region Local Methods
 
-            static string GetConnectionString(string host, int port, string user, string password, string database, bool useSsl, SslMode sslMode, SslNegotiation sslNegotiation, string? sslRootCert, string? sslClientCert, string? sslClientPassword)
+            static string GetConnectionString(string host, int port, string user, string password, string database, bool useSsl, SslMode sslMode, SslNegotiation sslNegotiation, string? sslRootCertificate, string? sslClientCertificate, string? sslClientPassword)
             {
                 NpgsqlConnectionStringBuilder builder = [];
                 builder.Host = host;
@@ -40,16 +40,16 @@ public static class IServiceCollectionExtensions
                 {
                     builder.SslMode = sslMode;
                     builder.SslNegotiation = sslNegotiation;
-                    const string CertificatesDir = "Certificates";
+                    const string CertificatesDirectory = "Certificates";
 
-                    if (!string.IsNullOrWhiteSpace(sslRootCert))
-                        builder.RootCertificate = Path.Combine(CertificatesDir, sslRootCert);
+                    if (!string.IsNullOrWhiteSpace(sslRootCertificate))
+                        builder.RootCertificate = Path.Combine(CertificatesDirectory, sslRootCertificate);
 
-                    if (!string.IsNullOrWhiteSpace(sslClientCert))
-                        builder.SslCertificate = Path.Combine(CertificatesDir, sslClientCert);
+                    if (!string.IsNullOrWhiteSpace(sslClientCertificate))
+                        builder.SslCertificate = Path.Combine(CertificatesDirectory, sslClientCertificate);
 
                     if (!string.IsNullOrWhiteSpace(sslClientPassword))
-                        builder.SslPassword = Path.Combine(CertificatesDir, sslClientPassword);
+                        builder.SslPassword = Path.Combine(CertificatesDirectory, sslClientPassword);
                 }
 
                 return builder.ConnectionString;

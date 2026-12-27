@@ -34,20 +34,20 @@ public sealed class AzzyBotInactiveGuildJob(ILogger<AzzyBotInactiveGuildJob> log
 
             Dictionary<GuildEntity, AzzyInactiveGuild> deletionGuilds = unusedGuilds
                 .Where(static g => g.Key.ReminderLeaveDate != DateTimeOffset.MinValue && g.Key.ReminderLeaveDate <= DateTimeOffset.UtcNow)
-                .ToDictionary(static kv => kv.Key, static kv => kv.Value);
+                .ToDictionary(static pair => pair.Key, static pair => pair.Value);
 
             if (deletionGuilds.Count is not 0)
                 await _coreService.DeleteUnusedGuildsAsync(deletionGuilds);
 
-            Dictionary<GuildEntity, AzzyInactiveGuild> reminderGuilds = unusedGuilds.Except(deletionGuilds).ToDictionary(static kv => kv.Key, static kv => kv.Value);
+            Dictionary<GuildEntity, AzzyInactiveGuild> reminderGuilds = unusedGuilds.Except(deletionGuilds).ToDictionary(static pair => pair.Key, static pair => pair.Value);
             if (reminderGuilds.Count is not 0)
                 await _coreService.NotifyUnusedGuildsAsync(reminderGuilds);
 
             _logger.DatabaseUnusedGuildsComplete(unusedGuilds.Count, deletionGuilds.Count, reminderGuilds.Count);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

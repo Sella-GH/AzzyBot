@@ -30,9 +30,9 @@ public sealed record class AzuraInternalRequest
     /// </summary>
     public IReadOnlyList<string> Files { get; init; }
 
-    public AzuraInternalRequest(string currDir, string doing, IReadOnlyList<string> files)
+    public AzuraInternalRequest(string currentDirectory, string doing, IReadOnlyList<string> files)
     {
-        CurrentDirectory = currDir;
+        CurrentDirectory = currentDirectory;
         Do = doing;
         Files = files;
     }

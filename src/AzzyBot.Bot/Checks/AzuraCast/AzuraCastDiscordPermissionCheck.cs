@@ -40,11 +40,11 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         ArgumentNullException.ThrowIfNull(context.Guild);
         ArgumentNullException.ThrowIfNull(context.Member);
 
-        if (context is SlashCommandContext ctx && ctx.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+        if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
         int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPrefs: true, loadStations: true, loadStationPrefs: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
@@ -91,9 +91,9 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         string? result = null;
         IReadOnlyList<DiscordRole> guildRoles = await context.Guild.GetRolesAsync();
         IEnumerable<DiscordRole> userRoles = context.Member.Roles;
-        foreach (AzuraCastDiscordPermission perm in attribute.Perms)
+        foreach (AzuraCastDiscordPermission permission in attribute.Permissions)
         {
-            result = CheckPermission(perm, guildRoles, azuraCast, station, [.. userRoles], context.Command.FullName);
+            result = CheckPermission(permission, guildRoles, azuraCast, station, [.. userRoles], context.Command.FullName);
             if (result is not null)
                 break;
         }
@@ -101,7 +101,7 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         return result;
     }
 
-    private string? CheckPermission(AzuraCastDiscordPermission perm, IReadOnlyList<DiscordRole> guildRoles, AzuraCastEntity azuraCast, AzuraCastStationEntity station, IReadOnlyList<DiscordRole> userRoles, string commandName)
+    private string? CheckPermission(AzuraCastDiscordPermission permission, IReadOnlyList<DiscordRole> guildRoles, AzuraCastEntity azuraCast, AzuraCastStationEntity station, IReadOnlyList<DiscordRole> userRoles, string commandName)
     {
         bool isInstanceAdmin = userRoles.Contains(guildRoles.FirstOrDefault(r => r.Id == azuraCast.Preferences.InstanceAdminRoleId));
         bool isStationAdmin = false;
@@ -137,7 +137,7 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
                 break;
         }
 
-        switch (perm)
+        switch (permission)
         {
             case AzuraCastDiscordPermission.InstanceAdminGroup when isInstanceAdmin:
                 return null;

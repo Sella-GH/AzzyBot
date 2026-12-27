@@ -84,12 +84,12 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         List<DiscordEmbed> embeds = [with(10)];
         if (string.IsNullOrWhiteSpace(command))
         {
-            foreach (KeyValuePair<string, List<CommandHelp>> kvp in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member))
+            foreach (KeyValuePair<string, List<CommandHelp>> pair in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member))
             {
                 if (embeds.Count is 10)
                     break;
 
-                DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(kvp.Value);
+                DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(pair.Value);
                 embeds.Add(embed);
             }
         }
@@ -100,8 +100,8 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
             embeds.Add(embed);
         }
 
-        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
-        if (embeds.Count is not 10 && ac is null)
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+        if (embeds.Count is not 10 && azuraCast is null)
         {
             DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpSetupEmbed();
             embeds.Add(embed);
@@ -129,8 +129,8 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
 
             _logger.CommandRequested(nameof(HardwareStatsAsync), context.User.Username);
 
-            Uri avaUrl = new(context.Client.CurrentUser.AvatarUrl);
-            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avaUrl, context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds, _settings.IsRunningInContainer);
+            Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
+            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(context.Guild.Id).Milliseconds, _settings.IsRunningInContainer);
 
             await context.EditResponseAsync(embed);
         }
@@ -143,9 +143,9 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
 
             _logger.CommandRequested(nameof(InfoStatsAsync), context.User.Username);
 
-            Uri avaUrl = new(context.Client.CurrentUser.AvatarUrl);
-            string dspVersion = context.Client.VersionString.Split('+')[0];
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInfoStatsEmbed(avaUrl, dspVersion, _stats.Commit, _stats.CompilationDate, _stats.LocCs);
+            Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
+            string dsharpPlusVersion = context.Client.VersionString.Split('+')[0];
+            DiscordEmbed embed = EmbedBuilder.BuildAzzyInfoStatsEmbed(avatarUrl, dsharpPlusVersion, _stats.Commit, _stats.CompilationDate, _stats.LocCs);
 
             await context.EditResponseAsync(embed);
         }

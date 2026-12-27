@@ -82,9 +82,9 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
         await context.DeferResponseAsync();
 
-        StringBuilder sb = new();
-        sb.AppendLine(CultureConstants.UserText, $"GuildId is {serverId}");
-        sb.AppendLine("Checking if guild exists.");
+        StringBuilder stringBuilder = new();
+        stringBuilder.AppendLine(CultureConstants.UserText, $"GuildId is {serverId}");
+        stringBuilder.AppendLine("Checking if guild exists.");
 
         GuildEntity? guild = await _dbActions.ReadGuildAsync(guildIdValue);
         if (guild is null)
@@ -93,19 +93,19 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
             return;
         }
 
-        sb.AppendLine("Guild exists, setting up the test.");
+        stringBuilder.AppendLine("Guild exists, setting up the test.");
 
         async Task ChangeGuildValuesAsync(GuildEntity guildEntity, int value)
         {
             if (value is 1)
             {
                 await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, updateLastPermissionCheck: true);
-                sb.AppendLine("Changed LastPermissionCheck to true");
+                stringBuilder.AppendLine("Changed LastPermissionCheck to true");
             }
             else if (value is 2)
             {
                 await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, legalsAccepted: true);
-                sb.AppendLine("Changed LegalsAccepted to true");
+                stringBuilder.AppendLine("Changed LegalsAccepted to true");
             }
         }
 
@@ -114,19 +114,19 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
             ChangeGuildValuesAsync(guild, 2)
         ];
 
-        sb.AppendLine("Starting the concurrency test");
+        stringBuilder.AppendLine("Starting the concurrency test");
 
         try
         {
             await Task.WhenAll(tasks);
-            sb.AppendLine("Concurrency test was successful!");
+            stringBuilder.AppendLine("Concurrency test was successful!");
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            sb.AppendLine(CultureConstants.UserText, $"Concurrency test failed with the following exception: {ex.Message}");
+            stringBuilder.AppendLine(CultureConstants.UserText, $"Concurrency test failed with the following exception: {exception.Message}");
         }
 
-        await context.EditResponseAsync(sb.ToString());
+        await context.EditResponseAsync(stringBuilder.ToString());
     }
 
     [Command("encrypt-decrypt")]
@@ -188,37 +188,37 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
         await context.DeferResponseAsync(ephemeral: true);
 
-        AzzyDebugWebRequest req = await _webRequestService.DebugGetWebAsync(url);
-        StringBuilder sb = new();
-        sb.AppendLine(CultureConstants.UserText, $"Request Uri: {req.RequestUri}");
-        sb.AppendLine(CultureConstants.UserText, $"Method: {req.Method}");
-        sb.AppendLine(CultureConstants.UserText, $"QUIC Support: {QuicConnection.IsSupported}");
-        sb.AppendLine(CultureConstants.UserText, $"Version: {req.HttpVersion}");
-        sb.AppendLine(CultureConstants.UserText, $"Status Code: {req.StatusCode}");
-        foreach (KeyValuePair<string, IEnumerable<string>> header in req.ReqHeaders)
+        AzzyDebugWebRequest request = await _webRequestService.DebugGetWebAsync(url);
+        StringBuilder stringBuilder = new();
+        stringBuilder.AppendLine(CultureConstants.UserText, $"Request Uri: {request.RequestUri}");
+        stringBuilder.AppendLine(CultureConstants.UserText, $"Method: {request.Method}");
+        stringBuilder.AppendLine(CultureConstants.UserText, $"QUIC Support: {QuicConnection.IsSupported}");
+        stringBuilder.AppendLine(CultureConstants.UserText, $"Version: {request.HttpVersion}");
+        stringBuilder.AppendLine(CultureConstants.UserText, $"Status Code: {request.StatusCode}");
+        foreach (KeyValuePair<string, IEnumerable<string>> header in request.RequestHeaders)
         {
-            sb.AppendLine(CultureConstants.UserText, $"Request Header: {header.Key} - {string.Join(", ", header.Value)}");
+            stringBuilder.AppendLine(CultureConstants.UserText, $"Request Header: {header.Key} - {string.Join(", ", header.Value)}");
         }
 
-        foreach (KeyValuePair<string, IEnumerable<string>> header in req.ResHeaders)
+        foreach (KeyValuePair<string, IEnumerable<string>> header in request.ResponseHeaders)
         {
-            sb.AppendLine(CultureConstants.UserText, $"Response Header: {header.Key} - {string.Join(", ", header.Value)}");
+            stringBuilder.AppendLine(CultureConstants.UserText, $"Response Header: {header.Key} - {string.Join(", ", header.Value)}");
         }
 
-        sb.AppendLine(CultureConstants.UserText, $"Retries: {req.Retries}");
+        stringBuilder.AppendLine(CultureConstants.UserText, $"Retries: {request.Retries}");
 
-        if (string.IsNullOrEmpty(req.Content))
+        if (string.IsNullOrEmpty(request.Content))
         {
-            await context.EditResponseAsync(sb.ToString());
+            await context.EditResponseAsync(stringBuilder.ToString());
             return;
         }
 
         string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{DateTime.UtcNow:yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
-        string filePath = await FileSharedUtils.CreateTempFileAsync(req.Content, fileName);
-        await using FileStream fs = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        string filePath = await FileSharedUtils.CreateTemporaryFileAsync(request.Content, fileName);
+        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordInteractionResponseBuilder builder = new();
-        builder.WithContent(sb.ToString());
-        builder.AddFile(fileName, fs, AddFileOptions.CloseStream);
+        builder.WithContent(stringBuilder.ToString());
+        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
         await context.EditResponseAsync(builder.AsEphemeral());
         if (File.Exists(filePath))
             FileSharedUtils.DeleteFile(filePath);

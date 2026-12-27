@@ -29,29 +29,29 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
 
     public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync()
     {
-        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadGuildPrefs: true);
+        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadGuildPreferences: true);
         if (guilds.Count is 0)
             return new Dictionary<GuildEntity, AzzyInactiveGuild>();
 
-        HashSet<GuildEntity> noLegals = [.. guilds.Where(g => !g.LegalsAccepted && g.UniqueId != _settings.ServerId)];
-        HashSet<GuildEntity> noConfig = [.. guilds.Where(g => !g.ConfigSet && g.UniqueId != _settings.ServerId)];
-        HashSet<GuildEntity> allCombined = [.. noConfig.Union(noLegals)];
+        HashSet<GuildEntity> guildsWithoutLegals = [.. guilds.Where(g => !g.LegalsAccepted && g.UniqueId != _settings.ServerId)];
+        HashSet<GuildEntity> guildsWithoutConfig = [.. guilds.Where(g => !g.ConfigSet && g.UniqueId != _settings.ServerId)];
+        HashSet<GuildEntity> allCombined = [.. guildsWithoutConfig.Union(guildsWithoutLegals)];
 
         Dictionary<GuildEntity, AzzyInactiveGuild> victims = [];
         foreach (GuildEntity guild in allCombined)
         {
-            DiscordGuild? dGuild = _botService.GetDiscordGuild(guild.UniqueId);
-            if (dGuild is null)
+            DiscordGuild? discordGuild = _botService.GetDiscordGuild(guild.UniqueId);
+            if (discordGuild is null)
                 continue;
 
-            AzzyInactiveGuild guildStruct = new()
+            AzzyInactiveGuild inactiveGuild = new()
             {
-                Guild = dGuild,
-                NoConfig = noConfig.Contains(guild),
-                NoLegals = noLegals.Contains(guild)
+                Guild = discordGuild,
+                HasConfig = !guildsWithoutConfig.Contains(guild),
+                HasAcceptedLegals = !guildsWithoutLegals.Contains(guild)
             };
 
-            victims.Add(guild, guildStruct);
+            victims.Add(guild, inactiveGuild);
         }
 
         await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
@@ -64,29 +64,29 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
 
-        StringBuilder sb = new();
+        StringBuilder builder = new();
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
-            sb.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
-            if (guild.Value.NoLegals)
-                sb.AppendLine(GeneralTextConstants.ReminderLegals);
+            builder.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
+            if (!guild.Value.HasAcceptedLegals)
+                builder.AppendLine(GeneralTextConstants.ReminderLegals);
 
-            if (guild.Value.NoConfig)
-                sb.AppendLine(GeneralTextConstants.ReminderConfig);
+            if (!guild.Value.HasConfig)
+                builder.AppendLine(GeneralTextConstants.ReminderConfig);
 
-            sb.AppendLine(GeneralTextConstants.ReminderForceLeaveEnd);
+            builder.AppendLine(GeneralTextConstants.ReminderForceLeaveEnd);
 
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)
             {
-                result = await _botService.SendMessageAsync(guild.Key.Preferences.AdminNotifyChannelId, content: sb.ToString());
+                result = await _botService.SendMessageAsync(guild.Key.Preferences.AdminNotifyChannelId, content: builder.ToString());
                 _logger.BackgroundServiceGuildDeletionNotified(guild.Key.Preferences.AdminNotifyChannelId, guild.Key.UniqueId);
             }
 
             if (!result)
             {
-                result = await _botService.SendMessageToOwnerAsync(guild.Key.UniqueId, content: sb.ToString());
+                result = await _botService.SendMessageToOwnerAsync(guild.Key.UniqueId, content: builder.ToString());
                 _logger.BackgroundServiceGuildDeletionNotifiedOwner(guild.Key.UniqueId);
             }
 
@@ -97,7 +97,7 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             }
 
             await guild.Value.Guild.LeaveAsync();
-            sb.Clear();
+            builder.Clear();
             count++;
         }
 
@@ -120,12 +120,12 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             }
             else
             {
-                leaveDate = (guild.Value.NoLegals)
-                    ? DateTimeOffset.UtcNow.AddDays(3)
-                    : DateTimeOffset.UtcNow.AddDays(7);
+                leaveDate = (guild.Value.HasAcceptedLegals)
+                    ? DateTimeOffset.UtcNow.AddDays(7)
+                    : DateTimeOffset.UtcNow.AddDays(3);
             }
 
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value.NoConfig, guild.Value.NoLegals, guild.Value.Guild, in leaveDate);
+            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value.HasConfig, guild.Value.HasAcceptedLegals, guild.Value.Guild, in leaveDate);
 
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)

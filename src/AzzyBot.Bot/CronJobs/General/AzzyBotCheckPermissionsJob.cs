@@ -23,18 +23,18 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
 
         try
         {
-            if (context.Parameter is AzzyPermissionCheck permissionsStruct)
+            if (context.Parameter is AzzyPermissionCheck permissionCheck)
             {
-                if (permissionsStruct.DiscordGuild is not null && permissionsStruct.DiscordGuildIds is not null)
+                if (permissionCheck.DiscordGuild is not null && permissionCheck.DiscordGuildIds is not null)
                 {
-                    ulong[] guildIds = [.. permissionsStruct.DiscordGuildIds];
-                    await _botService.CheckPermissionsAsync(permissionsStruct.DiscordGuild, guildIds);
+                    ulong[] guildIds = [.. permissionCheck.DiscordGuildIds];
+                    await _botService.CheckPermissionsAsync(permissionCheck.DiscordGuild, guildIds);
                     return;
                 }
 
-                if (permissionsStruct.GuildEntity is not null)
+                if (permissionCheck.GuildEntity is not null)
                 {
-                    await _botService.CheckPermissionsAsync(permissionsStruct.GuildEntity);
+                    await _botService.CheckPermissionsAsync(permissionCheck.GuildEntity);
                     return;
                 }
             }
@@ -45,9 +45,9 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
 
             await _botService.CheckPermissionsAsync(guilds);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

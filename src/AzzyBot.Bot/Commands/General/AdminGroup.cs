@@ -264,12 +264,12 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
 
     private async ValueTask SendMessageAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, string message)
     {
-        const string DmAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
+        const string DirectMessageAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
         string newMessage = message.Replace("""\n""", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
-        IReadOnlyList<GuildEntity> dbGuilds = await _dbActions.ReadGuildsAsync(loadGuildPrefs: true);
+        IReadOnlyList<GuildEntity> databaseGuilds = await _dbActions.ReadGuildsAsync(loadGuildPreferences: true);
         foreach (DiscordGuild guild in guilds.Values)
         {
-            GuildEntity? guildEntity = dbGuilds.FirstOrDefault(e => e.UniqueId == guild.Id);
+            GuildEntity? guildEntity = databaseGuilds.FirstOrDefault(e => e.UniqueId == guild.Id);
             if (guildEntity is null)
             {
                 _logger.DatabaseGuildNotFound(guild.Id);
@@ -284,8 +284,8 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
             {
                 DiscordMember owner = await guild.GetGuildOwnerAsync();
                 string ownerMessage = newMessage;
-                if (newMessage.Length < 2000 - DmAddition.Length)
-                    ownerMessage += DmAddition;
+                if (newMessage.Length < 2000 - DirectMessageAddition.Length)
+                    ownerMessage += DirectMessageAddition;
 
                 await owner.SendMessageAsync(ownerMessage);
             }

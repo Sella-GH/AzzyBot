@@ -57,7 +57,7 @@ public sealed class WebRequestService : IWebRequestService
             try
             {
                 using HttpRequestMessage request = new(HttpMethod.Get, url);
-                PrepareRequests(request, headers, acceptJson: true, noCache: true);
+                PrepareRequests(request, headers, acceptJson: true, useCache: false);
 
                 using HttpResponseMessage? response = await client.SendAsync(request);
                 success = response.IsSuccessStatusCode;
@@ -67,9 +67,9 @@ public sealed class WebRequestService : IWebRequestService
                 _logger.WebInvalidUri(url);
                 success = false;
             }
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+            catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
             {
-                _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
+                _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
                 success = false;
             }
 
@@ -79,14 +79,14 @@ public sealed class WebRequestService : IWebRequestService
         return results;
     }
 
-    public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool noCache = true)
+    public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
     {
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
         try
         {
             using HttpRequestMessage request = new(HttpMethod.Delete, uri);
-            PrepareRequests(request, headers, acceptJson: acceptJson, noCache: noCache);
+            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -99,19 +99,19 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            _logger.WebRequestFailed(HttpMethod.Delete, ex.Message, uri);
+            _logger.WebRequestFailed(HttpMethod.Delete, exception.Message, uri);
             throw;
         }
     }
 
-    public async Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool noCache = true)
+    public async Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool useCache = false)
     {
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, noCache);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, useCache);
             HttpResponseMessage response = result.Response;
             response.EnsureSuccessStatusCode();
 
@@ -141,9 +141,9 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
+            _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
             throw;
         }
     }
@@ -173,19 +173,19 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception ex) when (ex is PingException or OperationCanceledException)
+        catch (Exception exception) when (exception is PingException or OperationCanceledException)
         {
-            _logger.WebRequestFailed(HttpMethod.Get, ex.Message, uri);
+            _logger.WebRequestFailed(HttpMethod.Get, exception.Message, uri);
             throw;
         }
     }
 
-    public async Task<string?> GetWebAsync(Uri url, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool noCache = true, bool noLogging = false)
+    public async Task<string?> GetWebAsync(Uri url, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false, bool logFailure = true)
     {
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, noCache);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, useCache);
             HttpStatusCode status = result.Response.StatusCode;
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
@@ -204,10 +204,10 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            if (!noLogging)
-                _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
+            if (logFailure)
+                _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
 
             throw;
         }
@@ -219,7 +219,7 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, noCache: true);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, useCache: false);
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
             return new()
@@ -228,8 +228,8 @@ public sealed class WebRequestService : IWebRequestService
                 Method = HttpMethod.Get,
                 HttpVersion = result.Response.Version,
                 StatusCode = result.Response.StatusCode,
-                ReqHeaders = result.RequestHeaders,
-                ResHeaders = result.Response.Headers,
+                RequestHeaders = result.RequestHeaders,
+                ResponseHeaders = result.Response.Headers,
                 Retries = result.Retries,
                 Content = responseContent
             };
@@ -239,15 +239,15 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
+            _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
             throw;
         }
     }
 #endif
 
-    public async Task PostWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool noCache = true)
+    public async Task PostWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
     {
         try
         {
@@ -258,7 +258,7 @@ public sealed class WebRequestService : IWebRequestService
                 Content = httpContent
             };
 
-            PrepareRequests(request, headers, acceptJson: acceptJson, noCache: noCache);
+            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -271,14 +271,14 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            _logger.WebRequestFailed(HttpMethod.Post, ex.Message, url);
+            _logger.WebRequestFailed(HttpMethod.Post, exception.Message, url);
             throw;
         }
     }
 
-    public async Task PutWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool noCache = true)
+    public async Task PutWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
     {
         try
         {
@@ -289,7 +289,7 @@ public sealed class WebRequestService : IWebRequestService
                 Content = httpContent
             };
 
-            PrepareRequests(request, headers, acceptJson: acceptJson, noCache: noCache);
+            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -302,14 +302,14 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            _logger.WebRequestFailed(HttpMethod.Put, ex.Message, url);
+            _logger.WebRequestFailed(HttpMethod.Put, exception.Message, url);
             throw;
         }
     }
 
-    public async Task<string?> UploadAsync(Uri url, string file, string fileName, string filePath, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool noCache = true)
+    public async Task<string?> UploadAsync(Uri url, string file, string fileName, string filePath, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
     {
         try
         {
@@ -324,7 +324,7 @@ public sealed class WebRequestService : IWebRequestService
                 Content = httpContent
             };
 
-            PrepareRequests(request, headers, acceptJson: acceptJson, noCache: noCache);
+            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -339,9 +339,9 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            _logger.WebRequestFailed(HttpMethod.Post, ex.Message, url);
+            _logger.WebRequestFailed(HttpMethod.Post, exception.Message, url);
             throw;
         }
     }
@@ -352,7 +352,7 @@ public sealed class WebRequestService : IWebRequestService
         {
             return await client.GetStringAsync(new Uri(uri));
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Get, $"Failed to get {family} address", new(uri));
 
@@ -360,13 +360,13 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool noCache)
+    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool useCache)
     {
         int retries = 0;
         while (true)
         {
             using HttpRequestMessage request = new(HttpMethod.Get, url);
-            PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, noCache: noCache);
+            PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, useCache: useCache);
 
             HttpResponseMessage response = await client.SendAsync(request);
             if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries is >= MaxRetries)
@@ -393,7 +393,7 @@ public sealed class WebRequestService : IWebRequestService
         return TimeSpan.FromSeconds(Math.Clamp(seconds, 0, MaxRetryDelaySeconds));
     }
 
-    private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool noCache = true)
+    private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool useCache = false)
     {
         request.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
 
@@ -407,7 +407,7 @@ public sealed class WebRequestService : IWebRequestService
         if (acceptJson)
             request.Headers.Accept.Add(new(MediaTypeJson));
 
-        if (noCache)
+        if (!useCache)
         {
             request.Headers.CacheControl = new() { NoCache = true };
             request.Headers.Pragma.Add(new("no-cache"));

@@ -35,11 +35,11 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
     {
         string name = SoftwareSharedUtils.GetAppName;
         string version = SoftwareSharedUtils.GetAppVersion;
-        string arch = HardwareSharedUtils.GetSystemOsArch;
+        string architecture = HardwareSharedUtils.GetSystemOsArchitecture;
         string os = HardwareSharedUtils.GetSystemOs;
         string dotnet = SoftwareSharedUtils.GetAppDotNetVersion;
 
-        _logger.BotStarting(name, version, os, arch, dotnet);
+        _logger.BotStarting(name, version, os, architecture, dotnet);
 
         await EnsureAzzyBotDbTableIsCreatedAsync();
         if (!string.IsNullOrWhiteSpace(_dbSettings.NewEncryptionKey) && (!string.Equals(_dbSettings.NewEncryptionKey, _dbSettings.EncryptionKey, StringComparison.Ordinal)))
@@ -66,9 +66,9 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
 
             await dbContext.SaveChangesAsync();
         }
-        catch (Exception ex) when (ex is DbUpdateConcurrencyException or DbUpdateException)
+        catch (Exception exception) when (exception is DbUpdateConcurrencyException or DbUpdateException)
         {
-            throw new InvalidOperationException("An error occurred while creating the AzzyBot table.", ex);
+            throw new InvalidOperationException("An error occurred while creating the AzzyBot table.", exception);
         }
     }
 
@@ -112,9 +112,9 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
 
             await dbContext.SaveChangesAsync();
         }
-        catch (Exception ex) when (ex is DbUpdateConcurrencyException or DbUpdateException)
+        catch (Exception exception) when (exception is DbUpdateConcurrencyException or DbUpdateException)
         {
-            throw new InvalidOperationException("An error occurred while re-encrypting the database.", ex);
+            throw new InvalidOperationException("An error occurred while re-encrypting the database.", exception);
         }
 
         Crypto.SetEncryptionKey(newEncryptionKey);

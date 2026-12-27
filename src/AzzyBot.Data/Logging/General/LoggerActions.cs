@@ -14,8 +14,8 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Current entry: {Entry}")]
     public static partial void DatabaseConcurrencyEntry(this ILogger<DbActions> logger, string entry);
 
-    [LoggerMessage(LogLevel.Debug, "Property: {Property}, ClientValue: {ClientValue}, DatabaseValue: {DbValue}")]
-    public static partial void DatabaseConcurrencyValues(this ILogger<DbActions> logger, string property, object? clientValue, object? dbValue);
+    [LoggerMessage(LogLevel.Debug, "Property: {Property}, ClientValue: {ClientValue}, DatabaseValue: {DatabaseValue}")]
+    public static partial void DatabaseConcurrencyValues(this ILogger<DbActions> logger, string property, object? clientValue, object? databaseValue);
 
     [LoggerMessage(LogLevel.Debug, "Exiting DbConcurrency handler")]
     public static partial void DatabaseConcurrencyHandlerExit(this ILogger<DbActions> logger);
@@ -60,5 +60,5 @@ public static partial class LoggerActions
     public static partial void DatabaseMusicStreamingNotFound(this ILogger logger, ulong guild);
 
     [LoggerMessage(LogLevel.Warning, "Database concurrency exception occurred: ")]
-    public static partial void DatabaseConcurrencyException(this ILogger<DbActions> logger, Exception ex);
+    public static partial void DatabaseConcurrencyException(this ILogger<DbActions> logger, Exception exception);
 }

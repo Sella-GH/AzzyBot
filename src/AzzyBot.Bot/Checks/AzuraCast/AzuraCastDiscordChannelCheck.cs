@@ -36,12 +36,12 @@ public sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannel
         ArgumentNullException.ThrowIfNull(context.Guild);
         ArgumentNullException.ThrowIfNull(context.Channel);
 
-        if (context is SlashCommandContext ctx && ctx.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+        if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
         int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
-        AzuraCastStationPreferencesEntity? prefs = await _dbActions.ReadAzuraCastStationPreferencesAsync(context.Guild.Id, stationId);
-        if (prefs is null)
+        AzuraCastStationPreferencesEntity? preferences = await _dbActions.ReadAzuraCastStationPreferencesAsync(context.Guild.Id, stationId);
+        if (preferences is null)
         {
             _logger.DatabaseAzuraCastStationPreferencesNotFound(context.Guild.Id, 0, stationId);
             return "AzuraCast station preferences not found";
@@ -51,11 +51,11 @@ public sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannel
         switch (context.Command.FullName)
         {
             case "music search-song":
-                channelId = prefs.RequestsChannelId;
+                channelId = preferences.RequestsChannelId;
                 break;
 
             case "music upload-files":
-                channelId = prefs.FileUploadChannelId;
+                channelId = preferences.FileUploadChannelId;
                 break;
 
             default:

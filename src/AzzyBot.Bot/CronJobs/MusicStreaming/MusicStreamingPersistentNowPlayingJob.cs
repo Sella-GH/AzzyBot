@@ -41,9 +41,9 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
                 await UpdateNowPlayingEmbedAsync(stream);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 
@@ -69,18 +69,18 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
             if (stream.NowPlayingEmbedMessageId is <= 0)
                 return;
 
-            DiscordMessage? delMsg = null;
+            DiscordMessage? messageToDelete = null;
             try
             {
-                delMsg = await channel.GetMessageAsync(stream.NowPlayingEmbedMessageId);
+                messageToDelete = await channel.GetMessageAsync(stream.NowPlayingEmbedMessageId);
             }
             catch (NotFoundException)
             {
                 _logger.MessageNotFound(stream.NowPlayingEmbedMessageId, stream.NowPlayingEmbedChannelId, stream.Guild.UniqueId);
             }
 
-            if (delMsg is not null)
-                await delMsg.DeleteAsync();
+            if (messageToDelete is not null)
+                await messageToDelete.DeleteAsync();
 
             await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: 0);
 
@@ -90,25 +90,25 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
         DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingNowPlayingEmbed(track, trackPosition);
         if (stream.NowPlayingEmbedMessageId is > 0)
         {
-            DiscordMessage? edMsg = null;
+            DiscordMessage? messageToEdit = null;
             try
             {
-                edMsg = await channel.GetMessageAsync(stream.NowPlayingEmbedMessageId);
+                messageToEdit = await channel.GetMessageAsync(stream.NowPlayingEmbedMessageId);
             }
             catch (NotFoundException)
             {
                 _logger.MessageNotFound(stream.NowPlayingEmbedMessageId, stream.NowPlayingEmbedChannelId, stream.Guild.UniqueId);
             }
 
-            if (edMsg is not null)
+            if (messageToEdit is not null)
             {
-                await edMsg.ModifyAsync(embed: embed);
+                await messageToEdit.ModifyAsync(embed: embed);
                 return;
             }
         }
 
         // This should only be reached if the message does not exist.
-        DiscordMessage? sMsg = await channel.SendMessageAsync(embed: embed);
-        await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: sMsg.Id);
+        DiscordMessage? sentMessage = await channel.SendMessageAsync(embed: embed);
+        await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: sentMessage.Id);
     }
 }

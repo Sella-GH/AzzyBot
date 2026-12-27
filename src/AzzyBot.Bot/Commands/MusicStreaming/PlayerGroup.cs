@@ -42,12 +42,12 @@ namespace AzzyBot.Bot.Commands.MusicStreaming;
 [RequireGuild]
 [RequirePermissions(botPermissions: [DiscordPermission.Connect, DiscordPermission.Speak], userPermissions: [DiscordPermission.Connect])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IMusicStreamingService musicStreaming)
+public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IMusicStreamingService musicStreamingService)
 {
     private readonly ILogger<PlayerGroup> _logger = logger;
-    private readonly IAzuraCastApiService _azuraCast = azuraCast;
+    private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly IDbActions _dbActions = dbActions;
-    private readonly IMusicStreamingService _musicStreaming = musicStreaming;
+    private readonly IMusicStreamingService _musicStreamingService = musicStreamingService;
     private static readonly string AppName = SoftwareSharedUtils.GetAppName;
 
     [Command("change-volume")]
@@ -70,14 +70,14 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        if (!await _musicStreaming.SetVolumeAsync(context, volume))
+        if (!await _musicStreamingService.SetVolumeAsync(context, volume))
             return;
 
         string message = string.Create(CultureConstants.UserText, $"I set the volume to {volume}%.");
         if (saveState is 1)
         {
-            MusicStreamingEntity? ms = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
-            if (ms is null)
+            MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
+            if (musicStreaming is null)
             {
                 await _dbActions.CreateMusicStreamingAsync(context.Guild.Id, volume: volume);
             }
@@ -100,7 +100,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(HistoryAsync), context.User.Username);
 
-        IEnumerable<ITrackQueueItem>? history = await _musicStreaming.HistoryAsync(context);
+        IEnumerable<ITrackQueueItem>? history = await _musicStreamingService.HistoryAsync(context);
         if (history?.Any() is not true)
         {
             await context.EditResponseAsync("There is no song history.");
@@ -134,7 +134,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        if (!await _musicStreaming.JoinChannelAsync(context))
+        if (!await _musicStreamingService.JoinChannelAsync(context))
             return;
 
         await context.EditResponseAsync(GeneralTextConstants.VoiceJoined);
@@ -148,7 +148,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(LeaveAsync), context.User.Username);
 
-        if (!await _musicStreaming.StopMusicAsync(context, disconnect: true))
+        if (!await _musicStreamingService.StopMusicAsync(context, disconnect: true))
             return;
 
         await context.EditResponseAsync(GeneralTextConstants.VoiceLeft);
@@ -162,21 +162,21 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(NowPlayingAsync), context.User.Username);
 
-        LavalinkTrack? track = await _musicStreaming.NowPlayingAsync(context);
-        TimeSpan? pos = await _musicStreaming.GetCurrentPositionAsync(context);
-        if (track is null || pos is null)
+        LavalinkTrack? track = await _musicStreamingService.NowPlayingAsync(context);
+        TimeSpan? position = await _musicStreamingService.GetCurrentPositionAsync(context);
+        if (track is null || position is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.VoiceNothingPlaying);
             return;
         }
 
-        if ((string.Equals(track.Author, SoftwareSharedUtils.GetAppAuthors, StringComparison.OrdinalIgnoreCase) || string.Equals(track.Identifier, SoftwareSharedUtils.GetAppName, StringComparison.OrdinalIgnoreCase)) && pos == TimeSpan.MinValue)
+        if ((string.Equals(track.Author, SoftwareSharedUtils.GetAppAuthors, StringComparison.OrdinalIgnoreCase) || string.Equals(track.Identifier, SoftwareSharedUtils.GetAppName, StringComparison.OrdinalIgnoreCase)) && position == TimeSpan.MinValue)
         {
             await context.EditResponseAsync(GeneralTextConstants.VoicePlayingAzuraCast);
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingNowPlayingEmbed(track, pos);
+        DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingNowPlayingEmbed(track, position);
 
         await context.EditResponseAsync(embed);
     }
@@ -189,7 +189,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(PauseAsync), context.User.Username);
 
-        LavalinkTrack? track = await _musicStreaming.NowPlayingAsync(context);
+        LavalinkTrack? track = await _musicStreamingService.NowPlayingAsync(context);
         if (track is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.VoiceNothingPlaying);
@@ -202,7 +202,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        if (!await _musicStreaming.PauseAsync(context))
+        if (!await _musicStreamingService.PauseAsync(context))
             return;
 
         await context.EditResponseAsync("The music has been paused.");
@@ -225,15 +225,15 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         if (volume is not 50)
         {
-            MusicStreamingEntity? ms = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
-            if (ms is null)
+            MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
+            if (musicStreaming is null)
             {
                 _logger.DatabaseMusicStreamingNotFound(context.Guild.Id);
                 await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
                 return;
             }
 
-            volume = ms.Volume;
+            volume = musicStreaming.Volume;
         }
 
         if (volume is < 0 or > 100)
@@ -242,7 +242,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        string? text = await _musicStreaming.PlayMusicAsync(context, track, new(provider), volume);
+        string? text = await _musicStreamingService.PlayMusicAsync(context, track, new(provider), volume);
         if (string.IsNullOrEmpty(text))
             return;
 
@@ -268,15 +268,15 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         if (volume is not 50)
         {
-            MusicStreamingEntity? ms = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
-            if (ms is null)
+            MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
+            if (musicStreaming is null)
             {
                 _logger.DatabaseMusicStreamingNotFound(context.Guild.Id);
                 await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
                 return;
             }
 
-            volume = ms.Volume;
+            volume = musicStreaming.Volume;
         }
 
         if (volume is < 0 or > 100)
@@ -285,32 +285,32 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
-        if (ac is null)
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadStations: true);
+        if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
 
-        AzuraCastStationEntity? acStation = ac.Stations.FirstOrDefault(s => s.StationId == station);
-        if (acStation is null)
+        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, ac.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, azuraCast.Id, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
 
-        string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey))
-            ? Crypto.Decrypt(acStation.ApiKey)
-            : Crypto.Decrypt(ac.AdminApiKey);
+        string apiKey = (!string.IsNullOrEmpty(azuraCastStation.ApiKey))
+            ? Crypto.Decrypt(azuraCastStation.ApiKey)
+            : Crypto.Decrypt(azuraCast.AdminApiKey);
 
-        Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
+        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
 
         AzuraNowPlayingData? nowPlaying;
         try
         {
-            nowPlaying = await _azuraCast.GetNowPlayingAsync(baseUrl, apiKey, station)
+            nowPlaying = await _azuraCastApi.GetNowPlayingAsync(baseUrl, apiKey, station)
                 ?? throw new HttpRequestException("NowPlaying is null.");
         }
         catch (HttpRequestException)
@@ -333,7 +333,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        if (!await _musicStreaming.PlayMountMusicAsync(context, mount, volume))
+        if (!await _musicStreamingService.PlayMountMusicAsync(context, mount, volume))
             return;
 
         await context.EditResponseAsync(GeneralTextConstants.VoicePlayMount.Replace("%station%", nowPlaying.Station.Name, StringComparison.OrdinalIgnoreCase));
@@ -347,7 +347,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(QueueAsync), context.User.Username);
 
-        IEnumerable<ITrackQueueItem>? history = await _musicStreaming.HistoryAsync(context, queue: true);
+        IEnumerable<ITrackQueueItem>? history = await _musicStreamingService.HistoryAsync(context, queue: true);
         if (history?.Any() is not true)
         {
             await context.EditResponseAsync("There are no upcoming songs.");
@@ -370,7 +370,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(QueueClearAsync), context.User.Username);
 
-        if (!await _musicStreaming.ClearQueueAsync(context, songNumber))
+        if (!await _musicStreamingService.ClearQueueAsync(context, songNumber))
             return;
 
         string response = (songNumber is -1)
@@ -388,7 +388,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(ResumeAsync), context.User.Username);
 
-        LavalinkTrack? track = await _musicStreaming.NowPlayingAsync(context);
+        LavalinkTrack? track = await _musicStreamingService.NowPlayingAsync(context);
         if (track is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.VoiceNothingPlaying);
@@ -401,7 +401,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        if (!await _musicStreaming.ResumeAsync(context))
+        if (!await _musicStreamingService.ResumeAsync(context))
             return;
 
         await context.EditResponseAsync("The music has been resumed!");
@@ -419,7 +419,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(SkipAsync), context.User.Username);
 
-        LavalinkTrack? track = await _musicStreaming.NowPlayingAsync(context);
+        LavalinkTrack? track = await _musicStreamingService.NowPlayingAsync(context);
         if (track is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.VoiceNothingPlaying);
@@ -432,12 +432,12 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        if (!await _musicStreaming.SkipSongAsync(context, count))
+        if (!await _musicStreamingService.SkipSongAsync(context, count))
             return;
 
         string songWord = (count is 1) ? "song" : "songs";
-        string textRes = string.Create(CultureConstants.UserText, $"I skipped **{count}** {songWord}.");
-        await context.EditResponseAsync(textRes);
+        string responseText = string.Create(CultureConstants.UserText, $"I skipped **{count}** {songWord}.");
+        await context.EditResponseAsync(responseText);
     }
 
     [Command("stop")]
@@ -453,7 +453,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
         _logger.CommandRequested(nameof(StopAsync), context.User.Username);
 
         bool leaving = leave is 1;
-        if (!await _musicStreaming.StopMusicAsync(context, leaving))
+        if (!await _musicStreamingService.StopMusicAsync(context, leaving))
             return;
 
         string response = (leaving) ? GeneralTextConstants.VoiceStopLeft : GeneralTextConstants.VoiceStop;
@@ -476,23 +476,23 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
         string response = string.Empty;
 
-        MusicStreamingEntity? ms = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
-        if (channel is null && ms is not null)
+        MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(context.Guild.Id);
+        if (channel is null && musicStreaming is not null)
         {
-            if (ms.NowPlayingEmbedChannelId is 0)
+            if (musicStreaming.NowPlayingEmbedChannelId is 0)
             {
                 response = "There is no now playing embed channel set for music streaming.";
             }
             else
             {
-                DiscordChannel? oldChannel = await context.Guild.GetChannelAsync(ms.NowPlayingEmbedChannelId);
+                DiscordChannel? oldChannel = await context.Guild.GetChannelAsync(musicStreaming.NowPlayingEmbedChannelId);
                 if (oldChannel is null)
                 {
                     response = "The currently set now playing embed channel does not exist anymore.";
                 }
                 else
                 {
-                    DiscordMessage? oldMessage = await oldChannel.GetMessageAsync(ms.NowPlayingEmbedMessageId);
+                    DiscordMessage? oldMessage = await oldChannel.GetMessageAsync(musicStreaming.NowPlayingEmbedMessageId);
                     if (oldMessage is not null)
                     {
                         try
@@ -508,7 +508,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             }
         }
 
-        if (ms is null)
+        if (musicStreaming is null)
         {
             await _dbActions.CreateMusicStreamingAsync(context.Guild.Id, nowPlayingEmbedChannelId: channel?.Id ?? 0, nowPlayingEmbedMessageId: 0);
         }

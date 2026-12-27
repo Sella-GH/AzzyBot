@@ -8,6 +8,6 @@ namespace AzzyBot.Bot.Structs.General;
 public readonly record struct AzzyInactiveGuild
 {
     public required DiscordGuild Guild { get; init; }
-    public required bool NoConfig { get; init; }
-    public required bool NoLegals { get; init; }
+    public required bool HasConfig { get; init; }
+    public required bool HasAcceptedLegals { get; init; }
 }

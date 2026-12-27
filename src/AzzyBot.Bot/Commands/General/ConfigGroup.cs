@@ -120,8 +120,8 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        AzuraCastEntity? dAzuraCast = guild.AzuraCast;
-        if (dAzuraCast is not null)
+        AzuraCastEntity? azuraCast = guild.AzuraCast;
+        if (azuraCast is not null)
         {
             await context.DeleteResponseAsync();
             await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAlreadyExists, ephemeral: true);
@@ -134,10 +134,10 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         {
             status = await _azuraCastApi.GetInstanceStatusAsync(sanitizedUri);
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
             // Only log the exceptions here, we want to check if the instance is reachable.
-            _logger.WebRequestExpectedFailure(HttpMethod.Get, sanitizedUri, ex.Message);
+            _logger.WebRequestExpectedFailure(HttpMethod.Get, sanitizedUri, exception.Message);
         }
 
         if (status is null)
@@ -152,16 +152,16 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAdded);
 
-        dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadChecks: true, loadPrefs: true, loadGuild: true);
-        if (dAzuraCast is null)
+        azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadChecks: true, loadPreferences: true, loadGuild: true);
+        if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
             return;
         }
 
         _cronJobManager.RunAzzyBotCheckPermissionsJob(context.Guild, [notificationChannel.Id, outagesChannel.Id]);
-        if (dAzuraCast.Checks.ServerStatus)
-            _cronJobManager.RunAzuraStatusPingJob(dAzuraCast);
+        if (azuraCast.Checks.ServerStatus)
+            _cronJobManager.RunAzuraStatusPingJob(azuraCast);
     }
 
     [Command("add-azuracast-station")]
@@ -208,22 +208,22 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationAdded);
 
-        AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPrefs: true, loadStations: true, loadGuild: true);
-        if (dAzuraCast is null)
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadStations: true, loadGuild: true);
+        if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
             return;
         }
 
-        AzuraCastStationEntity? dStation = dAzuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-        if (dStation is null)
+        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        if (azuraCastStation is null)
         {
-            _logger.DatabaseAzuraCastStationNotFound(guildId, dAzuraCast.Id, station);
+            _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
             return;
         }
 
-        if (dAzuraCast.IsOnline)
-            _cronJobManager.RunAzuraCheckFileChangesJob(dStation);
+        if (azuraCast.IsOnline)
+            _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
     }
 
     [Command("delete-azuracast")]
@@ -237,15 +237,15 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(DeleteAzuraCastAsync), context.User.Username);
 
-        AzuraCastEntity? ac = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
-        if (ac is null)
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id);
+        if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
             await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
             return;
         }
 
-        FileSharedUtils.DeleteFiles(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{ac.Id}-"));
+        FileSharedUtils.DeleteFiles(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-"));
         await _dbActions.DeleteAzuraCastAsync(context.Guild.Id);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigInstanceDeleted);
@@ -266,15 +266,15 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         _logger.CommandRequested(nameof(DeleteAzuraCastStationAsync), context.User.Username);
 
-        AzuraCastStationEntity? acStation = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, station, loadAzuraCast: true);
-        if (acStation is null)
+        AzuraCastStationEntity? azuraCastStation = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, station, loadAzuraCast: true);
+        if (azuraCastStation is null)
         {
             _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, 0, station);
             await context.EditResponseAsync(GeneralTextConstants.StationNotFound);
             return;
         }
 
-        FileSharedUtils.DeleteFile(Path.Combine(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{acStation.AzuraCast.GuildId}-{acStation.AzuraCastId}-{acStation.Id}-{acStation.StationId}-files.json")));
+        FileSharedUtils.DeleteFile(Path.Combine(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCastStation.AzuraCast.GuildId}-{azuraCastStation.AzuraCastId}-{azuraCastStation.Id}-{azuraCastStation.StationId}-files.json")));
         await _dbActions.DeleteAzuraCastStationAsync(station);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigStationDeleted);
@@ -340,15 +340,15 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (url is not null)
         {
-            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPrefs: true, loadGuild: true);
-            if (dAzuraCast is null)
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadGuild: true);
+            if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
                 return;
             }
 
-            if (dAzuraCast.Checks.ServerStatus)
-                _cronJobManager.RunAzuraStatusPingJob(dAzuraCast);
+            if (azuraCast.Checks.ServerStatus)
+                _cronJobManager.RunAzuraStatusPingJob(azuraCast);
         }
     }
 
@@ -413,18 +413,18 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (serverStatus is 1 || updates is 1)
         {
-            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadChecks: true, loadPrefs: true, loadGuild: true);
-            if (dAzuraCast is null)
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadChecks: true, loadPreferences: true, loadGuild: true);
+            if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
                 return;
             }
 
             if (serverStatus is 1)
-                _cronJobManager.RunAzuraStatusPingJob(dAzuraCast);
+                _cronJobManager.RunAzuraStatusPingJob(azuraCast);
 
             if (updates is 1)
-                _cronJobManager.RunAzuraCheckUpdatesJob(dAzuraCast);
+                _cronJobManager.RunAzuraCheckUpdatesJob(azuraCast);
         }
     }
 
@@ -488,22 +488,22 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
             ulong guildId = context.Guild.Id;
 
-            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPrefs: true, loadStations: true, loadGuild: true);
-            if (dAzuraCast is null)
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadStations: true, loadGuild: true);
+            if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
                 return;
             }
 
-            AzuraCastStationEntity? dStation = dAzuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-            if (dStation is null)
+            AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+            if (azuraCastStation is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(guildId, dAzuraCast.Id, station);
+                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
                 return;
             }
 
-            if (dAzuraCast.IsOnline)
-                _cronJobManager.RunAzuraCheckFileChangesJob(dStation);
+            if (azuraCast.IsOnline)
+                _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
         }
 
         await context.DeleteResponseAsync();
@@ -549,22 +549,22 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (fileChanges is 1)
         {
             ulong guildId = context.Guild.Id;
-            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPrefs: true, loadStations: true, loadGuild: true);
-            if (dAzuraCast is null)
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadStations: true, loadGuild: true);
+            if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
                 return;
             }
 
-            AzuraCastStationEntity? dStation = dAzuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-            if (dStation is null)
+            AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+            if (azuraCastStation is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(guildId, dAzuraCast.Id, station);
+                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
                 return;
             }
 
-            if (dAzuraCast.IsOnline)
-                _cronJobManager.RunAzuraCheckFileChangesJob(dStation);
+            if (azuraCast.IsOnline)
+                _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
         }
     }
 
@@ -626,63 +626,63 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (guild.AzuraCast is not null)
         {
-            AzuraCastEntity ac = guild.AzuraCast;
-            DiscordRole? instanceAdminRole = roles.FirstOrDefault(r => r.Id == ac.Preferences.InstanceAdminRoleId);
-            DiscordEmbed azuraCastEmbed = EmbedBuilder.BuildGetSettingsAzuraInstanceEmbed(ac, $"{instanceAdminRole?.Name} ({instanceAdminRole?.Id})");
+            AzuraCastEntity azuraCast = guild.AzuraCast;
+            DiscordRole? instanceAdminRole = roles.FirstOrDefault(r => r.Id == azuraCast.Preferences.InstanceAdminRoleId);
+            DiscordEmbed azuraCastEmbed = EmbedBuilder.BuildGetSettingsAzuraInstanceEmbed(azuraCast, $"{instanceAdminRole?.Name} ({instanceAdminRole?.Id})");
 
             messageBuilder.AddEmbed(azuraCastEmbed);
 
-            if (ac.IsOnline)
+            if (azuraCast.IsOnline)
             {
-                List<AzzyStationRole> stationRoles = [with(ac.Stations.Count * 2)];
-                Dictionary<int, string> stationNames = [with(ac.Stations.Count)];
-                Dictionary<int, int> stationRequests = [with(ac.Stations.Count)];
-                foreach (AzuraCastStationEntity station in ac.Stations)
+                List<AzzyStationRole> stationRoles = [with(azuraCast.Stations.Count * 2)];
+                Dictionary<int, string> stationNames = [with(azuraCast.Stations.Count)];
+                Dictionary<int, int> stationRequests = [with(azuraCast.Stations.Count)];
+                foreach (AzuraCastStationEntity station in azuraCast.Stations)
                 {
                     DiscordRole? stationAdminRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationAdminRoleId);
                     DiscordRole? stationDjRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationDjRoleId);
-                    AzzyStationRole stationAdminStruct = new()
+                    AzzyStationRole stationAdminRoleEntry = new()
                     {
                         Id = stationAdminRole?.Id ?? 0,
                         Name = stationAdminRole?.Name ?? "Name not found"
                     };
-                    stationRoles.Add(stationAdminStruct);
+                    stationRoles.Add(stationAdminRoleEntry);
 
-                    AzzyStationRole stationDjStruct = new()
+                    AzzyStationRole stationDjRoleEntry = new()
                     {
                         Id = stationDjRole?.Id ?? 0,
                         Name = stationDjRole?.Name ?? "Name not found"
                     };
-                    stationRoles.Add(stationDjStruct);
+                    stationRoles.Add(stationDjRoleEntry);
 
-                    AzuraStation? stationModel = null;
+                    AzuraStation? azuraStation = null;
                     try
                     {
-                        Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
+                        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
                         string apiKey = (string.IsNullOrEmpty(station.ApiKey))
-                            ? Crypto.Decrypt(ac.AdminApiKey)
+                            ? Crypto.Decrypt(azuraCast.AdminApiKey)
                             : Crypto.Decrypt(station.ApiKey);
 
-                        stationModel = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
+                        azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
                     }
                     catch (HttpRequestException)
                     {
-                        _cronJobManager.RunAzuraStatusPingJob(ac);
+                        _cronJobManager.RunAzuraStatusPingJob(azuraCast);
                         break;
                     }
                     catch (InvalidOperationException)
                     {
                         // This can happen when the permissions are not sufficient to access the station.
-                        string resMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
-                        await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, resMessage);
+                        string errorMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
+                        await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, errorMessage);
                         continue;
                     }
 
-                    string stationName = stationModel?.Name ?? "Station unaccessible.";
-                    if (stationModel is null)
+                    string stationName = azuraStation?.Name ?? "Station unaccessible.";
+                    if (azuraStation is null)
                     {
-                        string resMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
-                        await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, resMessage);
+                        string errorMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+                        await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, errorMessage);
                     }
 
                     stationNames.Add(station.Id, stationName);
@@ -691,7 +691,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
                     stationRequests.Add(station.Id, stationBotRequests);
                 }
 
-                IEnumerable<DiscordEmbed> azuraCastStationsEmbed = EmbedBuilder.BuildGetSettingsAzuraStationsEmbed(ac, stationRoles, stationNames, stationRequests);
+                IEnumerable<DiscordEmbed> azuraCastStationsEmbed = EmbedBuilder.BuildGetSettingsAzuraStationsEmbed(azuraCast, stationRoles, stationNames, stationRequests);
 
                 messageBuilder.AddEmbeds(azuraCastStationsEmbed);
             }

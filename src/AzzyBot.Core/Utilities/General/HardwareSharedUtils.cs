@@ -13,7 +13,7 @@ public static class HardwareSharedUtils
 {
     #region Constants
 
-    private const string ProcDir = "/proc";
+    private const string ProcDirectory = "/proc";
 
     #endregion Constants
 
@@ -24,11 +24,11 @@ public static class HardwareSharedUtils
     {
         const int IdleTime = 3;
         const double Percentage = 100.0;
-        const int DelayInMs = 1000;
+        const int DelayInMilliseconds = 1000;
 
         #region Declare local methods
 
-        static double CalculateCpuUsage(long prevIdle, long currIdle, long prevTotal, long currTotal) => (1.0 - (double.CreateChecked(currIdle - prevIdle) / (currTotal - prevTotal))) * Percentage;
+        static double CalculateCpuUsage(long previousIdle, long currentIdle, long previousTotal, long currentTotal) => (1.0 - (double.CreateChecked(currentIdle - previousIdle) / (currentTotal - previousTotal))) * Percentage;
 
         static long CalculateTimes(long[] times)
         {
@@ -61,7 +61,7 @@ public static class HardwareSharedUtils
 
         static async Task<Dictionary<int, long[]>> ReadCpuTimesAsync()
         {
-            string[] statLines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "stat"));
+            string[] statLines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "stat"));
             Dictionary<int, long[]> cpuTimes = new()
             {
                 // Index 0 is the aggregate of all cores.
@@ -86,18 +86,18 @@ public static class HardwareSharedUtils
 
         #endregion Declare local methods
 
-        Dictionary<int, long[]> prevCpuTimes = await ReadCpuTimesAsync();
-        await Task.Delay(DelayInMs);
-        Dictionary<int, long[]> currCpuTimes = await ReadCpuTimesAsync();
-        Dictionary<int, double> coreUsages = [with(prevCpuTimes.Count)];
+        Dictionary<int, long[]> previousCpuTimes = await ReadCpuTimesAsync();
+        await Task.Delay(DelayInMilliseconds);
+        Dictionary<int, long[]> currentCpuTimes = await ReadCpuTimesAsync();
+        Dictionary<int, double> coreUsages = [with(previousCpuTimes.Count)];
 
-        foreach (KeyValuePair<int, long[]> kvp in prevCpuTimes)
+        foreach (KeyValuePair<int, long[]> pair in previousCpuTimes)
         {
-            int coreIndex = kvp.Key;
-            long[] prevCoreTimes = kvp.Value;
-            long[] currCoreTimes = currCpuTimes[coreIndex];
+            int coreIndex = pair.Key;
+            long[] previousCoreTimes = pair.Value;
+            long[] currentCoreTimes = currentCpuTimes[coreIndex];
 
-            double coreUsage = CalculateCpuUsage(prevCoreTimes[IdleTime], currCoreTimes[IdleTime], CalculateTimes(prevCoreTimes), CalculateTimes(currCoreTimes));
+            double coreUsage = CalculateCpuUsage(previousCoreTimes[IdleTime], currentCoreTimes[IdleTime], CalculateTimes(previousCoreTimes), CalculateTimes(currentCoreTimes));
 
             coreUsages.Add(coreIndex, Math.Round(coreUsage, 2, MidpointRounding.ToEven));
         }
@@ -105,7 +105,7 @@ public static class HardwareSharedUtils
         return coreUsages;
     }
 
-    public static async Task<IReadOnlyDictionary<string, double>> GetSystemCpuTempAsync()
+    public static async Task<IReadOnlyDictionary<string, double>> GetSystemCpuTemperatureAsync()
     {
         string typeFolderPath = Path.Combine("/sys", "class", "thermal");
         if (!Directory.Exists(typeFolderPath))
@@ -122,15 +122,15 @@ public static class HardwareSharedUtils
 
             string type = content switch
             {
-                string c when c.StartsWith("pch_", StringComparison.OrdinalIgnoreCase) => "Chipset",
+                string sensorName when sensorName.StartsWith("pch_", StringComparison.OrdinalIgnoreCase) => "Chipset",
                 _ => "CPU"
             };
 
-            string tempFilePath = Path.Combine(folder, "temp");
-            if (!File.Exists(tempFilePath))
+            string temporaryFilePath = Path.Combine(folder, "temp");
+            if (!File.Exists(temporaryFilePath))
                 continue;
 
-            string tempInfo = await File.ReadAllTextAsync(tempFilePath);
+            string tempInfo = await File.ReadAllTextAsync(temporaryFilePath);
 
             result.Add(type, Math.Round(double.Parse(tempInfo, CultureInfo.InvariantCulture) / 1000.0, MidpointRounding.ToEven));
         }
@@ -140,13 +140,13 @@ public static class HardwareSharedUtils
 
     public static async Task<AppCpuLoad> GetSystemCpuLoadAsync()
     {
-        string loadInfoLines = await File.ReadAllTextAsync(Path.Combine(ProcDir, "loadavg"));
+        string loadInfoLines = await File.ReadAllTextAsync(Path.Combine(ProcDirectory, "loadavg"));
         string[] loadInfoParts = loadInfoLines.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        double oneMin = double.Parse(loadInfoParts[0], CultureInfo.InvariantCulture);
-        double fiveMin = double.Parse(loadInfoParts[1], CultureInfo.InvariantCulture);
-        double fifteenMin = double.Parse(loadInfoParts[2], CultureInfo.InvariantCulture);
+        double oneMinute = double.Parse(loadInfoParts[0], CultureInfo.InvariantCulture);
+        double fiveMinutes = double.Parse(loadInfoParts[1], CultureInfo.InvariantCulture);
+        double fifteenMinutes = double.Parse(loadInfoParts[2], CultureInfo.InvariantCulture);
 
-        return new(oneMin, fiveMin, fifteenMin);
+        return new(oneMinute, fiveMinutes, fifteenMinutes);
     }
 
     public static AppDiskUsage GetSystemDiskUsage()
@@ -161,9 +161,9 @@ public static class HardwareSharedUtils
 
     public static async Task<AppMemoryUsage> GetSystemMemoryUsageAsync()
     {
-        string[] memoryInfoLines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "meminfo"));
-        long memTotalKb = 0;
-        long memFreeKb = 0;
+        string[] memoryInfoLines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "meminfo"));
+        long totalMemoryKilobytes = 0;
+        long freeMemoryKilobytes = 0;
 
         static long ParseValue(string line)
         {
@@ -180,32 +180,32 @@ public static class HardwareSharedUtils
         {
             if (line.StartsWith("MemTotal:", StringComparison.OrdinalIgnoreCase))
             {
-                memTotalKb = ParseValue(line);
+                totalMemoryKilobytes = ParseValue(line);
             }
             else if (line.StartsWith("MemFree:", StringComparison.OrdinalIgnoreCase))
             {
-                memFreeKb = ParseValue(line);
+                freeMemoryKilobytes = ParseValue(line);
             }
-            else if (memTotalKb is > 0 && memFreeKb is > 0)
+            else if (totalMemoryKilobytes is > 0 && freeMemoryKilobytes is > 0)
             {
                 break;
             }
         }
 
-        double memTotalGb = Math.Round(memTotalKb / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
-        double memUsedGb = Math.Round((memTotalKb - memFreeKb) / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
+        double totalMemoryGigabytes = Math.Round(totalMemoryKilobytes / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
+        double usedMemoryGigabytes = Math.Round((totalMemoryKilobytes - freeMemoryKilobytes) / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
 
-        return new(memTotalGb, memUsedGb);
+        return new(totalMemoryGigabytes, usedMemoryGigabytes);
     }
 
     public static async Task<IReadOnlyDictionary<string, AppNetworkSpeed>> GetSystemNetworkUsageAsync()
     {
-        const int DelayInMs = 1000;
-        const int BytesPerKbit = 125;
+        const int DelayInMilliseconds = 1000;
+        const int BytesPerKilobit = 125;
 
         static async Task<Dictionary<string, AppNetworkStats>> ReadNetworkStatsAsync()
         {
-            string[] lines = await File.ReadAllLinesAsync(Path.Combine(ProcDir, "net", "dev"));
+            string[] lines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "net", "dev"));
             Dictionary<string, AppNetworkStats> networkStats = [with(StringComparer.Ordinal)];
 
             for (int i = 2; i < lines.Length; i++)
@@ -215,28 +215,28 @@ public static class HardwareSharedUtils
                 if (parts.Length is >= 10)
                 {
                     string networkName = parts[0];
-                    long rxBytes = long.Parse(parts[1], CultureInfo.InvariantCulture);
-                    long txBytes = long.Parse(parts[9], CultureInfo.InvariantCulture);
+                    long receivedBytes = long.Parse(parts[1], CultureInfo.InvariantCulture);
+                    long transmittedBytes = long.Parse(parts[9], CultureInfo.InvariantCulture);
 
-                    networkStats.Add(networkName, new(rxBytes, txBytes));
+                    networkStats.Add(networkName, new(receivedBytes, transmittedBytes));
                 }
             }
 
             return networkStats;
         }
 
-        Dictionary<string, AppNetworkStats> prevNetworkStats = await ReadNetworkStatsAsync();
-        await Task.Delay(DelayInMs);
-        Dictionary<string, AppNetworkStats> currNetworkStats = await ReadNetworkStatsAsync();
+        Dictionary<string, AppNetworkStats> previousNetworkStats = await ReadNetworkStatsAsync();
+        await Task.Delay(DelayInMilliseconds);
+        Dictionary<string, AppNetworkStats> currentNetworkStats = await ReadNetworkStatsAsync();
 
-        Dictionary<string, AppNetworkSpeed> networkSpeeds = new(prevNetworkStats.Count, StringComparer.Ordinal);
-        foreach (KeyValuePair<string, AppNetworkStats> kvp in prevNetworkStats)
+        Dictionary<string, AppNetworkSpeed> networkSpeeds = new(previousNetworkStats.Count, StringComparer.Ordinal);
+        foreach (KeyValuePair<string, AppNetworkStats> pair in previousNetworkStats)
         {
-            string networkName = kvp.Key;
-            double rxSpeedKbits = (currNetworkStats[networkName].Received - kvp.Value.Received) * 8.0 / BytesPerKbit / (DelayInMs / 1000.0);
-            double txSpeedKbits = (currNetworkStats[networkName].Transmitted - kvp.Value.Transmitted) * 8.0 / BytesPerKbit / (DelayInMs / 1000.0);
+            string networkName = pair.Key;
+            double receivedSpeedKilobits = (currentNetworkStats[networkName].Received - pair.Value.Received) * 8.0 / BytesPerKilobit / (DelayInMilliseconds / 1000.0);
+            double transmittedSpeedKilobits = (currentNetworkStats[networkName].Transmitted - pair.Value.Transmitted) * 8.0 / BytesPerKilobit / (DelayInMilliseconds / 1000.0);
 
-            networkSpeeds.Add(networkName, new(Math.Round(rxSpeedKbits, 2, MidpointRounding.ToEven), Math.Round(txSpeedKbits, 2, MidpointRounding.ToEven)));
+            networkSpeeds.Add(networkName, new(Math.Round(receivedSpeedKilobits, 2, MidpointRounding.ToEven), Math.Round(transmittedSpeedKilobits, 2, MidpointRounding.ToEven)));
         }
 
         return networkSpeeds;
@@ -245,7 +245,7 @@ public static class HardwareSharedUtils
     public static string GetSystemOs
         => RuntimeInformation.OSDescription;
 
-    public static string GetSystemOsArch
+    public static string GetSystemOsArchitecture
         => RuntimeInformation.OSArchitecture.ToString();
 
     public static DateTimeOffset GetSystemUptime

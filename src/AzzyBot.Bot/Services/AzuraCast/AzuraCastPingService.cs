@@ -31,10 +31,10 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
         {
             status = await _azuraCast.GetInstanceStatusAsync(uri);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
             string message = $"AzuraCast instance **{uri}** is **down**!";
-            if (ex.InnerException is AuthenticationException)
+            if (exception.InnerException is AuthenticationException)
             {
                 _logger.BackgroundServiceInstanceStatus(azuraCast.GuildId, azuraCast.Id, "invalid because of a self-signed certificate");
                 message = $"The certificate for AzuraCast instance **{uri}** is self-signed and therefore not valid!\nYou need a valid HTTPS certificate for your AzuraCast instance so I can safely connect to it.";

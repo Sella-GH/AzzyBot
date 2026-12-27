@@ -68,12 +68,12 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IDiscordBotServiceHost, DiscordBotServiceHost>().AddHostedService(static s => s.GetRequiredService<IDiscordBotServiceHost>());
             services.AddSingleton<ICoreService, CoreService>();
 
-            services.AddHttpClient(SoftwareSharedUtils.GetAppName, static c =>
+            services.AddHttpClient(SoftwareSharedUtils.GetAppName, static client =>
             {
-                c.DefaultRequestHeaders.UserAgent.Add(new(SoftwareSharedUtils.GetAppName, SoftwareSharedUtils.GetAppVersion));
-                c.DefaultRequestVersion = HttpVersion.Version11;
-                c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
-                c.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.UserAgent.Add(new(SoftwareSharedUtils.GetAppName, SoftwareSharedUtils.GetAppVersion));
+                client.DefaultRequestVersion = HttpVersion.Version11;
+                client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+                client.Timeout = TimeSpan.FromSeconds(30);
             })
                 .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler()
                 {
@@ -153,18 +153,18 @@ public static class IServiceCollectionExtensions
             services.AddOptionsWithValidateOnStart<AzzyBotSettings>()
                 .Validate<AzzyBotSettingsValidator>()
                 .BindConfiguration(nameof(AzzyBotSettings))
-                .Configure(c =>
+                .Configure(settings =>
                 {
-                    c.SettingsFile = settingsFile;
-                    c.IsRunningInContainer = isRunningInContainer;
+                    settings.SettingsFile = settingsFile;
+                    settings.IsRunningInContainer = isRunningInContainer;
                 });
 
             services.AddOptionsWithValidateOnStart<DatabaseSettings>()
                 .Validate<DatabaseSettingsValidator>()
                 .BindConfiguration(nameof(DatabaseSettings));
 
-            IServiceProvider sp = services.BuildServiceProvider();
-            DatabaseSettings dbSettings = sp.GetRequiredService<IOptions<DatabaseSettings>>().Value;
+            IServiceProvider serviceProvider = services.BuildServiceProvider();
+            DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
             if (!string.IsNullOrWhiteSpace(dbSettings.NewEncryptionKey) && dbSettings.NewEncryptionKey.Length is not 32)
                 throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!");
 
@@ -202,33 +202,33 @@ public static class IServiceCollectionExtensions
 
             services.AddCommandsExtension
             (
-                (sp, c) =>
+                (serviceProvider, extension) =>
                 {
-                    DiscordCommandsErrorHandler handler = sp.GetRequiredService<DiscordCommandsErrorHandler>();
+                    DiscordCommandsErrorHandler handler = serviceProvider.GetRequiredService<DiscordCommandsErrorHandler>();
 
-                    c.CommandErrored += handler.CommandErroredAsync;
+                    extension.CommandErrored += handler.CommandErroredAsync;
 
                     // Only add admin commands to the main server.
-                    c.AddCommand(typeof(AdminGroup), settings.ServerId);
+                    extension.AddCommand(typeof(AdminGroup), settings.ServerId);
 
                     // These commands are for every server.
-                    c.AddCommand(typeof(AzuraCastGroup));
-                    c.AddCommand(typeof(DjGroup));
-                    c.AddCommand(typeof(MusicGroup));
-                    c.AddCommand(typeof(ConfigGroup));
-                    c.AddCommand(typeof(LegalsGroup));
-                    c.AddCommand(typeof(CoreGroup));
-                    c.AddCommand(typeof(PlayerGroup));
+                    extension.AddCommand(typeof(AzuraCastGroup));
+                    extension.AddCommand(typeof(DjGroup));
+                    extension.AddCommand(typeof(MusicGroup));
+                    extension.AddCommand(typeof(ConfigGroup));
+                    extension.AddCommand(typeof(LegalsGroup));
+                    extension.AddCommand(typeof(CoreGroup));
+                    extension.AddCommand(typeof(PlayerGroup));
 
 #if DEBUG
-                    c.AddCommand(typeof(DebugGroup), settings.ServerId);
+                    extension.AddCommand(typeof(DebugGroup), settings.ServerId);
 #endif
 
-                    c.AddCheck<AzuraCastDiscordChannelCheck>();
-                    c.AddCheck<AzuraCastDiscordPermissionCheck>();
-                    c.AddCheck<AzuraCastOnlineCheck>();
-                    c.AddCheck<AzuraCastFeatureCheck>();
-                    c.AddCheck<ModuleActivatedCheck>();
+                    extension.AddCheck<AzuraCastDiscordChannelCheck>();
+                    extension.AddCheck<AzuraCastDiscordPermissionCheck>();
+                    extension.AddCheck<AzuraCastOnlineCheck>();
+                    extension.AddCheck<AzuraCastFeatureCheck>();
+                    extension.AddCheck<ModuleActivatedCheck>();
 
                     SlashCommandConfiguration slashCommandConfiguration = new()
                     {
@@ -238,7 +238,7 @@ public static class IServiceCollectionExtensions
                     SlashCommandProcessor slashCommandProcessor = new(slashCommandConfiguration);
                     slashCommandProcessor.AddConverter<Uri>(new UriArgumentConverter());
 
-                    c.AddProcessor(slashCommandProcessor);
+                    extension.AddProcessor(slashCommandProcessor);
                 },
                 commandsConfiguration
             );

@@ -20,9 +20,9 @@ public sealed class AzzyBotUpdateCheckJob(IDiscordBotService botService, IUpdate
         {
             await _updater.CheckForAzzyUpdatesAsync();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

@@ -13,8 +13,8 @@ public readonly record struct AzzyDebugWebRequest
     public required HttpMethod Method { get; init; }
     public required Version HttpVersion { get; init; }
     public required HttpStatusCode StatusCode { get; init; }
-    public required HttpRequestHeaders ReqHeaders { get; init; }
-    public required HttpResponseHeaders ResHeaders { get; init; }
+    public required HttpRequestHeaders RequestHeaders { get; init; }
+    public required HttpResponseHeaders ResponseHeaders { get; init; }
     public required int Retries { get; init; }
     public string? Content { get; init; }
 }

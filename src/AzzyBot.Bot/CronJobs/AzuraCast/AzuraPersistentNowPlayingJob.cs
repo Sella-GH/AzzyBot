@@ -32,7 +32,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
     {
         try
         {
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPrefs: true, loadStations: true, loadStationPrefs: true, loadGuild: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPreferences: true, loadStations: true, loadStationPreferences: true, loadGuild: true);
             if (azuraCasts.Count is 0)
                 return;
 
@@ -45,9 +45,9 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
                 await UpdateNowPlayingEmbedAsync(station);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 
@@ -78,18 +78,18 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             if (station.Preferences.NowPlayingEmbedMessageId is <= 0)
                 return;
 
-            DiscordMessage? delMsg = null;
+            DiscordMessage? messageToDelete = null;
             try
             {
-                delMsg = await channel.GetMessageAsync(station.Preferences.NowPlayingEmbedMessageId);
+                messageToDelete = await channel.GetMessageAsync(station.Preferences.NowPlayingEmbedMessageId);
             }
             catch (NotFoundException)
             {
                 _logger.MessageNotFound(station.Preferences.NowPlayingEmbedMessageId, station.Preferences.NowPlayingEmbedChannelId, station.AzuraCast.Guild.UniqueId);
             }
 
-            if (delMsg is not null)
-                await delMsg.DeleteAsync();
+            if (messageToDelete is not null)
+                await messageToDelete.DeleteAsync();
 
             await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: 0);
 
@@ -99,25 +99,25 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
         DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying);
         if (station.Preferences.NowPlayingEmbedMessageId is > 0)
         {
-            DiscordMessage? edMsg = null;
+            DiscordMessage? messageToEdit = null;
             try
             {
-                edMsg = await channel.GetMessageAsync(station.Preferences.NowPlayingEmbedMessageId);
+                messageToEdit = await channel.GetMessageAsync(station.Preferences.NowPlayingEmbedMessageId);
             }
             catch (NotFoundException)
             {
                 _logger.MessageNotFound(station.Preferences.NowPlayingEmbedMessageId, station.Preferences.NowPlayingEmbedChannelId, station.AzuraCast.Guild.UniqueId);
             }
 
-            if (edMsg is not null)
+            if (messageToEdit is not null)
             {
-                await edMsg.ModifyAsync(embed: embed);
+                await messageToEdit.ModifyAsync(embed: embed);
                 return;
             }
         }
 
         // This should only be reached if the message does not exist.
-        DiscordMessage sMsg = await channel.SendMessageAsync(embed: embed);
-        await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: sMsg.Id);
+        DiscordMessage sentMessage = await channel.SendMessageAsync(embed: embed);
+        await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: sentMessage.Id);
     }
 }

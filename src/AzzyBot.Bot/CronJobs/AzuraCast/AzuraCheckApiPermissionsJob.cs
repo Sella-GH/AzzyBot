@@ -27,8 +27,8 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
         {
             switch (context.Parameter)
             {
-                case AzuraCastEntity azura when azura.IsOnline:
-                    await _apiService.CheckForApiPermissionsAsync(azura);
+                case AzuraCastEntity azuraCast when azuraCast.IsOnline:
+                    await _apiService.CheckForApiPermissionsAsync(azuraCast);
                     return;
 
                 case AzuraCastStationEntity station when station.AzuraCast.IsOnline:
@@ -41,16 +41,16 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
 
             // Preferences needed to send messages to the guilds channel.
             // Stations needed to check the api permissions.
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPrefs: true, loadStations: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPreferences: true, loadStations: true);
             if (azuraCasts.Count is 0)
                 return;
 
             IEnumerable<AzuraCastEntity> azuraCastsToCheck = azuraCasts.Where(static a => a.IsOnline);
             await Task.WhenAll(azuraCastsToCheck.Select(_apiService.CheckForApiPermissionsAsync));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

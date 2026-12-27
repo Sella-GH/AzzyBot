@@ -31,16 +31,16 @@ public sealed class AzuraCheckUpdatesJob(IAzuraCastUpdateService azuraUpdateServ
                 return;
             }
 
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPrefs: true, loadGuild: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPreferences: true, loadGuild: true);
             if (azuraCasts.Count is 0)
                 return;
 
             IEnumerable<AzuraCastEntity> azuraCastsToCheck = azuraCasts.Where(static a => a.IsOnline && a.Checks.Updates);
-            await Task.WhenAll(azuraCastsToCheck.Select(async ac => await _azuraUpdateService.CheckForAzuraCastUpdatesAsync(ac, forced: false)));
+            await Task.WhenAll(azuraCastsToCheck.Select(async azuraCast => await _azuraUpdateService.CheckForAzuraCastUpdatesAsync(azuraCast, forced: false)));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

@@ -18,35 +18,35 @@ public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHand
     private readonly ILogger<DiscordCommandsErrorHandler> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
 
-    public async Task CommandErroredAsync(CommandsExtension c, CommandErroredEventArgs e)
+    public async Task CommandErroredAsync(CommandsExtension extension, CommandErroredEventArgs e)
     {
-        ArgumentNullException.ThrowIfNull(c);
+        ArgumentNullException.ThrowIfNull(extension);
         ArgumentNullException.ThrowIfNull(e);
 
         _logger.CommandsError();
         _logger.CommandsErrorType(e.Exception);
 
-        Exception ex = e.Exception;
+        Exception exception = e.Exception;
         DateTimeOffset now = DateTimeOffset.Now;
 
         if (e.Context is not SlashCommandContext slashContext)
         {
-            await _botService.LogExceptionAsync(ex, now);
+            await _botService.LogExceptionAsync(exception, now);
             return;
         }
 
-        switch (ex)
+        switch (exception)
         {
             case ChecksFailedException checksFailed:
                 await _botService.RespondToChecksExceptionAsync(checksFailed, slashContext);
                 break;
 
             case DiscordException discordException:
-                await _botService.LogExceptionAsync(ex, now, slashContext, discordException.JsonMessage);
+                await _botService.LogExceptionAsync(exception, now, slashContext, discordException.JsonMessage);
                 break;
 
             default:
-                await _botService.LogExceptionAsync(ex, now, slashContext);
+                await _botService.LogExceptionAsync(exception, now, slashContext);
                 break;
         }
     }

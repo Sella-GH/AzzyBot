@@ -31,9 +31,9 @@ public static class Program
 
         #region Local Methods
 
-        static void ShowSettingsError(OptionsValidationException ex)
+        static void ShowSettingsError(OptionsValidationException exception)
         {
-            Console.WriteLine(ex.Message);
+            Console.WriteLine(exception.Message);
             if (!HardwareSharedUtils.CheckIfLinuxOs && !Console.IsInputRedirected)
                 Console.ReadKey();
         }
@@ -65,8 +65,8 @@ public static class Program
         }
         else
         {
-            string? logLevelArg = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
-            logLevel = Enum.Parse<LogLevel>(logLevelArg ?? DefaultLogLevel, ignoreCase: true);
+            string? logLevelArgument = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
+            logLevel = Enum.Parse<LogLevel>(logLevelArgument ?? DefaultLogLevel, ignoreCase: true);
             logDays = 7;
         }
 
@@ -117,9 +117,9 @@ public static class Program
             appBuilder.Services.AddAppSettings(settingsFilePath, isRunningInContainer);
             appBuilder.Services.AzzyBotServices(usesFastSchedule, logDays);
         }
-        catch (OptionsValidationException ex)
+        catch (OptionsValidationException exception)
         {
-            ShowSettingsError(ex);
+            ShowSettingsError(exception);
 
             return;
         }
@@ -137,9 +137,9 @@ public static class Program
         {
             await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
         }
-        catch (OptionsValidationException ex)
+        catch (OptionsValidationException exception)
         {
-            ShowSettingsError(ex);
+            ShowSettingsError(exception);
 
             return;
         }
@@ -153,10 +153,10 @@ public static class Program
             await app.StartAsync();
             await app.WaitForShutdownAsync();
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
             // Since .NET 11 a failing background service ends up here as well.
-            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(ex);
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(exception);
             throw;
         }
 

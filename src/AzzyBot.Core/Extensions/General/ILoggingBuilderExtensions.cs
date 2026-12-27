@@ -27,11 +27,11 @@ public static class ILoggingBuilderExtensions
             }
 
             logging.AddConsole();
-            logging.AddFile(Path.Join("Logs", "AzzyBot_{0:yyyy-MM-dd}.log"), static c =>
+            logging.AddFile(Path.Join("Logs", "AzzyBot_{0:yyyy-MM-dd}.log"), static options =>
             {
-                c.UseUtcTimestamp = false;
-                c.FormatLogFileName = static _ => Path.Join("Logs", string.Create(CultureInfo.InvariantCulture, $"AzzyBot_{DateTimeOffset.Now:yyyy-MM-dd}.log"));
-                c.FormatLogEntry = static (message) =>
+                options.UseUtcTimestamp = false;
+                options.FormatLogFileName = static _ => Path.Join("Logs", string.Create(CultureInfo.InvariantCulture, $"AzzyBot_{DateTimeOffset.Now:yyyy-MM-dd}.log"));
+                options.FormatLogEntry = static (message) =>
                 {
                     string logMessage = string.Create(CultureInfo.InvariantCulture, $"[{DateTimeOffset.Now:yyyy-MM-dd'T'HH:mm:sszzz}] {message.LogLevel}: {message.LogName}[{message.EventId.Id}] {message.Message}");
                     if (message.Exception is not null)

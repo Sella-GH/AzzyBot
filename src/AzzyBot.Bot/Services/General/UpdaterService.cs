@@ -55,11 +55,11 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
             return;
         }
 
-        AzzyUpdate? updaterModel = (isPreview)
+        AzzyUpdate? update = (isPreview)
             ? JsonSerializer.Deserialize(body, JsonSourceGen.Default.ListAzzyUpdate)?[0]
             : JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzzyUpdate);
 
-        if (updaterModel is null)
+        if (update is null)
         {
             _logger.OnlineVersionUnserializable();
             return;
@@ -67,14 +67,14 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
 
         await _dbActions.UpdateAzzyBotAsync(updateLastUpdateCheck: true);
 
-        string onlineVersion = updaterModel.Name;
+        string onlineVersion = update.Name;
         if (string.Equals(localVersion, onlineVersion, StringComparison.OrdinalIgnoreCase))
             return;
 
-        if (!DateTimeOffset.TryParse(updaterModel.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset releaseDate))
+        if (!DateTimeOffset.TryParse(update.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset releaseDate))
             releaseDate = DateTimeOffset.Now;
 
-        await SendUpdateMessageAsync(onlineVersion, releaseDate, updaterModel.Body);
+        await SendUpdateMessageAsync(onlineVersion, releaseDate, update.Body);
     }
 
     private async Task SendUpdateMessageAsync(string updateVersion, DateTimeOffset releaseDate, string changelog)

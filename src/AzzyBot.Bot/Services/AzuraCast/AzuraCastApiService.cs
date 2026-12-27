@@ -165,9 +165,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             await _webService.DeleteAsync(uri, headers);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException exception)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Delete} to API, url: {uri}.", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Delete} to API, url: {uri}.", exception);
         }
     }
 
@@ -180,18 +180,18 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             return await _webService.GetWebAsync(url, headers, acceptJson: true);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException exception)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Get} from API, url: {url}.", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Get} from API, url: {url}.", exception);
         }
     }
 
-    private async Task<T?> GetFromApiAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers = null, bool noLogging = false)
+    private async Task<T?> GetFromApiAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers = null, bool logFailure = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
 
         Uri uri = new($"{baseUrl}api/{endpoint}");
-        string? body = await _webService.GetWebAsync(uri, headers, acceptJson: true, noLogging: noLogging);
+        string? body = await _webService.GetWebAsync(uri, headers, acceptJson: true, logFailure: logFailure);
         if (body is null)
             return default;
 
@@ -202,7 +202,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             return JsonSerializer.Deserialize(body, jsonType);
         }
-        catch (JsonException jsonEx)
+        catch (JsonException jsonException)
         {
             AzuraError? error;
             try
@@ -217,10 +217,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
+                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
+            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
         }
     }
 
@@ -236,7 +236,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             return JsonSerializer.Deserialize(body, jsonType);
         }
-        catch (JsonException jsonEx)
+        catch (JsonException jsonException)
         {
             AzuraError? error;
             try
@@ -251,10 +251,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
+                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonEx);
+            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
         }
     }
 
@@ -278,9 +278,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             await _webService.PostWebAsync(uri, content, headers);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException exception)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}.", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}.", exception);
         }
     }
 
@@ -293,12 +293,12 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             await _webService.PutWebAsync(uri, content, headers);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException exception)
         {
             if (ignoreException)
                 return;
 
-            throw new InvalidOperationException($"Failed {HttpMethod.Put} to API, url: {uri}.", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Put} to API, url: {uri}.", exception);
         }
     }
 
@@ -313,9 +313,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             return await _webService.UploadAsync(uri, file, fileName, filePath, headers, acceptJson: true);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException exception)
         {
-            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}.", ex);
+            throw new InvalidOperationException($"Failed {HttpMethod.Post} to API, url: {uri}.", exception);
         }
     }
 
@@ -381,9 +381,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFile)
                 ?? throw new InvalidOperationException($"Could not deserialise content: {content}.");
         }
-        catch (JsonException ex)
+        catch (JsonException exception)
         {
-            throw new InvalidOperationException($"Failed to deserialise content: {content}.", ex);
+            throw new InvalidOperationException($"Failed to deserialise content: {content}.", exception);
         }
     }
 
@@ -425,16 +425,16 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     {
         const string Endpoint = AzuraCastEndpointConstants.Status;
 
-        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatus, noLogging: true);
+        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatus, logFailure: false);
     }
 
-    public async Task<AzuraNowPlayingData?> GetNowPlayingAsync(Uri baseUrl, string apiKey, int stationId, bool noLogging = false)
+    public async Task<AzuraNowPlayingData?> GetNowPlayingAsync(Uri baseUrl, string apiKey, int stationId, bool logFailure = true)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.NowPlaying}/{stationId}");
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingData, CreateHeader(apiKey), noLogging);
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingData, CreateHeader(apiKey), logFailure);
     }
 
     public async Task<AzuraPlaylist?> GetPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId)
@@ -474,11 +474,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         IEnumerable<AzuraRequest>? songs = await GetRequestableSongsAsync(baseUrl, apiKey, stationId);
 
-        return songs?.FirstOrDefault(s =>
-            MatchesOptionalFilter(songId, s.Song.SongId) &&
-            MatchesOptionalFilter(name, s.Song.Title) &&
-            MatchesOptionalFilter(artist, s.Song.Artist) &&
-            MatchesOptionalFilter(album, s.Song.Album));
+        return songs?.FirstOrDefault(request =>
+            MatchesOptionalFilter(songId, request.Song.SongId) &&
+            MatchesOptionalFilter(name, request.Song.Title) &&
+            MatchesOptionalFilter(artist, request.Song.Artist) &&
+            MatchesOptionalFilter(album, request.Song.Album));
     }
 
     public async Task<IEnumerable<AzuraRequest>?> GetRequestableSongsAsync(Uri baseUrl, string apiKey, int stationId)
@@ -501,12 +501,12 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
         IEnumerable<AzuraMediaItem>? songs = await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraMediaItem, CreateHeader(apiKey));
 
-        return songs?.Select(static s => new AzuraSongBasicData()
+        return songs?.Select(static mediaItem => new AzuraSongBasicData()
         {
-            Title = s.Media.Title,
-            Artist = s.Media.Artist,
-            Album = s.Media.Album,
-            Length = s.Media.Length
+            Title = mediaItem.Media.Title,
+            Artist = mediaItem.Media.Artist,
+            Album = mediaItem.Media.Album,
+            Length = mediaItem.Media.Length
         });
     }
 
@@ -522,12 +522,12 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         if (songs is null)
             return null;
 
-        AzuraFile? song = songs.FirstOrDefault(s =>
-            MatchesOptionalFilter(uniqueId, s.UniqueId) &&
-            MatchesOptionalFilter(songId, s.SongId) &&
-            MatchesOptionalFilter(name, s.Title) &&
-            MatchesOptionalFilter(artist, s.Artist) &&
-            MatchesOptionalFilter(album, s.Album)) ??
+        AzuraFile? song = songs.FirstOrDefault(file =>
+            MatchesOptionalFilter(uniqueId, file.UniqueId) &&
+            MatchesOptionalFilter(songId, file.SongId) &&
+            MatchesOptionalFilter(name, file.Title) &&
+            MatchesOptionalFilter(artist, file.Artist) &&
+            MatchesOptionalFilter(album, file.Album)) ??
             throw new InvalidOperationException($"Song {name} not found.");
 
         return new()
@@ -772,9 +772,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             try
             {
-                nowPlaying = await GetNowPlayingAsync(baseUrl, apiKey, stationId, noLogging: true);
+                nowPlaying = await GetNowPlayingAsync(baseUrl, apiKey, stationId, logFailure: false);
             }
-            catch (Exception e) when (e is HttpRequestException or InvalidOperationException or JsonException)
+            catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or JsonException)
             {
                 firstTime ??= true;
                 if (firstTime.Value)
@@ -859,9 +859,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             await PutToApiAsync(baseUrl, endpoint, headers: CreateHeader(apiKey), ignoreException: true);
         }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or OperationCanceledException)
         {
-            _logger.WebRequestExpectedFailure(HttpMethod.Put, baseUrl, ex.Message);
+            _logger.WebRequestExpectedFailure(HttpMethod.Put, baseUrl, exception.Message);
         }
 
         bool online = false;
@@ -901,9 +901,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         {
             return JsonSerializer.Deserialize(result, jsonType);
         }
-        catch (JsonException ex)
+        catch (JsonException exception)
         {
-            throw new InvalidOperationException($"Failed to deserialise result: {result}.", ex);
+            throw new InvalidOperationException($"Failed to deserialise result: {result}.", exception);
         }
     }
 }

@@ -34,17 +34,17 @@ public sealed class AzzyHelpAutocomplete(IOptions<AzzyBotSettings> settings) : I
         bool approvedDebug = guildId == _settings.ServerId;
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (List<CommandHelp> kvp in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member).Select(static k => k.Value))
+        foreach (List<CommandHelp> commandHelps in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member).Select(static k => k.Value))
         {
             if (results.Count is 25)
                 break;
 
-            foreach (string model in kvp.Where(r => string.IsNullOrWhiteSpace(search) || r.Name.Contains(search, StringComparison.OrdinalIgnoreCase)).Select(static r => r.Name))
+            foreach (string commandName in commandHelps.Where(r => string.IsNullOrWhiteSpace(search) || r.Name.Contains(search, StringComparison.OrdinalIgnoreCase)).Select(static r => r.Name))
             {
                 if (results.Count is 25)
                     break;
 
-                results.Add(new(model, model));
+                results.Add(new(commandName, commandName));
             }
         }
 

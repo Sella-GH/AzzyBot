@@ -42,7 +42,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
                 return;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The server is probably down or something, check if user has uptime monitoring enabled.
             // If yes then just exit silently.
@@ -50,7 +50,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
                 return;
 
             // If no we notify the user that something went wrong.
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {ex.Message}");
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {exception.Message}");
             return;
         }
 
@@ -59,10 +59,10 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         {
             update = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdate);
         }
-        catch (JsonException ex)
+        catch (JsonException exception)
         {
-            AzuraUpdateError? errorModel = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateError) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", ex);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {errorModel.FormattedMessage}");
+            AzuraUpdateError? updateError = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateError) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", exception);
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {updateError.FormattedMessage}");
             return;
         }
 

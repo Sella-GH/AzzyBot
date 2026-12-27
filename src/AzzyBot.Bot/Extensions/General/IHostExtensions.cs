@@ -25,19 +25,19 @@ public static class IHostExtensions
 
             await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
             IDbContextFactory<AzzyDbContext> factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AzzyDbContext>>();
-            await using AzzyDbContext db = await factory.CreateDbContextAsync();
+            await using AzzyDbContext dbContext = await factory.CreateDbContextAsync();
 
             bool isOnline = false;
             while (!isOnline)
             {
                 try
                 {
-                    if ((await db.Database.GetPendingMigrationsAsync()).Any())
-                        await db.Database.MigrateAsync();
+                    if ((await dbContext.Database.GetPendingMigrationsAsync()).Any())
+                        await dbContext.Database.MigrateAsync();
 
                     isOnline = true;
                 }
-                catch (Exception ex) when (ex is NpgsqlException or RetryLimitExceededException)
+                catch (Exception exception) when (exception is NpgsqlException or RetryLimitExceededException)
                 {
                     // EnableRetryOnFailure wraps the NpgsqlException after its own retries.
                     await Console.Out.WriteLineAsync("Database is not online yet. Retrying in 5 seconds...");

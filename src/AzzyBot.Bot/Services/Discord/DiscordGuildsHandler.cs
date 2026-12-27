@@ -93,16 +93,16 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
         IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadEverything: true);
         await _botService.CheckPermissionsAsync(guilds);
 
-        AzzyBotEntity? azzy = await _dbActions.ReadAzzyBotAsync();
+        AzzyBotEntity? azzyBot = await _dbActions.ReadAzzyBotAsync();
 #if DEBUG
-        if (azzy is null)
+        if (azzyBot is null)
 #else
-        if (azzy is null || azzy.LastGuildReminderCheck.AddDays(0.98) > DateTimeOffset.UtcNow)
+        if (azzyBot is null || azzyBot.LastGuildReminderCheck.AddDays(0.98) > DateTimeOffset.UtcNow)
 #endif
             return;
 
         _cron.RunAzzyBotInactiveGuildJob();
-        azzy.LastGuildReminderCheck = DateTimeOffset.UtcNow;
+        azzyBot.LastGuildReminderCheck = DateTimeOffset.UtcNow;
         await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
     }
 

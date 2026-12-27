@@ -42,14 +42,16 @@ public sealed record class SerializableException
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SerializableException? InnerException { get; init; }
 
-    public SerializableException(Exception ex)
+    public SerializableException(Exception exception)
     {
-        ArgumentNullException.ThrowIfNull(ex);
+        ArgumentNullException.ThrowIfNull(exception);
 
-        Source = ex.Source;
-        Type = ex.GetType().ToString();
-        Message = ex.Message;
-        StackTrace = ex.StackTrace?.Split(Environment.NewLine).Select(static s => s.TrimStart()).ToList();
-        InnerException = (ex.InnerException is not null) ? new SerializableException(ex.InnerException) : null;
+        Source = exception.Source;
+        Type = exception.GetType().ToString();
+        Message = exception.Message;
+        StackTrace = exception.StackTrace?.Split(Environment.NewLine).Select(static s => s.TrimStart()).ToList();
+        InnerException = (exception.InnerException is not null)
+            ? new SerializableException(exception.InnerException)
+            : null;
     }
 }

@@ -27,12 +27,12 @@ public static class FormattingSharedUtils
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(elapsed);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(duration);
 
-        int pos = Convert.ToInt32(Math.Floor(number * (elapsed / duration)));
+        int position = Convert.ToInt32(Math.Floor(number * (elapsed / duration)));
 
         StringBuilder bar = new();
         for (int i = 0; i <= number; i++)
         {
-            if (i == pos)
+            if (i == position)
             {
                 bar.Append(":radio_button:");
             }

@@ -144,8 +144,8 @@ public static class EmbedBuilder
         StringBuilder diskUsage = new();
 
         // 5 is the initial count of fields which are def added.
-        int init = 5 + ((stats.Network.Count is > 20) ? 20 : stats.Network.Count);
-        Dictionary<string, EmbedField> fields = new(init, StringComparer.Ordinal)
+        int fieldCount = 5 + ((stats.Network.Count is > 20) ? 20 : stats.Network.Count);
+        Dictionary<string, EmbedField> fields = new(fieldCount, StringComparer.Ordinal)
         {
             { "Ping", new(string.Create(CultureConstants.UserText, $"{stats.Ping} ms")) }
         };
@@ -297,9 +297,9 @@ public static class EmbedBuilder
         ArgumentNullException.ThrowIfNull(update);
 
         const string Title = "AzuraCast Updates Available";
-        string updateDesc = (update.RollingUpdatesAvailable is 1) ? "update" : "updates";
+        string updateDescription = (update.RollingUpdatesAvailable is 1) ? "update" : "updates";
         string description = (update.NeedsRollingUpdate)
-            ? string.Create(CultureConstants.UserText, $"Your AzuraCast installation needs **{update.RollingUpdatesAvailable}** {updateDesc}.")
+            ? string.Create(CultureConstants.UserText, $"Your AzuraCast installation needs **{update.RollingUpdatesAvailable}** {updateDescription}.")
             : "A new release of AzuraCast is available. Update now to get the latest bug fixes, features and improvements!";
 
         Dictionary<string, EmbedField> fields = new(3, StringComparer.Ordinal);
@@ -382,7 +382,7 @@ public static class EmbedBuilder
     }
 
     [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    public static DiscordEmbed BuildAzzyInactiveGuildEmbed(bool config, bool legals, DiscordGuild guild, in DateTimeOffset leaveDate)
+    public static DiscordEmbed BuildAzzyInactiveGuildEmbed(bool hasConfig, bool hasAcceptedLegals, DiscordGuild guild, in DateTimeOffset leaveDate)
     {
         ArgumentNullException.ThrowIfNull(guild);
 
@@ -394,21 +394,21 @@ public static class EmbedBuilder
         }
         else
         {
-            timestamp = (legals)
-                ? DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds()
-                : DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds();
+            timestamp = (hasAcceptedLegals)
+                ? DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeSeconds()
+                : DateTimeOffset.UtcNow.AddDays(3).ToUnixTimeSeconds();
         }
 
         StringBuilder message = new();
         message.AppendLine(GeneralTextConstants.ReminderBegin);
-        if (legals)
+        if (!hasAcceptedLegals)
         {
             message.Append(GeneralTextConstants.ReminderLegals);
             message.Append(' ');
             message.AppendLine(GeneralTextConstants.ReminderLegalsFix);
         }
 
-        if (config)
+        if (!hasConfig)
         {
             message.Append(GeneralTextConstants.ReminderConfig);
             message.Append(' ');
@@ -426,18 +426,18 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, message.ToString(), DiscordColor.Orange, author: author);
     }
 
-    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avaUrl, int ping, bool isRunningInContainer)
+    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avatarUrl, int ping, bool isRunningInContainer)
     {
         const string Title = "AzzyBot Hardware Stats";
         const string NotLinux = "To display more information you need to have a linux os.";
         string os = HardwareSharedUtils.GetSystemOs;
-        string osArch = HardwareSharedUtils.GetSystemOsArch;
+        string osArchitecture = HardwareSharedUtils.GetSystemOsArchitecture;
         long uptime = HardwareSharedUtils.GetSystemUptime.ToUnixTimeSeconds();
 
         Dictionary<string, EmbedField> fields = new(25, StringComparer.Ordinal)
         {
             ["Operating System"] = new(os, isInline: true),
-            ["Architecture"] = new(osArch, isInline: true),
+            ["Architecture"] = new(osArchitecture, isInline: true),
             ["Dockerized?"] = new(FormattingSharedUtils.GetReadableBool(isRunningInContainer, ReadableBools.YesNo), isInline: true),
             ["System Uptime"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{uptime}>"), isInline: true),
             ["Bot Memory"] = new(string.Create(CultureConstants.UserText, $"{SoftwareSharedUtils.GetAppMemoryUsage()} GB"), isInline: true)
@@ -447,40 +447,40 @@ public static class EmbedBuilder
             fields.Add("Discord Ping", new(string.Create(CultureConstants.UserText, $"{ping} ms"), isInline: true));
 
         if (!HardwareSharedUtils.CheckIfLinuxOs)
-            return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, footerText: NotLinux, fields: fields);
+            return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avatarUrl?.OriginalString, footerText: NotLinux, fields: fields);
 
         IReadOnlyDictionary<int, double> cpuUsage = await HardwareSharedUtils.GetSystemCpuAsync();
-        IReadOnlyDictionary<string, double> cpuTemp = await HardwareSharedUtils.GetSystemCpuTempAsync();
+        IReadOnlyDictionary<string, double> cpuTemperatures = await HardwareSharedUtils.GetSystemCpuTemperatureAsync();
         AppCpuLoad cpuLoads = await HardwareSharedUtils.GetSystemCpuLoadAsync();
         AppMemoryUsage memory = await HardwareSharedUtils.GetSystemMemoryUsageAsync();
         AppDiskUsage disk = HardwareSharedUtils.GetSystemDiskUsage();
         IReadOnlyDictionary<string, AppNetworkSpeed> networkUsage = await HardwareSharedUtils.GetSystemNetworkUsageAsync();
 
-        if (cpuTemp.Count is > 0)
+        if (cpuTemperatures.Count is > 0)
         {
-            StringBuilder cpuTempBuilder = new();
-            foreach (KeyValuePair<string, double> kvp in cpuTemp)
+            StringBuilder cpuTemperatureBuilder = new();
+            foreach (KeyValuePair<string, double> pair in cpuTemperatures)
             {
-                cpuTempBuilder.AppendLine(CultureConstants.UserText, $"{kvp.Key}: **{kvp.Value} °C**");
+                cpuTemperatureBuilder.AppendLine(CultureConstants.UserText, $"{pair.Key}: **{pair.Value} °C**");
             }
 
-            fields.Add("Temperatures", new(cpuTempBuilder.ToString()));
+            fields.Add("Temperatures", new(cpuTemperatureBuilder.ToString()));
         }
 
         if (cpuUsage.Count is > 0)
         {
             StringBuilder cpuUsageBuilder = new();
-            foreach (KeyValuePair<int, double> kvp in cpuUsage)
+            foreach (KeyValuePair<int, double> pair in cpuUsage)
             {
-                int counter = kvp.Key;
+                int counter = pair.Key;
 
                 if (counter is 0)
                 {
-                    cpuUsageBuilder.AppendLine(CultureConstants.UserText, $"Total: **{kvp.Value}%**");
+                    cpuUsageBuilder.AppendLine(CultureConstants.UserText, $"Total: **{pair.Value}%**");
                     continue;
                 }
 
-                cpuUsageBuilder.AppendLine(CultureConstants.UserText, $"Core {counter}: **{kvp.Value}%**");
+                cpuUsageBuilder.AppendLine(CultureConstants.UserText, $"Core {counter}: **{pair.Value}%**");
             }
 
             fields.Add("CPU Usage", new(cpuUsageBuilder.ToString()));
@@ -488,7 +488,7 @@ public static class EmbedBuilder
 
         if (cpuLoads is not null)
         {
-            string cpuLoad = string.Create(CultureConstants.UserText, $"1-Min: **{cpuLoads.OneMin}**\n5-Min: **{cpuLoads.FiveMin}**\n15-Min: **{cpuLoads.FifteenMin}**");
+            string cpuLoad = string.Create(CultureConstants.UserText, $"1-Min: **{cpuLoads.OneMinute}**\n5-Min: **{cpuLoads.FiveMinutes}**\n15-Min: **{cpuLoads.FifteenMinutes}**");
             fields.Add("CPU Load", new(cpuLoad, isInline: true));
         }
 
@@ -506,16 +506,16 @@ public static class EmbedBuilder
 
         if (networkUsage.Count is > 0)
         {
-            foreach (KeyValuePair<string, AppNetworkSpeed> kvp in networkUsage)
+            foreach (KeyValuePair<string, AppNetworkSpeed> pair in networkUsage)
             {
                 if (fields.Count is 25)
                     break;
 
-                fields.Add($"Interface: {kvp.Key}", new(string.Create(CultureConstants.UserText, $"Received: **{kvp.Value.Received} KB**\nTransmitted: **{kvp.Value.Transmitted} KB**"), isInline: true));
+                fields.Add($"Interface: {pair.Key}", new(string.Create(CultureConstants.UserText, $"Received: **{pair.Value.Received} KB**\nTransmitted: **{pair.Value.Transmitted} KB**"), isInline: true));
             }
         }
 
-        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avatarUrl?.OriginalString, fields: fields);
     }
 
     public static DiscordEmbed BuildAzzyHelpEmbed(CommandHelp command)
@@ -526,9 +526,9 @@ public static class EmbedBuilder
         string description = command.Description;
 
         Dictionary<string, EmbedField> fields = new(command.Parameters.Count, StringComparer.Ordinal);
-        foreach (KeyValuePair<string, string> kvp in command.Parameters)
+        foreach (KeyValuePair<string, string> pair in command.Parameters)
         {
-            fields.Add(kvp.Key, new(kvp.Value));
+            fields.Add(pair.Key, new(pair.Value));
         }
 
         return CreateBasicEmbed(title, description, DiscordColor.Blurple, fields: fields);
@@ -558,11 +558,11 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, description, DiscordColor.Blurple);
     }
 
-    public static DiscordEmbed BuildAzzyInfoStatsEmbed(Uri avaUrl, string dspVersion, string commit, in DateTimeOffset compileDate, int loc)
+    public static DiscordEmbed BuildAzzyInfoStatsEmbed(Uri avatarUrl, string dsharpPlusVersion, string commit, in DateTimeOffset compileDate, int linesOfCode)
     {
         const string Title = "AzzyBot Informational Stats";
         string[] authors = SoftwareSharedUtils.GetAppAuthors.Split(',');
-        string sourceCode = string.Create(CultureConstants.UserText, $"{loc} lines");
+        string sourceCode = string.Create(CultureConstants.UserText, $"{linesOfCode} lines");
         string formattedAuthors = $"- [{authors[0].Trim()}]({UriStrings.GitHubCreatorUri})\n- [{authors[1].Trim()}]({UriStrings.GitHubRepoContribUri})";
         string formattedCommit = $"[{commit}]({UriStrings.GitHubRepoCommitUri}/{commit})";
 
@@ -578,7 +578,7 @@ public static class EmbedBuilder
             ["Bot Name"] = new(SoftwareSharedUtils.GetAppName, isInline: true),
             ["Bot Version"] = new(SoftwareSharedUtils.GetAppVersion, isInline: true),
             [".NET Version"] = new(SoftwareSharedUtils.GetAppDotNetVersion, isInline: true),
-            ["D#+ Version"] = new(dspVersion, isInline: true),
+            ["D#+ Version"] = new(dsharpPlusVersion, isInline: true),
             ["Source Code"] = new(sourceCode, isInline: true),
             ["Compilation Date"] = new(string.Create(CultureInfo.InvariantCulture, $"<t:{compileDate.ToLocalTime().ToUnixTimeSeconds()}>"), isInline: true),
             ["AzzyBot GitHub Commit"] = new(formattedCommit),
@@ -588,7 +588,7 @@ public static class EmbedBuilder
             ["Privacy Policy"] = new($"[Privacy Policy]({UriStrings.GitHubRepoPrivacyPolicyUrl})", isInline: true)
         };
 
-        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avaUrl?.OriginalString, fields: fields);
+        return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avatarUrl?.OriginalString, fields: fields);
     }
 
     public static DiscordEmbed BuildAzzyUpdatesAvailableEmbed(string version, in DateTimeOffset updateDate, Uri url)

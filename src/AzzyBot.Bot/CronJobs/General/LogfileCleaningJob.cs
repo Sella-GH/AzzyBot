@@ -41,9 +41,9 @@ public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDisc
 
             _logger.LogfileCleanupComplete(files.Count);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

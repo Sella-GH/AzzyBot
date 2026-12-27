@@ -59,7 +59,7 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         if (channelId is null)
             _logger.UserNotConnectedSetChannelId();
 
-        bool notConnecting = false;
+        bool canConnect = true;
         if (channelId is null)
         {
             if (!suppressResponse)
@@ -74,15 +74,15 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             if (bot is null)
             {
                 _logger.DiscordItemNotFound(nameof(DiscordMember), context.Guild.Id);
-                notConnecting = true;
+                canConnect = false;
             }
             else if (!await _botService.CheckChannelPermissionsAsync(bot, channelId.Value, [DiscordPermission.Speak, DiscordPermission.ViewChannel]))
             {
-                notConnecting = true;
+                canConnect = false;
             }
         }
 
-        if (notConnecting)
+        if (!canConnect)
         {
             if (!suppressResponse)
                 await context.EditResponseAsync("I don't have permission to connect to the voice channel.");

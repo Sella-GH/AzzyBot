@@ -43,7 +43,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
         if (stationId is 0)
             return [];
 
-        AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, stationId, loadAzuraCast: true, loadAzuraCastPrefs: true);
+        AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, stationId, loadAzuraCast: true, loadAzuraCastPreferences: true);
         if (station is null)
         {
             _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, 0, stationId);
@@ -58,17 +58,17 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
             : Crypto.Decrypt(station.ApiKey);
 
-        AzuraStation? stationModel = null;
+        AzuraStation? azuraStation = null;
         try
         {
-            stationModel = await _azuraCast.GetStationAsync(baseUrl, apiKey, stationId);
-            if (stationModel is null)
+            azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, stationId);
+            if (azuraStation is null)
             {
                 await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({stationId}) endpoint.\n{_azuraCast.AzuraCastPermissionsWiki}"));
                 return [];
             }
         }
-        catch (Exception e) when (e is HttpRequestException or InvalidOperationException)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException)
         {
             _cronJobManager.RunAzuraStatusPingJob(station.AzuraCast);
             return [];
@@ -80,9 +80,9 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
         string? playingMountPoint = listeners?.FirstOrDefault(l => string.Equals(l.Ip, ipAddresses.Ipv4, StringComparison.Ordinal) || string.Equals(l.Ip, ipAddresses.Ipv6, StringComparison.Ordinal))?.MountName;
 
         string? search = context.UserInput;
-        int maxMounts = (stationModel.HlsEnabled) ? 24 : 25;
+        int maxMounts = (azuraStation.HlsEnabled) ? 24 : 25;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (AzuraStationMount mount in stationModel.Mounts)
+        foreach (AzuraStationMount mount in azuraStation.Mounts)
         {
             if (results.Count == maxMounts)
                 break;
@@ -105,13 +105,13 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
 
             string listenerWord = (mount.Listeners.Total is not 1) ? "Listeners" : "Listener";
             name.Append(CultureConstants.UserText, $" - {mount.Listeners.Total} {listenerWord}");
-            if (mount.IsDefault && !stationModel.HlsIsDefault)
+            if (mount.IsDefault && !azuraStation.HlsIsDefault)
                 name.Append(" (Default)");
 
             results.Add(new(name.ToString(), mount.Id));
         }
 
-        if ((string.IsNullOrWhiteSpace(search) || search.Contains("hls", StringComparison.OrdinalIgnoreCase)) && stationModel.HlsEnabled)
+        if ((string.IsNullOrWhiteSpace(search) || search.Contains("hls", StringComparison.OrdinalIgnoreCase)) && azuraStation.HlsEnabled)
         {
             IEnumerable<AzuraHlsMount>? hlsMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
             if (hlsMounts is null)
@@ -129,7 +129,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             name.Append(CultureConstants.UserText, $"({hlsMinBitrate} - {hlsMaxBitrate} kbps - AAC) ");
             string listenerWord = (hlsListeners is not 1) ? "Listeners" : "Listener";
             name.Append(CultureConstants.UserText, $"- {hlsListeners} {listenerWord}");
-            if (stationModel.HlsIsDefault)
+            if (azuraStation.HlsIsDefault)
                 name.Append(" (Default)");
 
             results.Add(new(name.ToString(), 0));

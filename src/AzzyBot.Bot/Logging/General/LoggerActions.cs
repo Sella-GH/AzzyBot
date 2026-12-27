@@ -42,23 +42,23 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Creating work items for: {Item}")]
     public static partial void BackgroundServiceWorkItem(this ILogger<AzuraRequestJob> logger, string item);
 
-    [LoggerMessage(LogLevel.Debug, "Station {GId}-{IId}-{DId}-{SId} has different files")]
-    public static partial void BackgroundServiceStationFilesChanged(this ILogger<AzuraCastFileService> logger, int gId, int iId, int dId, int sId);
+    [LoggerMessage(LogLevel.Debug, "Station {GuildId}-{InstanceId}-{DatabaseId}-{StationId} has different files")]
+    public static partial void BackgroundServiceStationFilesChanged(this ILogger<AzuraCastFileService> logger, int guildId, int instanceId, int databaseId, int stationId);
 
-    [LoggerMessage(LogLevel.Debug, "Instance {GId}-{IId} is {Status}")]
-    public static partial void BackgroundServiceInstanceStatus(this ILogger<AzuraCastPingService> logger, int gId, int iId, string status);
+    [LoggerMessage(LogLevel.Debug, "Instance {GuildId}-{InstanceId} is {Status}")]
+    public static partial void BackgroundServiceInstanceStatus(this ILogger<AzuraCastPingService> logger, int guildId, int instanceId, string status);
 
-    [LoggerMessage(LogLevel.Debug, "Song request {RId} from {GId}-{IId}-{DId}-{SId} is waiting {Time} seconds")]
-    public static partial void BackgroundServiceSongRequestWaiting(this ILogger<AzuraRequestJob> logger, string rId, int gId, int iId, int dId, int sId, int time);
+    [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} is waiting {Time} seconds")]
+    public static partial void BackgroundServiceSongRequestWaiting(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId, int time);
 
-    [LoggerMessage(LogLevel.Debug, "Song request {RId} from {GId}-{IId}-{DId}-{SId} requeued")]
-    public static partial void BackgroundServiceSongRequestRequeued(this ILogger<AzuraRequestJob> logger, string rId, int gId, int iId, int dId, int sId);
+    [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} requeued")]
+    public static partial void BackgroundServiceSongRequestRequeued(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId);
 
-    [LoggerMessage(LogLevel.Debug, "Song request {RId} from {GId}-{IId}-{DId}-{SId} finished")]
-    public static partial void BackgroundServiceSongRequestFinished(this ILogger<AzuraRequestJob> logger, string rId, int gId, int iId, int dId, int sId);
+    [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} finished")]
+    public static partial void BackgroundServiceSongRequestFinished(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId);
 
-    [LoggerMessage(LogLevel.Debug, "AzuraCastDiscordPerm is {Perm}")]
-    public static partial void AzuraCastDiscordPermission(this ILogger<AzuraCastDiscordPermissionCheck> logger, string perm);
+    [LoggerMessage(LogLevel.Debug, "AzuraCastDiscordPerm is {Permission}")]
+    public static partial void AzuraCastDiscordPermission(this ILogger<AzuraCastDiscordPermissionCheck> logger, string permission);
 
     [LoggerMessage(LogLevel.Debug, "User {User} is not connected to a voice channel")]
     public static partial void UserNotConnected(this ILogger<MusicStreamingService> logger, string user);
@@ -66,11 +66,11 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Setting channelId to 0 because user is not connected to a voice channel")]
     public static partial void UserNotConnectedSetChannelId(this ILogger<MusicStreamingService> logger);
 
-    [LoggerMessage(LogLevel.Debug, "Expected failure of a {Type} request to {Uri} with exception name {Ex}")]
-    public static partial void WebRequestExpectedFailure(this ILogger logger, HttpMethod type, Uri uri, string ex);
+    [LoggerMessage(LogLevel.Debug, "Expected failure of a {Type} request to {Uri} with exception name {ExceptionMessage}")]
+    public static partial void WebRequestExpectedFailure(this ILogger logger, HttpMethod type, Uri uri, string exceptionMessage);
 
-    [LoggerMessage(LogLevel.Information, "Starting {Name} in version {Version} on {Os}-{Arch} using .NET {Dotnet}")]
-    public static partial void BotStarting(this ILogger<CoreServiceHost> logger, string name, string version, string os, string arch, string dotnet);
+    [LoggerMessage(LogLevel.Information, "Starting {Name} in version {Version} on {Os}-{Architecture} using .NET {Dotnet}")]
+    public static partial void BotStarting(this ILogger<CoreServiceHost> logger, string name, string version, string os, string architecture, string dotnet);
 
     [LoggerMessage(LogLevel.Information, "Invite me using the following url: {Invite}")]
     public static partial void InviteUrl(this ILogger<DiscordBotServiceHost> logger, string invite);
@@ -82,7 +82,7 @@ public static partial class LoggerActions
     public static partial void CommandRequested(this ILogger logger, string command, string user);
 
     [LoggerMessage(LogLevel.Information, "Commands error is: ")]
-    public static partial void CommandsErrorType(this ILogger<DiscordCommandsErrorHandler> logger, Exception ex);
+    public static partial void CommandsErrorType(this ILogger<DiscordCommandsErrorHandler> logger, Exception exception);
 
     [LoggerMessage(LogLevel.Information, "Starting Database Reencryption")]
     public static partial void DatabaseReencryptionStart(this ILogger<CoreServiceHost> logger);
@@ -132,8 +132,8 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Could not fetch channel for id {Id}")]
     public static partial void ChannelNotFound(this ILogger<DiscordBotService> logger, ulong id);
 
-    [LoggerMessage(LogLevel.Warning, "Could not fetch message for id {Id} in channel {Cid} in guild {Gid}")]
-    public static partial void MessageNotFound(this ILogger logger, ulong id, ulong cid, ulong gid);
+    [LoggerMessage(LogLevel.Warning, "Could not fetch message for id {Id} in channel {ChannelId} in guild {GuildId}")]
+    public static partial void MessageNotFound(this ILogger logger, ulong id, ulong channelId, ulong guildId);
 
     [LoggerMessage(LogLevel.Warning, "Too many Embeds for SendMessageAsync action. Expected only 10 but got {Embeds}. Only the first 10 are added and the others discarded!")]
     public static partial void TooManyEmbeds(this ILogger<DiscordBotService> logger, int embeds);
@@ -168,11 +168,11 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Unable to notify admins or owner of guild {GuildName} ({GuildId}) about being unused")]
     public static partial void UnableToNotifyUnusedGuildUnused(this ILogger<CoreService> logger, string guildName, ulong guildId);
 
-    [LoggerMessage(LogLevel.Warning, "Could not find local file for station {Station} (db: {DId}) in instance {Instance} in guild {Guild}")]
-    public static partial void LocalFileNotFound(this ILogger<AzuraCastApiService> logger, int station, int dId, int instance, int guild);
+    [LoggerMessage(LogLevel.Warning, "Could not find local file for station {Station} (db: {DatabaseId}) in instance {Instance} in guild {Guild}")]
+    public static partial void LocalFileNotFound(this ILogger<AzuraCastApiService> logger, int station, int databaseId, int instance, int guild);
 
-    [LoggerMessage(LogLevel.Warning, "Could not fetch local file content for station {Station} (db: {DId}) in instance {Instance} in guild {Guild}")]
-    public static partial void LocalFileContentNotFound(this ILogger<AzuraCastApiService> logger, int station, int dId, int instance, int guild);
+    [LoggerMessage(LogLevel.Warning, "Could not fetch local file content for station {Station} (db: {DatabaseId}) in instance {Instance} in guild {Guild}")]
+    public static partial void LocalFileContentNotFound(this ILogger<AzuraCastApiService> logger, int station, int databaseId, int instance, int guild);
 
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
@@ -180,26 +180,26 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialised")]
     public static partial void OnlineVersionUnserializable(this ILogger<UpdaterService> logger);
 
-    [LoggerMessage(LogLevel.Error, "An error occurred while logging the exception to discord: {Ex}")]
-    public static partial void UnableToLogException(this ILogger<DiscordBotService> logger, string ex);
+    [LoggerMessage(LogLevel.Error, "An error occurred while logging the exception to discord: {ExceptionMessage}")]
+    public static partial void UnableToLogException(this ILogger<DiscordBotService> logger, string exceptionMessage);
 
-    [LoggerMessage(LogLevel.Error, "An error occurred while sending a message to discord: {Ex}")]
-    public static partial void UnableToSendMessage(this ILogger<DiscordBotService> logger, string ex);
+    [LoggerMessage(LogLevel.Error, "An error occurred while sending a message to discord: {ExceptionMessage}")]
+    public static partial void UnableToSendMessage(this ILogger<DiscordBotService> logger, string exceptionMessage);
 
     [LoggerMessage(LogLevel.Error, "The provided uri is invalid: {Uri}")]
     public static partial void WebInvalidUri(this ILogger<WebRequestService> logger, Uri uri);
 
-    [LoggerMessage(LogLevel.Error, "The {Type} request to {Uri} failed with error: {Ex}")]
-    public static partial void WebRequestFailed(this ILogger<WebRequestService> logger, HttpMethod type, string ex, Uri uri);
+    [LoggerMessage(LogLevel.Error, "The {Type} request to {Uri} failed with error: {ExceptionMessage}")]
+    public static partial void WebRequestFailed(this ILogger<WebRequestService> logger, HttpMethod type, string exceptionMessage, Uri uri);
 
     [LoggerMessage(LogLevel.Critical, "An exception occurred: ")]
-    public static partial void ExceptionOccurred(this ILogger<DiscordBotService> logger, Exception ex);
+    public static partial void ExceptionOccurred(this ILogger<DiscordBotService> logger, Exception exception);
 
     [LoggerMessage(LogLevel.Information, "Read the settings from {SettingsFile}")]
     public static partial void SettingsFileLoaded(this ILogger logger, string settingsFile);
 
     [LoggerMessage(LogLevel.Critical, "The host terminated unexpectedly: ")]
-    public static partial void HostTerminated(this ILogger logger, Exception ex);
+    public static partial void HostTerminated(this ILogger logger, Exception exception);
 
     [LoggerMessage(LogLevel.Critical, "I'm not inside the server with the id {Id} - please invite me to my hometown or I won't start!")]
     public static partial void NotInHomeGuild(this ILogger<DiscordGuildsHandler> logger, ulong id);

@@ -49,9 +49,9 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             bool requestHasToWait = station.LastRequestTime > queueItem.Timestamp;
             if (requestHasToWait)
             {
-                TimeSpan diff = station.LastRequestTime - queueItem.Timestamp;
-                _logger.BackgroundServiceSongRequestWaiting(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId, diff.Seconds);
-                await Task.Delay(diff, token);
+                TimeSpan difference = station.LastRequestTime - queueItem.Timestamp;
+                _logger.BackgroundServiceSongRequestWaiting(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId, difference.Seconds);
+                await Task.Delay(difference, token);
             }
 
             try
@@ -70,9 +70,9 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
                 _logger.BackgroundServiceSongRequestRequeued(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
         }
     }
 }

@@ -8,22 +8,22 @@ public sealed record class AppCpuLoad
     /// <summary>
     /// The CPU load for the last minute.
     /// </summary>
-    public double OneMin { get; init; }
+    public double OneMinute { get; init; }
 
     /// <summary>
     /// The CPU load for the last five minutes.
     /// </summary>
-    public double FiveMin { get; init; }
+    public double FiveMinutes { get; init; }
 
     /// <summary>
     /// The CPU load for the last fifteen minutes.
     /// </summary>
-    public double FifteenMin { get; init; }
+    public double FifteenMinutes { get; init; }
 
-    public AppCpuLoad(double oneMin, double fiveMin, double fifteenMin)
+    public AppCpuLoad(double oneMinute, double fiveMinutes, double fifteenMinutes)
     {
-        OneMin = oneMin;
-        FiveMin = fiveMin;
-        FifteenMin = fifteenMin;
+        OneMinute = oneMinute;
+        FiveMinutes = fiveMinutes;
+        FifteenMinutes = fifteenMinutes;
     }
 }

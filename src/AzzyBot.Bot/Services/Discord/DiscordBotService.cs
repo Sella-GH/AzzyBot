@@ -174,27 +174,27 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return member;
     }
 
-    public async Task LogExceptionAsync(Exception ex, DateTimeOffset timestamp, SlashCommandContext? ctx = null, string? jsonMessage = null)
+    public async Task LogExceptionAsync(Exception exception, DateTimeOffset timestamp, SlashCommandContext? context = null, string? jsonMessage = null)
     {
-        ArgumentNullException.ThrowIfNull(ex);
+        ArgumentNullException.ThrowIfNull(exception);
 
-        _logger.ExceptionOccurred(ex);
+        _logger.ExceptionOccurred(exception);
 
         string timestampString = timestamp.ToString("G", CultureConstants.UserText);
         DiscordEmbed embed;
-        if (ctx is not null)
+        if (context is not null)
         {
-            DiscordMessage? discordMessage = await AcknowledgeExceptionAsync(ctx);
+            DiscordMessage? discordMessage = await AcknowledgeExceptionAsync(context);
             string? message = discordMessage?.JumpLink.ToString();
-            string guild = $"{ctx.Guild?.Name} ({ctx.Guild?.Id})";
-            string userMention = $"{ctx.User.GlobalName} ({ctx.User.Id})";
-            string commandName = ctx.Command.FullName;
-            Dictionary<string, string> commandOptions = new(ctx.Command.Parameters.Count, StringComparer.Ordinal);
-            ProcessOptions(ctx.Arguments, commandOptions);
+            string guild = $"{context.Guild?.Name} ({context.Guild?.Id})";
+            string userMention = $"{context.User.GlobalName} ({context.User.Id})";
+            string commandName = context.Command.FullName;
+            Dictionary<string, string> commandOptions = new(context.Command.Parameters.Count, StringComparer.Ordinal);
+            ProcessOptions(context.Arguments, commandOptions);
 
             AzzyExceptionEmbed values = new()
             {
-                Exception = ex,
+                Exception = exception,
                 Timestamp = timestampString,
                 JsonMessage = jsonMessage,
                 Guild = guild,
@@ -210,7 +210,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         {
             AzzyExceptionEmbed values = new()
             {
-                Exception = ex,
+                Exception = exception,
                 Timestamp = timestampString,
                 JsonMessage = jsonMessage
             };
@@ -221,24 +221,24 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         try
         {
             bool messageSent;
-            if (!string.IsNullOrWhiteSpace(ex.StackTrace))
+            if (!string.IsNullOrWhiteSpace(exception.StackTrace))
             {
                 List<string> filePaths = [with(2)];
-                SerializableException serEx = new(ex);
+                SerializableException serializableException = new(exception);
                 string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
-                string jsonEx = JsonSerializer.Serialize(serEx, JsonSourceGen.Default.SerializableException);
-                string exFileName = $"AzzyBotException_{fileTimestamp}.json";
-                string exTempFilePath = await FileSharedUtils.CreateTempFileAsync(jsonEx, exFileName);
-                filePaths.Add(exTempFilePath);
+                string exceptionJson = JsonSerializer.Serialize(serializableException, JsonSourceGen.Default.SerializableException);
+                string exceptionFileName = $"AzzyBotException_{fileTimestamp}.json";
+                string exceptionTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(exceptionJson, exceptionFileName);
+                filePaths.Add(exceptionTemporaryFilePath);
 
                 if (!string.IsNullOrEmpty(jsonMessage))
                 {
                     string jsonFileName = $"AzzyBotJson_{fileTimestamp}.json";
-                    string jsonTempFilePath = await FileSharedUtils.CreateTempFileAsync(jsonMessage, jsonFileName);
-                    filePaths.Add(jsonTempFilePath);
+                    string jsonTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(jsonMessage, jsonFileName);
+                    filePaths.Add(jsonTemporaryFilePath);
                 }
 
-                messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exTempFilePath]);
+                messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exceptionTemporaryFilePath]);
                 FileSharedUtils.DeleteFiles(filePaths);
             }
             else
@@ -249,13 +249,13 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             if (!messageSent)
                 _logger.UnableToSendMessage("Error message was not sent");
         }
-        catch (Exception e) when (e is IOException or NotSupportedException or SecurityException or UnauthorizedAccessException)
+        catch (Exception loggingException) when (loggingException is IOException or NotSupportedException or SecurityException or UnauthorizedAccessException)
         {
-            _logger.UnableToLogException(e.ToString());
+            _logger.UnableToLogException(loggingException.ToString());
         }
     }
 
-    public async Task RespondToChecksExceptionAsync(ChecksFailedException ex, SlashCommandContext context)
+    public async Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context)
     {
         if (!CheckIfClientIsConnected)
         {
@@ -263,14 +263,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        ArgumentNullException.ThrowIfNull(ex);
+        ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
         DiscordMessageBuilder builder = new();
         builder.WithAllowedMention(RoleMention.All);
 
-        ContextCheckFailedData? moduleActivatedCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is ModuleActivatedCheckAttribute);
+        ContextCheckFailedData? moduleActivatedCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is ModuleActivatedCheckAttribute);
         if (moduleActivatedCheck is not null)
         {
             string reply = string.Empty;
@@ -301,14 +301,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPrefs: true, loadStations: true, loadStationPrefs: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
             return;
         }
 
-        ContextCheckFailedData? azuraCastOnlineCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastOnlineCheckAttribute);
+        ContextCheckFailedData? azuraCastOnlineCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastOnlineCheckAttribute);
         if (azuraCastOnlineCheck is not null)
         {
             builder.WithContent($"The AzuraCast instance is currently offline!\nPlease contact <@&{azuraCast.Preferences.InstanceAdminRoleId}>.");
@@ -316,13 +316,13 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        ContextCheckFailedData? azuraCastDiscordPermCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordPermissionCheckAttribute);
-        if (azuraCastDiscordPermCheck is not null)
+        ContextCheckFailedData? azuraCastDiscordPermissionCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordPermissionCheckAttribute);
+        if (azuraCastDiscordPermissionCheck is not null)
         {
             string message = "You don't have the required permissions to execute this command!\nPlease contact {0}.";
-            string[] info = azuraCastDiscordPermCheck.ErrorMessage.Split(':');
+            string[] info = azuraCastDiscordPermissionCheck.ErrorMessage.Split(':');
 
-            if (info.Length is 0 && string.Equals(azuraCastDiscordPermCheck.ErrorMessage, "Instance", StringComparison.Ordinal))
+            if (info.Length is 0 && string.Equals(azuraCastDiscordPermissionCheck.ErrorMessage, "Instance", StringComparison.Ordinal))
             {
                 message = message.Replace("{0}", $"<@&{azuraCast.Preferences.InstanceAdminRoleId}>", StringComparison.OrdinalIgnoreCase);
             }
@@ -354,7 +354,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        ContextCheckFailedData? azuraCastFeatureCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastFeatureCheckAttribute);
+        ContextCheckFailedData? azuraCastFeatureCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastFeatureCheckAttribute);
         if (azuraCastFeatureCheck is not null)
         {
             builder.WithContent($"This feature is not activated on this station! Please inform <@&{azuraCastFeatureCheck.ErrorMessage}>.");
@@ -362,7 +362,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        ContextCheckFailedData? azuraCastDiscordChannelCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordChannelCheckAttribute);
+        ContextCheckFailedData? azuraCastDiscordChannelCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordChannelCheckAttribute);
         if (azuraCastDiscordChannelCheck is not null)
         {
             if (ulong.TryParse(azuraCastDiscordChannelCheck.ErrorMessage, out ulong channelId) && channelId is not 0)
@@ -395,14 +395,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                     return;
                 }
 
-                DiscordMember? dMember = await GetDiscordMemberAsync(channel.Guild.Id);
-                if (dMember is null)
+                DiscordMember? discordMember = await GetDiscordMemberAsync(channel.Guild.Id);
+                if (discordMember is null)
                 {
                     _logger.UnableToSendMessage($"Bot is not a member of server: {channel.Guild.Name} ({channel.Guild.Id})");
                     return;
                 }
 
-                if (!(await channel.GetPermissionsForMemberAsync(dMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
+                if (!(await channel.GetPermissionsForMemberAsync(discordMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
                 {
                     _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
                     return;
@@ -429,8 +429,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                     return;
                 }
 
-                DiscordMember? dMember = await GetDiscordMemberAsync(guildId);
-                if (dMember is null)
+                DiscordMember? discordMember = await GetDiscordMemberAsync(guildId);
+                if (discordMember is null)
                 {
                     _logger.UnableToSendMessage($"Bot is not a member of server: {guild.Name} ({guildId})");
                     return;
@@ -515,24 +515,24 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return userStatus;
     }
 
-    private static async Task<DiscordMessage?> AcknowledgeExceptionAsync(SlashCommandContext ctx)
+    private static async Task<DiscordMessage?> AcknowledgeExceptionAsync(SlashCommandContext context)
     {
         DiscordMessageBuilder builder = new()
         {
             Content = $"An unexpected error occurred. Our team has been notified and is working on a fix.\nJoin our support server for more information: {UriStrings.DiscordSupportServer}"
         };
 
-        switch (ctx.Interaction.ResponseState)
+        switch (context.Interaction.ResponseState)
         {
             case DiscordInteractionResponseState.Unacknowledged:
-                await ctx.RespondAsync(builder);
+                await context.RespondAsync(builder);
                 return null;
 
             case DiscordInteractionResponseState.Deferred:
-                return await ctx.EditResponseAsync(builder);
+                return await context.EditResponseAsync(builder);
 
             case DiscordInteractionResponseState.Replied:
-                return await ctx.FollowupAsync(builder);
+                return await context.FollowupAsync(builder);
 
             default:
                 throw new InvalidOperationException("Unknown response state.");
@@ -543,10 +543,10 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        foreach (KeyValuePair<CommandParameter, object?> kvp in parameters)
+        foreach (KeyValuePair<CommandParameter, object?> pair in parameters)
         {
-            string name = kvp.Key.Name;
-            string value = $"{kvp.Value}";
+            string name = pair.Key.Name;
+            string value = $"{pair.Value}";
             if (string.IsNullOrEmpty(value))
                 value = "undefined";
 
@@ -580,14 +580,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         builder.AppendLine(CultureConstants.UserText, $"I don't have the required permissions in server **{guild.Name}** to send messages in channel(s):");
         foreach (ulong channelId in channelNotAccessible)
         {
-            DiscordChannel? dChannel = await GetDiscordChannelAsync(channelId);
-            if (dChannel is null)
+            DiscordChannel? discordChannel = await GetDiscordChannelAsync(channelId);
+            if (discordChannel is null)
             {
                 _logger.DiscordItemNotFound(nameof(DiscordChannel), channelId);
                 continue;
             }
 
-            builder.AppendLine(CultureConstants.UserText, $"- {dChannel.Mention}");
+            builder.AppendLine(CultureConstants.UserText, $"- {discordChannel.Mention}");
         }
 
         builder.AppendLine("Please review your permission set.");
@@ -599,7 +599,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     private DiscordEmbedBuilder CreateExceptionEmbed(in AzzyExceptionEmbed values)
     {
         string os = HardwareSharedUtils.GetSystemOs;
-        string arch = HardwareSharedUtils.GetSystemOsArch;
+        string architecture = HardwareSharedUtils.GetSystemOsArchitecture;
         string botName = SoftwareSharedUtils.GetAppName;
         string botVersion = SoftwareSharedUtils.GetAppVersion;
         string botIconUrl = _client.CurrentUser.AvatarUrl;
@@ -637,17 +637,17 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         if (values.CommandOptions?.Count is > 0)
         {
-            StringBuilder sb = new();
-            foreach (KeyValuePair<string, string> kvp in values.CommandOptions)
+            StringBuilder stringBuilder = new();
+            foreach (KeyValuePair<string, string> pair in values.CommandOptions)
             {
-                sb.AppendLine(CultureConstants.UserText, $"**{kvp.Key}**: {kvp.Value}");
+                stringBuilder.AppendLine(CultureConstants.UserText, $"**{pair.Key}**: {pair.Value}");
             }
 
-            builder.AddField("Options", sb.ToString());
+            builder.AddField("Options", stringBuilder.ToString());
         }
 
         builder.AddField("OS", os);
-        builder.AddField("Arch", arch);
+        builder.AddField("Arch", architecture);
         builder.WithAuthor(botName, UriStrings.BugReportUri, botIconUrl);
 #if DEBUG
         builder.WithFooter($"Version: {botVersion} / {Environments.Development.ToUpperInvariant()}");
@@ -713,9 +713,9 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             await sendAction(builder);
             success = true;
         }
-        catch (Exception e) when (e is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
+        catch (Exception exception) when (exception is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
         {
-            _logger.UnableToSendMessage(e.Message);
+            _logger.UnableToSendMessage(exception.Message);
         }
 
         // If filePaths are provided, the streams are automatically there too.

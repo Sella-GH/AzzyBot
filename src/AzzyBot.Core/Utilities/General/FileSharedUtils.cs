@@ -23,7 +23,7 @@ public static class FileSharedUtils
             ? Path.Combine(Path.GetTempPath(), Path.GetFileName(path))
             : Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
-        using SepWriter writ = Sep.New(',').Writer(static o => o with
+        using SepWriter writer = Sep.New(',').Writer(static options => options with
         {
             CultureInfo = CultureInfo.InvariantCulture,
             Escape = true,
@@ -31,34 +31,34 @@ public static class FileSharedUtils
         })
             .ToFile(filePath);
 
-        writ.WriteRecords(content);
+        writer.WriteRecords(content);
 
         return filePath;
     }
 
-    public static async Task<string> CreateTempFileAsync(string content, string? fileName = null)
+    public static async Task<string> CreateTemporaryFileAsync(string content, string? fileName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(content);
 
-        string tempFilePath = (!string.IsNullOrEmpty(fileName))
+        string temporaryFilePath = (!string.IsNullOrEmpty(fileName))
             ? Path.Combine(Path.GetTempPath(), Path.GetFileName(fileName))
             : Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
-        await File.WriteAllTextAsync(tempFilePath, content);
+        await File.WriteAllTextAsync(temporaryFilePath, content);
 
-        return tempFilePath;
+        return temporaryFilePath;
     }
 
-    public static async Task CreateZipFileAsync(string zipFileName, string zipFileDir, string filesDir)
+    public static async Task CreateZipFileAsync(string zipFileName, string zipFileDirectory, string filesDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(zipFileName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(zipFileDir);
-        ArgumentException.ThrowIfNullOrWhiteSpace(filesDir);
+        ArgumentException.ThrowIfNullOrWhiteSpace(zipFileDirectory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filesDirectory);
 
-        string zipPath = Path.Combine(zipFileDir, zipFileName);
+        string zipPath = Path.Combine(zipFileDirectory, zipFileName);
         await using FileStream stream = new(zipPath, FileMode.Create);
         await using ZipArchive zipFile = new(stream, ZipArchiveMode.Create, leaveOpen: false, Encoding.UTF8);
-        foreach (string file in Directory.EnumerateFiles(filesDir))
+        foreach (string file in Directory.EnumerateFiles(filesDirectory))
         {
             string fileName = Path.GetFileName(file);
             await zipFile.CreateEntryFromFileAsync(file, fileName, CompressionLevel.SmallestSize);

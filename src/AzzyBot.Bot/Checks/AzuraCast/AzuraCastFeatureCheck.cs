@@ -28,13 +28,13 @@ public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger,
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
 
-        SlashCommandContext? ctx = context as SlashCommandContext;
-        if (ctx?.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+        SlashCommandContext? slashContext = context as SlashCommandContext;
+        if (slashContext?.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
         int stationId = 0;
-        if (ctx is not null)
-            stationId = Convert.ToInt32(ctx.Interaction.Data.Options.Single(static o => string.Equals(o.Name, "upload-files", StringComparison.Ordinal)).Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal)).Value, CultureInfo.InvariantCulture);
+        if (slashContext is not null)
+            stationId = Convert.ToInt32(slashContext.Interaction.Data.Options.Single(static o => string.Equals(o.Name, "upload-files", StringComparison.Ordinal)).Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal)).Value, CultureInfo.InvariantCulture);
 
         switch (attribute.Feature)
         {

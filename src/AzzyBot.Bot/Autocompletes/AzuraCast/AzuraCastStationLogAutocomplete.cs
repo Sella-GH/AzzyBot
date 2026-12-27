@@ -39,7 +39,7 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
         if (stationId is 0)
             return [];
 
-        AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, stationId, loadAzuraCast: true, loadAzuraCastPrefs: true);
+        AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, stationId, loadAzuraCast: true, loadAzuraCastPreferences: true);
         if (station is null)
         {
             _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, 0, stationId);
@@ -64,7 +64,7 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
                 return [];
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException)
         {
             _cronJobManager.RunAzuraStatusPingJob(station.AzuraCast);
             return [];
