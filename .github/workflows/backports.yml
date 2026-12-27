@@ -3,29 +3,16 @@ name: Backports
 on:
   issue_comment:
     types: [created]
-  schedule:
-    # once a day at 01:00 UTC to cleanup old runs
-    - cron: '0 1 * * *'
 
 permissions:
   contents: read
 
 jobs:
-  cleanup:
-    name: Cleanup Runs
-    if: ${{ github.event_name == 'schedule' }}
-    permissions:
-      actions: write
-    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main
-    with:
-      repository_owners: ${{ github.repository_owner }}
-
   backport:
     name: Backport the pull request
     # Everyone can comment in a public repository, and the job may write
     if: >-
-      ${{ github.event_name == 'issue_comment'
-      && github.event.issue.pull_request
+      ${{ github.event.issue.pull_request
       && startsWith(github.event.comment.body, '/backport to rel/')
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) }}
     runs-on: ubuntu-slim

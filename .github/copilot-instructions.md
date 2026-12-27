@@ -117,28 +117,25 @@ The bot uses a modular architecture with two main modules:
 - **codeql-actions.yml**: Security analysis with GitHub CodeQL for GitHub Actions
 - **hcl-appscan-codesweep.yml**: Additional security scanning with HCL AppScan CodeSweep
 - **dependabot.yml**: Automated dependency updates configuration
-- **dependabot-auto-merge.yml**: Automatic merging of Dependabot PRs
-- **dependabot-formatting.yml**: Auto-formatting for Dependabot PRs
 - **release.yml**: Automated releases with tagging and artifact building
 - **tag-creation.yml**: Automated tag creation workflow (reusable)
 - **backports.yml**: Backports a merged pull request when the owner, a member or a collaborator comments `/backport to rel/<version>` on it
 
 ### Action Pinning
-- Every `uses:` of an external action or reusable workflow is pinned to a full commit SHA, with the version or branch in a comment (for example `# v6.1.0` or `# main`)
-- The repository's Actions allowlist permits `korthout/backport-action` and the `dotnet/arcade` clean-up workflow with `@*`, so a new SHA needs no settings change
+- Every `uses:` of an external action or reusable workflow is pinned to a full commit SHA, with the version or branch in a comment (for example `# v6.1.0`)
+- The repository's Actions allowlist permits `korthout/backport-action` and the reusable workflow of `dotnet/arcade` in `docker.yml` with `@*`, so a new SHA needs no settings change
 
 ### CI/CD Process
 1. **Triggers**:
    - CodeQL for C# and for GitHub Actions run on every push except to `rel/**`, because both checks (`Analyze (csharp)`, `Analyze (actions)`) are required on `main`
-   - The CodeQL workflows have no scheduled run cleanup: deleting a run deletes its check runs, and a pull request without the required checks cannot merge
-   - Dependabot auto-merge runs on `pull_request`, not `pull_request_target`, which GitHub blocks on public repositories by default
-   - SonarCloud runs on pushes that change `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.sln` or `**.yml`, except pushes by Dependabot, whose runs get no `SONAR_TOKEN`
+   - No workflow except `docker.yml` deletes old runs: a run records what happened, and deleting it also deletes its check runs, without which a pull request cannot merge
+   - SonarCloud runs on pushes that change `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.slnx` or `**.yml`, except pushes by Dependabot, whose runs get no `SONAR_TOKEN`
    - Docker builds run on pushes to `dev/**`, `main` and `rel/**` that change code, `CHANGELOG.md` or a Dockerfile
    - HCL AppScan CodeSweep runs on pull requests
 2. **Build Process**:
         ```bash
         # Checkout
-        # Build (Windows for SonarCloud, Ubuntu for CodeQL)
+        # Build (Ubuntu)
         dotnet restore ./src/AzzyBot.Bot/AzzyBot.Bot.csproj --configfile ./Nuget.config --force --no-cache --ucr
         dotnet build ./src/AzzyBot.Bot/AzzyBot.Bot.csproj -c Release --no-incremental --no-restore --no-self-contained --ucr
         ```
@@ -155,8 +152,7 @@ The bot uses a modular architecture with two main modules:
    - Publishes to GitHub Releases and Docker Hub
 7. **Dependabot Integration**:
    - Daily dependency checks for NuGet packages, GitHub Actions, and .NET SDK
-   - Auto-formatting of dependabot PRs
-   - Auto-merge is enabled for every Dependabot PR, major updates included, and merges once the required checks pass
+   - Every pull request of Dependabot is merged by hand after its checks pass
 8. **Backports**: A comment on a merged pull request opens a second one against the release branch, with `korthout/backport-action`
 
 ### Build Matrix
@@ -165,7 +161,6 @@ The bot uses a modular architecture with two main modules:
 - **Runners**:
   - `ubuntu-24.04` for standard builds
   - `ubuntu-slim` for metadata extraction
-  - `windows-2025` for SonarCloud analysis (requires Windows for .NET Framework analyzers)
 
 ## Development Environment
 

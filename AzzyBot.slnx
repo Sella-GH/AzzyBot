@@ -22,8 +22,6 @@
     <File Path=".github/workflows/backports.yml" />
     <File Path=".github/workflows/codeql-actions.yml" />
     <File Path=".github/workflows/codeql-csharp.yml" />
-    <File Path=".github/workflows/dependabot-auto-merge.yml" />
-    <File Path=".github/workflows/dependabot-formatting.yml" />
     <File Path=".github/workflows/docker.yml" />
     <File Path=".github/workflows/hcl-appscan-codesweep.yml" />
     <File Path=".github/workflows/release.yml" />

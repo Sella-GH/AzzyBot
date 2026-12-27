@@ -26,4 +26,7 @@ runs:
 
     - name: Restore
       shell: bash
-      run: dotnet restore "${{ inputs.project-path }}" --configfile "${{ inputs.nuget-config-path }}" --ucr
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+        NUGET_CONFIG_PATH: ${{ inputs.nuget-config-path }}
+      run: dotnet restore "${PROJECT_PATH}" --configfile "${NUGET_CONFIG_PATH}" --ucr

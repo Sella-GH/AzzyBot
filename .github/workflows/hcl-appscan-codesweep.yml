@@ -1,24 +1,18 @@
 name: "HCL AppScan CodeSweep"
+
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  schedule:
-  # once a day at 03:00 UTC to cleanup old runs
-    - cron: '0 3 * * *'
+
+concurrency:
+  group: codesweep-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
-  cleanup:
-    name: Cleanup Runs
-    if: ${{ github.event_name == 'schedule' }}
-    permissions:
-      actions: write
-    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main
-    with:
-      repository_owners: ${{ github.repository_owner }}
-
   scan:
-    if: ${{ github.event_name != 'schedule' }}
+    name: Scan the pull request
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -26,6 +20,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Run AppScan CodeSweep
         uses: HCL-TECH-SOFTWARE/appscan-codesweep-action@c9d5958469145a0aaf3ac41eaa0190e7757e4eba # v2.1
@@ -33,4 +28,4 @@ jobs:
           status: action_required
 
     env:
-      GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
