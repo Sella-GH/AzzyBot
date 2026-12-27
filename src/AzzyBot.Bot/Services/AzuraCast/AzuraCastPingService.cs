@@ -8,6 +8,7 @@ using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using Microsoft.Extensions.Logging;
@@ -74,6 +75,7 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
             _logger.BackgroundServiceInstanceStatus(azuraCast.GuildId, azuraCast.Id, "unknown or offline");
         }
 
-        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateLastServerStatusCheck: true);
+        AzuraCastChecksUpdate checksUpdate = new() { UpdateLastServerStatusCheck = true };
+        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate);
     }
 }

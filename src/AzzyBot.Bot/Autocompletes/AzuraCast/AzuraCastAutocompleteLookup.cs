@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
@@ -29,12 +30,12 @@ public static class AzuraCastAutocompleteLookup
         return Convert.ToInt32(context.Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
     }
 
-    public static Task<AzuraCastEntity?> ReadInstanceAsync(IDbActions dbActions, ILogger logger, ulong guildId, bool loadPreferences = false, bool loadStations = false, bool loadGuild = false)
+    public static Task<AzuraCastEntity?> ReadInstanceAsync(IDbActions dbActions, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None)
     {
         ArgumentNullException.ThrowIfNull(dbActions);
         ArgumentNullException.ThrowIfNull(logger);
 
-        return ReadInstanceCoreAsync(dbActions, logger, guildId, loadPreferences, loadStations, loadGuild);
+        return ReadInstanceCoreAsync(dbActions, logger, guildId, includes);
     }
 
     /// <summary>
@@ -48,9 +49,9 @@ public static class AzuraCastAutocompleteLookup
         return ReadStationCoreAsync(dbActions, logger, guildId, stationId);
     }
 
-    private static async Task<AzuraCastEntity?> ReadInstanceCoreAsync(IDbActions dbActions, ILogger logger, ulong guildId, bool loadPreferences, bool loadStations, bool loadGuild)
+    private static async Task<AzuraCastEntity?> ReadInstanceCoreAsync(IDbActions dbActions, ILogger logger, ulong guildId, AzuraCastIncludes includes)
     {
-        AzuraCastEntity? azuraCast = await dbActions.ReadAzuraCastAsync(guildId, loadPreferences: loadPreferences, loadStations: loadStations, loadGuild: loadGuild);
+        AzuraCastEntity? azuraCast = await dbActions.ReadAzuraCastAsync(guildId, includes);
         if (azuraCast is null)
             logger.DatabaseAzuraCastNotFound(guildId);
 
@@ -59,7 +60,7 @@ public static class AzuraCastAutocompleteLookup
 
     private static async Task<AzuraCastStationEntity?> ReadStationCoreAsync(IDbActions dbActions, ILogger logger, ulong guildId, int stationId)
     {
-        AzuraCastStationEntity? station = await dbActions.ReadAzuraCastStationAsync(guildId, stationId, loadAzuraCast: true, loadAzuraCastPreferences: true);
+        AzuraCastStationEntity? station = await dbActions.ReadAzuraCastStationAsync(guildId, stationId, AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences);
         if (station is null)
             logger.DatabaseAzuraCastStationNotFound(guildId, 0, stationId);
 

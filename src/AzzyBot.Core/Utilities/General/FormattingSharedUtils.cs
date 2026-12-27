@@ -46,7 +46,7 @@ public static class FormattingSharedUtils
     }
 
     [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Make it more universal")]
-    public static string GetReadableBool(bool value, ReadableBools type, bool lower = false)
+    public static string GetReadableBool(bool value, ReadableBools type, LetterCase letterCase = LetterCase.Capitalised)
     {
         string result = type switch
         {
@@ -56,7 +56,7 @@ public static class FormattingSharedUtils
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, message: null)
         };
 
-        return (lower) ? result.ToLowerInvariant() : result;
+        return (letterCase is LetterCase.Lower) ? result.ToLowerInvariant() : result;
     }
 
     public static Uri SanitizeUri(Uri uri)

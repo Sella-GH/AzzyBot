@@ -24,7 +24,9 @@ using AzzyBot.Bot.Structs.AzuraCast;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -110,7 +112,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         ulong guildId = discordGuild.Id;
-        GuildEntity? guild = await _dbActions.ReadGuildAsync(guildId, loadEverything: true);
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(guildId, GuildIncludes.Everything);
         if (guild is null)
         {
             _logger.DatabaseGuildNotFound(guildId);
@@ -153,12 +155,23 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        await _dbActions.CreateAzuraCastAsync(guildId, sanitizedUri, apiKey, instanceAdminGroup.Id, notificationChannel.Id, outagesChannel.Id, serverStatus is 1, updates is 1, updatesChangelog is 1);
+        AzuraCastSetup instanceSetup = new()
+        {
+            BaseUrl = sanitizedUri,
+            ApiKey = apiKey,
+            InstanceAdminGroup = instanceAdminGroup.Id,
+            NotificationId = notificationChannel.Id,
+            OutagesId = outagesChannel.Id,
+            ServerStatus = serverStatus is 1,
+            Updates = updates is 1,
+            Changelog = updatesChangelog is 1
+        };
+        await _dbActions.CreateAzuraCastAsync(guildId, instanceSetup);
 
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAdded);
 
-        azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadChecks: true, loadPreferences: true, loadGuild: true);
+        azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
@@ -214,12 +227,24 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         ulong guildId = guild.Id;
 
-        await _dbActions.CreateAzuraCastStationAsync(guild.Id, station, adminGroup.Id, requestsChannel.Id, showPlaylist is 1, fileChanges is 1, uploadChannel?.Id, uploadPath, apiKey, djGroup?.Id);
+        AzuraCastStationSetup stationSetup = new()
+        {
+            StationId = station,
+            StationAdminGroup = adminGroup.Id,
+            RequestsId = requestsChannel.Id,
+            ShowPlaylist = showPlaylist is 1,
+            FileChanges = fileChanges is 1,
+            FileUploadId = uploadChannel?.Id,
+            FileUploadPath = uploadPath,
+            ApiKey = apiKey,
+            StationDjGroup = djGroup?.Id
+        };
+        await _dbActions.CreateAzuraCastStationAsync(guild.Id, stationSetup);
 
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationAdded);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadStations: true, loadGuild: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
@@ -283,7 +308,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     {
         _logger.CommandRequested(nameof(DeleteAzuraCastStationAsync), context.User.Username);
 
-        AzuraCastStationEntity? azuraCastStation = await _dbActions.ReadAzuraCastStationAsync(guild.Id, station, loadAzuraCast: true);
+        AzuraCastStationEntity? azuraCastStation = await _dbActions.ReadAzuraCastStationAsync(guild.Id, station, AzuraCastStationIncludes.Instance);
         if (azuraCastStation is null)
         {
             _logger.DatabaseAzuraCastStationNotFound(guild.Id, 0, station);
@@ -362,7 +387,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (url is not null)
         {
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadGuild: true);
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
             if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
@@ -434,13 +459,19 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         ulong guildId = guild.Id;
-        await _dbActions.UpdateAzuraCastChecksAsync(guildId, enableServerStatus, enableUpdates, enableUpdatesChangelog);
+        AzuraCastChecksUpdate checksUpdate = new()
+        {
+            ServerStatus = enableServerStatus,
+            Updates = enableUpdates,
+            Changelog = enableUpdatesChangelog
+        };
+        await _dbActions.UpdateAzuraCastChecksAsync(guildId, checksUpdate);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigInstanceModifiedChecks);
 
         if (serverStatus is 1 || updates is 1)
         {
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadChecks: true, loadPreferences: true, loadGuild: true);
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
             if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
@@ -516,11 +547,12 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (stationId is not null || !string.IsNullOrWhiteSpace(apiKey))
         {
-            await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationId, apiKey);
+            AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
+            await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
 
             ulong guildId = guild.Id;
 
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadStations: true, loadGuild: true);
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
             if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
@@ -579,14 +611,15 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             enableFileChanges = false;
         }
 
-        await _dbActions.UpdateAzuraCastStationChecksAsync(guild.Id, station, enableFileChanges);
+        AzuraCastStationChecksUpdate checksUpdate = new() { FileChanges = enableFileChanges };
+        await _dbActions.UpdateAzuraCastStationChecksAsync(guild.Id, station, checksUpdate);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigStationModifiedChecks);
 
         if (fileChanges is 1)
         {
             ulong guildId = guild.Id;
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPreferences: true, loadStations: true, loadGuild: true);
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
             if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
@@ -655,7 +688,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         ulong guildId = discordGuild.Id;
         string guildName = discordGuild.Name;
-        GuildEntity? guild = await _dbActions.ReadGuildAsync(guildId, loadEverything: true);
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(guildId, GuildIncludes.Everything);
         if (guild is null)
         {
             _logger.DatabaseGuildNotFound(guildId);

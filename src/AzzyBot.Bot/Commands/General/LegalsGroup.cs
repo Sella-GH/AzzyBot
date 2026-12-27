@@ -8,6 +8,7 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -79,7 +80,8 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
             return;
         }
 
-        await _dbActions.UpdateGuildAsync(discordGuild.Id, legalsAccepted: true);
+        GuildUpdate guildUpdate = new() { LegalsAccepted = true };
+        await _dbActions.UpdateGuildAsync(discordGuild.Id, guildUpdate);
 
         await context.EditResponseAsync(GeneralTextConstants.LegalsAccepted);
     }

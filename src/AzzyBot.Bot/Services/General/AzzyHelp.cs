@@ -29,28 +29,30 @@ public static class AzzyHelp
         };
     }
 
-    public static IReadOnlyDictionary<string, List<CommandHelp>> GetAllCommands(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member)
+    public static IReadOnlyDictionary<string, List<CommandHelp>> GetAllCommands(IReadOnlyDictionary<string, Command> commands, AzzyHelpViewer viewer)
     {
         ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(viewer);
         ArgumentOutOfRangeException.ThrowIfZero(commands.Count, nameof(commands));
 
-        return GetCommandGroups(commands, adminServer, approvedDebug, member);
+        return GetCommandGroups(commands, viewer);
     }
 
-    public static CommandHelp GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
+    public static CommandHelp GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, AzzyHelpViewer viewer)
     {
         ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(viewer);
         ArgumentOutOfRangeException.ThrowIfZero(commands.Count, nameof(commands));
         ArgumentException.ThrowIfNullOrWhiteSpace(commandName);
 
         string[] parts = commandName.Split(' ');
 
-        return GetCommandGroups(commands, adminServer, approvedDebug, member, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException($"Command not found: {commandName}.");
+        return GetCommandGroups(commands, viewer, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException($"Command not found: {commandName}.");
     }
 
-    private static Dictionary<string, List<CommandHelp>> GetCommandGroups(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member, bool singleCommand = false)
+    private static Dictionary<string, List<CommandHelp>> GetCommandGroups(IReadOnlyDictionary<string, Command> commands, AzzyHelpViewer viewer, bool singleCommand = false)
     {
-        List<string> commandGroups = [.. commands.Where(c => c.Value.Subcommands.Count is > 0 && CheckIfMemberHasPermission(adminServer, approvedDebug, member, c.Value.Name)).Select(static c => c.Value.Name)];
+        List<string> commandGroups = [.. commands.Where(c => c.Value.Subcommands.Count is > 0 && CheckIfMemberHasPermission(viewer.IsAdminServer, viewer.IsApprovedDebug, viewer.Member, c.Value.Name)).Select(static c => c.Value.Name)];
         Dictionary<string, List<CommandHelp>> groupedCommands = new(commands.Count, StringComparer.Ordinal);
         foreach (string group in commandGroups)
         {

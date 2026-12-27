@@ -49,7 +49,8 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
         bool isPreview = localVersion.Contains("-preview", StringComparison.OrdinalIgnoreCase);
 
         Uri url = (isPreview) ? _previewApiUrl : _latestApiUrl;
-        string? body = await _webService.GetWebAsync(url, _headers, acceptJson: true);
+        WebRequestOptions options = new() { AcceptJson = true };
+        string? body = await _webService.GetWebAsync(url, _headers, options);
         if (string.IsNullOrEmpty(body))
         {
             _logger.OnlineVersionEmpty();
@@ -66,7 +67,7 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
             return;
         }
 
-        await _dbActions.UpdateAzzyBotAsync(updateLastUpdateCheck: true);
+        await _dbActions.UpdateAzzyBotLastUpdateCheckAsync();
 
         string onlineVersion = update.Name;
         if (string.Equals(localVersion, onlineVersion, StringComparison.OrdinalIgnoreCase))

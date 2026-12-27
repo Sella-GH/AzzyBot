@@ -18,6 +18,7 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -110,12 +111,14 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         {
             if (value is 1)
             {
-                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, updateLastPermissionCheck: true);
+                GuildUpdate guildUpdate = new() { UpdateLastPermissionCheck = true };
+                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate);
                 stringBuilder.AppendLine("Changed LastPermissionCheck to true");
             }
             else if (value is 2)
             {
-                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, legalsAccepted: true);
+                GuildUpdate guildUpdate = new() { LegalsAccepted = true };
+                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate);
                 stringBuilder.AppendLine("Changed LegalsAccepted to true");
             }
         }

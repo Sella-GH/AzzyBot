@@ -85,7 +85,7 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
 
             if (needState)
             {
-                results.Add(new($"{playlist.Name} ({FormattingSharedUtils.GetReadableBool(playlist.IsEnabled, ReadableBools.EnabledDisabled, lower: true)})", playlist.Id));
+                results.Add(new($"{playlist.Name} ({FormattingSharedUtils.GetReadableBool(playlist.IsEnabled, ReadableBools.EnabledDisabled, LetterCase.Lower)})", playlist.Id));
             }
             else
             {

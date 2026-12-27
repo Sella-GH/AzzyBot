@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using NCronJob;
@@ -48,7 +49,7 @@ public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileServ
                     break;
             }
 
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPreferences: true, loadStations: true, loadStationChecks: true, loadGuild: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild);
             if (azuraCasts.Count is 0)
                 return;
 

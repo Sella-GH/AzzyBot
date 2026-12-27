@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 
 using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Extensions.General;
 using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Models.General;
 
 using DSharpPlus.Entities;
 
@@ -53,14 +55,15 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         _logger.DatabaseConcurrencyHandlerExit();
     }
 
-    public Task CreateAzuraCastAsync(ulong guildId, Uri baseUrl, string apiKey, ulong instanceAdminGroup, ulong notificationId, ulong outagesId, bool serverStatus, bool updates, bool changelog)
+    public Task CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup)
     {
-        ArgumentNullException.ThrowIfNull(baseUrl);
+        ArgumentNullException.ThrowIfNull(setup);
+        ArgumentNullException.ThrowIfNull(setup.BaseUrl, nameof(setup));
 
-        return CreateAzuraCastCoreAsync(guildId, baseUrl, apiKey, instanceAdminGroup, notificationId, outagesId, serverStatus, updates, changelog);
+        return CreateAzuraCastCoreAsync(guildId, setup);
     }
 
-    private async Task CreateAzuraCastCoreAsync(ulong guildId, Uri baseUrl, string apiKey, ulong instanceAdminGroup, ulong notificationId, ulong outagesId, bool serverStatus, bool updates, bool changelog)
+    private async Task CreateAzuraCastCoreAsync(ulong guildId, AzuraCastSetup setup)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -76,24 +79,24 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
 
         AzuraCastEntity azuraCast = new()
         {
-            BaseUrl = Crypto.Encrypt(baseUrl.OriginalString),
-            AdminApiKey = Crypto.Encrypt(apiKey),
+            BaseUrl = Crypto.Encrypt(setup.BaseUrl.OriginalString),
+            AdminApiKey = Crypto.Encrypt(setup.ApiKey),
             GuildId = guild.Id
         };
 
         azuraCast.Checks = new()
         {
-            ServerStatus = serverStatus,
-            Updates = updates,
-            UpdatesShowChangelog = changelog,
+            ServerStatus = setup.ServerStatus,
+            Updates = setup.Updates,
+            UpdatesShowChangelog = setup.Changelog,
             AzuraCastId = azuraCast.Id
         };
 
         azuraCast.Preferences = new()
         {
-            InstanceAdminRoleId = instanceAdminGroup,
-            NotificationChannelId = notificationId,
-            OutagesChannelId = outagesId,
+            InstanceAdminRoleId = setup.InstanceAdminGroup,
+            NotificationChannelId = setup.NotificationId,
+            OutagesChannelId = setup.OutagesId,
             AzuraCastId = azuraCast.Id
         };
 
@@ -101,7 +104,14 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         await dbContext.SaveChangesAsync();
     }
 
-    public async Task CreateAzuraCastStationAsync(ulong guildId, int stationId, ulong stationAdminGroup, ulong requestsId, bool showPlaylist, bool fileChanges, ulong? fileUploadId = null, string? fileUploadPath = null, string? apiKey = null, ulong? stationDjGroup = null)
+    public Task CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+
+        return CreateAzuraCastStationCoreAsync(guildId, setup);
+    }
+
+    private async Task CreateAzuraCastStationCoreAsync(ulong guildId, AzuraCastStationSetup setup)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -112,13 +122,13 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        if (await dbContext.AzuraCastStations.AnyAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == stationId))
+        if (await dbContext.AzuraCastStations.AnyAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == setup.StationId))
             return;
 
         AzuraCastStationEntity station = new()
         {
-            StationId = stationId,
-            ApiKey = (string.IsNullOrEmpty(apiKey)) ? string.Empty : Crypto.Encrypt(apiKey),
+            StationId = setup.StationId,
+            ApiKey = (string.IsNullOrEmpty(setup.ApiKey)) ? string.Empty : Crypto.Encrypt(setup.ApiKey),
             LastSkipTime = DateTimeOffset.MinValue,
             LastRequestTime = DateTimeOffset.MinValue,
             AzuraCastId = azuraCast.Id
@@ -126,18 +136,18 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
 
         station.Checks = new()
         {
-            FileChanges = fileChanges,
+            FileChanges = setup.FileChanges,
             StationId = station.Id
         };
 
         station.Preferences = new()
         {
-            FileUploadChannelId = fileUploadId ?? 0,
-            FileUploadPath = fileUploadPath ?? string.Empty,
-            RequestsChannelId = requestsId,
-            ShowPlaylistInNowPlaying = showPlaylist,
-            StationAdminRoleId = stationAdminGroup,
-            StationDjRoleId = stationDjGroup ?? 0,
+            FileUploadChannelId = setup.FileUploadId ?? 0,
+            FileUploadPath = setup.FileUploadPath ?? string.Empty,
+            RequestsChannelId = setup.RequestsId,
+            ShowPlaylistInNowPlaying = setup.ShowPlaylist,
+            StationAdminRoleId = setup.StationAdminGroup,
+            StationDjRoleId = setup.StationDjGroup ?? 0,
             StationId = station.Id
         };
 
@@ -367,49 +377,49 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public async Task<AzuraCastEntity?> ReadAzuraCastAsync(ulong guildId, bool loadChecks = false, bool loadPreferences = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPreferences = false, bool loadGuild = false)
+    public async Task<AzuraCastEntity?> ReadAzuraCastAsync(ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.AzuraCast
             .AsNoTracking()
             .Where(a => a.Guild.UniqueId == guildId)
-            .IncludeIf(loadChecks, static q => q.Include(static a => a.Checks))
-            .IncludeIf(loadPreferences, static q => q.Include(static a => a.Preferences))
-            .IncludeIf(loadStations, static q => q.Include(static a => a.Stations))
-            .IncludeIf(loadStations && loadStationChecks, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(loadStations && loadStationPreferences, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
-            .IncludeIf(loadGuild, static q => q.Include(static a => a.Guild))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Checks), static q => q.Include(static a => a.Checks))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Preferences), static q => q.Include(static a => a.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Stations), static q => q.Include(static a => a.Stations))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Stations) && includes.HasFlag(AzuraCastIncludes.StationChecks), static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Stations) && includes.HasFlag(AzuraCastIncludes.StationPreferences), static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Guild), static q => q.Include(static a => a.Guild))
             .SingleOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<AzuraCastEntity>> ReadAzuraCastsAsync(bool loadChecks = false, bool loadPreferences = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPreferences = false, bool loadGuild = false)
+    public async Task<IReadOnlyList<AzuraCastEntity>> ReadAzuraCastsAsync(AzuraCastIncludes includes = AzuraCastIncludes.None)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.AzuraCast
             .AsNoTracking()
-            .IncludeIf(loadChecks, static q => q.Include(static a => a.Checks))
-            .IncludeIf(loadPreferences, static q => q.Include(static a => a.Preferences))
-            .IncludeIf(loadStations, static q => q.Include(static a => a.Stations))
-            .IncludeIf(loadStations && loadStationChecks, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(loadStations && loadStationPreferences, static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
-            .IncludeIf(loadGuild, static q => q.Include(static a => a.Guild))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Checks), static q => q.Include(static a => a.Checks))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Preferences), static q => q.Include(static a => a.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Stations), static q => q.Include(static a => a.Stations))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Stations) && includes.HasFlag(AzuraCastIncludes.StationChecks), static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Stations) && includes.HasFlag(AzuraCastIncludes.StationPreferences), static q => q.Include(static a => a.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastIncludes.Guild), static q => q.Include(static a => a.Guild))
             .ToListAsync();
     }
 
-    public async Task<AzuraCastStationEntity?> ReadAzuraCastStationAsync(ulong guildId, int stationId, bool loadChecks = false, bool loadPreferences = false, bool loadRequests = false, bool loadAzuraCast = false, bool loadAzuraCastPreferences = false)
+    public async Task<AzuraCastStationEntity?> ReadAzuraCastStationAsync(ulong guildId, int stationId, AzuraCastStationIncludes includes = AzuraCastStationIncludes.None)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.AzuraCastStations
             .AsNoTracking()
             .Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == stationId)
-            .IncludeIf(loadChecks, static q => q.Include(static s => s.Checks))
-            .IncludeIf(loadPreferences, static q => q.Include(static s => s.Preferences))
-            .IncludeIf(loadRequests, static q => q.Include(static s => s.Requests))
-            .IncludeIf(loadAzuraCast, static q => q.Include(static s => s.AzuraCast))
-            .IncludeIf(loadAzuraCastPreferences, static q => q.Include(static s => s.AzuraCast.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.Checks), static q => q.Include(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.Preferences), static q => q.Include(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.Requests), static q => q.Include(static s => s.Requests))
+            .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.Instance), static q => q.Include(static s => s.AzuraCast))
+            .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.InstancePreferences), static q => q.Include(static s => s.AzuraCast.Preferences))
             .SingleOrDefaultAsync();
     }
 
@@ -443,32 +453,32 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .SingleOrDefaultAsync();
     }
 
-    public async Task<GuildEntity?> ReadGuildAsync(ulong guildId, bool loadEverything = false)
+    public async Task<GuildEntity?> ReadGuildAsync(ulong guildId, GuildIncludes includes = GuildIncludes.None)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.Guilds
             .AsNoTracking()
             .Where(g => g.UniqueId == guildId)
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.Preferences))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.MusicStreaming))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Preferences), static q => q.Include(static g => g.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.MusicStreaming))
             .SingleOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<GuildEntity>> ReadGuildsAsync(bool loadGuildPreferences = false, bool loadEverything = false)
+    public async Task<IReadOnlyList<GuildEntity>> ReadGuildsAsync(GuildIncludes includes = GuildIncludes.None)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         return await dbContext.Guilds
             .AsNoTracking()
-            .IncludeIf(loadGuildPreferences || loadEverything, static q => q.Include(static g => g.Preferences))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
-            .IncludeIf(loadEverything, static q => q.Include(static g => g.MusicStreaming))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Preferences), static q => q.Include(static g => g.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.MusicStreaming))
             .ToListAsync();
     }
 
@@ -544,7 +554,14 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public async Task UpdateAzuraCastChecksAsync(ulong guildId, bool? serverStatus = null, bool? updates = null, bool? changelog = null, int? updateNotificationCounter = null, bool updateLastUpdateCheck = false, bool updateLastServerStatusCheck = false)
+    public Task UpdateAzuraCastChecksAsync(ulong guildId, AzuraCastChecksUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        return UpdateAzuraCastChecksCoreAsync(guildId, update);
+    }
+
+    private async Task UpdateAzuraCastChecksCoreAsync(ulong guildId, AzuraCastChecksUpdate update)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -558,22 +575,22 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        if (serverStatus is not null)
-            checks.ServerStatus = serverStatus.Value;
+        if (update.ServerStatus is not null)
+            checks.ServerStatus = update.ServerStatus.Value;
 
-        if (updates is not null)
-            checks.Updates = updates.Value;
+        if (update.Updates is not null)
+            checks.Updates = update.Updates.Value;
 
-        if (changelog is not null)
-            checks.UpdatesShowChangelog = changelog.Value;
+        if (update.Changelog is not null)
+            checks.UpdatesShowChangelog = update.Changelog.Value;
 
-        if (updateNotificationCounter is not null)
-            checks.UpdateNotificationCounter = updateNotificationCounter.Value;
+        if (update.UpdateNotificationCounter is not null)
+            checks.UpdateNotificationCounter = update.UpdateNotificationCounter.Value;
 
-        if (updateLastUpdateCheck)
+        if (update.UpdateLastUpdateCheck)
             checks.LastUpdateCheck = _timeProvider.GetUtcNow();
 
-        if (updateLastServerStatusCheck)
+        if (update.UpdateLastServerStatusCheck)
             checks.LastServerStatusCheck = _timeProvider.GetUtcNow();
 
         dbContext.AzuraCastChecks.Update(checks);
@@ -587,7 +604,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzuraCastChecksAsync(guildId, serverStatus, updates, changelog, updateNotificationCounter, updateLastUpdateCheck, updateLastServerStatusCheck);
+            await UpdateAzuraCastChecksAsync(guildId, update);
 
             _logger.DatabaseConcurrencyResolved();
         }
@@ -633,7 +650,14 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public async Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, int? newStationId = null, string? apiKey = null, bool updateLastSkipTime = false, bool updateLastRequestTime = false)
+    public Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        return UpdateAzuraCastStationCoreAsync(guildId, currentStationId, update);
+    }
+
+    private async Task UpdateAzuraCastStationCoreAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -647,16 +671,16 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        if (newStationId is not null)
-            azuraStation.StationId = newStationId.Value;
+        if (update.NewStationId is not null)
+            azuraStation.StationId = update.NewStationId.Value;
 
-        if (!string.IsNullOrEmpty(apiKey))
-            azuraStation.ApiKey = Crypto.Encrypt(apiKey);
+        if (!string.IsNullOrEmpty(update.ApiKey))
+            azuraStation.ApiKey = Crypto.Encrypt(update.ApiKey);
 
-        if (updateLastSkipTime)
+        if (update.UpdateLastSkipTime)
             azuraStation.LastSkipTime = _timeProvider.GetUtcNow();
 
-        if (updateLastRequestTime)
+        if (update.UpdateLastRequestTime)
             azuraStation.LastRequestTime = _timeProvider.GetUtcNow().AddSeconds(16);
 
         dbContext.AzuraCastStations.Update(azuraStation);
@@ -670,13 +694,20 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzuraCastStationAsync(guildId, currentStationId, newStationId, apiKey, updateLastSkipTime, updateLastRequestTime);
+            await UpdateAzuraCastStationAsync(guildId, currentStationId, update);
 
             _logger.DatabaseConcurrencyResolved();
         }
     }
 
-    public async Task UpdateAzuraCastStationChecksAsync(ulong guildId, int stationId, bool? fileChanges = null, bool updateLastFileChangesCheck = false)
+    public Task UpdateAzuraCastStationChecksAsync(ulong guildId, int stationId, AzuraCastStationChecksUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        return UpdateAzuraCastStationChecksCoreAsync(guildId, stationId, update);
+    }
+
+    private async Task UpdateAzuraCastStationChecksCoreAsync(ulong guildId, int stationId, AzuraCastStationChecksUpdate update)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -690,10 +721,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        if (fileChanges is not null)
-            checks.FileChanges = fileChanges.Value;
+        if (update.FileChanges is not null)
+            checks.FileChanges = update.FileChanges.Value;
 
-        if (updateLastFileChangesCheck)
+        if (update.UpdateLastFileChangesCheck)
             checks.LastFileChangesCheck = _timeProvider.GetUtcNow();
 
         dbContext.AzuraCastStationChecks.Update(checks);
@@ -707,7 +738,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzuraCastStationChecksAsync(guildId, stationId, fileChanges, updateLastFileChangesCheck);
+            await UpdateAzuraCastStationChecksAsync(guildId, stationId, update);
 
             _logger.DatabaseConcurrencyResolved();
         }
@@ -768,7 +799,16 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public async Task UpdateAzzyBotAsync(bool updateLastDatabaseCleanup = false, bool updateLastGuildReminder = false, bool updateLastUpdateCheck = false)
+    public async Task UpdateAzzyBotLastDatabaseCleanupAsync()
+        => await UpdateAzzyBotAsync(static (azzyBot, now) => azzyBot.LastDatabaseCleanup = now);
+
+    public async Task UpdateAzzyBotLastGuildReminderCheckAsync()
+        => await UpdateAzzyBotAsync(static (azzyBot, now) => azzyBot.LastGuildReminderCheck = now);
+
+    public async Task UpdateAzzyBotLastUpdateCheckAsync()
+        => await UpdateAzzyBotAsync(static (azzyBot, now) => azzyBot.LastUpdateCheck = now);
+
+    private async Task UpdateAzzyBotAsync(Action<AzzyBotEntity, DateTimeOffset> setTime)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -780,14 +820,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        if (updateLastDatabaseCleanup)
-            azzyBot.LastDatabaseCleanup = now;
-
-        if (updateLastGuildReminder)
-            azzyBot.LastGuildReminderCheck = now;
-
-        if (updateLastUpdateCheck)
-            azzyBot.LastUpdateCheck = now;
+        setTime(azzyBot, now);
 
         dbContext.AzzyBot.Update(azzyBot);
 
@@ -800,13 +833,20 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzzyBotAsync(updateLastDatabaseCleanup, updateLastGuildReminder, updateLastUpdateCheck);
+            await UpdateAzzyBotAsync(setTime);
 
             _logger.DatabaseConcurrencyResolved();
         }
     }
 
-    public async Task UpdateGuildAsync(ulong guildId, bool updateLastPermissionCheck = false, DateTimeOffset? reminderLeaveDate = null, bool? legalsAccepted = null)
+    public Task UpdateGuildAsync(ulong guildId, GuildUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        return UpdateGuildCoreAsync(guildId, update);
+    }
+
+    private async Task UpdateGuildCoreAsync(ulong guildId, GuildUpdate update)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -821,20 +861,20 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        if (updateLastPermissionCheck)
+        if (update.UpdateLastPermissionCheck)
             guild.LastPermissionCheck = now;
 
-        if (reminderLeaveDate is not null)
+        if (update.ReminderLeaveDate is not null)
         {
-            guild.ReminderLeaveDate = reminderLeaveDate.Value;
+            guild.ReminderLeaveDate = update.ReminderLeaveDate.Value;
         }
         else if (guild.LegalsAccepted && guild.ConfigSet)
         {
             guild.ReminderLeaveDate = DateTimeOffset.MinValue;
         }
 
-        if (legalsAccepted is not null)
-            guild.LegalsAccepted = legalsAccepted.Value;
+        if (update.LegalsAccepted is not null)
+            guild.LegalsAccepted = update.LegalsAccepted.Value;
 
         dbContext.Guilds.Update(guild);
 
@@ -847,7 +887,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateGuildAsync(guildId, updateLastPermissionCheck, reminderLeaveDate, legalsAccepted);
+            await UpdateGuildAsync(guildId, update);
 
             _logger.DatabaseConcurrencyResolved();
         }

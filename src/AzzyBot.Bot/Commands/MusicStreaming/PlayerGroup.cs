@@ -20,6 +20,7 @@ using AzzyBot.Bot.Services.MusicStreaming;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
@@ -325,7 +326,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 

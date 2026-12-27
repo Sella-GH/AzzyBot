@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Enums.AzuraCast;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
@@ -45,7 +46,7 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
             await context.DeferResponseAsync();
 
         int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guild.Id);

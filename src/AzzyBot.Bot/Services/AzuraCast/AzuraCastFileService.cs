@@ -14,6 +14,7 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
@@ -79,7 +80,8 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         List<AzuraFile> addedFiles = [.. onlineHashSet.Except(localHashSet)];
         List<AzuraFile> removedFiles = [.. localHashSet.Except(onlineHashSet)];
         bool filesChanged = addedFiles.Count is not 0 || removedFiles.Count is not 0;
-        await _dbActions.UpdateAzuraCastStationChecksAsync(station.AzuraCast.Guild.UniqueId, station.StationId, updateLastFileChangesCheck: true);
+        AzuraCastStationChecksUpdate checksUpdate = new() { UpdateLastFileChangesCheck = true };
+        await _dbActions.UpdateAzuraCastStationChecksAsync(station.AzuraCast.Guild.UniqueId, station.StationId, checksUpdate);
         if (!filesChanged)
             return;
 

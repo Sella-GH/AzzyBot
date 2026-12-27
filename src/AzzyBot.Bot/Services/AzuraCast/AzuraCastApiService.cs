@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Models.AzuraCast;
+using AzzyBot.Bot.Models.General;
 using AzzyBot.Bot.Serialization.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
@@ -209,7 +210,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         Uri url = new($"{baseUrl}api/{endpoint}");
         try
         {
-            return await _webService.GetWebAsync(url, headers, acceptJson: true);
+            WebRequestOptions options = new() { AcceptJson = true };
+            return await _webService.GetWebAsync(url, headers, options);
         }
         catch (HttpRequestException exception)
         {
@@ -220,7 +222,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     private async Task<T?> GetFromApiCoreAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers, bool logFailure)
     {
         Uri uri = new($"{baseUrl}api/{endpoint}");
-        string? body = await _webService.GetWebAsync(uri, headers, acceptJson: true, logFailure: logFailure);
+        WebRequestOptions options = new() { AcceptJson = true, LogFailure = logFailure };
+        string? body = await _webService.GetWebAsync(uri, headers, options);
         if (body is null)
             return default;
 
@@ -360,7 +363,8 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         Uri uri = new($"{baseUrl}api/{endpoint}");
         try
         {
-            return await _webService.UploadAsync(uri, file, fileName, filePath, headers, acceptJson: true);
+            WebRequestOptions options = new() { AcceptJson = true };
+            return await _webService.UploadAsync(uri, file, fileName, filePath, headers, options);
         }
         catch (HttpRequestException exception)
         {
@@ -403,7 +407,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     }
 
     private async Task DownloadPlaylistCoreAsync(Uri url, string apiKey, string downloadPath)
-        => await _webService.DownloadAsync(url, downloadPath, CreateHeader(apiKey), acceptJson: true);
+    {
+        WebRequestOptions options = new() { AcceptJson = true };
+        await _webService.DownloadAsync(url, downloadPath, CreateHeader(apiKey), options);
+    }
 
     public Task<string> DownloadSongArtworkAsync(Uri url, string apiKey, string downloadPath)
     {
@@ -414,7 +421,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     }
 
     private async Task<string> DownloadSongArtworkCoreAsync(Uri url, string apiKey, string downloadPath)
-        => await _webService.DownloadAsync(url, downloadPath, CreateHeader(apiKey), acceptImage: true);
+    {
+        WebRequestOptions options = new() { AcceptImage = true };
+        return await _webService.DownloadAsync(url, downloadPath, CreateHeader(apiKey), options);
+    }
 
     public Task<IEnumerable<AzuraFile>> GetFilesLocalAsync(int guildId, int azuraCastId, int databaseId, int stationId)
     {

@@ -9,7 +9,9 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using Microsoft.Extensions.Logging;
@@ -45,7 +47,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             if (context.Parameter is not AzuraCustomQueueItem queueItem)
                 return;
 
-            AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, loadAzuraCast: true);
+            AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, AzuraCastStationIncludes.Instance);
             if (station is null)
             {
                 _logger.DatabaseAzuraCastStationNotFound(queueItem.GuildId, 0, queueItem.StationId);
@@ -63,7 +65,8 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             try
             {
                 await _apiService.RequestSongAsync(queueItem.BaseUri, queueItem.StationId, queueItem.RequestId);
-                await _dbActions.UpdateAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, updateLastRequestTime: true);
+                AzuraCastStationUpdate stationUpdate = new() { UpdateLastRequestTime = true };
+                await _dbActions.UpdateAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, stationUpdate);
                 await _dbActions.CreateAzuraCastStationRequestAsync(queueItem.GuildId, queueItem.StationId, queueItem.SongId);
 
                 _logger.BackgroundServiceSongRequestFinished(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);

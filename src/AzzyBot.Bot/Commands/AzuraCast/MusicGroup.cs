@@ -23,6 +23,7 @@ using AzzyBot.Bot.Services.General;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.ContextChecks;
@@ -81,7 +82,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -162,7 +163,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(GetSongsInPlaylistAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -232,7 +233,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(GetNowPlayingAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
         if (azuraCast is null)
             return;
 
@@ -325,7 +326,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(SearchSongAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true, loadStationChecks: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks);
         if (azuraCast is null)
             return;
 
@@ -414,7 +415,8 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         // Need to use RequestId because those are the same... dunno why.
         isRequested = requestsPending.Any(r => string.Equals(r.Track.SongId, songRequest.Song.SongId, StringComparison.OrdinalIgnoreCase) && string.Equals(r.Track.UniqueId, songRequest.RequestId, StringComparison.OrdinalIgnoreCase));
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(songRequest, isQueued || isRequested, isPlayed);
+        SongRequestState songState = new() { IsQueued = isQueued || isRequested, IsPlayed = isPlayed };
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(songRequest, songState);
         if (!stationConfig.IsEnabled || !stationConfig.EnableRequests || isQueued || isRequested || isPlayed)
         {
             await context.EditResponseAsync(embed);
@@ -495,7 +497,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
         if (azuraCast is null)
             return;
 

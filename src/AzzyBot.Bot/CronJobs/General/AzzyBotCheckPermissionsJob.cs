@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Models.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using NCronJob;
@@ -45,7 +46,7 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
                 }
             }
 
-            IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadEverything: true);
+            IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything);
             if (guilds.Count is 0)
                 return;
 

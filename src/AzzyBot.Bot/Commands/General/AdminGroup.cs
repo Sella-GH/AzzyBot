@@ -17,6 +17,7 @@ using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
@@ -297,7 +298,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         const string DirectMessageAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
         string newMessage = message.Replace("""\n""", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
-        IReadOnlyList<GuildEntity> databaseGuilds = await _dbActions.ReadGuildsAsync(loadGuildPreferences: true);
+        IReadOnlyList<GuildEntity> databaseGuilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Preferences);
         foreach (DiscordGuild guild in guilds.Values)
         {
             GuildEntity? guildEntity = databaseGuilds.FirstOrDefault(e => e.UniqueId == guild.Id);

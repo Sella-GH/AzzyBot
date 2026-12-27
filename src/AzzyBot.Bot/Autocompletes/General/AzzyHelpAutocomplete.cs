@@ -34,7 +34,13 @@ public sealed class AzzyHelpAutocomplete(IOptions<AzzyBotSettings> settings) : I
         bool approvedDebug = guildId == _settings.ServerId;
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (List<CommandHelp> commandHelps in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member).Select(static k => k.Value))
+        AzzyHelpViewer viewer = new()
+        {
+            IsAdminServer = adminServer,
+            IsApprovedDebug = approvedDebug,
+            Member = member
+        };
+        foreach (List<CommandHelp> commandHelps in AzzyHelp.GetAllCommands(context.Extension.Commands, viewer).Select(static k => k.Value))
         {
             if (results.Count is 25)
                 break;

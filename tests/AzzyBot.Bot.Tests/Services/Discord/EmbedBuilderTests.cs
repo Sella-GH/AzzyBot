@@ -83,7 +83,9 @@ public sealed class EmbedBuilderTests
     [InlineData(true, true, "This song was played in the last couple of minutes. Give it a break!")]
     public void AFoundSongSaysWhyItHasToWait(bool isQueued, bool isPlayed, string? expected)
     {
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(CreateRequest(), isQueued, isPlayed);
+        SongRequestState state = new() { IsQueued = isQueued, IsPlayed = isPlayed };
+
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(CreateRequest(), state);
 
         Assert.Equal(expected, embed.Footer?.Text);
     }

@@ -11,6 +11,8 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Structs.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
@@ -30,7 +32,7 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
 
     public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync()
     {
-        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadGuildPreferences: true);
+        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Preferences);
         if (guilds.Count is 0)
             return new Dictionary<GuildEntity, AzzyInactiveGuild>();
 
@@ -55,7 +57,7 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             victims.Add(guild, inactiveGuild);
         }
 
-        await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
+        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync();
 
         return victims;
     }
@@ -136,7 +138,7 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
                     : _timeProvider.GetUtcNow().AddDays(3);
             }
 
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value.HasConfig, guild.Value.HasAcceptedLegals, guild.Value.Guild, in leaveDate, _timeProvider.GetUtcNow());
+            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value, in leaveDate, _timeProvider.GetUtcNow());
 
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)
@@ -157,7 +159,8 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
                 continue;
             }
 
-            await _dbActions.UpdateGuildAsync(guild.Key.UniqueId, reminderLeaveDate: leaveDate);
+            GuildUpdate guildUpdate = new() { ReminderLeaveDate = leaveDate };
+            await _dbActions.UpdateGuildAsync(guild.Key.UniqueId, guildUpdate);
             count++;
         }
 

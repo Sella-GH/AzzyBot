@@ -21,6 +21,8 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Enums.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -66,7 +68,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     {
         _logger.CommandRequested(nameof(AddInternalSongRequestAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -111,7 +113,8 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         AzuraRequest? request = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
         if (request is not null)
         {
-            DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(request, isQueued: false, isPlayed: false);
+            SongRequestState songState = new() { IsQueued = false, IsPlayed = false };
+            DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(request, songState);
             await context.EditResponseAsync("You're sneaky! But I slid in the song quietly.", embed);
             return;
         }
@@ -139,7 +142,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     {
         _logger.CommandRequested(nameof(DeleteSongRequestAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -179,7 +182,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     {
         _logger.CommandRequested(nameof(SkipSongAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -209,7 +212,8 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
 
         await _azuraCastApi.SkipSongAsync(baseUrl, apiKey, station);
 
-        await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, updateLastSkipTime: true);
+        AzuraCastStationUpdate stationUpdate = new() { UpdateLastSkipTime = true };
+        await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
 
         await context.EditResponseAsync($"I skipped **{nowPlaying.NowPlaying.Song.Title}** by **{nowPlaying.NowPlaying.Song.Artist}**.");
     }
@@ -235,7 +239,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
     {
         _logger.CommandRequested(nameof(SwitchPlaylistAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, loadStations: true);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -265,7 +269,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         message.AppendLine(CultureConstants.UserText, $"I switched the {playlistWord} for **{azuraStation.Name}**.");
         foreach (AzuraPlaylistState state in states)
         {
-            message.AppendLine(CultureConstants.UserText, $"**{state.PlaylistName}** is now **{FormattingSharedUtils.GetReadableBool(state.PlaylistState, ReadableBools.EnabledDisabled, lower: true)}**.");
+            message.AppendLine(CultureConstants.UserText, $"**{state.PlaylistName}** is now **{FormattingSharedUtils.GetReadableBool(state.PlaylistState, ReadableBools.EnabledDisabled, LetterCase.Lower)}**.");
         }
 
         await context.EditResponseAsync(message.ToString());

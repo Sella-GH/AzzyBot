@@ -7,6 +7,7 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus;
@@ -106,7 +107,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
             }
         }
 
-        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadEverything: true);
+        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything);
         await _botService.CheckPermissionsAsync(guilds);
 
         AzzyBotEntity? azzyBot = await _dbActions.ReadAzzyBotAsync();
@@ -119,7 +120,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
 
         _cron.RunAzzyBotInactiveGuildJob();
         azzyBot.LastGuildReminderCheck = _timeProvider.GetUtcNow();
-        await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
+        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync();
     }
 
     private async Task GuildCreatedHelperAsync(IEnumerable<DiscordGuild> guilds)

@@ -10,6 +10,7 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
@@ -78,7 +79,8 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
 
         if (!update.NeedsReleaseUpdate && !update.NeedsRollingUpdate)
         {
-            await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateNotificationCounter: 0, updateLastUpdateCheck: true);
+            AzuraCastChecksUpdate resetUpdate = new() { UpdateNotificationCounter = 0, UpdateLastUpdateCheck = true };
+            await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, resetUpdate);
             return;
         }
 
@@ -86,7 +88,8 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         if (!forced && !FormattingSharedUtils.CheckUpdateNotification(checks.UpdateNotificationCounter, checks.LastUpdateCheck, _timeProvider.GetUtcNow()))
             return;
 
-        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateNotificationCounter: checks.UpdateNotificationCounter + 1, updateLastUpdateCheck: true);
+        AzuraCastChecksUpdate checksUpdate = new() { UpdateNotificationCounter = checks.UpdateNotificationCounter + 1, UpdateLastUpdateCheck = true };
+        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate);
 
         List<DiscordEmbed> embeds =
         [

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using NCronJob;
@@ -47,7 +48,7 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
 
             // Preferences needed to send messages to the guilds channel.
             // Stations needed to check the api permissions.
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPreferences: true, loadStations: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations);
             if (azuraCasts.Count is 0)
                 return;
 

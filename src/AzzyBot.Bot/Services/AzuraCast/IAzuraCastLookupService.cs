@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 
 using DSharpPlus.Commands;
 
@@ -18,7 +19,7 @@ public interface IAzuraCastLookupService
     /// Reads the AzuraCast instance of the guild.
     /// </summary>
     /// <returns><see langword="null"/> when the guild has none, and the command is then answered.</returns>
-    Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, bool loadChecks = false, bool loadPreferences = false, bool loadStations = false, bool loadStationChecks = false, bool loadStationPreferences = false, bool loadGuild = false);
+    Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None);
 
     /// <summary>
     /// Finds a station among the loaded stations of the instance.

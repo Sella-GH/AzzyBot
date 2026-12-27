@@ -20,7 +20,9 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Models.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus;
@@ -145,7 +147,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             }
         }
 
-        await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, updateLastPermissionCheck: true);
+        GuildUpdate guildUpdate = new() { UpdateLastPermissionCheck = true };
+        await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate);
 
         ulong[] channelArray = [.. channels];
         await CheckPermissionsCoreAsync(guild, member, channelArray);
@@ -331,7 +334,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, loadPreferences: true, loadStations: true, loadStationPreferences: true);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guild.Id);

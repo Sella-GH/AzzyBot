@@ -13,6 +13,7 @@ using AzzyBot.Bot.Models.General;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Structs.AzuraCast;
 using AzzyBot.Bot.Structs.Discord;
+using AzzyBot.Bot.Structs.General;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Enums.General;
 using AzzyBot.Core.Models.General;
@@ -260,9 +261,10 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, message, DiscordColor.Aquamarine, thumbnailUrl: new(thumbnailUrl), fields: fields);
     }
 
-    public static DiscordEmbed BuildAzuraCastMusicSearchSongEmbed(AzuraRequest song, bool isQueued, bool isPlayed)
+    public static DiscordEmbed BuildAzuraCastMusicSearchSongEmbed(AzuraRequest song, SongRequestState state)
     {
         ArgumentNullException.ThrowIfNull(song);
+        ArgumentNullException.ThrowIfNull(state);
 
         const string Title = "Song Search";
         const string Description = "Here is the song you requested.";
@@ -283,10 +285,10 @@ public static class EmbedBuilder
         if (!string.IsNullOrEmpty(song.Song.Isrc))
             fields.Add("ISRC", new(song.Song.Isrc));
 
-        if (isQueued)
+        if (state.IsQueued)
             footerText = "This song is already queued and will be played soon!";
 
-        if (isPlayed)
+        if (state.IsPlayed)
             footerText = "This song was played in the last couple of minutes. Give it a break!";
 
         return CreateBasicEmbed(Title, Description, DiscordColor.Aquamarine, thumbnailUrl: new(song.Song.Art), footerText: footerText, fields: fields);
@@ -382,9 +384,9 @@ public static class EmbedBuilder
     }
 
     [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    public static DiscordEmbed BuildAzzyInactiveGuildEmbed(bool hasConfig, bool hasAcceptedLegals, DiscordGuild guild, in DateTimeOffset leaveDate, in DateTimeOffset now)
+    public static DiscordEmbed BuildAzzyInactiveGuildEmbed(in AzzyInactiveGuild inactive, in DateTimeOffset leaveDate, in DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(guild);
+        ArgumentNullException.ThrowIfNull(inactive.Guild, nameof(inactive));
 
         const string Title = "Configuration Reminder";
         long timestamp;
@@ -394,19 +396,21 @@ public static class EmbedBuilder
         }
         else
         {
-            timestamp = (hasAcceptedLegals) ? now.AddDays(7).ToUnixTimeSeconds() : now.AddDays(3).ToUnixTimeSeconds();
+            timestamp = (inactive.HasAcceptedLegals)
+                ? now.AddDays(7).ToUnixTimeSeconds()
+                : now.AddDays(3).ToUnixTimeSeconds();
         }
 
         StringBuilder message = new();
         message.AppendLine(GeneralTextConstants.ReminderBegin);
-        if (!hasAcceptedLegals)
+        if (!inactive.HasAcceptedLegals)
         {
             message.Append(GeneralTextConstants.ReminderLegals);
             message.Append(' ');
             message.AppendLine(GeneralTextConstants.ReminderLegalsFix);
         }
 
-        if (!hasConfig)
+        if (!inactive.HasConfig)
         {
             message.Append(GeneralTextConstants.ReminderConfig);
             message.Append(' ');
@@ -417,8 +421,8 @@ public static class EmbedBuilder
 
         EmbedAuthor author = new()
         {
-            IconUrl = guild.IconUrl,
-            Name = guild.Name
+            IconUrl = inactive.Guild.IconUrl,
+            Name = inactive.Guild.Name
         };
 
         return CreateBasicEmbed(Title, message.ToString(), DiscordColor.Orange, author: author);

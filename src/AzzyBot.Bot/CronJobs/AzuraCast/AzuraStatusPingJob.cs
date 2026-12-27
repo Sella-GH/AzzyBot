@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using NCronJob;
@@ -37,7 +38,7 @@ public sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbAct
                 return;
             }
 
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPreferences: true, loadGuild: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
             if (azuraCasts.Count is 0)
                 return;
 

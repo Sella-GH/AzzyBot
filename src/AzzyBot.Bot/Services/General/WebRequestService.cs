@@ -64,7 +64,8 @@ public sealed class WebRequestService : IWebRequestService
             try
             {
                 using HttpRequestMessage request = new(HttpMethod.Get, url);
-                PrepareRequests(request, headers, acceptJson: true, useCache: false);
+                WebRequestOptions options = new() { AcceptJson = true };
+                PrepareRequests(request, headers, options);
 
                 using HttpResponseMessage? response = await client.SendAsync(request);
                 success = response.IsSuccessStatusCode;
@@ -86,14 +87,16 @@ public sealed class WebRequestService : IWebRequestService
         return results;
     }
 
-    public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
+    public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
     {
+        options ??= new();
+
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
         try
         {
             using HttpRequestMessage request = new(HttpMethod.Delete, uri);
-            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
+            PrepareRequests(request, headers, options);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -113,17 +116,19 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    public async Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool useCache = false)
+    public async Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
     {
+        options ??= new();
+
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage, useCache);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, options);
             HttpResponseMessage response = result.Response;
             response.EnsureSuccessStatusCode();
 
             string contentType = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
-            if (acceptImage)
+            if (options.AcceptImage)
             {
                 downloadPath += contentType switch
                 {
@@ -192,12 +197,14 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    public async Task<string?> GetWebAsync(Uri url, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false, bool logFailure = true)
+    public async Task<string?> GetWebAsync(Uri url, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
     {
+        options ??= new();
+
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, acceptJson, acceptImage: false, useCache);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, options);
             HttpStatusCode status = result.Response.StatusCode;
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
@@ -218,7 +225,7 @@ public sealed class WebRequestService : IWebRequestService
         }
         catch (Exception exception)
         {
-            if (logFailure)
+            if (options.LogFailure)
                 _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
 
             throw;
@@ -231,7 +238,8 @@ public sealed class WebRequestService : IWebRequestService
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, acceptJson: true, acceptImage: false, useCache: false);
+            WebRequestOptions options = new() { AcceptJson = true };
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, options);
             string responseContent = await result.Response.Content.ReadAsStringAsync();
 
             return new()
@@ -259,8 +267,10 @@ public sealed class WebRequestService : IWebRequestService
     }
 #endif
 
-    public async Task PostWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
+    public async Task PostWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
     {
+        options ??= new();
+
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
@@ -270,7 +280,7 @@ public sealed class WebRequestService : IWebRequestService
                 Content = httpContent
             };
 
-            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
+            PrepareRequests(request, headers, options);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -290,8 +300,10 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    public async Task PutWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
+    public async Task PutWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
     {
+        options ??= new();
+
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
@@ -301,7 +313,7 @@ public sealed class WebRequestService : IWebRequestService
                 Content = httpContent
             };
 
-            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
+            PrepareRequests(request, headers, options);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -321,8 +333,10 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    public async Task<string?> UploadAsync(Uri url, string file, string fileName, string filePath, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool useCache = false)
+    public async Task<string?> UploadAsync(Uri url, string file, string fileName, string filePath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
     {
+        options ??= new();
+
         try
         {
             byte[] fileBytes = await File.ReadAllBytesAsync(file);
@@ -336,7 +350,7 @@ public sealed class WebRequestService : IWebRequestService
                 Content = httpContent
             };
 
-            PrepareRequests(request, headers, acceptJson: acceptJson, useCache: useCache);
+            PrepareRequests(request, headers, options);
 
             using HttpResponseMessage response = await client.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -372,13 +386,13 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, bool acceptJson, bool acceptImage, bool useCache)
+    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, WebRequestOptions options)
     {
         int retries = 0;
         while (true)
         {
             using HttpRequestMessage request = new(HttpMethod.Get, url);
-            PrepareRequests(request, headers, acceptJson: acceptJson, acceptImage: acceptImage, useCache: useCache);
+            PrepareRequests(request, headers, options);
 
             HttpResponseMessage response = await client.SendAsync(request);
             if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries is >= MaxRetries)
@@ -405,21 +419,21 @@ public sealed class WebRequestService : IWebRequestService
         return TimeSpan.FromSeconds(double.Clamp(seconds, 0, MaxRetryDelaySeconds));
     }
 
-    private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool useCache = false)
+    private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers, WebRequestOptions options)
     {
         request.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
 
-        if (acceptImage && acceptJson)
-            throw new ArgumentException("Cannot accept both image and JSON content types.", nameof(acceptImage));
+        if (options.AcceptImage && options.AcceptJson)
+            throw new ArgumentException("Cannot accept both image and JSON content types.", nameof(options));
 
         // Manual to allow all image types.
-        if (acceptImage)
+        if (options.AcceptImage)
             request.Headers.Accept.Add(new("image/*"));
 
-        if (acceptJson)
+        if (options.AcceptJson)
             request.Headers.Accept.Add(new(MediaTypeJson));
 
-        if (!useCache)
+        if (!options.UseCache)
         {
             request.Headers.CacheControl = new() { NoCache = true };
             request.Headers.Pragma.Add(new("no-cache"));

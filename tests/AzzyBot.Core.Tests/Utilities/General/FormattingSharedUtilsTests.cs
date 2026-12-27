@@ -51,7 +51,7 @@ public sealed class FormattingSharedUtilsTests
 
     [Fact]
     public void ABooleanReadsInLowerCaseWhenAsked()
-        => Assert.Equal("enabled", FormattingSharedUtils.GetReadableBool(value: true, ReadableBools.EnabledDisabled, lower: true));
+        => Assert.Equal("enabled", FormattingSharedUtils.GetReadableBool(value: true, ReadableBools.EnabledDisabled, LetterCase.Lower));
 
     [Fact]
     public void ASanitisedAddressKeepsOnlySchemeHostAndPort()

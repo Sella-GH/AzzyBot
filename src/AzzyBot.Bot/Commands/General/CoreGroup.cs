@@ -16,6 +16,7 @@ using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Constants;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -54,7 +55,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     {
         _logger.CommandRequested(nameof(ForceChannelPermissionsCheckAsync), context.User.Username);
 
-        GuildEntity? guild = await _dbActions.ReadGuildAsync(_settings.ServerId, loadEverything: true);
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(_settings.ServerId, GuildIncludes.Everything);
         if (guild is null)
         {
             await context.RespondAsync(GeneralTextConstants.GuildNotFound);
@@ -92,7 +93,13 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         List<DiscordEmbed> embeds = [with(10)];
         if (string.IsNullOrWhiteSpace(command))
         {
-            foreach (KeyValuePair<string, List<CommandHelp>> pair in AzzyHelp.GetAllCommands(context.Extension.Commands, adminServer, approvedDebug, member))
+            AzzyHelpViewer viewer = new()
+            {
+                IsAdminServer = adminServer,
+                IsApprovedDebug = approvedDebug,
+                Member = member
+            };
+            foreach (KeyValuePair<string, List<CommandHelp>> pair in AzzyHelp.GetAllCommands(context.Extension.Commands, viewer))
             {
                 if (embeds.Count is 10)
                     break;
@@ -103,7 +110,13 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         }
         else
         {
-            CommandHelp helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, adminServer, approvedDebug, member);
+            AzzyHelpViewer viewer = new()
+            {
+                IsAdminServer = adminServer,
+                IsApprovedDebug = approvedDebug,
+                Member = member
+            };
+            CommandHelp helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, viewer);
             DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(helpCommand);
             embeds.Add(embed);
         }
