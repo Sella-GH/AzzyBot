@@ -35,7 +35,7 @@ public sealed record class AzuraAdminStationConfigModel
 
     /// <summary>
     /// This specifies the minimum time (in minutes) between a song playing on the radio and being available to request again.
-    /// AzuraCast returns <see langword="null"/> when the field is empty; <see langword="null"/> and 0 both mean no threshold.
+    /// AzuraCast returns <see langword="null"/> when the field is empty, and <see langword="null"/> and 0 both mean no threshold.
     /// </summary>
     public int? RequestThreshold { get; set; }
 }

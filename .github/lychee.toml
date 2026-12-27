@@ -1,0 +1,11 @@
+# The links that .github/workflows/links.yml leaves out, read by lychee (https://github.com/lycheeverse/lychee/blob/master/lychee.example.toml).
+# Every entry has a comment with its reason and its date.
+
+# Regular expressions for addresses
+exclude = [
+    # The site often refuses or times out, and docs/500-operations/050-hooks.md links it (2026-12-25)
+    '^https://www\.gnu\.org/',
+]
+
+# Regular expressions for the paths of files
+exclude_path = []

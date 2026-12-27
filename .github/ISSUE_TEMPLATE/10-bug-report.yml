@@ -1,20 +1,22 @@
 name : Bug report
 description : Create a bug report to help us fixing pesky bugs
-title : "[BUG]"
-labels : [bug]
+type : Bug
 assignees : Sella-GH
 body :
   - type : markdown
     attributes :
       value: |
         Thank you very much for reporting an issue regarding Azzy.
-        Please note that this form is only intended to be used for bug reports.
-        If you want to suggest a feature, please use the [following form](https://github.com/Sella-GH/AzzyBot/issues/new?assignees=Sella-GH&labels=enhancement&projects=&template=feature_request.yml&title=%5BFEATURE%5D).
+        This form is only for bug reports.
+        To suggest a feature, use the [feature request](https://github.com/Sella-GH/AzzyBot/issues/new?template=20-feature-request.yml), and for anything else the [chooser](https://github.com/Sella-GH/AzzyBot/issues/new/choose).
+
+        **An issue is public.** Leave out every key, host name and personal data, and write placeholders such as `<host>` and `<key>` instead.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzzyBot/blob/main/SECURITY.md) describes.
 
   - type : dropdown
-    id : azzy_version
+    id : azzy-version
     attributes :
-      label : "Azzy Bot Version"
+      label : "Azzy Bot version"
       description : "Which version of Azzy are you using? Ensure you're using the latest minor version of your line!"
       options :
         - "2.11.x"
@@ -35,7 +37,7 @@ body :
       required : true
 
   - type : dropdown
-    id : operating_system_arch
+    id : operating-system-arch
     attributes :
       label : "Architecture"
       description : "Which architecture are you using?"
@@ -46,9 +48,9 @@ body :
       required : true
 
   - type : dropdown
-    id: azura_channel
+    id: azuracast-channel
     attributes:
-      label: "AzuraCast Release Channel"
+      label: "AzuraCast release channel"
       description : "Which release channel of AzuraCast are you using?"
       options :
         - Rolling Release Channel
@@ -57,16 +59,16 @@ body :
       required: true
 
   - type : input
-    id : azura_version
+    id : azuracast-version
     attributes :
-      label : "AzuraCast Version"
+      label : "AzuraCast version"
       description : "Which version of AzuraCast are you currently running? You can find this in the footer of most pages."
       placeholder : "0.12.3 or Rolling Release #abcdefg (2020-01-01)"
 
   - type : dropdown
-    id : deploy_version
+    id : deployment-version
     attributes :
-      label : "Deployment Version"
+      label : "Deployment version"
       description : "Which deployment version are you using?"
       options :
         - Docker
@@ -75,9 +77,9 @@ body :
       required : true
 
   - type : dropdown
-    id : operating_system
+    id : operating-system
     attributes :
-      label : "Operating System"
+      label : "Operating system"
       description : "Which operating system are you using?"
       options :
         - Linux
@@ -87,28 +89,28 @@ body :
       required : true
 
   - type: input
-    id: operating_system_version
+    id: operating-system-version
     attributes:
-      label: "Operating System Version"
+      label: "Operating system version"
       description: "Which version of the operating system are you using?"
       placeholder: "e.g. Windows 11 Pro 23H2 Build 22635.3790 (use winver) // Debian 12.5 // MacOS 14.5"
     validations:
       required: true
 
   - type : input
-    id : bug_description
+    id : bug-description
     attributes :
-      label : "Describe The Bug"
+      label : "Describe the bug"
       description : "A clear and concise description of what the bug is.\nPlease make sure to provide as much information as possible."
       placeholder : "The bot crashes when [...]"
     validations :
       required : true
 
   - type : textarea
-    id : bug_reproducing
+    id : bug-reproduction
     attributes :
-      label : "Reproduction Steps"
-      description : "Steps to reproduce the behavior.\nIf applicable, add screenshots to help explain your issue"
+      label : "Reproduction steps"
+      description : "Steps to reproduce the behaviour.\nIf applicable, add screenshots to help explain your issue"
       placeholder : |
         1. Go to "..."
         2. Click on "..."
@@ -118,9 +120,9 @@ body :
       required : true
 
   - type : textarea
-    id : expected_behavior
+    id : expected-behaviour
     attributes :
-      label : "Expected Behavior"
+      label : "Expected behaviour"
       description : "A clear and concise description of what you expected to happen.\nPlease make sure to provide as much information as possible."
       placeholder : "I expected the bot to [...]"
     validations :
@@ -129,13 +131,23 @@ body :
   - type : textarea
     id : logs
     attributes :
-      label : "Relevant Log Output"
+      label : "Relevant log output"
       description : "If applicable, add relevant log output of the logging file to help explain your issue.\nPlease make sure to remove any sensitive information."
       render : shell
 
   - type : textarea
-    id : more_info
+    id : more-info
     attributes :
       label : "Additional information"
       description : "Add additional information if you want to provide some."
       placeholder : "I've also noticed that [...]"
+
+  - type : checkboxes
+    id : checks
+    attributes :
+      label : "Before you submit"
+      options :
+        - label : "I searched the [open and closed issues](https://github.com/Sella-GH/AzzyBot/issues?q=is%3Aissue) and found none for this bug."
+          required : false
+        - label : "I removed every key, host name and personal data from this issue."
+          required : true

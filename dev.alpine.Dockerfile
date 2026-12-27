@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked,id=apk-build-dev \
 WORKDIR /build
 
 # Restore layer: only invalidated by dependency/project-graph file changes
-# Keep in sync with the project list in AzzyBot.slnx — a new project needs its own COPY line here.
+# Keep in sync with the project list in AzzyBot.slnx, because a new project needs its own COPY line here.
 ARG CONFIG
 COPY ./Nuget.config ./Nuget.config
 COPY ./global.json ./global.json

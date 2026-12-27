@@ -1,15 +1,17 @@
-#Requires -Version 7.6
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
+    . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
+    $script:ReleasePlan = Join-Path $script:Scripts 'New-ReleasePlan.ps1'
 
-    $script:script = Join-Path $PSScriptRoot '../../scripts/New-ReleasePlan.ps1'
-
-    # A repository of its own with one commit. The settings of the machine must not sign, or ask for a name.
-    function New-TestRepository
+    function script:New-ReleaseRepository
     {
-        [OutputType([string])]
+        <#
+        .SYNOPSIS
+        A repository with a version and a changelog in its first commit, and the given tags on it.
+        #>
         [CmdletBinding()]
+        [OutputType([string])]
         param(
             [string]$Version = '2.12.0',
 
@@ -18,20 +20,12 @@ BeforeAll {
             [string[]]$Tag = @()
         )
 
-        $root = Join-Path $TestDrive ([guid]::NewGuid())
-        $null = New-Item -ItemType Directory -Path $root
-        $props = "<Project>`n  <PropertyGroup>`n    <Version>$Version</Version>`n  </PropertyGroup>`n</Project>"
-        Set-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Value $props
-        Set-Content -LiteralPath (Join-Path $root 'CHANGELOG.md') -Value $Changelog
-
-        git -C $root init --quiet --initial-branch=main
-        git -C $root config user.name Test
-        git -C $root config user.email test
-        git -C $root config commit.gpgsign false
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        $props = '<Project>', '  <PropertyGroup>', "    <Version>$Version</Version>", '  </PropertyGroup>', '</Project>'
+        $root = New-Repository 'release' @{ 'Directory.Build.props' = $props; 'CHANGELOG.md' = $Changelog }
+        # The settings of the machine must not sign a tag
         git -C $root config tag.gpgsign false
-        git -C $root config core.autocrlf false
-        git -C $root add --all
-        git -C $root commit --quiet --message First
         foreach ($name in $Tag)
         {
             git -C $root tag $name
@@ -40,10 +34,14 @@ BeforeAll {
         return $root
     }
 
-    function Get-Plan
+    function script:Get-Plan
     {
-        [OutputType([pscustomobject])]
+        <#
+        .SYNOPSIS
+        The plan for the commit that is checked out, with the notes in notes.md of the repository.
+        #>
         [CmdletBinding()]
+        [OutputType([pscustomobject])]
         param(
             [Parameter(Mandatory)]
             [string]$Root,
@@ -53,29 +51,19 @@ BeforeAll {
             [string[]]$PublishedTag = @()
         )
 
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
         $commit = git -C $Root rev-parse HEAD
         $notes = Join-Path $Root 'notes.md'
 
-        return & $script:script -Root $Root -Ref $Ref -Commit $commit -PublishedTag $PublishedTag -NotesPath $notes
-    }
-
-    # An older tag stands on a commit of its own
-    function Add-Commit
-    {
-        [CmdletBinding()]
-        param(
-            [Parameter(Mandatory)]
-            [string]$Root
-        )
-
-        git -C $Root commit --quiet --allow-empty --message Next
+        return & $script:ReleasePlan -Root $Root -Ref $Ref -Commit $commit -PublishedTag $PublishedTag -NotesPath $notes
     }
 }
 
 Describe 'New-ReleasePlan.ps1' {
     It 'gives the highest release every tag' {
-        $root = New-TestRepository -Version '2.12.0' -Tag 'v2.11.0', 'v2.11.1'
-        Add-Commit -Root $root
+        $root = New-ReleaseRepository -Version '2.12.0' -Tag 'v2.11.0', 'v2.11.1'
+        Add-RepositoryCommit $root
 
         $plan = Get-Plan -Root $root
 
@@ -98,8 +86,8 @@ Describe 'New-ReleasePlan.ps1' {
         # The tag of a prerelease holds nothing back
         @{ Version = '2.12.0'; Tag = @('v3.0.0-rc.1', 'v2.0.0-preview1.1'); Expected = @('2.12.0', '2.12', '2', 'latest'); Latest = $true }
     ) {
-        $root = New-TestRepository -Version $Version -Tag $Tag
-        Add-Commit -Root $root
+        $root = New-ReleaseRepository -Version $Version -Tag $Tag
+        Add-RepositoryCommit $root
 
         $plan = Get-Plan -Root $root
 
@@ -108,8 +96,8 @@ Describe 'New-ReleasePlan.ps1' {
     }
 
     It 'gives a prerelease only its own tag' {
-        $root = New-TestRepository -Version '3.0.0-rc.1' -Tag 'v2.11.1'
-        Add-Commit -Root $root
+        $root = New-ReleaseRepository -Version '3.0.0-rc.1' -Tag 'v2.11.1'
+        Add-RepositoryCommit $root
 
         $plan = Get-Plan -Root $root
 
@@ -121,7 +109,7 @@ Describe 'New-ReleasePlan.ps1' {
     It 'writes the section of the version with its heading as the notes' {
         $changelog = @(
             '## Unreleased', '', '## 2.12.0 - 2026-12-27', '### Fixes', '- A fix', '', '## 2.11.1 - 2026-06-18', '- Old')
-        $root = New-TestRepository -Changelog $changelog
+        $root = New-ReleaseRepository -Changelog $changelog
 
         $null = Get-Plan -Root $root
 
@@ -130,7 +118,7 @@ Describe 'New-ReleasePlan.ps1' {
     }
 
     It 'accepts a changelog without the Unreleased heading and a release branch' {
-        $root = New-TestRepository -Changelog '## 2.12.0 - 2026-12-27', '- A fix'
+        $root = New-ReleaseRepository -Changelog '## 2.12.0 - 2026-12-27', '- A fix'
 
         $plan = Get-Plan -Root $root -Ref 'refs/heads/release/2.12'
 
@@ -140,13 +128,13 @@ Describe 'New-ReleasePlan.ps1' {
     It 'refuses the ref <_>' -ForEach @(
         'refs/heads/dev/feature', 'refs/heads/rel/2.11.x', 'refs/heads/release', 'refs/tags/v2.12.0', 'refs/heads/mainline'
     ) {
-        $root = New-TestRepository
+        $root = New-ReleaseRepository
 
         { Get-Plan -Root $root -Ref $_ } | Should-Throw -ExceptionMessage 'A release starts from main*'
     }
 
     It 'refuses the version <_>' -ForEach @('2.12', '2.12.0.1', '02.12.0', '2.12.0-rc..1', '2.12.0+build', 'v2.12.0') {
-        $root = New-TestRepository -Version $_
+        $root = New-ReleaseRepository -Version $_
 
         { Get-Plan -Root $root } | Should-Throw -ExceptionMessage '*is not SemVer*'
     }
@@ -161,20 +149,20 @@ Describe 'New-ReleasePlan.ps1' {
             Message = "*entries under '## Unreleased'*"
         }
     ) {
-        $root = New-TestRepository -Changelog $Lines
+        $root = New-ReleaseRepository -Changelog $Lines
 
         { Get-Plan -Root $root } | Should-Throw -ExceptionMessage $Message
     }
 
     It 'refuses a tag on another commit' {
-        $root = New-TestRepository -Tag 'v2.12.0'
-        Add-Commit -Root $root
+        $root = New-ReleaseRepository -Tag 'v2.12.0'
+        Add-RepositoryCommit $root
 
         { Get-Plan -Root $root } | Should-Throw -ExceptionMessage '*is already on commit*'
     }
 
     It 'accepts the tag on this commit while its release is not published, as when a run is repeated' {
-        $root = New-TestRepository -Tag 'v2.12.0'
+        $root = New-ReleaseRepository -Tag 'v2.12.0'
 
         $plan = Get-Plan -Root $root -PublishedTag 'v2.11.1'
 
@@ -182,15 +170,16 @@ Describe 'New-ReleasePlan.ps1' {
     }
 
     It 'refuses a published release, also on its own commit' {
-        $root = New-TestRepository -Tag 'v2.12.0'
+        $root = New-ReleaseRepository -Tag 'v2.12.0'
 
         { Get-Plan -Root $root -PublishedTag 'v2.12.0' } | Should-Throw -ExceptionMessage '*is already published*'
     }
 
     It 'refuses a shallow clone, whose tags can be missing' {
-        $origin = New-TestRepository
-        Add-Commit -Root $origin
+        $origin = New-ReleaseRepository
+        Add-RepositoryCommit $origin
         $clone = Join-Path $TestDrive ([guid]::NewGuid())
+        $PSNativeCommandUseErrorActionPreference = $true
         # Git makes a shallow clone only of an address, and Linux takes a path alone for no address
         git clone --quiet --depth 1 ([uri]"file://$origin").AbsoluteUri $clone
 

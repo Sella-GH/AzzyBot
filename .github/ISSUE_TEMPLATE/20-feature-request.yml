@@ -1,29 +1,31 @@
-name : Feature requests
+name : Feature request
 description : Create a feature request to help us improving the discord bot.
-title : "[FEATURE]"
-labels : [enhancement]
+type : Feature
 assignees : Sella-GH
 body :
   - type : markdown
     attributes :
       value: |
         Thank you very much for suggesting a feature for Azzy.
-        Please note that this form is only intended to be used for feature requests.
-        If you want to report a bug, please use the [following form](https://github.com/Sella-GH/AzzyBot/issues/new?assignees=Sella-GH&labels=bug&projects=&template=bug_report.yml&title=%5BBUG%5D).
+        This form is only for feature requests.
+        To report a bug, use the [bug report](https://github.com/Sella-GH/AzzyBot/issues/new?template=10-bug-report.yml), and for anything else the [chooser](https://github.com/Sella-GH/AzzyBot/issues/new/choose).
+
+        **An issue is public.** Leave out every key, host name and personal data, and write placeholders such as `<host>` and `<key>` instead.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzzyBot/blob/main/SECURITY.md) describes.
 
   - type : textarea
     id : feature-description
     attributes :
-     label : "Explain Your Issue"
+     label : "Explain your issue"
      description : "A clear and concise description of what the issue is. You are able to link existing GitHub issues with a #."
      placeholder : "I'm always frustrated when [...]"
     validations :
      required : true
 
   - type : textarea
-    id : expected-behavior
+    id : expected-behaviour
     attributes :
-     label : "Describe Your Solution"
+     label : "Describe your solution"
      description : "A clear and concise description of what you want us to implement and what should happen."
      placeholder : "I would like to see [...]"
     validations :
@@ -32,15 +34,25 @@ body :
   - type : textarea
     id : alternatives
     attributes :
-     label : "Describe Alternative Solutions"
+     label : "Describe alternative solutions"
      description : "A clear and concise description of any alternative solution or feature you've considered."
      placeholder : "I've considered [...]"
     validations :
      required : true
-     
+
   - type : textarea
     id : more-info
     attributes :
-     label : "Additional Information"
+     label : "Additional information"
      description : "Add additional information if you want to provide some."
      placeholder : "I've also noticed that [...]"
+
+  - type : checkboxes
+    id : checks
+    attributes :
+      label : "Before you submit"
+      options :
+        - label : "I searched the [open and closed issues](https://github.com/Sella-GH/AzzyBot/issues?q=is%3Aissue) and found none for this feature."
+          required : false
+        - label : "I removed every key, host name and personal data from this issue."
+          required : true

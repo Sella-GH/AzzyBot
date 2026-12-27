@@ -13,7 +13,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPublishable>True</IsPublishable>
     <JsonSerializerIsReflectionEnabledByDefault>False</JsonSerializerIsReflectionEnabledByDefault> <!-- Source Generator for JSON -->
-    <MeziantouAnalysisMode>all-warnings</MeziantouAnalysisMode> <!-- Set Analyzer ruleset to default warning output -->
+    <MeziantouAnalysisMode>all-warnings</MeziantouAnalysisMode> <!-- Set the analyser ruleset to default warning output -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>
     <NuGetAuditMode>all</NuGetAuditMode>
     <Nullable>enable</Nullable>
@@ -68,7 +68,7 @@
     <!-- Garbage Collection -->
     <ServerGarbageCollection>True</ServerGarbageCollection>
 
-    <!-- Globalization -->
+    <!-- Globalisation -->
     <InvariantGlobalization>False</InvariantGlobalization>
   </PropertyGroup>
 

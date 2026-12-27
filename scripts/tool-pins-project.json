@@ -1,0 +1,41 @@
+{
+  "$comment": "The pinned tools of this project, in the form of tool-pins.json beside this file. Update-ToolPin.ps1 moves a pin. The bundle of CodeQL for macOS serves both architectures, and there is none for Windows on Arm.",
+  "codeql": {
+    "version": "2.27.7",
+    "repository": "github/codeql-action",
+    "tag": "codeql-bundle-v{0}",
+    "versionArguments": [
+      "version",
+      "--format=terse"
+    ],
+    "versionPattern": "^{0}$",
+    "wholeArchive": true,
+    "archives": {
+      "win-x64": {
+        "name": "codeql-bundle-win64.tar.gz",
+        "member": "codeql/codeql.exe",
+        "sha256": "567208220678647fa65691b3b697beea6d942c3c751bb3719575a36222929c56"
+      },
+      "linux-x64": {
+        "name": "codeql-bundle-linux64.tar.gz",
+        "member": "codeql/codeql",
+        "sha256": "3305b7323394d5a0e31b1804bdb6869ecb79417d14b8a7d1ae66e5fdc347ff60"
+      },
+      "linux-arm64": {
+        "name": "codeql-bundle-linux-arm64.tar.gz",
+        "member": "codeql/codeql",
+        "sha256": "aaee40ab6b257c31016322b850a069936075b45f3819c62efca9863df5e4203f"
+      },
+      "osx-x64": {
+        "name": "codeql-bundle-osx64.tar.gz",
+        "member": "codeql/codeql",
+        "sha256": "28d9d65c3f477c859927e6c1cc6b52ae9c8939b310876ab130e862634cdff4ad"
+      },
+      "osx-arm64": {
+        "name": "codeql-bundle-osx64.tar.gz",
+        "member": "codeql/codeql",
+        "sha256": "28d9d65c3f477c859927e6c1cc6b52ae9c8939b310876ab130e862634cdff4ad"
+      }
+    }
+  }
+}

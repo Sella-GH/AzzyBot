@@ -1,0 +1,58 @@
+name: Documentation
+description: A page, a readme or a comment is wrong, missing or unclear.
+type: Docs
+assignees: Sella-GH
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping to improve the documentation of Azzy.
+        For a problem of the program itself, pick another form in the [chooser](https://github.com/Sella-GH/AzzyBot/issues/new/choose).
+
+        **An issue is public.** Leave out every key, host name and personal data, and write placeholders such as `<host>` and `<key>` instead.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzzyBot/blob/main/SECURITY.md) describes.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Wrong, it does not match what the program does
+        - Missing, I could not find it
+        - Unclear, I did not understand it
+        - Broken, a link or a command does not work
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: Page
+      description: The address or the path of the page.
+      placeholder: docs/README.md
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: Quote the sentence or the command, and say what you expected to find.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Your suggestion
+      description: The text that you would write instead, if you have one.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Sella-GH/AzzyBot/issues?q=is%3Aissue) and found none for this page.
+          required: false
+        - label: I removed every key, host name and personal data from this issue.
+          required: true
