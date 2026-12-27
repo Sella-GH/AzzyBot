@@ -123,12 +123,12 @@ The bot uses a modular architecture with two main modules:
 
 ### Action Pinning
 - Every `uses:` of an external action or reusable workflow is pinned to a full commit SHA, with the version or branch in a comment (for example `# v6.1.0`)
-- The repository's Actions allowlist permits `korthout/backport-action` with `@*`, so a new SHA needs no settings change
+- The repository's Actions allowlist permits `korthout/backport-action` and the reusable workflow of `dotnet/arcade` in `docker.yml` with `@*`, so a new SHA needs no settings change
 
 ### CI/CD Process
 1. **Triggers**:
    - CodeQL for C# and for GitHub Actions run on every push except to `rel/**`, because both checks (`Analyze (csharp)`, `Analyze (actions)`) are required on `main`
-   - No workflow deletes old runs: a run records what happened, and deleting it also deletes its check runs, without which a pull request cannot merge
+   - No workflow except `docker.yml` deletes old runs: a run records what happened, and deleting it also deletes its check runs, without which a pull request cannot merge
    - SonarCloud runs on pushes that change `**.cs`, `**.csproj`, `**.json`, `**.props`, `**.slnx` or `**.yml`, except pushes by Dependabot, whose runs get no `SONAR_TOKEN`
    - Docker builds run on pushes to `dev/**`, `main` and `rel/**` that change code, `CHANGELOG.md` or a Dockerfile
    - HCL AppScan CodeSweep runs on pull requests
