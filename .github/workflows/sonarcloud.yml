@@ -4,24 +4,36 @@ on:
   push:
     branches-ignore:
     - rel/**
+    - release/**
     paths:
     - "**.cs"
     - "**.csproj"
     - "**.json"
     - "**.props"
-    - "**.sln"
+    - "**.slnx"
     - "**.yml"
   schedule:
-  # Once a day at 05:00 UTC
-  - cron: '0 5 * * *'
+  # Away from the start of the hour, when GitHub delays or drops scheduled runs
+  - cron: '17 5 * * *'
   workflow_dispatch:
+
+concurrency:
+  group: sonarcloud-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build And Analyze
     # Dependabot runs only get Dependabot secrets, so SONAR_TOKEN is empty there
+    # workflow-form: allow-actor - a push has no author of a pull request, and the secrets of a run depend on who pushed
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Only a push, a schedule or a person starts this workflow, so no stranger writes into the cache
+    cache-mode: write
+    environment:
+      name: sonar
+      deployment: false
     permissions:
       contents: read
     steps:
@@ -29,14 +41,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Restore .NET dependencies (cached)
         background: true
-        uses: ./.github/actions/dotnet-restore-cached
+        uses: $/.github/actions/dotnet-restore-cached
 
       - name: Cache SonarQube Cloud Packages
         background: true
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
@@ -45,7 +58,7 @@ jobs:
       - name: Cache SonarQube Cloud Scanner
         id: cache-sonar-scanner
         background: true
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ./.sonar/scanner
           key: ${{ runner.os }}-sonar-scanner
@@ -64,17 +77,8 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          ./.sonar/scanner/dotnet-sonarscanner begin /k:"Sella-GH_AzzyBot" /o:"sella-gh" /d:sonar.token="$SONAR_TOKEN" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.exclusions="extern/**/*, src/AzzyBot.Data/Migrations/**/*"
+          ./.sonar/scanner/dotnet-sonarscanner begin /k:"Sella-GH_AzzyBot" /o:"sella-gh" /d:sonar.token="${SONAR_TOKEN}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.exclusions="extern/**/*, src/AzzyBot.Data/Migrations/**/*"
 
           dotnet build ./src/AzzyBot.Bot/AzzyBot.Bot.csproj -c Release --no-incremental --no-restore --no-self-contained --ucr
 
-          ./.sonar/scanner/dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
-
-  cleanup:
-    name: Cleanup Runs
-    if: ${{ github.event_name == 'schedule' }}
-    permissions:
-      actions: write
-    uses: dotnet/arcade/.github/workflows/scheduled-action-cleanup-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main
-    with:
-      repository_owners: ${{ github.repository_owner }}
+          ./.sonar/scanner/dotnet-sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
