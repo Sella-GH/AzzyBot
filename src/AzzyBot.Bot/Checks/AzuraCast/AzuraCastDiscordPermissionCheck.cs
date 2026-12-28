@@ -99,21 +99,35 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         return memberRoleIds.Contains(instance.InstanceAdminRoleId);
     }
 
-    private string? CheckRoles(IReadOnlyList<AzuraCastDiscordPermission> permissions, AzuraCastPreferencesEntity instance, AzuraCastStationEntity? station, IReadOnlySet<ulong> memberRoleIds)
+    /// <summary>
+    /// Says whether a member with these roles has one of the permissions on a station that is already read.
+    /// </summary>
+    /// <param name="permissions">The permissions of the command, of which one is enough.</param>
+    /// <param name="instance">The preferences of the instance.</param>
+    /// <param name="station">The station with its preferences, or <see langword="null"/> when the command names none. Then only the admins of the instance have a permission.</param>
+    /// <param name="memberRoleIds">The roles of the member.</param>
+    public static bool IsAllowed(IReadOnlyList<AzuraCastDiscordPermission> permissions, AzuraCastPreferencesEntity instance, AzuraCastStationEntity? station, IReadOnlySet<ulong> memberRoleIds)
     {
+        ArgumentNullException.ThrowIfNull(permissions);
+        ArgumentNullException.ThrowIfNull(instance);
+        ArgumentNullException.ThrowIfNull(memberRoleIds);
+
         bool isInstanceAdmin = IsInstanceAdmin(instance, memberRoleIds);
         bool isStationAdmin = isInstanceAdmin || (station is not null && memberRoleIds.Contains(station.Preferences.StationAdminRoleId));
         bool isStationDj = isStationAdmin || (station is not null && memberRoleIds.Contains(station.Preferences.StationDjRoleId));
 
-        bool isAllowed = permissions.Any(permission => permission switch
+        return permissions.Any(permission => permission switch
         {
             AzuraCastDiscordPermission.InstanceAdminGroup => isInstanceAdmin,
             AzuraCastDiscordPermission.StationAdminGroup => isStationAdmin,
             AzuraCastDiscordPermission.StationDJGroup => isStationDj,
             _ => false
         });
+    }
 
-        if (isAllowed)
+    private string? CheckRoles(IReadOnlyList<AzuraCastDiscordPermission> permissions, AzuraCastPreferencesEntity instance, AzuraCastStationEntity? station, IReadOnlySet<ulong> memberRoleIds)
+    {
+        if (IsAllowed(permissions, instance, station, memberRoleIds))
             return null;
 
         AzuraCastDiscordPermission first = permissions[0];
