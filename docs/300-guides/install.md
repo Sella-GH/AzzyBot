@@ -90,7 +90,7 @@ Leave the other lines of the file as they are.
 | `ErrorChannelId` | The id of a channel on your home server, where the bot reports its errors |
 | `NotificationChannelId` | The id of a channel on your home server for notices, such as a new version |
 | `EncryptionKey` | Exactly 32 characters in quotes, with which the bot encrypts what it stores about AzuraCast |
-| `Password` | The password of the database in quotes, in the section `DatabaseSettings`. Add the line, because the file has none |
+| `Password` | The password of the database in quotes, in the section `DatabaseSettings` |
 
 This command prints 32 random characters for the encryption key:
 
@@ -98,8 +98,8 @@ This command prints 32 random characters for the encryption key:
 openssl rand -hex 16
 ```
 
-With version 2.11.2 and older, leave the line `Password` out.
-The section of the database then looks like this:
+The section of the database then looks like this.
+With version 2.11.2 and older, the file has no line `Password`, and you add none:
 
 ```json
 "DatabaseSettings": {

@@ -33,7 +33,8 @@ Join a voice channel yourself.
 
 Choose the `station` and the `mount-point`.
 The list of mount points shows the bitrate and the listeners, and marks the one that the bot plays with "(Currently Playing)".
-`volume` is optional and is 50 if you leave it out.
+`volume` is optional and counts only when no music plays yet.
+Without it the bot takes the volume that `/player change-volume` has saved, or 50.
 
 ### Or play a track
 
@@ -73,7 +74,7 @@ The bot is in your voice channel and you hear the music.
 
 Choose a channel, and the bot keeps a message there up to date with what it plays.
 Run the command without a channel to remove the message.
-From the first version after 2.11.2 on, the DJs and admins of the stations, the instance admins and the administrators of the server may run it.
+The DJs and admins of the stations, the instance admins and the administrators of the server may run it.
 
 ## Find the bot among the listeners
 

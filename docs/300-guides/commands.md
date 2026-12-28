@@ -76,6 +76,7 @@ The bot still asks for the role in the tables below.
 | `/core stats ping` | Shows how fast the bot answers |
 
 The commands of `/player` play music in a voice channel, as [Play music in a voice channel](play-music.md) shows.
+One of them, `/player streaming-nowplaying-embed`, is for DJs, admins of a station or of the instance, and administrators.
 
 A file for `/music upload-files` has at most 50 MB, is of the type AAC, FLAC, M4A, MP3, OGG, OPUS or WAV and has tags for performer and title.
 
