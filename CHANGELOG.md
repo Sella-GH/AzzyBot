@@ -12,6 +12,7 @@
 - Invalid settings are now detected before the database is migrated or any startup job runs
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
 - Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well
+- The bot is ready sooner after a start when it is on many servers
 - The bot shows dates in British English, such as 16/12/2026
 - The song history command reads a date with the day first, so 03/04/2026 is 3 April, and a date such as 2026-12-16 still works
 - The log files and the console write their times in ISO 8601 with the offset of the time zone
@@ -48,6 +49,8 @@
 - The bot does not start when `AllowedPrivateHosts` is a single name without square brackets, instead of ignoring it
 - A refused command also gets an answer while the bot reconnects to Discord and when the server has no AzuraCast instance anymore
 - A notice about an unused server goes to its owner when the bot cannot write to the admin channel, and the bot no longer leaves a server that no notice reached
+- The data of a server that the bot left is removed completely or not at all, also when the database fails in the middle
+- Outage notices, error reports and other messages of the bot also arrive after it has resumed its connection to Discord. Before, it sent none until the next restart or new connection
 
 ## 2.11.2 - 2026-12-28
 ### Before you update
