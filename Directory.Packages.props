@@ -28,7 +28,7 @@
 
   <!-- The analysers, which every project takes -->
   <ItemGroup>
-    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.364" />
+    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.365" />
     <GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <GlobalPackageReference Include="Roslynator.Analyzers" Version="5.1.1" />
     <GlobalPackageReference Include="Roslynator.CodeAnalysis.Analyzers" Version="5.1.1" />
