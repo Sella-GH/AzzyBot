@@ -1,5 +1,4 @@
 using System;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -7,7 +6,6 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
-using AzzyBot.Bot.Services.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
@@ -20,11 +18,10 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.AzuraCast;
 
-public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastApiService apiService, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzuraCustomQueueItem?>
+public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastApiService apiService, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzuraCustomQueueItem?>
 {
     private readonly ILogger<AzuraRequestJob> _logger = logger;
     private readonly IAzuraCastApiService _apiService = apiService;
-    private readonly ICronJobManager _cronJobManager = cronJobManager;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
@@ -76,13 +73,6 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             {
                 // Nothing in this block gets the token of the job, so this is a timeout, also while the bot stops.
                 throw new TimeoutException($"The song request {queueItem.RequestId} timed out.", exception);
-            }
-            catch (HttpRequestException)
-            {
-                queueItem.Timestamp = _timeProvider.GetUtcNow();
-                _cronJobManager.RunAzuraRequestJob(queueItem);
-
-                _logger.BackgroundServiceSongRequestRequeued(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)

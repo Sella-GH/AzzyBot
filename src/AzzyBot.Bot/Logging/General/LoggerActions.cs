@@ -52,9 +52,6 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} is waiting {Time} seconds")]
     public static partial void BackgroundServiceSongRequestWaiting(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId, int time);
 
-    [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} requeued")]
-    public static partial void BackgroundServiceSongRequestRequeued(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId);
-
     [LoggerMessage(LogLevel.Debug, "Song request {RequestId} from {GuildId}-{InstanceId}-{DatabaseId}-{StationId} finished")]
     public static partial void BackgroundServiceSongRequestFinished(this ILogger<AzuraRequestJob> logger, string requestId, int guildId, int instanceId, int databaseId, int stationId);
 

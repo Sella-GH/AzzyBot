@@ -36,7 +36,7 @@ public sealed record class AzuraCustomQueueItem
     /// <summary>
     /// The timestamp of when the song was requested.
     /// </summary>
-    public DateTimeOffset Timestamp { get; set; }
+    public DateTimeOffset Timestamp { get; init; }
 
     [SuppressMessage("Roslynator", "RCS1231:Make parameter ref read-only", Justification = "This is a constructor and does not allow referencing.")]
     public AzuraCustomQueueItem(ulong guildId, Uri uri, int stationId, string requestId, string songId, DateTimeOffset timestamp)

@@ -7,7 +7,6 @@ using AzzyBot.Bot.CronJobs.AzuraCast;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
-using AzzyBot.Bot.Services.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Services.General;
 
@@ -44,7 +43,7 @@ public sealed class AzuraRequestJobTests
         Fake(mockDbActions).Answer(nameof(IDbActions.ReadAzuraCastStationAsync), _ => Task.FromResult<AzuraCastStationEntity?>(station));
         Fake(mockDbActions).Answer(nameof(IDbActions.UpdateAzuraCastStationAsync), static args => FakeStoppedWork.ReturnAsync(args, result: true));
         Fake(mockDbActions).Answer(nameof(IDbActions.CreateAzuraCastStationRequestAsync), FakeStoppedWork.DoneAsync);
-        AzuraRequestJob job = new(new FakeLogger<AzuraRequestJob>(), stubApi, DispatchProxy.Create<ICronJobManager, FakeCalls>(), mockDbActions, DispatchProxy.Create<IDiscordBotService, FakeCalls>(), TimeProvider.System);
+        AzuraRequestJob job = new(new FakeLogger<AzuraRequestJob>(), stubApi, mockDbActions, DispatchProxy.Create<IDiscordBotService, FakeCalls>(), TimeProvider.System);
 
         await job.RunAsync(stubContext, stop.Token);
 
@@ -72,7 +71,7 @@ public sealed class AzuraRequestJobTests
         Fake(stubDbActions).Answer(nameof(IDbActions.ReadAzuraCastStationAsync), _ => Task.FromResult<AzuraCastStationEntity?>(station));
         IDiscordBotService mockBot = DispatchProxy.Create<IDiscordBotService, FakeCalls>();
         Fake(mockBot).Answer(nameof(IDiscordBotService.LogExceptionAsync), static _ => Task.CompletedTask);
-        AzuraRequestJob job = new(new FakeLogger<AzuraRequestJob>(), stubApi, DispatchProxy.Create<ICronJobManager, FakeCalls>(), stubDbActions, mockBot, TimeProvider.System);
+        AzuraRequestJob job = new(new FakeLogger<AzuraRequestJob>(), stubApi, stubDbActions, mockBot, TimeProvider.System);
 
         await job.RunAsync(stubContext, stop.Token);
 
@@ -89,7 +88,7 @@ public sealed class AzuraRequestJobTests
         Fake(stubDbActions).Answer(nameof(IDbActions.ReadAzuraCastStationAsync), static _ => Task.FromException<AzuraCastStationEntity?>(new TaskCanceledException()));
         IDiscordBotService mockBot = DispatchProxy.Create<IDiscordBotService, FakeCalls>();
         Fake(mockBot).Answer(nameof(IDiscordBotService.LogExceptionAsync), static _ => Task.CompletedTask);
-        AzuraRequestJob job = new(new FakeLogger<AzuraRequestJob>(), DispatchProxy.Create<IAzuraCastApiService, FakeCalls>(), DispatchProxy.Create<ICronJobManager, FakeCalls>(), stubDbActions, mockBot, TimeProvider.System);
+        AzuraRequestJob job = new(new FakeLogger<AzuraRequestJob>(), DispatchProxy.Create<IAzuraCastApiService, FakeCalls>(), stubDbActions, mockBot, TimeProvider.System);
 
         await job.RunAsync(stubContext, TestContext.Current.CancellationToken);
 
