@@ -47,16 +47,18 @@ public sealed class AzzyBotSettingsValidatorTests
         Assert.Equal(expected, Validate(settings).Succeeded);
     }
 
-    [Fact]
-    public void AServerIdOfZeroFails()
+    [Theory]
+    [InlineData(0, 2, 3, nameof(AzzyBotSettings.ServerId))]
+    [InlineData(1, 0, 3, nameof(AzzyBotSettings.ErrorChannelId))]
+    [InlineData(1, 2, 0, nameof(AzzyBotSettings.NotificationChannelId))]
+    public void AnIdOfZeroFails(ulong serverId, ulong errorChannelId, ulong notificationChannelId, string setting)
     {
-        AzzyBotSettings settings = Create("token");
-        settings.ServerId = 0;
+        AzzyBotSettings settings = Create("token") with { ServerId = serverId, ErrorChannelId = errorChannelId, NotificationChannelId = notificationChannelId };
 
         ValidateOptionsResult result = Validate(settings);
 
         Assert.True(result.Failed);
-        Assert.Contains(nameof(AzzyBotSettings.ServerId), Assert.Single(result.Failures), StringComparison.Ordinal);
+        Assert.Contains(setting, Assert.Single(result.Failures), StringComparison.Ordinal);
     }
 
     [Fact]

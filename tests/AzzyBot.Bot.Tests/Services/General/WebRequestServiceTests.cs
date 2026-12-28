@@ -50,9 +50,9 @@ public sealed class WebRequestServiceTests
 
     private static PrivateHostGuard CreateGuard(IReadOnlyList<string> allowedPrivateHosts)
     {
-        AzzyBotSettings settings = new() { BotToken = "token", ServerId = 1, ErrorChannelId = 2, NotificationChannelId = 0, AllowedPrivateHosts = allowedPrivateHosts };
+        AzzyBotSettings settings = new() { BotToken = "token", ServerId = 1, ErrorChannelId = 2, NotificationChannelId = 3, AllowedPrivateHosts = allowedPrivateHosts };
 
-        return new(new FakeLogger<PrivateHostGuard>(), Options.Create(settings), DispatchProxy.Create<IDiscordBotService, FakeUnusedService>());
+        return new(new FakeLogger<PrivateHostGuard>(), Options.Create(settings), DispatchProxy.Create<IDiscordBotService, FakeSendingBotService>());
     }
 
     private static async Task CallAsync(WebRequestService service, string method, CancellationToken cancellationToken)

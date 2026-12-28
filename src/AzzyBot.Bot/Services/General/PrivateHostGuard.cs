@@ -137,7 +137,7 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
         if (_loggedHosts.TryAdd(host, value: true))
             _logger.PrivateHostRefused(host, addresses, nameof(AzzyBotSettings.AllowedPrivateHosts));
 
-        if (_notificationChannelId is 0 || _notifiedHosts.Count is >= MaxNotifiedHosts || !_notifiedHosts.TryAdd(host, value: true))
+        if (_notifiedHosts.Count is >= MaxNotifiedHosts || !_notifiedHosts.TryAdd(host, value: true))
             return;
 
         bool sent = await _botService.SendMessageAsync(_notificationChannelId, $"I did not connect to `{host}`, because it leads to an address that is not public: `{addresses}`. If an AzuraCast instance that I should use runs there, add the IP address to `{nameof(AzzyBotSettings.AllowedPrivateHosts)}` in the settings file and restart me. Add the name instead only if you control its DNS, because whoever does can point it at any address in my network.");

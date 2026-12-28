@@ -1,5 +1,6 @@
 ## Unreleased
 ### Breaking changes
+- The bot does not start while `ServerId`, `ErrorChannelId` or `NotificationChannelId` is 0, and names the setting. Until now a bot without a notification channel sent the notices about new versions to the system channel of your home server
 - The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it
 - A bot that you run without Docker reads its `Settings` and `Certificates` folders and writes its `Logs` folder next to the program, no longer in the folder from which you start it
 
@@ -51,7 +52,6 @@
 - The password of the client certificate for the database, `SslPassword`, is used as you write it in the settings
 - The report about an answer of AzuraCast that the bot cannot read names the endpoint and no longer holds the answer itself
 - The address of an AzuraCast instance is stored without a user name and password, only with its scheme, host and port
-- A `ServerId` of 0 is refused at the start with a message that names the setting
 - The option `remove-old` of `dj switch-playlist` says that it defaults to No
 - A request whose answer is larger than 256 MB fails like other failed requests
 - The new setting `LavalinkUseTls` connects to a Lavalink server over HTTPS, and it is off unless you switch it on

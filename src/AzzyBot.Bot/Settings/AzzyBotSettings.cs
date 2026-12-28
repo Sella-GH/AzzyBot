@@ -25,22 +25,15 @@ public sealed record class AzzyBotSettings
     /// <summary>
     /// The error channel id where the bot will send error messages.
     /// </summary>
-    /// <remarks>
-    /// 0 does not switch the reports off: an error still reaches the log, but sending its report then fails.
-    /// </remarks>
     [Required]
-    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
+    [Range(1d, ulong.MaxValue, ErrorMessage = "The ErrorChannelId has to be the id of a channel on your home server and cannot be 0.")]
     public required ulong ErrorChannelId { get; set; }
 
     /// <summary>
     /// The notification channel id where the bot will send notifications.
     /// </summary>
-    /// <remarks>
-    /// With 0, a notice about a new version goes to the system channel of the home server and a refused private address only reaches the log.
-    /// The notices about servers that add or remove the bot cannot be sent then, and the attempt ends in an error.
-    /// </remarks>
     [Required]
-    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
+    [Range(1d, ulong.MaxValue, ErrorMessage = "The NotificationChannelId has to be the id of a channel on your home server and cannot be 0.")]
     public required ulong NotificationChannelId { get; set; }
 
     /// <summary>

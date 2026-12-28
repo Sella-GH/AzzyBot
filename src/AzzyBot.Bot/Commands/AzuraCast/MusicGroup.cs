@@ -291,10 +291,10 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        await SendNowPlayingWithArtworkAsync(context, azuraCast, azuraCastStation, nowPlaying, apiKey, playlistName);
+        await SendNowPlayingWithArtworkAsync(context, nowPlaying, apiKey, playlistName);
     }
 
-    private async Task SendNowPlayingWithArtworkAsync(SlashCommandContext context, AzuraCastEntity azuraCast, AzuraCastStationEntity azuraCastStation, AzuraNowPlayingData nowPlaying, string apiKey, string? playlistName)
+    private async Task SendNowPlayingWithArtworkAsync(SlashCommandContext context, AzuraNowPlayingData nowPlaying, string apiKey, string? playlistName)
     {
         string artUri = nowPlaying.NowPlaying.Song.Art;
         int artIdStart = artUri.LastIndexOf('/', StringComparison.Ordinal) + 1;
@@ -303,7 +303,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         // The download adds the extension that fits the type of the answer.
         using TemporaryFolder folder = new();
         string filePath = await _azuraCastApi.DownloadSongArtworkAsync(new(artUri), apiKey, Path.Join(folder.FullName, "artwork"));
-        string fileName = $"{artId}{Path.GetExtension(filePath)}";
+        string fileName = artId + Path.GetExtension(filePath);
 
         await using FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new();

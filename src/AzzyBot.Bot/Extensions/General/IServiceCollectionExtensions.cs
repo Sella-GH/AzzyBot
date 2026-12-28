@@ -172,7 +172,9 @@ public static class IServiceCollectionExtensions
             services.ConfigureLavalink(config =>
             {
                 string defaultHost = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
-                string host = (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost)) ? defaultHost : musicSettings.LavalinkHost;
+                string host = (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost))
+                    ? defaultHost
+                    : musicSettings.LavalinkHost;
                 int port = (musicSettings.LavalinkPort is 0) ? 2333 : musicSettings.LavalinkPort;
                 string scheme = (musicSettings.LavalinkUseTls) ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 

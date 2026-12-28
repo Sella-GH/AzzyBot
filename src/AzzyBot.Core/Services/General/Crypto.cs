@@ -9,7 +9,9 @@ public static class Crypto
 {
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    // Whoever uses the stored key holds this lock until the work with it is done, so a replaced key is cleared only when nobody uses it.
+    /// <summary>
+    /// Whoever uses the stored key holds this lock until the work with it is done, so a replaced key is cleared only when nobody uses it.
+    /// </summary>
     private static readonly Lock KeyLock = new();
     private static byte[] EncryptionKey = new byte[32];
 

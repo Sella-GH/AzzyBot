@@ -109,26 +109,6 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
         if (_updaterSettings.DisplayInstructions)
             embeds.Add(EmbedBuilder.BuildAzzyUpdatesInstructionsEmbed());
 
-        DiscordGuild? discordGuild = _botService.GetDiscordGuild();
-        if (discordGuild is null)
-        {
-            _logger.DiscordItemNotFound(nameof(DiscordGuild), _botSettings.ServerId);
-            return;
-        }
-
-        ulong channelId = _botSettings.NotificationChannelId;
-        if (channelId is 0)
-        {
-            DiscordChannel? discordChannel = await discordGuild.GetSystemChannelAsync();
-            if (discordChannel is null)
-            {
-                _logger.DiscordItemNotFound(nameof(DiscordChannel), _botSettings.ServerId);
-                return;
-            }
-
-            channelId = discordChannel.Id;
-        }
-
-        await _botService.SendMessageAsync(channelId, embeds: embeds);
+        await _botService.SendMessageAsync(_botSettings.NotificationChannelId, embeds: embeds);
     }
 }

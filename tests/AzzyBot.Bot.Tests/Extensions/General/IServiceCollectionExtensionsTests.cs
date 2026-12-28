@@ -120,10 +120,8 @@ public sealed class IServiceCollectionExtensionsTests
     [Fact]
     public async Task TheHttpClientRefusesAPrivateAddressAsync()
     {
-        // Without a notification channel the refusal is only logged, so nothing is sent to Discord.
-        Dictionary<string, string?> settings = ValidSettings();
-        settings["AzzyBotSettings:NotificationChannelId"] = "0";
-        using NeverStartedHost host = CreateHost(settings);
+        // The bot is not connected, so the message about the refusal is not sent.
+        using NeverStartedHost host = CreateHost(ValidSettings());
         using HttpClient client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(SoftwareSharedUtils.GetAppName);
 
         HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(async () => await client.GetAsync(new Uri("http://127.0.0.1:9/"), TestContext.Current.CancellationToken));

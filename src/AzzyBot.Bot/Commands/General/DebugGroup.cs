@@ -218,6 +218,27 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         await context.DeferResponseAsync(ephemeral: true);
 
         AzzyDebugWebRequest request = await _webRequestService.DebugGetWebAsync(url);
+        string description = DescribeRequest(request);
+
+        if (string.IsNullOrEmpty(request.Content))
+        {
+            await context.EditResponseAsync(description);
+            return;
+        }
+
+        string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{_timeProvider.GetUtcNow():yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, "response.txt");
+        await FileSharedUtils.WriteToFileAsync(filePath, request.Content);
+        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        DiscordInteractionResponseBuilder builder = new();
+        builder.WithContent(description);
+        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
+        await context.EditResponseAsync(builder.AsEphemeral());
+    }
+
+    private static string DescribeRequest(AzzyDebugWebRequest request)
+    {
         StringBuilder stringBuilder = new();
         stringBuilder.AppendLine(CultureConstants.UserText, $"Request Uri: {request.RequestUri}");
         stringBuilder.AppendLine(CultureConstants.UserText, $"Method: {request.Method}");
@@ -236,20 +257,6 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
         stringBuilder.AppendLine(CultureConstants.UserText, $"Retries: {request.Retries}");
 
-        if (string.IsNullOrEmpty(request.Content))
-        {
-            await context.EditResponseAsync(stringBuilder.ToString());
-            return;
-        }
-
-        string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{_timeProvider.GetUtcNow():yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
-        using TemporaryFolder folder = new();
-        string filePath = Path.Join(folder.FullName, "response.txt");
-        await FileSharedUtils.WriteToFileAsync(filePath, request.Content);
-        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordInteractionResponseBuilder builder = new();
-        builder.WithContent(stringBuilder.ToString());
-        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder.AsEphemeral());
+        return stringBuilder.ToString();
     }
 }
