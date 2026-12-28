@@ -75,7 +75,7 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
         ArgumentNullException.ThrowIfNull(context);
 
         // Connect to the checked addresses and never to the name again, because the next answer for it can be another one
-        IPAddress[] addresses = await ResolveAsync(context.DnsEndPoint.Host, cancellationToken);
+        IPAddress[] addresses = await ResolveAsync(context.DnsEndPoint.Host, cancellationToken: cancellationToken);
 
         Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
@@ -91,7 +91,7 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
         }
     }
 
-    public async Task<IPAddress[]> ResolveAsync(string host, CancellationToken cancellationToken = default)
+    public async Task<IPAddress[]> ResolveAsync(string host, bool reportsRefusal = true, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
 
@@ -106,7 +106,8 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
         if (refused.Length is 0)
             return addresses;
 
-        await ReportRefusalAsync(host, refused);
+        if (reportsRefusal)
+            await ReportRefusalAsync(host, refused);
 
         throw PrivateHostException.ForHost(host);
     }

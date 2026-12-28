@@ -9,5 +9,5 @@ namespace AzzyBot.Bot.Services.Interfaces;
 public interface IPrivateHostGuard
 {
     ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken);
-    Task<IPAddress[]> ResolveAsync(string host, CancellationToken cancellationToken = default);
+    Task<IPAddress[]> ResolveAsync(string host, bool reportsRefusal = true, CancellationToken cancellationToken = default);
 }

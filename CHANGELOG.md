@@ -1,3 +1,20 @@
+## 2.11.3 - 2026-12-28
+### Before you update
+- Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file. Without it the bot works, but only the link itself is checked and not where it leads
+  - If your AzuraCast installation has a private address, add its IP address to `ALLOWED_PRIVATE_ADDRESSES` in this block, otherwise `player play-mount` finds no music
+  - If Lavalink finds no names after the update, add the IP address of your DNS server there too. This happens when that address is private, with Docker 27 or older or when you set the DNS server for the container yourself
+- `player play` and `player play-mount` play a link with a private address only if `AllowedPrivateHosts` lists the host. Every member who can use `player play` can then open that host
+
+### Fixes
+Please update. Up to 2.11.2:
+- Members who can use `player play` could lead Lavalink to addresses in the network of the bot
+- After the bot resumed its connection to Discord, it sent no outage notices, error reports or other messages until the next restart or new connection, and `admin change-bot-status` failed
+- With Lavalink 4.3.0 the bot logged the error "Timeout must be greater than 0" each time it connected to Lavalink
+
+### Improvements
+- `music upload-files` uses only the name of the attached file, without folders
+- `music now-playing` stores the cover of a song under a fixed name until it is sent
+
 ## 2.11.2 - 2026-12-28
 ### Before you update
 - The bot connects only to AzuraCast instances with a public address, unless the new setting `AllowedPrivateHosts` lists the host. Without that it treats the instance as offline, and the log and your notification channel name the host and its address

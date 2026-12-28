@@ -146,7 +146,9 @@ public static class IServiceCollectionExtensions
                 config.BaseAddress = baseAddress;
                 config.Label = "AzzyBot";
                 config.ReadyTimeout = TimeSpan.FromSeconds(30);
-                config.ResumptionOptions = new(TimeSpan.Zero);
+
+                // The library asks Lavalink for a resumable session unless the timeout is null.
+                config.ResumptionOptions = new(timeout: null);
             });
             services.AddSingleton<IMusicStreamingService, MusicStreamingService>();
         }

@@ -45,9 +45,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     private readonly IDbActions _dbActions = dbActions;
     private readonly DiscordClient _client = client;
 
-    private bool CheckIfClientIsConnected
-        => _client.AllShardsConnected;
-
     public async Task<bool> CheckChannelPermissionsAsync(DiscordMember member, ulong channelId, DiscordPermissions permissions)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -290,12 +287,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     public async Task RespondToChecksExceptionAsync(ChecksFailedException ex, SlashCommandContext context)
     {
-        if (!CheckIfClientIsConnected)
-        {
-            _logger.BotNotConnected();
-            return;
-        }
-
         ArgumentNullException.ThrowIfNull(ex);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild);
@@ -474,14 +465,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
     {
         if (reset)
         {
-            await _client.UpdateStatusAsync(new DiscordActivity("Music", DiscordActivityType.ListeningTo), DiscordUserStatus.Online);
+            await _client.UpdateStatusAsync(new DiscordActivity("Music", DiscordActivityType.ListeningTo), DiscordUserStatus.Online, shardId: 0);
             return;
         }
 
         DiscordActivity activity = SetBotStatusActivity(type, doing, url);
         DiscordUserStatus newStatus = SetBotStatusUserStatus(status);
 
-        await _client.UpdateStatusAsync(activity, newStatus);
+        // The bot has one shard. Without its number the call fails after a resumed connection, because DSharpPlus still counts it as closed.
+        await _client.UpdateStatusAsync(activity, newStatus, shardId: 0);
     }
 
     public DiscordActivity SetBotStatusActivity(int type, string doing, Uri? url)
@@ -708,12 +700,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     private async Task<bool> SendMessageCoreAsync(Func<DiscordMessageBuilder, Task> sendAction, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, IMention[]? mentions = null)
     {
-        if (!CheckIfClientIsConnected)
-        {
-            _logger.BotNotConnected();
-            return false;
-        }
-
         DiscordMessageBuilder builder = new();
 
         if (!string.IsNullOrWhiteSpace(content))
@@ -761,7 +747,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             await sendAction(builder);
             success = true;
         }
-        catch (Exception e) when (e is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
+        catch (Exception e) when (e is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException or HttpRequestException or TaskCanceledException)
         {
             _logger.UnableToSendMessage(e.Message);
         }
