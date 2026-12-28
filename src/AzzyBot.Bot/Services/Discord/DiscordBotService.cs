@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Security;
 using System.Text;
 using System.Text.Json;
@@ -215,7 +216,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             {
                 discordMessage = await AcknowledgeExceptionAsync(context);
             }
-            catch (DiscordException answerException)
+            catch (Exception answerException) when (answerException is DiscordException or HttpRequestException or OperationCanceledException)
             {
                 // The report goes to the error channel even when the user gets no answer.
                 _logger.UnableToSendMessage(answerException.ToString());
