@@ -647,19 +647,25 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             showPlaylistInEmbed = false;
         }
 
-        bool changesPreferences = adminGroup is not null || djGroup is not null || uploadChannel is not null || requestsChannel is not null || !string.IsNullOrWhiteSpace(uploadPath) || showPlaylistInEmbed is not null;
-        AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
-        bool isStored = await AzuraCastStationModification.StoreAsync(_dbActions, guild.Id, station, stationUpdate, async number =>
+        AzuraCastStationUpdate stationUpdate = new()
         {
-            if (changesPreferences)
-                await UpdateStationPreferencesAsync(guild, number, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylistInEmbed);
-        });
+            NewStationId = stationId,
+            ApiKey = apiKey,
+            StationAdminRoleId = adminGroup?.Id,
+            StationDjRoleId = djGroup?.Id,
+            FileUploadChannelId = uploadChannel?.Id,
+            FileUploadPath = uploadPath,
+            RequestsChannelId = requestsChannel?.Id,
+            ShowPlaylistInNowPlaying = showPlaylistInEmbed
+        };
 
-        if (!isStored)
+        if (!await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate))
         {
             await RefuseAsync(context, GeneralTextConstants.ConfigStationNotModified);
             return;
         }
+
+        CheckNewChannels(guild, [requestsChannel, uploadChannel]);
 
         bool isStationChanged = stationId is not null || !string.IsNullOrWhiteSpace(apiKey);
 
@@ -684,13 +690,6 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await RefuseAsync(context, refusal);
 
         return true;
-    }
-
-    private async Task UpdateStationPreferencesAsync(DiscordGuild guild, int station, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, bool? showPlaylistInEmbed)
-    {
-        await _dbActions.UpdateAzuraCastStationPreferencesAsync(guild.Id, station, adminGroup?.Id, djGroup?.Id, uploadChannel?.Id, nowPlayingEmbedChannelId: null, nowPlayingEmbedMessageId: null, requestsChannel?.Id, uploadPath, showPlaylistInEmbed);
-
-        CheckNewChannels(guild, [requestsChannel, uploadChannel]);
     }
 
     /// <summary>
