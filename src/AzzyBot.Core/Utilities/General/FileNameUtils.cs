@@ -11,7 +11,7 @@ public static class FileNameUtils
     private const int ZeroWidthJoiner = 0x200D;
 
     /// <summary>
-    /// Reduces a file name from a user to its last path segment the way AzuraCast stores the path of an uploaded file.
+    /// Reduces a file name from a user to its last path segment without invisible characters.
     /// A slash and a backslash both separate segments, control, format, private use and unassigned characters are removed, and an empty segment, a dot or two dots is refused.
     /// </summary>
     /// <param name="name">The name as the user gave it.</param>
@@ -23,7 +23,6 @@ public static class FileNameUtils
         if (name is null)
             return false;
 
-        // AzuraCast normalises the path of an upload in backend/src/Flysystem/Normalizer/WhitespacePathNormalizer.php at commit 71fa236.
         ReadOnlySpan<char> segment = name.AsSpan(name.AsSpan().LastIndexOfAny('/', '\\') + 1);
         StringBuilder builder = new(segment.Length);
         Span<char> buffer = stackalloc char[2];

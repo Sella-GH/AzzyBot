@@ -56,7 +56,7 @@
 - A request whose answer is larger than 256 MB fails like other failed requests
 - The new setting `LavalinkUseTls` connects to a Lavalink server over HTTPS, and it is off unless you switch it on
 - Temporary files are also deleted when a command or a report fails
-- The files that the bot attaches to one message stay within the size limit of Discord together
+- The files of a report or a notice that the bot sends to a channel stay within the size limit of Discord together
 - `music upload-files` accepts an extension in capitals, such as `.MP3`, and removes invisible characters from the file name
 - `player play` and `player play-mount` play at the volume that you choose, and at the saved one when you choose none
 - The log no longer shows an error when the bot connects to Lavalink 4.3.0

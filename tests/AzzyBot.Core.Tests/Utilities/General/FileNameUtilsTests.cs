@@ -15,7 +15,7 @@ public sealed class FileNameUtilsTests
     [InlineData("a\u200Bb.mp3", "ab.mp3")]
     [InlineData("a\uE000b.mp3", "ab.mp3")]
     [InlineData("a\u0378b.mp3", "ab.mp3")]
-    public void AFileNameKeepsItsLastPartAsAzuraCastStoresIt(string name, string expected)
+    public void AFileNameKeepsItsLastPartWithoutInvisibleCharacters(string name, string expected)
     {
         Assert.True(FileNameUtils.TryGetSafeFileName(name, out string? safeName));
         Assert.Equal(expected, safeName);
