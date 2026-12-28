@@ -267,11 +267,11 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 SerializableException serializableException = new(exception);
                 string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
                 string exceptionJson = JsonSerializer.Serialize(serializableException, JsonSourceGen.Default.SerializableException);
-                string exceptionFileName = $"AzzyBotException_{fileTimestamp}.json";
-                string exceptionTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(exceptionJson, exceptionFileName, CancellationToken.None);
+                using TemporaryFolder folder = new();
+                string exceptionFilePath = Path.Join(folder.FullName, $"AzzyBotException_{fileTimestamp}.json");
+                await FileSharedUtils.WriteToFileAsync(exceptionFilePath, exceptionJson, CancellationToken.None);
 
-                messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exceptionTemporaryFilePath]);
-                FileSharedUtils.DeleteFile(exceptionTemporaryFilePath);
+                messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exceptionFilePath]);
             }
             else
             {

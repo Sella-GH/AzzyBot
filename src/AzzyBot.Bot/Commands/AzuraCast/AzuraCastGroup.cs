@@ -356,7 +356,9 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         }
 
         string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}_{logName}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}.log");
-        string filePath = await FileSharedUtils.CreateTemporaryFileAsync(systemLog.Content, fileName);
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, "system.log");
+        await FileSharedUtils.WriteToFileAsync(filePath, systemLog.Content);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new()
         {
@@ -364,8 +366,6 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         };
         builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
         await context.EditResponseAsync(builder);
-
-        FileSharedUtils.DeleteFile(filePath);
     }
 
     [Command("get-station-logs")]
@@ -420,7 +420,9 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         }
 
         string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{azuraCastStation.StationId}_{logName}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}.log");
-        string filePath = await FileSharedUtils.CreateTemporaryFileAsync(stationLog.Content, fileName);
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, "station.log");
+        await FileSharedUtils.WriteToFileAsync(filePath, stationLog.Content);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new()
         {
@@ -428,8 +430,6 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         };
         builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
         await context.EditResponseAsync(builder);
-
-        FileSharedUtils.DeleteFile(filePath);
     }
 
     [Command("hardware-stats")]

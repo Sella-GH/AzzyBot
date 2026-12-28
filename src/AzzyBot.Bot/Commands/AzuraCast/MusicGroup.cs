@@ -141,14 +141,14 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             .Reverse()];
 
         string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}-{azuraCastStation.StationId}_SongHistory_{dateStringFile}.csv");
-        string filePath = FileSharedUtils.CreateCsvFile(exportHistory, fileName);
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, "history.csv");
+        FileSharedUtils.CreateCsvFile(exportHistory, filePath);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new();
         builder.WithContent($"Here is the song history for station **{stationName}** on **{dateText}**.");
         builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
         await context.EditResponseAsync(builder);
-
-        FileSharedUtils.DeleteFile(filePath);
     }
 
     [Command("get-songs-in-playlist")]
@@ -217,14 +217,14 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     private static async Task SendSongsInPlaylistAsync(SlashCommandContext context, AzuraCastEntity azuraCast, AzuraCastStationEntity azuraCastStation, AzuraPlaylist playlist, IEnumerable<AzuraSongBasicData> songs)
     {
         string fileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}-{azuraCastStation.StationId}_PlaylistSongs_{playlist.ShortName}.csv");
-        string filePath = FileSharedUtils.CreateCsvFile(songs, fileName);
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, "songs.csv");
+        FileSharedUtils.CreateCsvFile(songs, filePath);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new();
         builder.WithContent($"Here are the songs in playlist **{playlist.Name}**.");
         builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
         await context.EditResponseAsync(builder);
-
-        FileSharedUtils.DeleteFile(filePath);
     }
 
     [Command("now-playing")]
@@ -300,15 +300,12 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         int artIdStart = artUri.LastIndexOf('/', StringComparison.Ordinal) + 1;
         string artId = artUri[artIdStart..];
 
-        // Create and then replace the file path, because we don't know if it's only .jpg or else.
-        string filePath = Path.Combine(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{artId}"));
-        filePath = await _azuraCastApi.DownloadSongArtworkAsync(new(artUri), apiKey, filePath);
+        // The download adds the extension that fits the type of the answer.
+        using TemporaryFolder folder = new();
+        string filePath = await _azuraCastApi.DownloadSongArtworkAsync(new(artUri), apiKey, Path.Join(folder.FullName, "artwork"));
+        string fileName = $"{artId}{Path.GetExtension(filePath)}";
 
-        int fileTypeStart = filePath.LastIndexOf('.', StringComparison.Ordinal) + 1;
-        string fileType = filePath[fileTypeStart..];
-        string fileName = $"{artId}.{fileType}";
-
-        FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        await using FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordMessageBuilder builder = new();
         builder.AddFile(fileName, artStream);
 
@@ -318,9 +315,6 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         builder.AddEmbed(embed);
 
         await context.EditResponseAsync(builder);
-
-        await artStream.DisposeAsync();
-        FileSharedUtils.DeleteFile(filePath);
     }
 
     [Command("search-song")]
@@ -532,14 +526,15 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
 
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
-        string filePath = Path.Join(Path.GetTempPath(), string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}_{azuraCast.GuildId}-{azuraCast.Id}-{azuraCastStation.Id}_{fileName}"));
+        // The name of the user can hold characters that the file system here refuses, so only its extension is taken.
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, $"upload{Path.GetExtension(fileName)}");
         await _webRequest.DownloadAsync(new(file.Url), filePath);
 
         AzuraFileCompliance compliance = await AzuraFileChecker.FileIsCompliantAsync(filePath);
         if (!compliance.IsCompliant)
         {
             await context.EditResponseAsync(DescribeMissingTags(compliance));
-            FileSharedUtils.DeleteFile(filePath);
             return;
         }
 
@@ -578,7 +573,5 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         DiscordEmbed embed = EmbedBuilder.BuildAzuraCastUploadFileEmbed(uploadedFile, fileSize, azuraStation.Name, artUrl);
 
         await context.EditResponseAsync(embed);
-
-        FileSharedUtils.DeleteFile(filePath);
     }
 }

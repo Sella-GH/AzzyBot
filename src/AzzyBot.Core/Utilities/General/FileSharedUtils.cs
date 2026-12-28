@@ -14,13 +14,10 @@ namespace AzzyBot.Core.Utilities.General;
 
 public static class FileSharedUtils
 {
-    public static string CreateCsvFile<T>(IEnumerable<T> content, string? path = null) where T : ISepParsable<T>
+    public static void CreateCsvFile<T>(IEnumerable<T> content, string path) where T : ISepParsable<T>
     {
         ArgumentNullException.ThrowIfNull(content);
-
-        string filePath = (!string.IsNullOrEmpty(path))
-            ? Path.Combine(Path.GetTempPath(), Path.GetFileName(path))
-            : Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         using SepWriter writer = Sep.New(',').Writer(static options => options with
         {
@@ -28,29 +25,9 @@ public static class FileSharedUtils
             Escape = true,
             WriteHeader = true
         })
-            .ToFile(filePath);
+            .ToFile(path);
 
         writer.WriteRecords(content);
-
-        return filePath;
-    }
-
-    public static Task<string> CreateTemporaryFileAsync(string content, string? fileName = null, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(content);
-
-        return CreateTemporaryFileCoreAsync(content, fileName, cancellationToken);
-    }
-
-    private static async Task<string> CreateTemporaryFileCoreAsync(string content, string? fileName, CancellationToken cancellationToken)
-    {
-        string temporaryFilePath = (!string.IsNullOrEmpty(fileName))
-            ? Path.Combine(Path.GetTempPath(), Path.GetFileName(fileName))
-            : Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-
-        await File.WriteAllTextAsync(temporaryFilePath, content, cancellationToken);
-
-        return temporaryFilePath;
     }
 
     public static void DeleteFile(string path)

@@ -243,13 +243,13 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         }
 
         string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{_timeProvider.GetUtcNow():yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
-        string filePath = await FileSharedUtils.CreateTemporaryFileAsync(request.Content, fileName);
+        using TemporaryFolder folder = new();
+        string filePath = Path.Join(folder.FullName, "response.txt");
+        await FileSharedUtils.WriteToFileAsync(filePath, request.Content);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordInteractionResponseBuilder builder = new();
         builder.WithContent(stringBuilder.ToString());
         builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
         await context.EditResponseAsync(builder.AsEphemeral());
-        if (File.Exists(filePath))
-            FileSharedUtils.DeleteFile(filePath);
     }
 }
