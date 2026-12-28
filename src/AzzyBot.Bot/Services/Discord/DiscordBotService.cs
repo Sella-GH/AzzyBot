@@ -495,8 +495,12 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     public DiscordActivity SetBotStatusActivity(int type, string doing, Uri? url)
     {
-        DiscordActivityType activityType = (DiscordActivityType)type;
-        if (!Enum.IsDefined(activityType))
+        DiscordActivityType activityType;
+        if (Enum.IsDefined(typeof(DiscordActivityType), type))
+        {
+            activityType = Enum.Parse<DiscordActivityType>(type.ToString(CultureInfo.InvariantCulture));
+        }
+        else
         {
             _logger.BotStatusActivityTypeNotDefined(type);
             activityType = DiscordActivityType.ListeningTo;
@@ -534,13 +538,13 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     public DiscordUserStatus SetBotStatusUserStatus(int status)
     {
-        DiscordUserStatus userStatus = (DiscordUserStatus)status;
-        if (!Enum.IsDefined(userStatus))
+        if (!Enum.IsDefined(typeof(DiscordUserStatus), status))
         {
             _logger.BotStatusUserStatusNotDefined(status);
             return DiscordUserStatus.Online;
         }
 
+        DiscordUserStatus userStatus = Enum.Parse<DiscordUserStatus>(status.ToString(CultureInfo.InvariantCulture));
         _logger.BotStatusUserStatusSet(userStatus.ToString());
 
         return userStatus;
