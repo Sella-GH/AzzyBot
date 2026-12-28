@@ -121,22 +121,26 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             await DownloadPlaylistAsync(playlist, format, apiKey, fileNameStart, filePaths);
         }
 
-        string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
-        string zipFileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
-        await FileSharedUtils.CreateZipFileAsync(zipFileName, _azuraCastApi.FilePath, temporaryDirectory);
-        filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zipFileName));
-
-        await using FileStream fileStream = new(Path.Combine(_azuraCastApi.FilePath, zipFileName), FileMode.Open, FileAccess.Read, FileShare.None);
         AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
+            FileSharedUtils.DeleteFiles(filePaths);
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
             return;
         }
 
+        string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
         string introduction = (filePaths.Count is > 1) ? "Here are the playlists" : "Here is your desired playlist";
-        await SendZipFileAsync(context, $"{introduction} from station **{azuraStation.Name}**", zipFileName, fileStream);
+        string zipFileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
+        await FileSharedUtils.CreateZipFileAsync(zipFileName, _azuraCastApi.FilePath, temporaryDirectory);
+        string zipFilePath = Path.Join(_azuraCastApi.FilePath, zipFileName);
+        filePaths.Add(zipFilePath);
+
+        await using (FileStream fileStream = new(zipFilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            await SendZipFileAsync(context, $"{introduction} from station **{azuraStation.Name}**", zipFileName, fileStream);
+        }
 
         FileSharedUtils.DeleteFiles(filePaths);
     }

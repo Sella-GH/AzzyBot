@@ -37,6 +37,7 @@
 - A long changelog of an AzzyBot update is replaced by a link instead of failing to be sent
 - The AzuraCast hardware stats also work on servers with many processor cores, and say how many cores they leave out
 - An address that you enter without `http://` or `https://` gets `https://`, also when it holds another address, and an address with another scheme such as `ftp://` is refused
+- The command `azuracast export-playlists` speaks of one playlist when you export one
 
 ## 2.11.1 - 2026-06-18
 ### Fixes
