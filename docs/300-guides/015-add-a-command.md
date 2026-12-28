@@ -80,7 +80,7 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
 ### Add the checks
 
 A check is an attribute on the method or on the group.
-The user permissions of `RequirePermissions` only set who sees a slash command at first, so a command for administrators also needs a check that looks at the user when it runs: `DiscordAdministratorCheck`, `AzuraCastDiscordPermissionCheck` or `RequireApplicationOwner`.
+The user permissions of `RequirePermissions` only set who sees a slash command at first, so a command for administrators also needs a check that looks at the user when it runs: `DiscordAdministratorCheck`, `AzuraCastDiscordPermissionCheck`, `StationRoleOrAdministratorCheck` or `RequireApplicationOwner`.
 Every command of `azuracast`, `config` and `dj` needs one of them, because a server that opens such a group to a role in Discord opens all its commands.
 The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 
@@ -90,6 +90,7 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
 | `AzuraCastDiscordPermissionCheck` | A member with none of the roles that the attribute names. The role of a station counts only for the station in the option `station`, so without that option only the instance admins pass. A station that is not stored is refused, except where only the instance admins may run the command | No |
+| `StationRoleOrAdministratorCheck` | A member who is neither an administrator of the server nor an instance admin nor an admin or a DJ of any of its stations. It is for a command that names no station and also works without AzuraCast | No |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
 | `AzuraCastFeatureCheck` | A feature that the station has not switched on | No |
 

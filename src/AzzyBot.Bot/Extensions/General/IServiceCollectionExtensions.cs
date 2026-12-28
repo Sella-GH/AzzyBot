@@ -280,6 +280,7 @@ public static class IServiceCollectionExtensions
                     extension.AddCheck<AzuraCastFeatureCheck>();
                     extension.AddCheck<DiscordAdministratorCheck>();
                     extension.AddCheck<ModuleActivatedCheck>();
+                    extension.AddCheck<StationRoleOrAdministratorCheck>();
 
                     SlashCommandConfiguration slashCommandConfiguration = new()
                     {

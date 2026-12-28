@@ -74,6 +74,7 @@ public static class GeneralTextConstants
     public const string StationLogEmpty = "This station log is empty and cannot be viewed.";
     public const string StationNotFound = "This station does not exist.";
     public const string StationOffline = "This station is currently offline.";
+    public const string StationRoleOrAdministratorRequired = "You don't have the required permissions to execute this command!\nYou need the admin or DJ role of a station, the admin role of the AzuraCast instance, or the Discord permission Administrator.";
     public const string StationUsersDisconnected = "All users have been disconnected from the station.";
     public const string StreamProviderNotFound = "This stream provider does not exist.";
     public const string SystemLogEmpty = "This system log is empty and cannot be viewed.";
