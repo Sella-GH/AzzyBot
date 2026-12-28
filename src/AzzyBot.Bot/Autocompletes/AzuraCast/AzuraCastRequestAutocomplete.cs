@@ -53,11 +53,14 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
             return [];
         }
 
+        if (!station.AzuraCast.IsOnline)
+            return [];
+
         string? search = context.UserInput;
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
         List<DiscordAutoCompleteChoice> results = [with(25)];
 
-        if (station.AzuraCast.IsOnline && string.Equals(context.Command.Name, "delete-song-request", StringComparison.Ordinal))
+        if (string.Equals(context.Command.Name, "delete-song-request", StringComparison.Ordinal))
         {
             IEnumerable<AzuraRequestQueueItem>? requests = await _azuraCast.GetStationRequestItemsAsync(baseUrl, apiKey, stationId, history: false);
             if (requests is null)
@@ -71,55 +74,44 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
             return results;
         }
 
-        if (station.AzuraCast.IsOnline)
+        AzuraAdminStationConfig? config = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, stationId);
+        if (config is null)
         {
-            AzuraAdminStationConfig? config = await _azuraCast.GetStationAdminConfigAsync(baseUrl, apiKey, stationId);
-            if (config is null)
-            {
-                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative station** endpoint.\n{_azuraCast.AzuraCastPermissionsWiki}");
-                return results;
-            }
-
-            if (config.EnableRequests)
-            {
-                IEnumerable<AzuraRequest>? requests = await _azuraCast.GetRequestableSongsAsync(baseUrl, apiKey, stationId);
-                if (requests is null)
-                {
-                    await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **requests** endpoint on station ({stationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
-                    return results;
-                }
-
-                AddResultsFromSongs(results, requests, search);
-            }
-            else
-            {
-                IEnumerable<AzuraFileDetails>? filesOnline = await _azuraCast.GetFilesOnlineDetailedAsync(baseUrl, apiKey, stationId);
-                if (filesOnline is null)
-                {
-                    await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station ({stationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
-                    return results;
-                }
-
-                IEnumerable<AzuraPlaylist>? playlists = await _azuraCast.GetPlaylistsWithRequestsAsync(baseUrl, apiKey, stationId);
-                if (playlists is null)
-                {
-                    await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **playlists** endpoint on station ({stationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
-                    return results;
-                }
-
-                // Get all files that are in the playlists that have requests enabled.
-                IEnumerable<AzuraFile> fileRequests = filesOnline.Where(f => f.Playlists.Any(p => playlists.Any(playlist => playlist.Id == p.Id)));
-                AddResultsFromSongs(results, fileRequests, search);
-            }
-
+            await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative station** endpoint.\n{_azuraCast.AzuraCastPermissionsWiki}");
             return results;
         }
 
-        if (!station.Checks.FileChanges)
-            return results;
+        if (config.EnableRequests)
+        {
+            IEnumerable<AzuraRequest>? requests = await _azuraCast.GetRequestableSongsAsync(baseUrl, apiKey, stationId);
+            if (requests is null)
+            {
+                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **requests** endpoint on station ({stationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
+                return results;
+            }
 
-        IEnumerable<AzuraFile> filesLocal = await _azuraCast.GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCast.Id, station.Id, station.StationId);
-        AddResultsFromSongs(results, filesLocal, search);
+            AddResultsFromSongs(results, requests, search);
+        }
+        else
+        {
+            IEnumerable<AzuraFileDetails>? filesOnline = await _azuraCast.GetFilesOnlineDetailedAsync(baseUrl, apiKey, stationId);
+            if (filesOnline is null)
+            {
+                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station ({stationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
+                return results;
+            }
+
+            IEnumerable<AzuraPlaylist>? playlists = await _azuraCast.GetPlaylistsWithRequestsAsync(baseUrl, apiKey, stationId);
+            if (playlists is null)
+            {
+                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **playlists** endpoint on station ({stationId}).\n{_azuraCast.AzuraCastPermissionsWiki}"));
+                return results;
+            }
+
+            // Get all files that are in the playlists that have requests enabled.
+            IEnumerable<AzuraFile> fileRequests = filesOnline.Where(f => f.Playlists.Any(p => playlists.Any(playlist => playlist.Id == p.Id)));
+            AddResultsFromSongs(results, fileRequests, search);
+        }
 
         return results;
     }

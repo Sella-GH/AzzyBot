@@ -16,7 +16,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 public interface IAzuraCastLookupService
 {
     /// <summary>
-    /// Reads the AzuraCast instance of the guild.
+    /// Reads the AzuraCast instance of the guild with its preferences, which name the channel for the notices.
     /// </summary>
     /// <returns><see langword="null"/> when the guild has none, and the command is then answered.</returns>
     Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None);

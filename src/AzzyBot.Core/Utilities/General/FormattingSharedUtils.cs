@@ -24,10 +24,13 @@ public static class FormattingSharedUtils
     public static string GetProgressBar(double number, double elapsed, double duration)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(elapsed);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(duration);
+        ArgumentOutOfRangeException.ThrowIfNegative(elapsed);
+        ArgumentOutOfRangeException.ThrowIfNegative(duration);
 
-        int position = Convert.ToInt32(double.Floor(number * (elapsed / duration)));
+        // A duration of 0 is unknown, and a song can run past the duration that is known.
+        int position = (duration is 0)
+            ? 0
+            : Convert.ToInt32(double.Min(number, double.Floor(number * (elapsed / duration))));
 
         StringBuilder bar = new();
         for (int i = 0; i <= number; i++)

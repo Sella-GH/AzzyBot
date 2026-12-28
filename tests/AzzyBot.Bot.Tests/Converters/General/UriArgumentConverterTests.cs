@@ -22,6 +22,8 @@ public sealed class UriArgumentConverterTests
 
     [Theory]
     [InlineData("example.com:8080/radio", "https://example.com:8080/radio")]
+    [InlineData("example.com:8000", "https://example.com:8000/")]
+    [InlineData("example.com/?next=http://other", "https://example.com/?next=http://other")]
     [InlineData("http://example.com/radio", "http://example.com/radio")]
     [InlineData("HTTPS://EXAMPLE.COM", "https://example.com/")]
     public async Task AnAddressBecomesAnAbsoluteWebAddressAsync(string argument, string expected)
@@ -32,10 +34,13 @@ public sealed class UriArgumentConverterTests
         Assert.Equal(expected, result.Value.AbsoluteUri);
     }
 
-    [Fact]
-    public async Task ABlankArgumentGivesNoValueAsync()
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("ftp://example.com/radio")]
+    [InlineData("mailto:someone@example.com")]
+    public async Task AnArgumentThatIsNoWebAddressGivesNoValueAsync(string argument)
     {
-        Optional<Uri> result = await ConvertAsync("   ");
+        Optional<Uri> result = await ConvertAsync(argument);
 
         Assert.False(result.HasValue);
     }

@@ -31,7 +31,19 @@
 - The Docker images start without a mounted `Logs` folder
 - The Docker images use the locale `en_GB.UTF-8` instead of one that does not exist
 - The names of downloaded AzuraCast logs use the 24-hour clock
-- The command `config modify-azuracast-station` also answers when somebody removes the instance or the station while it runs
+- The command `config modify-azuracast-station` also answers when you change the number of a station, and then checks the files under the new number
+- The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
+- The now playing message of a live stream shows since when the stream is live instead of a wrong date
+- A long changelog of an AzzyBot update is replaced by a link instead of failing to be sent
+- The AzuraCast hardware stats also work on servers with many processor cores, and say how many cores they leave out
+- An address that you enter without `http://` or `https://` gets `https://`, also when it holds another address, and an address with another scheme such as `ftp://` is refused
+- The command `azuracast export-playlists` speaks of one playlist when you export one
+- A command that you lack the role for names the role to contact instead of showing `{0}` or not answering at all
+- The `azuracast`, `dj` and `music` commands now say that the AzuraCast module is not activated on a server that has not added AzuraCast
+- When AzzyBot lacks a permission on AzuraCast, commands such as `azuracast start-station`, `dj switch-playlist` and `music search-song` send the notice about it to your notification channel instead of failing
+- The mount suggestions also work for a station that has HLS switched on but no HLS mount
+- When the bot joins several servers at once, each server gets the welcome message
+- The message about a wrong stream address in the settings names the setting `StreamUrl`
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

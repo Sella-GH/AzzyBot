@@ -79,11 +79,11 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|
-| `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks only the first module that the attribute names | No |
+| `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
 | `AzuraCastDiscordPermissionCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
-| `AzuraCastFeatureCheck` | A feature that the station has not switched on | It reads the option of `upload-files` by that name |
+| `AzuraCastFeatureCheck` | A feature that the station has not switched on | It reads the option named `station` |
 
 - Where a list names commands, add yours with its group, such as `dj skip-song`.
 - A new check needs an attribute class, its registration with `AddCheck` in [IServiceCollectionExtensions](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs) and an answer in `RespondToChecksExceptionAsync` of [DiscordBotService](../../src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs).

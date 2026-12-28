@@ -27,10 +27,13 @@ public sealed class FormattingSharedUtilsTests
     }
 
     [Theory]
-    [InlineData(1, "▬:radio_button:▬▬▬")]
-    [InlineData(4, "▬▬▬▬:radio_button:")]
-    public void TheProgressBarMarksTheElapsedShare(int elapsed, string expected)
-        => Assert.Equal(expected, FormattingSharedUtils.GetProgressBar(4, elapsed, 4));
+    [InlineData(0, 4, ":radio_button:▬▬▬▬")]
+    [InlineData(1, 4, "▬:radio_button:▬▬▬")]
+    [InlineData(4, 4, "▬▬▬▬:radio_button:")]
+    [InlineData(5, 4, "▬▬▬▬:radio_button:")]
+    [InlineData(1, 0, ":radio_button:▬▬▬▬")]
+    public void TheProgressBarMarksTheElapsedShare(int elapsed, int duration, string expected)
+        => Assert.Equal(expected, FormattingSharedUtils.GetProgressBar(4, elapsed, duration));
 
     [Theory]
     [InlineData(-1, 1, 1)]

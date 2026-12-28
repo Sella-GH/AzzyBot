@@ -27,7 +27,7 @@ public sealed class AzuraCastLookupServiceTests
         => Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false);
 
     [Fact]
-    public async Task AnInstanceThatIsThereIsReturnedWithoutAWordAsync()
+    public async Task AnInstanceThatIsThereIsReturnedWithItsPreferencesAndWithoutAWordAsync()
     {
         AzuraCastEntity stored = new();
         Database.AzuraCast = stored;
@@ -36,7 +36,7 @@ public sealed class AzuraCastLookupServiceTests
         AzuraCastEntity? azuraCast = await lookup.ReadInstanceAsync(_context, _logger, GuildId, AzuraCastIncludes.Stations);
 
         Assert.Same(stored, azuraCast);
-        Assert.Equal([GuildId, AzuraCastIncludes.Stations], Assert.Single(Database.Reads));
+        Assert.Equal([GuildId, AzuraCastIncludes.Stations | AzuraCastIncludes.Preferences], Assert.Single(Database.Reads));
         Assert.Empty(_context.Answers);
         Assert.Empty(_logger.Collector.GetSnapshot());
     }

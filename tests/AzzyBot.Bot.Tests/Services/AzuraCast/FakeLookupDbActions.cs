@@ -16,6 +16,7 @@ public class FakeLookupDbActions : DispatchProxy
 {
     public AzuraCastEntity? AzuraCast { get; set; }
     public AzuraCastStationEntity? Station { get; set; }
+    public GuildEntity? Guild { get; set; }
 
     /// <summary>
     /// Gets the arguments of each read in the order of the calls.
@@ -30,6 +31,7 @@ public class FakeLookupDbActions : DispatchProxy
         {
             nameof(IDbActions.ReadAzuraCastAsync) => Task.FromResult(AzuraCast),
             nameof(IDbActions.ReadAzuraCastStationAsync) => Task.FromResult(Station),
+            nameof(IDbActions.ReadGuildAsync) => Task.FromResult(Guild),
             _ => throw new NotSupportedException(targetMethod?.Name)
         };
     }

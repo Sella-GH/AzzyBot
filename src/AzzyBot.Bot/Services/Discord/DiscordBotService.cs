@@ -351,37 +351,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         ContextCheckFailedData? azuraCastDiscordPermissionCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AzuraCastDiscordPermissionCheckAttribute);
         if (azuraCastDiscordPermissionCheck is not null)
         {
-            string message = "You don't have the required permissions to execute this command!\nPlease contact {0}.";
-            string[] info = azuraCastDiscordPermissionCheck.ErrorMessage.Split(':');
-
-            if (info.Length is 0 && string.Equals(azuraCastDiscordPermissionCheck.ErrorMessage, "Instance", StringComparison.Ordinal))
-            {
-                message = message.Replace("{0}", $"<@&{azuraCast.Preferences.InstanceAdminRoleId}>", StringComparison.OrdinalIgnoreCase);
-            }
-            else if (info.Length is 2)
-            {
-                AzuraCastStationEntity? station = azuraCast.Stations.FirstOrDefault(s => s.StationId == Convert.ToInt32(info[1], CultureInfo.InvariantCulture));
-                if (station is null)
-                {
-                    _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, Convert.ToInt32(info[1], CultureInfo.InvariantCulture));
-                    return;
-                }
-
-                if (string.Equals(info[0], "Station", StringComparison.Ordinal))
-                {
-                    message = message.Replace("{0}", $"<@&{station.Preferences.StationAdminRoleId}>", StringComparison.OrdinalIgnoreCase);
-                }
-                else if (string.Equals(info[0], "DJ", StringComparison.Ordinal))
-                {
-                    ulong djRoleId = (station.Preferences.StationDjRoleId is 0)
-                        ? station.Preferences.StationAdminRoleId
-                        : station.Preferences.StationDjRoleId;
-
-                    message = message.Replace("{0}", $"<@&{djRoleId}>", StringComparison.OrdinalIgnoreCase);
-                }
-            }
-
-            builder.WithContent(message);
+            builder.WithContent(AzuraCastPermissionReply.Build(azuraCastDiscordPermissionCheck.ErrorMessage, azuraCast));
             await context.EditResponseAsync(builder);
             return;
         }

@@ -155,11 +155,7 @@ public static class EmbedBuilder
         cpuUsage.AppendLine(CultureConstants.UserText, $"Stolen: **{stats.Cpu.Total.Steal}**%");
         cpuUsage.AppendLine(CultureConstants.UserText, $"Total: **{stats.Cpu.Total.Usage}**%");
 
-        for (int i = 0; i < stats.Cpu.Cores.Count; i++)
-        {
-            cpuUsage.AppendLine(CultureConstants.UserText, $"Core {i + 1}: **{stats.Cpu.Cores[i].Usage}**%");
-        }
-
+        AppendCpuCores(cpuUsage, stats.Cpu.Cores);
         fields.Add("CPU Usage", new(cpuUsage.ToString()));
 
         cpuLoads.AppendLine(CultureConstants.UserText, $"1-Min: **{double.Round(stats.Cpu.Load[0], 2, MidpointRounding.ToEven)}**");
@@ -188,6 +184,28 @@ public static class EmbedBuilder
 
         return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: AzuraCastPic.OriginalString, fields: fields);
     }
+
+    private static void AppendCpuCores(StringBuilder field, IReadOnlyList<AzuraCoreData> cores)
+    {
+        // Discord refuses a field with more characters.
+        const int FieldLimit = 1024;
+        for (int i = 0; i < cores.Count; i++)
+        {
+            string line = string.Create(CultureConstants.UserText, $"Core {i + 1}: **{cores[i].Usage}**%{Environment.NewLine}");
+            int coresAfter = cores.Count - i - 1;
+            int reserved = (coresAfter is 0) ? 0 : DescribeHiddenCores(coresAfter).Length;
+            if (field.Length + line.Length + reserved is > FieldLimit)
+            {
+                field.Append(DescribeHiddenCores(cores.Count - i));
+                return;
+            }
+
+            field.Append(line);
+        }
+    }
+
+    private static string DescribeHiddenCores(int count)
+        => (count is 1) ? "and 1 more core" : string.Create(CultureConstants.UserText, $"and {count} more cores");
 
     public static DiscordEmbed BuildAzuraCastMusicNowPlayingEmbed(AzuraNowPlayingData data, in DateTimeOffset now, string? playlistName = null)
     {
@@ -234,10 +252,8 @@ public static class EmbedBuilder
                 ? DateTimeOffset.FromUnixTimeSeconds(data.Live.BroadcastStart.Value)
                 : now;
 
-            DateTimeOffset streamingTime = now.AddTicks(-streamStart.Ticks);
-
             message = $"Currently served *live* by the one and only **{data.Live.StreamerName}**";
-            fields.Add("Streaming live since", new(string.Create(CultureInfo.InvariantCulture, $"<t:{streamingTime.ToUnixTimeSeconds()}>")));
+            fields.Add("Streaming live since", new(string.Create(CultureInfo.InvariantCulture, $"<t:{streamStart.ToUnixTimeSeconds()}>")));
         }
         else if (isIcecastLive)
         {
@@ -683,7 +699,7 @@ public static class EmbedBuilder
         const string Title = "Changelog";
         string description = changelog;
 
-        if (Title.Length + description.Length is > 6000)
+        if (description.Length is > 4096)
             description = $"The changelog is too big to display it in an Embed, you can view it [here]({url}).";
 
         return CreateBasicEmbed(Title, description, DiscordColor.White);

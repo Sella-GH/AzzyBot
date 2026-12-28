@@ -523,7 +523,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
             await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
 
-            await RunFileChangesCheckAsync(guild.Id, station);
+            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
         }
 
         await context.DeleteResponseAsync();

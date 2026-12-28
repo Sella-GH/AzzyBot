@@ -635,20 +635,17 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         });
     }
 
-    public Task<AzuraSongData?> GetSongInfoAsync(Uri baseUrl, string apiKey, AzuraCastStationEntity station, bool online, string? uniqueId = null, string? songId = null, string? name = null, string? artist = null, string? album = null)
+    public Task<AzuraSongData?> GetSongInfoAsync(Uri baseUrl, string apiKey, int stationId, string? uniqueId = null, string? songId = null, string? name = null, string? artist = null, string? album = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-        ArgumentNullException.ThrowIfNull(station);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
 
-        return GetSongInfoCoreAsync(baseUrl, apiKey, station, online, uniqueId, songId, name, artist, album);
+        return GetSongInfoCoreAsync(baseUrl, apiKey, stationId, uniqueId, songId, name, artist, album);
     }
 
-    private async Task<AzuraSongData?> GetSongInfoCoreAsync(Uri baseUrl, string apiKey, AzuraCastStationEntity station, bool online, string? uniqueId, string? songId, string? name, string? artist, string? album)
+    private async Task<AzuraSongData?> GetSongInfoCoreAsync(Uri baseUrl, string apiKey, int stationId, string? uniqueId, string? songId, string? name, string? artist, string? album)
     {
-        IEnumerable<AzuraFile>? songs = (online)
-            ? await GetFilesOnlineBasicAsync(baseUrl, apiKey, station.StationId)
-            : await GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
-
+        IEnumerable<AzuraFile>? songs = await GetFilesOnlineBasicAsync(baseUrl, apiKey, stationId);
         if (songs is null)
             return null;
 
@@ -669,7 +666,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             Artist = song.Artist,
             Title = song.Title,
             Text = $"{song.Title} - {song.Artist}",
-            Art = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}api/{AzuraCastEndpointConstants.Station}/{station.StationId}/{AzuraCastEndpointConstants.Art}/{song.UniqueId}"
+            Art = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}api/{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Art}/{song.UniqueId}"
 )
         };
     }

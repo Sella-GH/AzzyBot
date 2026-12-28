@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
@@ -35,38 +36,57 @@ public sealed class ModuleActivatedCheck(ILogger<ModuleActivatedCheck> logger, I
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
-        foreach (AzzyModules module in attribute.Modules)
+        return await CheckModulesAsync(attribute.Modules, discordGuild.Id);
+    }
+
+    /// <summary>
+    /// Checks every module in its order and returns why the first one that is not ready fails, or <see langword="null"/>.
+    /// </summary>
+    public Task<string?> CheckModulesAsync(IReadOnlyList<AzzyModules> modules, ulong guildId)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+
+        return CheckModulesCoreAsync(modules, guildId);
+    }
+
+    private async Task<string?> CheckModulesCoreAsync(IReadOnlyList<AzzyModules> modules, ulong guildId)
+    {
+        foreach (AzzyModules module in modules)
         {
-            switch (module)
+            string? failure = module switch
             {
-                case AzzyModules.AzuraCast:
-                    AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(discordGuild.Id);
-                    if (azuraCast is null)
-                    {
-                        _logger.DatabaseAzuraCastNotFound(discordGuild.Id);
-                        return ModuleCheckTextConstants.AzuraCastIsNull;
-                    }
+                AzzyModules.AzuraCast => await CheckAzuraCastAsync(guildId),
+                AzzyModules.LegalTerms => await CheckLegalTermsAsync(guildId),
+                _ => ModuleCheckTextConstants.ModuleNotFound
+            };
 
-                    return null;
-
-                case AzzyModules.LegalTerms:
-                    GuildEntity? guild = await _dbActions.ReadGuildAsync(discordGuild.Id);
-                    if (guild is null)
-                    {
-                        _logger.DatabaseGuildNotFound(discordGuild.Id);
-                        return ModuleCheckTextConstants.GuildIsNull;
-                    }
-
-                    if (!guild.LegalsAccepted)
-                        return ModuleCheckTextConstants.LegalsNotAccepted;
-
-                    return null;
-
-                default:
-                    return ModuleCheckTextConstants.ModuleNotFound;
-            }
+            if (failure is not null)
+                return failure;
         }
 
         return null;
+    }
+
+    private async Task<string?> CheckAzuraCastAsync(ulong guildId)
+    {
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId);
+        if (azuraCast is not null)
+            return null;
+
+        _logger.DatabaseAzuraCastNotFound(guildId);
+
+        return ModuleCheckTextConstants.AzuraCastIsNull;
+    }
+
+    private async Task<string?> CheckLegalTermsAsync(ulong guildId)
+    {
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(guildId);
+        if (guild is null)
+        {
+            _logger.DatabaseGuildNotFound(guildId);
+            return ModuleCheckTextConstants.GuildIsNull;
+        }
+
+        return (guild.LegalsAccepted) ? null : ModuleCheckTextConstants.LegalsNotAccepted;
     }
 }

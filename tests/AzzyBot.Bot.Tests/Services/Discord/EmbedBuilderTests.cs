@@ -32,11 +32,21 @@ public sealed class EmbedBuilderTests
         return new() { RequestId = "r1", Song = song };
     }
 
-    private static AzuraHardwareStats CreateHardwareStats(int interfaces)
+    private static AzuraNowPlayingData CreateLiveNowPlaying(long broadcastStart)
+    {
+        AzuraStation station = new() { Id = 1, Name = "Station", Shortcode = "station", IsPublic = true, Mounts = [], HlsEnabled = false, HlsIsDefault = false };
+        AzuraNowPlaying nowPlaying = new() { PlayedAt = broadcastStart, Duration = 0, IsRequest = false, Song = CreateRequest().Song, Elapsed = 0 };
+        AzuraNowPlayingLive live = new() { IsLive = true, StreamerName = "DJ", BroadcastStart = broadcastStart };
+
+        return new() { Station = station, NowPlaying = nowPlaying, Listeners = new(), Live = live, IsOnline = true };
+    }
+
+    private static AzuraHardwareStats CreateHardwareStats(int interfaces = 0, int cores = 0)
     {
         AzuraTransmissionData transmission = new() { Speed = "1 KB" };
         AzuraCpuTotalData total = new() { Usage = "10", IoWait = "1", Steal = "0" };
-        AzuraCpuData cpu = new() { Total = total, Cores = [], Load = [0.5, 0.25, 0.125] };
+        AzuraCoreData core = new() { Usage = "100", IoWait = "0", Steal = "0" };
+        AzuraCpuData cpu = new() { Total = total, Cores = [.. Enumerable.Repeat(core, cores)], Load = [0.5, 0.25, 0.125] };
         AzuraMemoryData memory = new() { Total = "8 GB", Free = "4 GB", Used = "4 GB", Cached = "1 GB" };
         AzuraDiskData disk = new() { Total = "100 GB", Free = "60 GB", Used = "40 GB" };
 
@@ -76,6 +86,28 @@ public sealed class EmbedBuilderTests
         Assert.Equal(25, embed.Fields?.Count);
     }
 
+    [Fact]
+    public void TheHardwareStatsCountTheCoresThatDoNotFit()
+    {
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastHardwareStatsEmbed(CreateHardwareStats(cores: 100));
+
+        string usage = Assert.IsType<string>(Field(embed, "CPU Usage"));
+        int shown = usage.Split('\n').Count(static line => line.StartsWith("Core ", StringComparison.Ordinal));
+        Assert.EndsWith(string.Create(CultureConstants.UserText, $"and {100 - shown} more cores"), usage, StringComparison.Ordinal);
+        Assert.InRange(usage.Length, 1000, 1024);
+    }
+
+    [Fact]
+    public void ALiveStreamNamesTheTimeSinceWhichItRuns()
+    {
+        DateTimeOffset now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+        AzuraNowPlayingData data = CreateLiveNowPlaying(broadcastStart: 1768474800);
+
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(data, in now);
+
+        Assert.Equal("<t:1768474800>", Field(embed, "Streaming live since"));
+    }
+
     [Theory]
     [InlineData(false, false, null)]
     [InlineData(true, false, "This song is already queued and will be played soon!")]
@@ -113,14 +145,16 @@ public sealed class EmbedBuilderTests
         Assert.Equal("Yes", Field(embed, "Stable Switch Available?"));
     }
 
-    [Fact]
-    public void AChangelogThatIsTooLongBecomesALink()
+    [Theory]
+    [InlineData(4096, false)]
+    [InlineData(4097, true)]
+    public void AChangelogThatIsTooLongBecomesALink(int length, bool isLink)
     {
         Uri url = new("https://example.com/changelog");
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzzyUpdatesChangelogEmbed(new(c: 'a', count: 6000), url);
+        DiscordEmbed embed = EmbedBuilder.BuildAzzyUpdatesChangelogEmbed(new(c: 'a', count: length), url);
 
-        Assert.Contains(url.AbsoluteUri, embed.Description, StringComparison.Ordinal);
+        Assert.Equal(isLink, embed.Description?.Contains(url.AbsoluteUri, StringComparison.Ordinal));
     }
 
     [Fact]
