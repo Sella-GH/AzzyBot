@@ -47,6 +47,7 @@
 - The outage message of an instance says when the bot does not connect to it because its address is not public
 - The bot does not start when `AllowedPrivateHosts` is a single name without square brackets, instead of ignoring it
 - A refused command also gets an answer while the bot reconnects to Discord and when the server has no AzuraCast instance anymore
+- A notice about an unused server goes to its owner when the bot cannot write to the admin channel, and the bot no longer leaves a server that no notice reached
 
 ## 2.11.2 - 2026-12-28
 ### Before you update

@@ -413,23 +413,25 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 if (channel is null)
                 {
                     _logger.UnableToSendMessage($"{nameof(channel)} is null");
-                    return;
+                    return false;
                 }
 
                 DiscordMember? discordMember = await GetDiscordMemberAsync(channel.Guild.Id);
                 if (discordMember is null)
                 {
                     _logger.UnableToSendMessage($"Bot is not a member of server: {channel.Guild.Name} ({channel.Guild.Id})");
-                    return;
+                    return false;
                 }
 
                 if (!(await channel.GetPermissionsForMemberAsync(discordMember)).HasAllPermissions([DiscordPermission.SendMessages, DiscordPermission.ViewChannel]))
                 {
                     _logger.UnableToSendMessage($"Bot has no permission to send messages in channel: {channel.Name} ({channel.Id})");
-                    return;
+                    return false;
                 }
 
                 await channel.SendMessageAsync(builder);
+
+                return true;
             },
             content, embeds, filePaths, mentions
         );
@@ -452,19 +454,21 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 if (guild is null)
                 {
                     _logger.UnableToSendMessage($"{nameof(guildId)} is null");
-                    return;
+                    return false;
                 }
 
                 DiscordMember? discordMember = await GetDiscordMemberAsync(guildId);
                 if (discordMember is null)
                 {
                     _logger.UnableToSendMessage($"Bot is not a member of server: {guild.Name} ({guildId})");
-                    return;
+                    return false;
                 }
 
                 DiscordUser owner = await guild.GetGuildOwnerAsync();
 
                 await owner.SendMessageAsync(builder);
+
+                return true;
             },
             content, embeds, filePaths
         );
@@ -635,7 +639,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await owner.SendMessageAsync(builder.ToString());
     }
 
-    private async Task<bool> SendMessageCoreAsync(Func<DiscordMessageBuilder, Task> sendAction, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null)
+    private async Task<bool> SendMessageCoreAsync(Func<DiscordMessageBuilder, Task<bool>> sendAction, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null)
     {
         if (!CheckIfClientIsConnected)
         {
@@ -687,8 +691,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         bool success = false;
         try
         {
-            await sendAction(builder);
-            success = true;
+            success = await sendAction(builder);
         }
         catch (Exception exception) when (exception is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
         {

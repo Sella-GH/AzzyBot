@@ -142,7 +142,7 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
 
         bool sent = await _botService.SendMessageAsync(_notificationChannelId, $"I did not connect to `{host}`, because it leads to an address that is not public: `{addresses}`. If an AzuraCast instance that I should use runs there, add the IP address to `{nameof(AzzyBotSettings.AllowedPrivateHosts)}` in the settings file and restart me. Add the name instead only if you control its DNS, because whoever does can point it at any address in my network.");
 
-        // Without a connection to Discord nobody has read it, so the next refusal reports it again.
+        // Nobody has read a message that was not sent, so the next refusal reports it again.
         if (!sent)
             _notifiedHosts.TryRemove(host, out _);
     }
