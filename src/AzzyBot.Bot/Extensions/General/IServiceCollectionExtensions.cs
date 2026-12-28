@@ -182,7 +182,8 @@ public static class IServiceCollectionExtensions
                 config.BaseAddress = new(string.Create(CultureInfo.InvariantCulture, $"{scheme}://{host}:{port}"));
                 config.Label = "AzzyBot";
                 config.ReadyTimeout = TimeSpan.FromSeconds(30);
-                config.ResumptionOptions = new(TimeSpan.Zero);
+                // Null switches resuming off. A timeout of zero makes Lavalink 4.3.0 answer 400 and leaves resuming on.
+                config.ResumptionOptions = new(timeout: null);
             });
             services.AddSingleton<IMusicStreamingService, MusicStreamingService>();
         }

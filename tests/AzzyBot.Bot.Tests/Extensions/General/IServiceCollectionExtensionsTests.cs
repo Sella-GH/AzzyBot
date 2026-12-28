@@ -159,6 +159,16 @@ public sealed class IServiceCollectionExtensionsTests
         Assert.Equal(expected, options.BaseAddress.AbsoluteUri);
     }
 
+    [Fact]
+    public void NoLavalinkSessionIsResumed()
+    {
+        using NeverStartedHost host = CreateHost(ValidSettings());
+
+        AudioServiceOptions options = host.Services.GetRequiredService<IOptions<AudioServiceOptions>>().Value;
+
+        Assert.False(options.ResumptionOptions.IsEnabled);
+    }
+
     [Theory]
     [InlineData("[]", 0)]
     [InlineData("""["azuracast.lan", "192.168.1.10"]""", 2)]
