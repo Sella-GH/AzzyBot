@@ -6,6 +6,7 @@ namespace AzzyBot.Core.Services.General;
 
 public static class Crypto
 {
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
     private static byte[] EncryptionKey = new byte[32];
 
     public static void SetEncryptionKey(ReadOnlySpan<byte> key)
@@ -72,6 +73,7 @@ public static class Crypto
     /// <paramref name="key"/> is provided but is not a 32-byte array.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="key"/> is not a 32-byte span.</exception>
     /// <exception cref="FormatException">Thrown if <paramref name="cipher"/> is not in the format 'nonce:cipher:tag'.</exception>
+    /// <exception cref="DecoderFallbackException">Thrown if the decrypted bytes are no UTF-8 text.</exception>
     public static string Decrypt(string cipher, ReadOnlySpan<byte> key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cipher);
@@ -89,6 +91,6 @@ public static class Crypto
         using AesGcm aes = new(key, 16);
         aes.Decrypt(nonce, cipherBytes, tagBytes, plainBytes);
 
-        return Encoding.UTF8.GetString(plainBytes);
+        return StrictUtf8.GetString(plainBytes);
     }
 }
