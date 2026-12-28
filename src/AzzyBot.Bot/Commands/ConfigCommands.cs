@@ -234,7 +234,7 @@ public sealed class ConfigCommands
                 return;
             }
 
-            FileOperations.DeleteFiles(_azuraCastApi.FilePath, $"{ac.Id}-");
+            FileOperations.DeleteFiles(_azuraCastApi.FilePath, $"{ac.GuildId}-{ac.Id}-");
             await _dbActions.DeleteAzuraCastAsync(context.Guild.Id);
 
             await context.EditResponseAsync(GeneralStrings.ConfigInstanceDeleted);
