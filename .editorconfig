@@ -1709,7 +1709,6 @@ roslynator_accessibility_modifiers = explicit
 roslynator_accessor_braces_style = single_line_when_expression_is_on_single_line
 roslynator_array_creation_type_style = implicit
 roslynator_arrow_token_new_line = before
-roslynator_binary_operator_new_line = after
 roslynator_blank_line_after_file_scoped_namespace_declaration = true
 roslynator_blank_line_between_closing_brace_and_switch_section = true
 roslynator_blank_line_between_single_line_accessors = false

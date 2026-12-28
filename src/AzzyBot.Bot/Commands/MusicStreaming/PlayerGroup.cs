@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Autocompletes.AzuraCast;
@@ -21,7 +22,6 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
-using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -44,12 +44,19 @@ namespace AzzyBot.Bot.Commands.MusicStreaming;
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
 public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IMusicStreamingService musicStreamingService, IAzuraCastLookupService lookup)
 {
+    private const int DefaultVolume = 50;
     private readonly ILogger<PlayerGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IMusicStreamingService _musicStreamingService = musicStreamingService;
     private readonly IAzuraCastLookupService _lookup = lookup;
     private static readonly string AppName = SoftwareSharedUtils.GetAppName;
+
+    /// <summary>
+    /// The volume that plays: the one that the user names, else the one that the server saved, else 50.
+    /// </summary>
+    public async Task<int> ChooseVolumeAsync(ulong guildId, int? chosenVolume, CancellationToken cancellationToken = default)
+        => chosenVolume ?? (await _dbActions.ReadMusicStreamingAsync(guildId, cancellationToken: cancellationToken))?.Volume ?? DefaultVolume;
 
     [Command("change-volume")]
     [Description("Change the volume of the played music.")]
@@ -246,7 +253,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
         SlashCommandContext context,
         [Description("The provider you want to search for.")][SlashChoiceProvider<MusicStreamingPlatformProvider>] string provider,
         [Description("The url of the track you want to play.")] string track,
-        [Description("The volume which should be set. This is only respected when no music is being played.")] int volume = 50
+        [Description("The volume, instead of the saved one. Only used when no music is being played.")] int? volume = null
     )
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -255,23 +262,11 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
         return PlayCoreAsync(context, context.Guild, provider, track, volume);
     }
 
-    private async ValueTask PlayCoreAsync(SlashCommandContext context, DiscordGuild guild, string provider, string track, int volume)
+    private async ValueTask PlayCoreAsync(SlashCommandContext context, DiscordGuild guild, string provider, string track, int? chosenVolume)
     {
         _logger.CommandRequested(nameof(PlayAsync), context.User.Username);
 
-        if (volume is not 50)
-        {
-            MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(guild.Id);
-            if (musicStreaming is null)
-            {
-                _logger.DatabaseMusicStreamingNotFound(guild.Id);
-                await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
-                return;
-            }
-
-            volume = musicStreaming.Volume;
-        }
-
+        int volume = await ChooseVolumeAsync(guild.Id, chosenVolume);
         if (volume is < 0 or > 100)
         {
             await context.RespondAsync(GeneralTextConstants.VolumeInvalid, ephemeral: true);
@@ -294,7 +289,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
         SlashCommandContext context,
         [Description("The station you want play.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
         [Description("The mount point of the station.")][SlashAutoCompleteProvider<AzuraCastMountAutocomplete>] int mountPoint,
-        [Description("The volume which should be set. This is only respected when no music is being played.")] int volume = 50
+        [Description("The volume, instead of the saved one. Only used when no music is being played.")] int? volume = null
     )
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -303,23 +298,11 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
         return PlayMountCoreAsync(context, context.Guild, station, mountPoint, volume);
     }
 
-    private async ValueTask PlayMountCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, int mountPoint, int volume)
+    private async ValueTask PlayMountCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, int mountPoint, int? chosenVolume)
     {
         _logger.CommandRequested(nameof(PlayMountAsync), context.User.Username);
 
-        if (volume is not 50)
-        {
-            MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(guild.Id);
-            if (musicStreaming is null)
-            {
-                _logger.DatabaseMusicStreamingNotFound(guild.Id);
-                await context.EditResponseAsync(GeneralTextConstants.InstanceNotFound);
-                return;
-            }
-
-            volume = musicStreaming.Volume;
-        }
-
+        int volume = await ChooseVolumeAsync(guild.Id, chosenVolume);
         if (volume is < 0 or > 100)
         {
             await context.RespondAsync(GeneralTextConstants.VolumeInvalid, ephemeral: true);

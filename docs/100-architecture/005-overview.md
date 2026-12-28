@@ -95,6 +95,9 @@ PostgreSQL holds what each server has set up.
 | `AzzyBotEntity` | When the bot last cleaned up, reminded and looked for updates |
 
 The connection settings are in the section `DatabaseSettings`, with an optional TLS connection and an optional server version.
+`UseSsl` switches the TLS settings on, and `SslMode` is `Prefer` by default.
+This mode connects without encryption when the server offers none and never checks the certificate, so it fits a database on the same machine.
+`Require` or `VerifyFull` fit every other one.
 [Change the database](../300-guides/005-change-the-database.md) says how the schema changes.
 
 ## Music through Lavalink
@@ -103,6 +106,7 @@ The bot sends no audio itself.
 [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET) tells a [Lavalink](https://github.com/lavalink-devs/Lavalink) server what to play, and that server streams into the voice channel.
 The address and the password come from `MusicStreamingSettings`.
 Without an address the bot takes port 2333, in a container on the host `AzzyBot-Ms`, which is the name in the compose files, and elsewhere on `localhost`.
+The connection uses HTTP, and HTTPS when `LavalinkUseTls` is set.
 The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and leaves the other built-in sources off.
 
 ## Encryption of stored values
@@ -114,6 +118,7 @@ These values are encrypted with AES-GCM and a 256-bit key before they are stored
 - the API key of a station
 
 The key is the setting `EncryptionKey`, which has 32 ASCII characters.
+The bot clears its copies of the key as bytes when it no longer needs them, but the text in the settings cannot be cleared and stays in memory until the process ends.
 When `NewEncryptionKey` is set, the bot encrypts the stored values again at its next start and writes the new key into its settings file.
 
 ## Scheduled jobs

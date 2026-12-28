@@ -89,8 +89,9 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         // The new snapshot marks these changes as seen, so from here on the report is finished even when the bot stops.
         _logger.BackgroundServiceStationFilesChanged(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
 
-        string addedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-added.txt"));
-        string removedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-removed.txt"));
+        using TemporaryFolder folder = new();
+        string addedFileName = Path.Join(folder.FullName, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-added.txt"));
+        string removedFileName = Path.Join(folder.FullName, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-removed.txt"));
         StringBuilder added = new();
         StringBuilder removed = new();
         List<string> paths = [with(addedFiles.Count + removedFiles.Count)];
@@ -117,7 +118,7 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
             paths.Add(removedFileName);
         }
 
-        await FileSharedUtils.WriteToFileAsync(Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-files.json")), JsonSerializer.Serialize(onlineFiles, JsonSourceGen.Default.IEnumerableAzuraFile), CancellationToken.None);
+        await FileSharedUtils.WriteToFileAsync(Path.Join(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-files.json")), JsonSerializer.Serialize(onlineFiles, JsonSourceGen.Default.IEnumerableAzuraFile), CancellationToken.None);
         DiscordEmbed embed = EmbedBuilder.BuildAzuraCastFileChangesEmbed(stationName, addedFiles.Count, removedFiles.Count);
         await _botService.SendMessageAsync(channelId, $"Changes in the files of station **{stationName}** detected. Check the details below.", [embed], paths);
     }

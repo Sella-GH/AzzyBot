@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 
 using AzzyBot.Core.Services.General;
@@ -23,7 +24,15 @@ public static class IServiceCollectionExtensions
         {
             ArgumentNullException.ThrowIfNull(settings);
 
-            Crypto.SetEncryptionKey(Encoding.UTF8.GetBytes(settings.EncryptionKey));
+            byte[] encryptionKey = Encoding.UTF8.GetBytes(settings.EncryptionKey);
+            try
+            {
+                Crypto.SetEncryptionKey(encryptionKey);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(encryptionKey);
+            }
 
             #region Local Methods
 
@@ -50,7 +59,7 @@ public static class IServiceCollectionExtensions
                         builder.SslCertificate = Path.GetFullPath(sslClientCertificate, certificatesPath);
 
                     if (!string.IsNullOrWhiteSpace(sslClientPassword))
-                        builder.SslPassword = Path.Combine(CertificatesDirectory, sslClientPassword);
+                        builder.SslPassword = sslClientPassword;
                 }
 
                 return builder.ConnectionString;

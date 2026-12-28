@@ -58,5 +58,5 @@ public sealed class FormattingSharedUtilsTests
 
     [Fact]
     public void ASanitisedAddressKeepsOnlySchemeHostAndPort()
-        => Assert.Equal("http://example.com:8080/", FormattingSharedUtils.SanitizeUri(new("http://example.com:8080/public/station?autoplay=true#top")).AbsoluteUri);
+        => Assert.Equal("http://example.com:8080/", FormattingSharedUtils.SanitizeUri(new("http://user:password@example.com:8080/public/station?autoplay=true#top")).AbsoluteUri);
 }

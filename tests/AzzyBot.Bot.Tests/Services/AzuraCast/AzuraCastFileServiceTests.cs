@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,6 +49,34 @@ public sealed class AzuraCastFileServiceTests : IDisposable
                 Preferences = new() { NotificationChannelId = 5 }
             }
         };
+
+    [Fact]
+    public async Task TheListsOfAReportThatFailsAreDeletedAsync()
+    {
+        AzuraStation station = new() { Id = 7, Name = "Station", Shortcode = "station", IsPublic = true, Mounts = [], HlsEnabled = false, HlsIsDefault = false };
+        AzuraFile song = new() { UniqueId = "u", SongId = "s", Path = "song.mp3", Artist = "a", Title = "t" };
+        IEnumerable<AzuraFile> online = [song];
+        Fake(_stubApi).Answer($"get_{nameof(IAzuraCastApiService.FilePath)}", _ => _directory.FullName);
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetStationAsync), _ => Task.FromResult<AzuraStation?>(station));
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetFilesOnlineBasicAsync), _ => Task.FromResult<IEnumerable<AzuraFile>?>(online));
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetFilesLocalAsync), static _ => Task.FromResult<IEnumerable<AzuraFile>>([]));
+        Fake(_stubDbActions).Answer(nameof(IDbActions.UpdateAzuraCastStationChecksAsync), static _ => Task.CompletedTask);
+        List<string> attached = [];
+        Task<bool> FailAsync(object?[] args)
+        {
+            attached.AddRange(Assert.IsType<IEnumerable<string>>(args[3], exactMatch: false).Where(File.Exists));
+
+            return Task.FromException<bool>(new InvalidOperationException("The message is too large."));
+        }
+
+        Fake(_mockBot).Answer(nameof(IDiscordBotService.SendMessageAsync), FailAsync);
+        AzuraCastFileService service = new(new FakeLogger<AzuraCastFileService>(), _stubApi, _stubDbActions, _mockBot, TimeProvider.System);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await service.CheckForFileChangesAsync(Station(), TestContext.Current.CancellationToken));
+
+        Assert.Single(attached);
+        Assert.All(attached, static path => Assert.False(File.Exists(path)));
+    }
 
     [Fact]
     public async Task AReportOfChangedFilesIsFinishedWhenTheBotStopsAsync()

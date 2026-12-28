@@ -20,6 +20,12 @@ public sealed record class MusicStreamingSettings
     public int LavalinkPort { get; set; } = 2333;
 
     /// <summary>
+    /// Whether the bot connects to the lavalink server with TLS, over HTTPS.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LavalinkUseTls { get; set; }
+
+    /// <summary>
     /// The password of the lavalink server.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

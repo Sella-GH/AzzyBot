@@ -19,26 +19,29 @@ public sealed record class AzzyBotSettings
     /// The main server id where the bot is running.
     /// </summary>
     [Required]
-    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A server id can only contain numbers!")]
+    [DeniedValues(0UL, ErrorMessage = "The ServerId has to be the id of your home server and cannot be 0.")]
     public required ulong ServerId { get; set; }
 
     /// <summary>
     /// The error channel id where the bot will send error messages.
     /// </summary>
     [Required]
-    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
+    [DeniedValues(0UL, ErrorMessage = "The ErrorChannelId has to be the id of a channel on your home server and cannot be 0.")]
     public required ulong ErrorChannelId { get; set; }
 
     /// <summary>
     /// The notification channel id where the bot will send notifications.
     /// </summary>
     [Required]
-    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
+    [DeniedValues(0UL, ErrorMessage = "The NotificationChannelId has to be the id of a channel on your home server and cannot be 0.")]
     public required ulong NotificationChannelId { get; set; }
 
     /// <summary>
     /// The announcement channel id where the bot will send its announcements.
     /// </summary>
+    /// <remarks>
+    /// With 0, a message to all servers goes to no announcement channel.
+    /// </remarks>
     [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public ulong BotAnnouncementChannelId { get; set; }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -14,6 +15,7 @@ using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
+using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Trees;
 
 using Microsoft.EntityFrameworkCore;
@@ -76,6 +78,27 @@ public sealed class AzuraCastAutocompleteLookupTests
         IReadOnlyList<AzuraCastStationEntity> stations = AzuraCastAutocompleteLookup.FindAllowedStations(command, azuraCast, roles);
 
         Assert.Equal(expected, stations.Select(static s => s.StationId));
+    }
+
+    [Fact]
+    [SuppressMessage("Design", "MA0191:Do not use the null-forgiving operator", Justification = "Each of these members needs a connection to Discord, and the lookup reads none (2026-12-28).")]
+    public void WithoutAChosenStationThereIsNone()
+    {
+        AutoCompleteContext stubContext = new()
+        {
+            Options = [],
+            Arguments = new Dictionary<CommandParameter, object?>(),
+            UserInput = null!,
+            Interaction = null!,
+            Parameter = null!,
+            Channel = null!,
+            Command = null!,
+            Extension = null!,
+            ServiceScope = null!,
+            User = null!
+        };
+
+        Assert.Null(AzuraCastAutocompleteLookup.ReadStationOption(stubContext));
     }
 
     [Fact]

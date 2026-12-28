@@ -10,6 +10,7 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Extensions.General;
+using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -107,9 +108,17 @@ public static class Program
 
         #region Run host
 
-        using IHost app = appBuilder.Build();
+        try
+        {
+            using IHost app = appBuilder.Build();
 
-        await RunHostAsync(app, settingsFilePath);
+            await RunHostAsync(app, settingsFilePath);
+        }
+        finally
+        {
+            // Only here has the host ended everything that uses the key.
+            Crypto.ClearEncryptionKey();
+        }
 
         #endregion Run host
     }

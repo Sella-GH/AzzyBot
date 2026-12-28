@@ -264,23 +264,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             if (!string.IsNullOrWhiteSpace(exception.StackTrace))
             {
                 // No token: the report of a failure is also written while the bot stops.
-                List<string> filePaths = [with(2)];
                 SerializableException serializableException = new(exception);
                 string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
                 string exceptionJson = JsonSerializer.Serialize(serializableException, JsonSourceGen.Default.SerializableException);
-                string exceptionFileName = $"AzzyBotException_{fileTimestamp}.json";
-                string exceptionTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(exceptionJson, exceptionFileName, CancellationToken.None);
-                filePaths.Add(exceptionTemporaryFilePath);
+                using TemporaryFolder folder = new();
+                string exceptionFilePath = Path.Join(folder.FullName, $"AzzyBotException_{fileTimestamp}.json");
+                await FileSharedUtils.WriteToFileAsync(exceptionFilePath, exceptionJson, CancellationToken.None);
 
-                if (!string.IsNullOrEmpty(jsonMessage))
-                {
-                    string jsonFileName = $"AzzyBotJson_{fileTimestamp}.json";
-                    string jsonTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(jsonMessage, jsonFileName, CancellationToken.None);
-                    filePaths.Add(jsonTemporaryFilePath);
-                }
-
-                messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exceptionTemporaryFilePath]);
-                FileSharedUtils.DeleteFiles(filePaths);
+                messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exceptionFilePath]);
             }
             else
             {
@@ -682,47 +673,17 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (mentions is not null)
             builder.WithAllowedMentions([.. mentions.Value.Span]);
 
-        List<FileStream> streams = [with(10)];
-        if (filePaths?.Count > 0)
-        {
-            const int MaxFileSize = FileSizeConstants.DiscordFileSize;
-            long allFileSize = 0;
-
-            foreach (string path in filePaths)
-            {
-                FileInfo fileInfo = new(path);
-                if (fileInfo.Length is > MaxFileSize || allFileSize is > MaxFileSize)
-                    break;
-
-                allFileSize += fileInfo.Length;
-
-                FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.None);
-                streams.Add(stream);
-                builder.AddFile(Path.GetFileName(path), stream);
-            }
-        }
-
         bool success = false;
-        try
+        await using (MessageAttachments attachments = new(filePaths ?? []))
         {
-            success = await sendAction(builder);
-        }
-        catch (Exception exception) when (exception is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
-        {
-            _logger.UnableToSendMessage(exception.Message);
-        }
-
-        // If filePaths are provided, the streams are automatically there too.
-        if (filePaths is { Count: > 0 })
-        {
-            foreach (FileStream stream in streams)
+            try
             {
-                await stream.DisposeAsync();
+                attachments.AttachTo(builder, FileSizeConstants.DiscordFileSize);
+                success = await sendAction(builder);
             }
-
-            foreach (string path in filePaths)
+            catch (Exception exception) when (exception is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
             {
-                FileSharedUtils.DeleteFile(path);
+                _logger.UnableToSendMessage(exception.Message);
             }
         }
 

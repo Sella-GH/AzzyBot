@@ -1,11 +1,18 @@
 using System;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 namespace AzzyBot.Core.Services.General;
 
 public static class Crypto
 {
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>
+    /// Whoever uses the stored key holds this lock until the work with it is done, so a replaced key is cleared only when nobody uses it.
+    /// </summary>
+    private static readonly Lock KeyLock = new();
     private static byte[] EncryptionKey = new byte[32];
 
     public static void SetEncryptionKey(ReadOnlySpan<byte> key)
@@ -13,8 +20,14 @@ public static class Crypto
         ArgumentOutOfRangeException.ThrowIfLessThan(key.Length, 32, nameof(key));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(key.Length, 32, nameof(key));
 
-        EncryptionKey = [.. key];
+        ReplaceKey([.. key]);
     }
+
+    /// <summary>
+    /// Clears the stored key. Afterwards the methods that use it throw until a new one is set.
+    /// </summary>
+    public static void ClearEncryptionKey()
+        => ReplaceKey([]);
 
     /// <summary>
     /// Encrypts the specified plain text using AES-GCM encryption.
@@ -22,7 +35,12 @@ public static class Crypto
     /// <param name="plain">The plain text to encrypt.</param>
     /// <returns>A Base64-encoded string containing the nonce, ciphertext, and authentication tag, separated by colons.</returns>
     public static string Encrypt(string plain)
-        => Encrypt(plain, EncryptionKey);
+    {
+        lock (KeyLock)
+        {
+            return Encrypt(plain, EncryptionKey);
+        }
+    }
 
     /// <summary>
     /// Encrypts the specified plain text using AES-GCM encryption with the provided key span.
@@ -60,7 +78,12 @@ public static class Crypto
     /// <param name="cipher">The cipher text to decrypt, in the format 'nonce:cipher:tag'.</param>
     /// <returns>The decrypted plain text as a string.</returns>
     public static string Decrypt(string cipher)
-        => Decrypt(cipher, EncryptionKey);
+    {
+        lock (KeyLock)
+        {
+            return Decrypt(cipher, EncryptionKey);
+        }
+    }
 
     /// <summary>
     /// Decrypts a cipher text using AES-GCM with the specified key.
@@ -72,6 +95,7 @@ public static class Crypto
     /// <paramref name="key"/> is provided but is not a 32-byte array.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="key"/> is not a 32-byte span.</exception>
     /// <exception cref="FormatException">Thrown if <paramref name="cipher"/> is not in the format 'nonce:cipher:tag'.</exception>
+    /// <exception cref="DecoderFallbackException">Thrown if the decrypted bytes are no UTF-8 text.</exception>
     public static string Decrypt(string cipher, ReadOnlySpan<byte> key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cipher);
@@ -89,6 +113,16 @@ public static class Crypto
         using AesGcm aes = new(key, 16);
         aes.Decrypt(nonce, cipherBytes, tagBytes, plainBytes);
 
-        return Encoding.UTF8.GetString(plainBytes);
+        return StrictUtf8.GetString(plainBytes);
+    }
+
+    private static void ReplaceKey(byte[] key)
+    {
+        lock (KeyLock)
+        {
+            byte[] oldKey = EncryptionKey;
+            EncryptionKey = key;
+            CryptographicOperations.ZeroMemory(oldKey);
+        }
     }
 }

@@ -36,7 +36,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     private readonly TimeProvider _timeProvider = timeProvider;
 
     public string AzuraCastPermissionsWiki { get; } = "Please review your [permissions](https://github.com/Sella-GH/AzzyBot/wiki/AzuraCast-API-Key-required-permissions) set.";
-    public string FilePath { get; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Modules", "AzuraCast", "Files");
+    public string FilePath { get; } = Path.Join(AppDomain.CurrentDomain.BaseDirectory, "Modules", "AzuraCast", "Files");
 
     private static Dictionary<string, string> CreateHeader(string apiKey)
         => new(1, StringComparer.Ordinal)
@@ -250,10 +250,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+                throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as {jsonType.Type.Name}.", jsonException);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+            throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as {jsonType.Type.Name}.", jsonException);
         }
     }
 
@@ -289,10 +289,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+                throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as a list of {typeof(T).Name}.", jsonException);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+            throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as a list of {typeof(T).Name}.", jsonException);
         }
     }
 
@@ -459,11 +459,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         try
         {
             return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFile)
-                ?? throw new InvalidOperationException($"Could not deserialise content: {content}.");
+                ?? throw new InvalidOperationException($"The file {Path.GetFileName(file)} holds no list of {nameof(AzuraFile)}.");
         }
         catch (JsonException exception)
         {
-            throw new InvalidOperationException($"Failed to deserialise content: {content}.", exception);
+            throw new InvalidOperationException($"Failed to deserialise the file {Path.GetFileName(file)} as a list of {nameof(AzuraFile)}.", exception);
         }
     }
 
@@ -595,10 +595,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         IEnumerable<AzuraRequest>? songs = await GetRequestableSongsAsync(baseUrl, apiKey, stationId, cancellationToken);
 
         return songs?.FirstOrDefault(request =>
-            MatchesOptionalFilter(songId, request.Song.SongId) &&
-            MatchesOptionalFilter(name, request.Song.Title) &&
-            MatchesOptionalFilter(artist, request.Song.Artist) &&
-            MatchesOptionalFilter(album, request.Song.Album));
+            MatchesOptionalFilter(songId, request.Song.SongId)
+                && MatchesOptionalFilter(name, request.Song.Title)
+                && MatchesOptionalFilter(artist, request.Song.Artist)
+                && MatchesOptionalFilter(album, request.Song.Album));
     }
 
     public Task<IEnumerable<AzuraRequest>?> GetRequestableSongsAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -655,12 +655,12 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             return null;
 
         AzuraFile? song = songs.FirstOrDefault(file =>
-            MatchesOptionalFilter(uniqueId, file.UniqueId) &&
-            MatchesOptionalFilter(songId, file.SongId) &&
-            MatchesOptionalFilter(name, file.Title) &&
-            MatchesOptionalFilter(artist, file.Artist) &&
-            MatchesOptionalFilter(album, file.Album)) ??
-            throw new InvalidOperationException($"Song {name} not found.");
+            MatchesOptionalFilter(uniqueId, file.UniqueId)
+                && MatchesOptionalFilter(songId, file.SongId)
+                && MatchesOptionalFilter(name, file.Title)
+                && MatchesOptionalFilter(artist, file.Artist)
+                && MatchesOptionalFilter(album, file.Album))
+            ?? throw new InvalidOperationException($"Song {name} not found.");
 
         return new()
         {
@@ -1136,6 +1136,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(jsonType);
 
         return UploadFileCoreAsync<T>(baseUrl, apiKey, stationId, file, fileName, filePath, jsonType, cancellationToken);
     }
@@ -1153,7 +1154,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (JsonException exception)
         {
-            throw new InvalidOperationException($"Failed to deserialise result: {result}.", exception);
+            throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as {jsonType.Type.Name}.", exception);
         }
     }
 }

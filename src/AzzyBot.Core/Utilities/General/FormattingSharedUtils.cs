@@ -62,10 +62,13 @@ public static class FormattingSharedUtils
         return (letterCase is LetterCase.Lower) ? result.ToLowerInvariant() : result;
     }
 
+    /// <summary>
+    /// Keeps the scheme, the host and the port of an address, without a user name and password.
+    /// </summary>
     public static Uri SanitizeUri(Uri uri)
     {
         ArgumentNullException.ThrowIfNull(uri);
 
-        return new(uri.GetLeftPart(UriPartial.Authority).TrimEnd('/'));
+        return new(uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped));
     }
 }

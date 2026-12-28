@@ -27,6 +27,14 @@ public sealed class CryptoStoredKeyTests : IDisposable
         Assert.Equal("secret", Crypto.Decrypt(cipher, Key));
     }
 
+    [Fact]
+    public void AClearedKeyEncryptsNothing()
+    {
+        Crypto.ClearEncryptionKey();
+
+        Assert.Throws<ArgumentOutOfRangeException>(static () => Crypto.Encrypt("secret"));
+    }
+
     [Theory]
     [InlineData(31)]
     [InlineData(33)]

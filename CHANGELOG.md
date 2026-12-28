@@ -1,5 +1,6 @@
 ## Unreleased
 ### Breaking changes
+- The bot does not start while `ServerId`, `ErrorChannelId` or `NotificationChannelId` is 0, and names the setting. Until now a bot without a notification channel sent the notices about new versions to the system channel of your home server
 - The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it
 - A bot that you run without Docker reads its `Settings` and `Certificates` folders and writes its `Logs` folder next to the program, no longer in the folder from which you start it
 
@@ -48,6 +49,18 @@
 - The mount suggestions also work for a station that has HLS switched on but no HLS mount
 - The message about a wrong stream address in the settings names the setting `StreamUrl`
 - The address of an instance is treated like an API key when a command is refused or fails: only you see the answer, and the error report says only that it was set
+- The password of the client certificate for the database, `SslPassword`, is used as you write it in the settings
+- The report about an answer of AzuraCast that the bot cannot read names the endpoint and no longer holds the answer itself
+- The address of an AzuraCast instance is stored without a user name and password, only with its scheme, host and port
+- The option `remove-old` of `dj switch-playlist` says that it defaults to No
+- A request whose answer is larger than 256 MB fails like other failed requests
+- The new setting `LavalinkUseTls` connects to a Lavalink server over HTTPS, and it is off unless you switch it on
+- Temporary files are also deleted when a command or a report fails
+- The files of a report or a notice that the bot sends to a channel stay within the size limit of Discord together
+- `music upload-files` accepts an extension in capitals, such as `.MP3`, and removes invisible characters from the file name
+- `player play` and `player play-mount` play at the volume that you choose, and at the saved one when you choose none
+- The log no longer shows an error when the bot connects to Lavalink 4.3.0
+- The suggestions of an option that depends on a station stay empty until you choose the station
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
 - The outage message of an instance says when the bot does not connect to it because its address is not public

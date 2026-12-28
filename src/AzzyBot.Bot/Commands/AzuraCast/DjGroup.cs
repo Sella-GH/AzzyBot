@@ -231,7 +231,7 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         SlashCommandContext context,
         [Description("The station of which you want to switch the playlist.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
         [Description("The playlist you want to switch to.")][SlashAutoCompleteProvider<AzuraCastPlaylistAutocomplete>] int playlistId,
-        [Description("Choose if you want to disable all other active playlists from the station. Defaults to Yes.")][SlashChoiceProvider<BooleanYesNoStateProvider>] int removeOld = 0
+        [Description("Choose if you want to disable all other active playlists from the station. Defaults to No.")][SlashChoiceProvider<BooleanYesNoStateProvider>] int removeOld = 0
     )
     {
         ArgumentNullException.ThrowIfNull(context);

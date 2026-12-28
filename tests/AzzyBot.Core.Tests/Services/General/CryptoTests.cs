@@ -39,6 +39,23 @@ public sealed class CryptoTests
         Assert.Throws<AuthenticationTagMismatchException>(() => Crypto.Decrypt(cipher, OtherKey));
     }
 
+    [Fact]
+    public void DecryptRefusesBytesThatAreNoText()
+    {
+        byte[] nonce = new byte[12];
+        byte[] cipherBytes = new byte[1];
+        byte[] tag = new byte[16];
+        byte[] noText = [0xFF];
+        using (AesGcm aes = new(Key, 16))
+        {
+            aes.Encrypt(nonce, noText, cipherBytes, tag);
+        }
+
+        string cipher = $"{Convert.ToBase64String(nonce)}:{Convert.ToBase64String(cipherBytes)}:{Convert.ToBase64String(tag)}";
+
+        Assert.Throws<DecoderFallbackException>(() => Crypto.Decrypt(cipher, Key));
+    }
+
     [Theory]
     [InlineData("AAAA:AAAA")]
     [InlineData("AAAA:AAAA:AAAA:AAAA")]

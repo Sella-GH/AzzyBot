@@ -27,13 +27,15 @@ namespace AzzyBot.Bot.Autocompletes.AzuraCast;
 public static class AzuraCastAutocompleteLookup
 {
     /// <summary>
-    /// Reads the station that the user chose in the option before this one.
+    /// Reads the station that the user chose in the option before this one, or <see langword="null"/> when none is chosen yet.
     /// </summary>
-    public static int ReadStationOption(AutoCompleteContext context)
+    public static int? ReadStationOption(AutoCompleteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return Convert.ToInt32(context.Options.Single(static o => string.Equals(o.Name, CommandContextExtensions.StationOptionName, StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+        object? value = context.Options.SingleOrDefault(static o => string.Equals(o.Name, CommandContextExtensions.StationOptionName, StringComparison.Ordinal))?.Value;
+
+        return (value is null) ? null : Convert.ToInt32(value, CultureInfo.InvariantCulture);
     }
 
     /// <summary>

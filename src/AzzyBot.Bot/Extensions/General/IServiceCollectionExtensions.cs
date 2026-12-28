@@ -19,6 +19,7 @@ using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Settings.Validators;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Extensions.General;
 using AzzyBot.Data.Settings;
@@ -125,6 +126,7 @@ public static class IServiceCollectionExtensions
                 client.DefaultRequestVersion = HttpVersion.Version20;
                 client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
                 client.Timeout = TimeSpan.FromSeconds(30);
+                client.MaxResponseContentBufferSize = FileSizeConstants.MaxAnswerSize;
             })
                 .ConfigurePrimaryHttpMessageHandler(static provider => new SocketsHttpHandler()
                 {
@@ -169,35 +171,22 @@ public static class IServiceCollectionExtensions
             services.AddLavalink();
             services.ConfigureLavalink(config =>
             {
-                string defaultAddress = (botSettings.IsRunningInContainer)
-                    ? "http://AzzyBot-Ms:2333"
-                    : "http://localhost:2333";
+                string defaultHost = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
+                string host = (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost))
+                    ? defaultHost
+                    : musicSettings.LavalinkHost;
 
-                Uri baseAddress = new(defaultAddress);
-                if (musicSettings is not null)
-                {
-                    if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
-                    {
-                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{musicSettings.LavalinkHost}:{musicSettings.LavalinkPort}"));
-                    }
-                    else if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is 0)
-                    {
-                        baseAddress = new($"http://{musicSettings.LavalinkHost}:2333");
-                    }
-                    else if (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
-                    {
-                        string host = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
-                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{host}:{musicSettings.LavalinkPort}"));
-                    }
+                int port = (musicSettings.LavalinkPort is 0) ? 2333 : musicSettings.LavalinkPort;
+                string scheme = (musicSettings.LavalinkUseTls) ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 
-                    if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkPassword))
-                        config.Passphrase = musicSettings.LavalinkPassword;
-                }
+                if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkPassword))
+                    config.Passphrase = musicSettings.LavalinkPassword;
 
-                config.BaseAddress = baseAddress;
+                config.BaseAddress = new(string.Create(CultureInfo.InvariantCulture, $"{scheme}://{host}:{port}"));
                 config.Label = "AzzyBot";
                 config.ReadyTimeout = TimeSpan.FromSeconds(30);
-                config.ResumptionOptions = new(TimeSpan.Zero);
+                // Null switches resuming off. A timeout of zero makes Lavalink 4.3.0 answer 400 and leaves resuming on.
+                config.ResumptionOptions = new(timeout: null);
             });
             services.AddSingleton<IMusicStreamingService, MusicStreamingService>();
         }
