@@ -43,6 +43,9 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
         if (stationId is 0)
             return [];
 
+        if (!await AzuraCastAutocompleteLookup.IsAllowedAsync(context, stationId))
+            return [];
+
         AzuraCastStationEntity? station;
         try
         {

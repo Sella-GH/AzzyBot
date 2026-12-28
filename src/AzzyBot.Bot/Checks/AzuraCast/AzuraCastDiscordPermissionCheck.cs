@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Enums.AzuraCast;
+using AzzyBot.Bot.Extensions.AzuraCast;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
@@ -23,7 +23,7 @@ using Microsoft.Extensions.Logging;
 namespace AzzyBot.Bot.Checks.AzuraCast;
 
 /// <summary>
-/// Fails a command whose user lacks the permission that the database preferences ask for, and returns a message.
+/// Fails a command whose user has none of the roles that its permissions stand for, and returns a message.
 /// </summary>
 public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastDiscordPermissionCheckAttribute>
 {
@@ -40,132 +40,92 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         return ExecuteCheckCoreAsync(attribute, context, context.Guild, context.Member);
     }
 
-    [SuppressMessage("Style", "IDE0066:Convert switch statement to expression", Justification = "Better reading style")]
     private async ValueTask<string?> ExecuteCheckCoreAsync(AzuraCastDiscordPermissionCheckAttribute attribute, CommandContext context, DiscordGuild guild, DiscordMember member)
     {
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
-        int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
+        return await CheckPermissionsAsync(attribute.Permissions, guild.Id, context.ReadStationOption(), member.Roles.Select(static r => r.Id).ToHashSet());
+    }
+
+    /// <summary>
+    /// Returns <see langword="null"/> when a member with these roles may run a command on the station, and otherwise why not.
+    /// </summary>
+    /// <param name="permissions">The permissions of the command, of which one is enough.</param>
+    /// <param name="guildId">The server of the command.</param>
+    /// <param name="stationId">The number of the station that the command names, or 0 when it names none. Then only the admins of the instance pass.</param>
+    /// <param name="memberRoleIds">The roles of the member.</param>
+    public Task<string?> CheckPermissionsAsync(IReadOnlyList<AzuraCastDiscordPermission> permissions, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        ArgumentOutOfRangeException.ThrowIfZero(permissions.Count, nameof(permissions));
+        ArgumentNullException.ThrowIfNull(memberRoleIds);
+
+        return CheckPermissionsCoreAsync(permissions, guildId, stationId, memberRoleIds);
+    }
+
+    private async Task<string?> CheckPermissionsCoreAsync(IReadOnlyList<AzuraCastDiscordPermission> permissions, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    {
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
         if (azuraCast is null)
         {
-            _logger.DatabaseAzuraCastNotFound(guild.Id);
+            _logger.DatabaseAzuraCastNotFound(guildId);
             return AzuraCastPermissionCheckTextConstants.AzuraCastIsNull;
         }
 
-        bool fillStation;
-        switch (context.Command.FullName)
-        {
-            case "azuracast force-cache-refresh":
-                fillStation = stationId is not 0;
-                break;
-
-            case "azuracast export-playlists":
-            case "azuracast start-station":
-            case "azuracast station-nowplaying-embed":
-            case "azuracast stop-station":
-            case "azuracast toggle-song-requests":
-            case "config modify-azuracast-station":
-            case "config modify-azuracast-station-checks":
-            case "config delete-azuracast-station":
-            case "dj delete-song-request":
-            case "dj skip-song":
-            case "dj switch-playlist":
-                fillStation = true;
-                break;
-
-            default:
-                fillStation = false;
-                break;
-        }
-
-        AzuraCastStationEntity? station = new();
-        if (fillStation)
+        // The other commands name no station, or one that is not stored yet.
+        AzuraCastStationEntity? station = null;
+        if (stationId is not 0 && permissions.Any(static p => p is not AzuraCastDiscordPermission.InstanceAdminGroup))
         {
             station = azuraCast.Stations.SingleOrDefault(o => o.StationId == stationId);
             if (station is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, stationId);
+                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, stationId);
                 return AzuraCastPermissionCheckTextConstants.StationIsNull;
             }
         }
 
-        string? result = null;
-        IReadOnlyList<DiscordRole> guildRoles = await guild.GetRolesAsync();
-        IEnumerable<DiscordRole> userRoles = member.Roles;
-        foreach (AzuraCastDiscordPermission permission in attribute.Permissions)
-        {
-            result = CheckPermission(permission, guildRoles, azuraCast, station, [.. userRoles], context.Command.FullName);
-            if (result is not null)
-                break;
-        }
-
-        return result;
+        return CheckRoles(permissions, azuraCast.Preferences, station, memberRoleIds);
     }
 
-    private string? CheckPermission(AzuraCastDiscordPermission permission, IReadOnlyList<DiscordRole> guildRoles, AzuraCastEntity azuraCast, AzuraCastStationEntity station, IReadOnlyList<DiscordRole> userRoles, string commandName)
+    /// <summary>
+    /// Says whether one of these roles is the role of the admins of the instance.
+    /// </summary>
+    public static bool IsInstanceAdmin(AzuraCastPreferencesEntity instance, IReadOnlySet<ulong> memberRoleIds)
     {
-        bool isInstanceAdmin = userRoles.Contains(guildRoles.FirstOrDefault(r => r.Id == azuraCast.Preferences.InstanceAdminRoleId));
-        bool isStationAdmin = false;
-        bool isStationDj = false;
+        ArgumentNullException.ThrowIfNull(instance);
+        ArgumentNullException.ThrowIfNull(memberRoleIds);
 
-        switch (commandName)
+        return memberRoleIds.Contains(instance.InstanceAdminRoleId);
+    }
+
+    private string? CheckRoles(IReadOnlyList<AzuraCastDiscordPermission> permissions, AzuraCastPreferencesEntity instance, AzuraCastStationEntity? station, IReadOnlySet<ulong> memberRoleIds)
+    {
+        bool isInstanceAdmin = IsInstanceAdmin(instance, memberRoleIds);
+        bool isStationAdmin = isInstanceAdmin || (station is not null && memberRoleIds.Contains(station.Preferences.StationAdminRoleId));
+        bool isStationDj = isStationAdmin || (station is not null && memberRoleIds.Contains(station.Preferences.StationDjRoleId));
+
+        bool isAllowed = permissions.Any(permission => permission switch
         {
-            case "azuracast export-playlists":
-            case "azuracast force-cache-refresh":
-            case "azuracast start-station":
-            case "azuracast station-nowplaying-embed":
-            case "azuracast stop-station":
-            case "azuracast toggle-song-requests":
-            case "config modify-azuracast-station":
-            case "config modify-azuracast-station-checks":
-            case "config delete-azuracast-station":
-                isStationAdmin = userRoles.Contains(guildRoles.FirstOrDefault(r => r.Id == station.Preferences.StationAdminRoleId));
-                break;
+            AzuraCastDiscordPermission.InstanceAdminGroup => isInstanceAdmin,
+            AzuraCastDiscordPermission.StationAdminGroup => isStationAdmin,
+            AzuraCastDiscordPermission.StationDJGroup => isStationDj,
+            _ => false
+        });
 
-            case "dj delete-song-request":
-            case "dj skip-song":
-            case "dj switch-playlist":
-                isStationDj = userRoles.Contains(guildRoles.FirstOrDefault(r => r.Id == station.Preferences.StationDjRoleId));
-                break;
+        if (isAllowed)
+            return null;
 
-            // This is only needed to suppress unnecessary warnings.
-            // Will only be extended as needed.
-            case "azuracast force-update-check":
-                break;
+        AzuraCastDiscordPermission first = permissions[0];
+        int stationNumber = station?.StationId ?? 0;
+        _logger.AzuraCastDiscordPermission($"{first}");
 
-            default:
-                _logger.CommandNotFound(commandName);
-                break;
-        }
-
-        switch (permission)
+        return first switch
         {
-            case AzuraCastDiscordPermission.InstanceAdminGroup when isInstanceAdmin:
-                return null;
-
-            case AzuraCastDiscordPermission.StationAdminGroup when (isInstanceAdmin || isStationAdmin):
-                return null;
-
-            case AzuraCastDiscordPermission.StationDJGroup when (isInstanceAdmin || isStationAdmin || isStationDj):
-                return null;
-
-            case AzuraCastDiscordPermission.InstanceAdminGroup:
-                _logger.AzuraCastDiscordPermission(nameof(AzuraCastDiscordPermission.InstanceAdminGroup));
-                return AzuraCastPermissionCheckTextConstants.Instance;
-
-            case AzuraCastDiscordPermission.StationAdminGroup:
-                _logger.AzuraCastDiscordPermission(nameof(AzuraCastDiscordPermission.StationAdminGroup));
-                return string.Create(CultureInfo.InvariantCulture, $"{AzuraCastPermissionCheckTextConstants.Station}:{station.StationId}");
-
-            case AzuraCastDiscordPermission.StationDJGroup:
-                _logger.AzuraCastDiscordPermission(nameof(AzuraCastDiscordPermission.StationDJGroup));
-                return string.Create(CultureInfo.InvariantCulture, $"{AzuraCastPermissionCheckTextConstants.Dj}:{station.StationId}");
-
-            default:
-                _logger.AzuraCastDiscordPermission(AzuraCastPermissionCheckTextConstants.InvalidPermission);
-                return AzuraCastPermissionCheckTextConstants.InvalidPermission;
-        }
+            AzuraCastDiscordPermission.InstanceAdminGroup => AzuraCastPermissionCheckTextConstants.Instance,
+            AzuraCastDiscordPermission.StationAdminGroup => string.Create(CultureInfo.InvariantCulture, $"{AzuraCastPermissionCheckTextConstants.Station}:{stationNumber}"),
+            AzuraCastDiscordPermission.StationDJGroup => string.Create(CultureInfo.InvariantCulture, $"{AzuraCastPermissionCheckTextConstants.Dj}:{stationNumber}"),
+            _ => AzuraCastPermissionCheckTextConstants.InvalidPermission
+        };
     }
 }

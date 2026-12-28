@@ -1,8 +1,8 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Extensions.AzuraCast;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
@@ -39,7 +39,7 @@ public sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannel
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
-        int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+        int stationId = context.ReadStationOption();
         AzuraCastStationPreferencesEntity? preferences = await _dbActions.ReadAzuraCastStationPreferencesAsync(guild.Id, stationId);
         if (preferences is null)
         {

@@ -26,11 +26,15 @@ public static class GeneralTextConstants
     public const string ConfigInstanceUnreachable = "The provided AzuraCast instance is unreachable. Please check that the API Endpoint `/api/status` does exist and is reachable.\nCheck for this URL as its that what I am trying to reach: {URL}api/status";
     public const string ConfigInstanceUrlMissing = "You have to provide an url to the instance first!";
     public const string ConfigParameterMissing = "You have to provide at least one parameter first!";
+    public const string ConfigRoleEveryone = "You can't use the `@everyone` role here. Please choose another role.";
     public const string ConfigStationAdded = "Your station was added successfully and private data has been encrypted.";
     public const string ConfigStationAdminMissing = "You have to select a station admin group first!";
     public const string ConfigStationDeleted = "Your station was deleted successfully.";
     public const string ConfigStationModified = "Your station was modified successfully and private data has been encrypted.";
     public const string ConfigStationModifiedChecks = "Your station was modified successfully.";
+    public const string ConfigStationNotModified = "I did not change the station, because its number is taken or the station no longer exists.";
+    public const string ConfigStationNumberTaken = "A station of your instance already has this number.";
+    public const string ConfigStationNumberTooLow = "The number of a station has to be 1 or higher.";
     public const string ConfigStationRequestChannelMissing = "You have to select a request channel first!";
     public const string DateFormatInvalid = "The date format is invalid. Please use the format: DD/MM/YYYY.";
     public const string FileNotFound = "Are you sure you uploaded a file with your command?";
@@ -47,6 +51,7 @@ public static class GeneralTextConstants
     public const string LegalsInformation = "Please accept the following two legal agreements to use me in your server:\n\n1. **[Privacy Policy](%PP%)**\n2. **[Terms Of Service](%TOS%)**";
     public const string LegalsNotAccepted = "You have to accept the legal conditions first before you're able to use me!";
     public const string LegalsReset = "Attention!\n\nThe associated legal agreements (Privacy Policy & Terms Of Service) have changed. Please accept them again if you wish to continue your usage of the bot. Use the command `/legal accept-legals` for this.\n\nIf you do not accept you're unable to use the bot in your server anymore.";
+    public const string LogNotFound = "This log does not exist.";
     public const string MessageSentToAll = "Your message has been sent to all servers.";
     public const string MountPointNotFound = "This mount point does not exist.";
     public const string NoGuildFound = "I'm not in any server.";

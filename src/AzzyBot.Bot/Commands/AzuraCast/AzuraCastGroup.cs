@@ -334,6 +334,20 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
 
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForInstance(azuraCast);
+        AzuraSystemLogs? systemLogs = await _azuraCastApi.GetSystemLogsAsync(baseUrl, apiKey);
+        if (systemLogs is null)
+        {
+            await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the administrative **system logs** endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+            return;
+        }
+
+        if (!systemLogs.Logs.Any(log => string.Equals(log.Key, logName, StringComparison.Ordinal)))
+        {
+            await context.EditResponseAsync(GeneralTextConstants.LogNotFound);
+            return;
+        }
+
         AzuraSystemLog? systemLog = await _azuraCastApi.GetSystemLogAsync(baseUrl, apiKey, logName);
         if (systemLog is null)
         {
@@ -384,6 +398,20 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
 
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
+        IEnumerable<AzuraSystemLogEntry>? stationLogs = await _azuraCastApi.GetStationLogsAsync(baseUrl, apiKey, station);
+        if (stationLogs is null)
+        {
+            await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station logs** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
+            return;
+        }
+
+        if (!stationLogs.Any(log => string.Equals(log.Key, logName, StringComparison.Ordinal)))
+        {
+            await context.EditResponseAsync(GeneralTextConstants.LogNotFound);
+            return;
+        }
+
         AzuraSystemLog? stationLog = await _azuraCastApi.GetStationLogAsync(baseUrl, apiKey, station, logName);
         if (stationLog is null)
         {

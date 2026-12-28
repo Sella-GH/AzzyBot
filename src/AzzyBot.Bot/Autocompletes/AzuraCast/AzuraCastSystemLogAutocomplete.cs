@@ -36,6 +36,9 @@ public sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogAut
 
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
+        if (!await AzuraCastAutocompleteLookup.IsAllowedAsync(context, stationId: 0))
+            return [];
+
         AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id);
         if (azuraCast is null)
             return [];

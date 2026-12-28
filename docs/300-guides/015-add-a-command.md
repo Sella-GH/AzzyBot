@@ -49,8 +49,9 @@ private async ValueTask PingCoreAsync(SlashCommandContext context)
   Without such a check, call `context.DeferResponseAsync()` first.
 - Offer fixed values with a class in [Choices](../../src/AzzyBot.Bot/Choices) and values that depend on the server with one in [Autocompletes](../../src/AzzyBot.Bot/Autocompletes).
 - Put a text that several places use into [GeneralTextConstants](../../src/AzzyBot.Bot/Constants/GeneralTextConstants.cs).
+- Refuse `@everyone` where a command stores a role, because Discord does not list it among the roles of a member, so it opens nothing.
 - Give an option that holds a secret, such as a key or the address of an instance, `SecretOption`, so that the error report only says that it was set and the answer to a refused or failed command is private.
-- Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
+- Name the parameter of an AzuraCast station `station`, because the checks read it by that name with `ReadStationOption` of [CommandContextExtensions](../../src/AzzyBot.Bot/Extensions/AzuraCast/CommandContextExtensions.cs).
 
 ### Read the station
 
@@ -72,12 +73,13 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
 - Ask [AzuraCastAccess](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs) for the address and the key of a request: `ForStation` for a request about a station and `ForInstance` for one that needs the administrator key.
   It decrypts them, so call it only where a request needs them.
 - An autocomplete cannot answer with a message, so it reads through [AzuraCastAutocompleteLookup](../../src/AzzyBot.Bot/Autocompletes/AzuraCast/AzuraCastAutocompleteLookup.cs), which only logs what is missing.
+- An autocomplete of a command with `AzuraCastDiscordPermissionCheck` asks `IsAllowedAsync` of that lookup before it reads anything, so that nobody else gets suggestions.
 
 ### Add the checks
 
 A check is an attribute on the method or on the group.
 The user permissions of `RequirePermissions` only set who sees a slash command at first, so a command for administrators also needs a check that looks at the user when it runs: `DiscordAdministratorCheck`, `AzuraCastDiscordPermissionCheck` or `RequireApplicationOwner`.
-A command of `config` or `azuracast` needs one of them, because these groups are for administrators.
+Every command of `azuracast`, `config` and `dj` needs one of them, because a server that opens such a group to a role in Discord opens all its commands.
 The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 
 | Attribute | What it refuses | A list that names commands |
@@ -85,11 +87,13 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 | `DiscordAdministratorCheck` | A member without the Discord permission Administrator on the server | No |
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
-| `AzuraCastDiscordPermissionCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |
+| `AzuraCastDiscordPermissionCheck` | A member with none of the roles that the attribute names. The role of a station counts only for the station in the option `station`, so without that option only the instance admins pass | No |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
-| `AzuraCastFeatureCheck` | A feature that the station has not switched on | It reads the option named `station` |
+| `AzuraCastFeatureCheck` | A feature that the station has not switched on | No |
 
 - Where a list names commands, add yours with its group, such as `dj skip-song`.
+- A check refuses by returning a text.
+  One that throws also stops the command but gives no reason, so the bot reports its exception.
 - A new check needs an attribute class, its registration with `AddCheck` in [IServiceCollectionExtensions](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs) and an answer in `RespondToChecksExceptionAsync` of [DiscordBotService](../../src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs).
 
 ### Register a new group

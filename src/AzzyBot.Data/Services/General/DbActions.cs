@@ -597,14 +597,17 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
+    /// <summary>
+    /// Stores the change of a station and returns whether it did. It stores nothing for a station that does not exist or a number that is taken.
+    /// </summary>
+    public Task<bool> UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
         return UpdateAzuraCastStationCoreAsync(guildId, currentStationId, update);
     }
 
-    private async Task UpdateAzuraCastStationCoreAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
+    private async Task<bool> UpdateAzuraCastStationCoreAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -615,11 +618,16 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (azuraStation is null)
         {
             _logger.DatabaseAzuraCastStationNotFound(guildId, 0, currentStationId);
-            return;
+            return false;
         }
 
         if (update.NewStationId is not null)
+        {
+            if (await dbContext.AzuraCastStations.AnyAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == update.NewStationId))
+                return false;
+
             azuraStation.StationId = update.NewStationId.Value;
+        }
 
         if (!string.IsNullOrEmpty(update.ApiKey))
             azuraStation.ApiKey = Crypto.Encrypt(update.ApiKey);
@@ -641,10 +649,14 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzuraCastStationAsync(guildId, currentStationId, update);
+            bool isStored = await UpdateAzuraCastStationAsync(guildId, currentStationId, update);
 
             _logger.DatabaseConcurrencyResolved();
+
+            return isStored;
         }
+
+        return true;
     }
 
     public Task UpdateAzuraCastStationChecksAsync(ulong guildId, int stationId, AzuraCastStationChecksUpdate update)

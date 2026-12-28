@@ -36,12 +36,17 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
         {
             switch (context.Parameter)
             {
-                case AzuraCastEntity azuraCast when azuraCast.IsOnline:
-                    await _apiService.CheckForApiPermissionsAsync(azuraCast);
+                // A job for one instance or station ends here, also when that instance is offline.
+                case AzuraCastEntity azuraCast:
+                    if (azuraCast.IsOnline)
+                        await _apiService.CheckForApiPermissionsAsync(azuraCast);
+
                     return;
 
-                case AzuraCastStationEntity station when station.AzuraCast.IsOnline:
-                    await _apiService.CheckForApiPermissionsAsync(station);
+                case AzuraCastStationEntity station:
+                    if (station.AzuraCast.IsOnline)
+                        await _apiService.CheckForApiPermissionsAsync(station);
+
                     return;
 
                 default:

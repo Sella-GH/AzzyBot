@@ -1,15 +1,20 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Checks.AzuraCast;
+using AzzyBot.Bot.Extensions.AzuraCast;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
+using DSharpPlus.Commands.Trees;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Autocompletes.AzuraCast;
@@ -27,7 +32,33 @@ public static class AzuraCastAutocompleteLookup
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return Convert.ToInt32(context.Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+        return Convert.ToInt32(context.Options.Single(static o => string.Equals(o.Name, CommandContextExtensions.StationOptionName, StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Says whether the member may run the command of this autocomplete on the station, so that nobody else gets suggestions.
+    /// </summary>
+    public static Task<bool> IsAllowedAsync(AutoCompleteContext context, int stationId)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
+
+        AzuraCastDiscordPermissionCheck check = ActivatorUtilities.CreateInstance<AzuraCastDiscordPermissionCheck>(context.ServiceProvider);
+
+        return IsAllowedAsync(check, context.Command, context.Guild.Id, stationId, context.Member.Roles.Select(static r => r.Id).ToHashSet());
+    }
+
+    /// <summary>
+    /// Asks the check with the permissions that the command carries. A command without them is open to everyone.
+    /// </summary>
+    public static Task<bool> IsAllowedAsync(AzuraCastDiscordPermissionCheck check, Command command, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(memberRoleIds);
+
+        return IsAllowedCoreAsync(check, command, guildId, stationId, memberRoleIds);
     }
 
     public static Task<AzuraCastEntity?> ReadInstanceAsync(IDbActions dbActions, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None)
@@ -47,6 +78,13 @@ public static class AzuraCastAutocompleteLookup
         ArgumentNullException.ThrowIfNull(logger);
 
         return ReadStationCoreAsync(dbActions, logger, guildId, stationId);
+    }
+
+    private static async Task<bool> IsAllowedCoreAsync(AzuraCastDiscordPermissionCheck check, Command command, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    {
+        AzuraCastDiscordPermissionCheckAttribute? attribute = command.Attributes.OfType<AzuraCastDiscordPermissionCheckAttribute>().FirstOrDefault();
+
+        return attribute is null || await check.CheckPermissionsAsync(attribute.Permissions, guildId, stationId, memberRoleIds) is null;
     }
 
     private static async Task<AzuraCastEntity?> ReadInstanceCoreAsync(IDbActions dbActions, ILogger logger, ulong guildId, AzuraCastIncludes includes)

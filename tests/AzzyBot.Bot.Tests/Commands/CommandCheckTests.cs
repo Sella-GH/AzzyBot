@@ -4,6 +4,8 @@ using System.Linq;
 
 using AzzyBot.Bot.Checks.AzuraCast;
 using AzzyBot.Bot.Checks.General;
+using AzzyBot.Bot.Enums.AzuraCast;
+using AzzyBot.Bot.Extensions.AzuraCast;
 
 using DSharpPlus.Commands.ContextChecks;
 using DSharpPlus.Commands.Trees;
@@ -15,6 +17,8 @@ namespace AzzyBot.Bot.Tests.Commands;
 
 public sealed class CommandCheckTests
 {
+    private static readonly string[] GroupsForAdministratorsOrDjs = ["azuracast", "config", "dj"];
+
     /// <summary>
     /// The debug commands are left out, because only a Debug build has them and only for the server of the bot.
     /// </summary>
@@ -27,14 +31,36 @@ public sealed class CommandCheckTests
     private static bool ChecksTheUserWhenItRuns(Command command)
         => command.Attributes.Any(static a => a is DiscordAdministratorCheckAttribute or AzuraCastDiscordPermissionCheckAttribute or RequireApplicationOwnerAttribute);
 
+    /// <summary>
+    /// A server that opens one of these groups to a role in Discord opens every command of the group.
+    /// </summary>
+    private static bool IsOfAGroupForAdministratorsOrDjs(Command command)
+        => GroupsForAdministratorsOrDjs.Contains(command.FullName.Split(' ')[0], StringComparer.Ordinal);
+
+    private static bool NamesARoleOfAStation(Command command)
+        => command.Attributes.OfType<AzuraCastDiscordPermissionCheckAttribute>().Any(static a => a.Permissions.Any(static p => p is not AzuraCastDiscordPermission.InstanceAdminGroup));
+
     [Fact]
-    public void EveryCommandForAdministratorsChecksTheUserWhenItRuns()
+    public void EveryCommandThatIsNotForEveryoneChecksTheUserWhenItRuns()
     {
-        IReadOnlyList<Command> commands = [.. CommandTree.ReadCommands().Where(IsForAdministrators)];
+        IReadOnlyList<Command> commands = [.. CommandTree.ReadCommands().Where(static c => IsForAdministrators(c) || IsOfAGroupForAdministratorsOrDjs(c))];
 
         IEnumerable<string> withoutCheck = commands.Where(static c => !ChecksTheUserWhenItRuns(c)).Select(static c => c.FullName);
 
         Assert.NotEmpty(commands);
         Assert.Empty(withoutCheck);
+    }
+
+    [Fact]
+    public void EveryCommandForARoleOfAStationHasTheStationOption()
+    {
+        IReadOnlyList<Command> commands = [.. CommandTree.ReadCommands().Where(NamesARoleOfAStation)];
+
+        IEnumerable<string> withoutStation = commands
+            .Where(static c => !c.Parameters.Any(static p => string.Equals(p.Name, CommandContextExtensions.StationOptionName, StringComparison.Ordinal) && (p.Type == typeof(int) || p.Type == typeof(int?))))
+            .Select(static c => c.FullName);
+
+        Assert.NotEmpty(commands);
+        Assert.Empty(withoutStation);
     }
 }
