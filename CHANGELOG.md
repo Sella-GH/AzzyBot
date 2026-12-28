@@ -1,32 +1,27 @@
 ## 2.11.2 - 2026-12-28
-### Check this before you update
-- The bot connects only to AzuraCast instances with a public address, unless you list the host in the new setting `AllowedPrivateHosts`. Until then it treats an instance with a private address as offline. The log and your notification channel name the host and the setting
-  - You have to do something if you entered a private address like `192.168.1.10` or `localhost`, the name of a container, or a name that resolves to a private address
-  - You have nothing to do if the name of your instance resolves to a public address, also when AzuraCast and the bot run on the same machine
-  - To see the addresses of a name inside the container, use `docker exec AzzyBot getent ahosts azuracast.example.com`
-  - Add the host to `AzzyBotSettings` in your settings file and restart the bot, for example:
+### Before you update
+- The bot connects only to AzuraCast instances with a public address, unless the new setting `AllowedPrivateHosts` lists the host. Without that it treats the instance as offline, and the log and your notification channel name the host
+  - Nothing to do if the name of your instance resolves to a public address, also when it runs on the same machine as the bot. `docker exec AzzyBot getent ahosts azuracast.example.com` shows the addresses
+  - If you use a private address, `localhost`, a container name or a name with a private address, add this as the first line of `AzzyBotSettings` in your settings file and restart the bot. Enter no `http://` and no port:
     ```json
-    "AzzyBotSettings": {
-      "AllowedPrivateHosts": ["azuracast.lan", "192.168.1.10"]
-    }
+    "AllowedPrivateHosts": ["azuracast.lan", "192.168.1.10"],
     ```
-  - Enter only the name or the address, without `http://` and without a port. A name counts only for itself, and an address counts for every name that resolves to it. Every administrator of a server with your bot can then use this host as an AzuraCast instance
-  - If the bot reaches the internet through a proxy from `HTTP_PROXY` or `HTTPS_PROXY`, it checks the address of the proxy and not the one behind it. List the proxy if its address is private, and let the proxy refuse private addresses
-- A new address in `config modify-azuracast` needs the administrator API key in the same command. The bot then deletes the API keys of your stations, and the stations use the administrator API key until you enter new ones with `config modify-azuracast-station`
+  - Every administrator of a server with your bot can use a listed host. With a proxy from `HTTP_PROXY` or `HTTPS_PROXY`, the bot checks only the address of the proxy, so list a private one
+- A new address in `config modify-azuracast` needs the administrator API key in the same command, and the bot deletes the API keys of the stations. They use the administrator API key until you enter new ones
 
 ### Fixes
-- Up to 2.11.1 the administrator of a server could enter an address in the network of the bot as an AzuraCast instance, or lead the bot there with the answers of an instance, and read what the bot found. If others can add your bot to their servers, please update
-- Up to 2.11.1 `config modify-azuracast` accepted a new address alone and sent the stored API keys to it
-- A command with an API key always removes its options from the channel. Up to 2.11.1 the key stayed there when the bot refused the command, for example `config add-azuracast` before the legal terms were accepted, when the command failed, or when you entered it together with a new station number in `config modify-azuracast-station`. If you see such a message, delete it and create a new API key
-- The command `config delete-azuracast-station` deletes only the station of the server where you use it. Up to 2.11.1 it also deleted stations with the same number on other servers. Please update, and check your stations if the bot is on more than one server
-- The daily clean-up of the database keeps the data of every server that the bot is in. Up to 2.11.1 it read only the first 200 servers and deleted the settings of all others. If your bot is on more than 200 servers, please update, and set the bot up again on the others or restore them from a backup
-- The command `config delete-azuracast` deletes only the stored song lists of your own server. Up to 2.11.1 it could delete those of another server instead. The bot creates a deleted list again with its next check of the files
-- The archive of `azuracast export-playlists` holds only the playlists of your export. Up to 2.11.1 it could also hold playlists of another server, when two exports ran at the same time or an earlier one had failed
-- The error reports that the bot sends to its error channel no longer show the API keys of a failed command. If others can read this channel, look for older reports of the `config` commands, delete them and create new API keys
-- When the bot finds several new servers at its start, each one gets the welcome message. Up to 2.11.1 the second and every later one got the name, the owner and the number of members of the server before it
-- Seven commands now check by themselves that you have the Discord permission Administrator: `config add-azuracast`, `config get-settings`, `config modify-core`, `config reset-settings`, `azuracast hardware-stats`, `legals accept-legals` and `core force-channel-permissions-check`
-  - Up to 2.11.1 the bot left this to Discord, which shows `config` and `azuracast` only to administrators unless you change it. If you opened one of them to others in the integration settings of your server, they could use these commands too, and `config get-settings` sent them the API keys of your AzuraCast instance and its stations
-  - Please update, and create new API keys if you opened `config` to somebody who should not know them
+Please update. Up to 2.11.1:
+- Administrators of a server could lead the bot to addresses in its own network and read what it found there
+- `config modify-azuracast` sent the stored API keys to a new address
+- Seven commands left the check for the permission Administrator to Discord: `config add-azuracast`, `config get-settings`, `config modify-core`, `config reset-settings`, `azuracast hardware-stats`, `legals accept-legals` and `core force-channel-permissions-check`. If you opened `config` to others in the integration settings of your server, `config get-settings` showed them your API keys, so create new ones
+- An API key stayed in the channel when the bot refused the command, for example `config add-azuracast` before the legal terms were accepted, when the command failed, or together with a new station number. If you see such a message, delete it and create a new key
+- The error reports in the error channel showed the API keys of failed commands. If others can read it, delete old reports of `config` commands and create new keys
+- `config delete-azuracast-station` also deleted stations with the same number on other servers. Check your stations if the bot is on more than one server
+- The daily clean-up read only the first 200 servers and deleted the settings of all others. If your bot is on more, set it up again there or restore a backup
+- `config delete-azuracast` could delete the stored song lists of another server. The bot creates them again
+- `azuracast export-playlists` could add playlists of another server to the archive
+- When the bot found several new servers at its start, only the first one got its own welcome message
+- The bot did not announce a new version when the changelog had between 4096 and 6000 characters
 
 ## 2.11.1 - 2026-06-18
 ### Fixes
