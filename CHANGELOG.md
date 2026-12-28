@@ -1,6 +1,7 @@
 ## 2.11.2 - 2026-12-28
 ### Fixes
 - The command `config delete-azuracast-station` deletes only the station of the server where you use it. Up to 2.11.1 it also deleted stations with the same number on other servers. Please update, and check your stations if the bot is on more than one server
+- The daily clean-up of the database keeps the data of every server that the bot is in. Up to 2.11.1 it read only the first 200 servers and deleted the settings of all others. If your bot is on more than 200 servers, please update, and set the bot up again on the others or restore them from a backup
 - The command `config delete-azuracast` deletes only the stored song lists of your own server. Up to 2.11.1 it could delete those of another server instead. The bot creates a deleted list again with its next check of the files
 - The archive of `azuracast export-playlists` holds only the playlists of your export. Up to 2.11.1 it could also hold playlists of another server, when two exports ran at the same time or an earlier one had failed
 - The error reports that the bot sends to its error channel no longer show the API keys of a failed command. If others can read this channel, look for older reports of the `config` commands, delete them and create new API keys
