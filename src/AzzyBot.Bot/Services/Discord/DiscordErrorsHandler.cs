@@ -6,18 +6,24 @@ using DSharpPlus.Exceptions;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordErrorsHandler(IDiscordBotService botService) : IClientErrorHandler
+public sealed class DiscordErrorsHandler(IDiscordBotService botService, TimeProvider timeProvider) : IClientErrorHandler
 {
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async ValueTask HandleEventHandlerError(string name, Exception exception, Delegate invokedDelegate, object sender, object args)
+    public ValueTask HandleEventHandlerError(string name, Exception exception, Delegate invokedDelegate, object sender, object args)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
+        return HandleEventHandlerErrorCoreAsync(exception);
+    }
+
+    private async ValueTask HandleEventHandlerErrorCoreAsync(Exception exception)
+    {
         if (_botService is null)
             return;
 
-        DateTimeOffset now = DateTimeOffset.Now;
+        DateTimeOffset now = _timeProvider.GetLocalNow();
 
         switch (exception)
         {
@@ -45,5 +51,5 @@ public sealed class DiscordErrorsHandler(IDiscordBotService botService) : IClien
     }
 
     public async ValueTask HandleGatewayError(Exception exception)
-        => await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+        => await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
 }

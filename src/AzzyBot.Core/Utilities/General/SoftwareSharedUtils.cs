@@ -24,7 +24,7 @@ public static class SoftwareSharedUtils
     {
         using Process app = Process.GetCurrentProcess();
 
-        return Math.Round(app.WorkingSet64 / (1024.0 * 1024.0 * 1024.0), 2, MidpointRounding.ToEven);
+        return double.Round(app.WorkingSet64 / (1024.0 * 1024.0 * 1024.0), 2, MidpointRounding.ToEven);
     }
 
     public static DateTimeOffset GetAppUptime()

@@ -9,9 +9,7 @@ using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
-using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -29,24 +27,26 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
+    public ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
-        int stationId = Convert.ToInt32(context.Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+        return AutoCompleteCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
+    {
+        int stationId = AzuraCastAutocompleteLookup.ReadStationOption(context);
         if (stationId is 0)
             return [];
 
         AzuraCastStationEntity? station;
         try
         {
-            station = await _dbActions.ReadAzuraCastStationAsync(context.Guild.Id, stationId, loadAzuraCast: true, loadAzuraCastPreferences: true);
+            station = await AzuraCastAutocompleteLookup.ReadStationAsync(_dbActions, _logger, guild.Id, stationId);
             if (station is null)
-            {
-                _logger.DatabaseAzuraCastStationNotFound(context.Guild.Id, 0, stationId);
                 return [];
-            }
         }
         catch (InvalidOperationException)
         {
@@ -54,66 +54,8 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
         }
 
         string? search = context.UserInput;
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
-            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
-            : Crypto.Decrypt(station.ApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        StringBuilder songResult = new();
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        void AddResultsFromSong<T>(IEnumerable<T> songs)
-        {
-            foreach (T song in songs)
-            {
-                if (results.Count is 25)
-                    break;
-
-                if (song is null)
-                    continue;
-
-                string title = string.Empty;
-                string artist = string.Empty;
-                string uniqueId = string.Empty;
-                int requestId = 0;
-                switch (song)
-                {
-                    case AzuraRequest request:
-                        title = request.Song.Title ?? string.Empty;
-                        artist = request.Song.Artist ?? string.Empty;
-                        uniqueId = request.Song.SongId ?? string.Empty;
-                        break;
-
-                    case AzuraFile file:
-                        title = file.Title ?? string.Empty;
-                        artist = file.Artist ?? string.Empty;
-                        uniqueId = file.SongId ?? string.Empty;
-                        break;
-
-                    case AzuraRequestQueueItem requestQueueItem:
-                        title = requestQueueItem.Track.Title ?? string.Empty;
-                        artist = requestQueueItem.Track.Artist ?? string.Empty;
-                        requestId = requestQueueItem.Id;
-                        break;
-
-                    default:
-                        continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(search) && (!title.Contains(search, StringComparison.OrdinalIgnoreCase) && !artist.Contains(search, StringComparison.OrdinalIgnoreCase)))
-                    continue;
-
-                songResult.Append(title);
-                if (!string.IsNullOrEmpty(artist))
-                    songResult.Append(CultureConstants.UserText, $" - {artist}");
-
-                string choiceValue = (string.IsNullOrEmpty(uniqueId))
-                    ? requestId.ToString(CultureInfo.InvariantCulture)
-                    : uniqueId;
-
-                results.Add(new(songResult.ToString(), choiceValue));
-                songResult.Clear();
-            }
-        }
 
         if (station.AzuraCast.IsOnline && string.Equals(context.Command.Name, "delete-song-request", StringComparison.Ordinal))
         {
@@ -124,7 +66,7 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
                 return results;
             }
 
-            AddResultsFromSong(requests);
+            AddResultsFromSongs(results, requests, search);
 
             return results;
         }
@@ -147,7 +89,7 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
                     return results;
                 }
 
-                AddResultsFromSong(requests);
+                AddResultsFromSongs(results, requests, search);
             }
             else
             {
@@ -167,7 +109,7 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
 
                 // Get all files that are in the playlists that have requests enabled.
                 IEnumerable<AzuraFile> fileRequests = filesOnline.Where(f => f.Playlists.Any(p => playlists.Any(playlist => playlist.Id == p.Id)));
-                AddResultsFromSong(fileRequests);
+                AddResultsFromSongs(results, fileRequests, search);
             }
 
             return results;
@@ -177,8 +119,63 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
             return results;
 
         IEnumerable<AzuraFile> filesLocal = await _azuraCast.GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCast.Id, station.Id, station.StationId);
-        AddResultsFromSong(filesLocal);
+        AddResultsFromSongs(results, filesLocal, search);
 
         return results;
+    }
+
+    private static void AddResultsFromSongs<T>(List<DiscordAutoCompleteChoice> results, IEnumerable<T> songs, string? search)
+    {
+        StringBuilder songResult = new();
+        foreach (T song in songs)
+        {
+            if (results.Count is 25)
+                break;
+
+            if (song is null)
+                continue;
+
+            string title;
+            string artist;
+            string uniqueId = string.Empty;
+            int requestId = 0;
+            switch (song)
+            {
+                case AzuraRequest request:
+                    title = request.Song.Title ?? string.Empty;
+                    artist = request.Song.Artist ?? string.Empty;
+                    uniqueId = request.Song.SongId ?? string.Empty;
+                    break;
+
+                case AzuraFile file:
+                    title = file.Title ?? string.Empty;
+                    artist = file.Artist ?? string.Empty;
+                    uniqueId = file.SongId ?? string.Empty;
+                    break;
+
+                case AzuraRequestQueueItem requestQueueItem:
+                    title = requestQueueItem.Track.Title ?? string.Empty;
+                    artist = requestQueueItem.Track.Artist ?? string.Empty;
+                    requestId = requestQueueItem.Id;
+                    break;
+
+                default:
+                    continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(search) && (!title.Contains(search, StringComparison.OrdinalIgnoreCase) && !artist.Contains(search, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            songResult.Append(title);
+            if (!string.IsNullOrEmpty(artist))
+                songResult.Append(CultureConstants.UserText, $" - {artist}");
+
+            string choiceValue = (string.IsNullOrEmpty(uniqueId))
+                ? requestId.ToString(CultureInfo.InvariantCulture)
+                : uniqueId;
+
+            results.Add(new(songResult.ToString(), choiceValue));
+            songResult.Clear();
+        }
     }
 }

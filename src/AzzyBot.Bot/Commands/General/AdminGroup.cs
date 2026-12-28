@@ -17,6 +17,7 @@ using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Services.General;
 
@@ -36,16 +37,17 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequireApplicationOwner]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService)
+public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
 {
     private readonly ILogger<AdminGroup> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("change-bot-status")]
     [Description("Change the global bot status according to your likes.")]
-    public async ValueTask ChangeStatusAsync
+    public ValueTask ChangeStatusAsync
     (
         SlashCommandContext context,
         [Description("Choose the activity type which the bot should have.")][SlashChoiceProvider<BotActivityProvider>] int activity,
@@ -57,6 +59,11 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return ChangeStatusCoreAsync(context, activity, status, doing, url, reset);
+    }
+
+    private async ValueTask ChangeStatusCoreAsync(SlashCommandContext context, int activity, int status, string doing, Uri? url, int reset)
+    {
         _logger.CommandRequested(nameof(ChangeStatusAsync), context.User.Username);
 
         await context.DeferResponseAsync();
@@ -75,7 +82,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
 
     [Command("get-joined-server")]
     [Description("Displays all servers the bot is in.")]
-    public async ValueTask GetJoinedGuildsAsync
+    public ValueTask GetJoinedGuildsAsync
     (
         SlashCommandContext context,
         [Description("Select the server you want to get more information about.")][SlashAutoCompleteProvider<GuildsAutocomplete>] string? serverId = null
@@ -83,6 +90,11 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return GetJoinedGuildsCoreAsync(context, serverId);
+    }
+
+    private async ValueTask GetJoinedGuildsCoreAsync(SlashCommandContext context, string? serverId)
+    {
         _logger.CommandRequested(nameof(GetJoinedGuildsAsync), context.User.Username);
 
         await context.DeferResponseAsync();
@@ -133,7 +145,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
 
     [Command("remove-joined-server")]
     [Description("Removes the bot from a server.")]
-    public async ValueTask RemoveJoinedGuildAsync
+    public ValueTask RemoveJoinedGuildAsync
     (
         SlashCommandContext context,
         [Description("Select the server you want to remove.")][SlashAutoCompleteProvider<GuildsAutocomplete>] string serverId
@@ -141,6 +153,11 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RemoveJoinedGuildCoreAsync(context, serverId);
+    }
+
+    private async ValueTask RemoveJoinedGuildCoreAsync(SlashCommandContext context, string serverId)
+    {
         _logger.CommandRequested(nameof(RemoveJoinedGuildAsync), context.User.Username);
 
         if (!ulong.TryParse(serverId, out ulong guildIdValue))
@@ -172,10 +189,15 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
 
     [Command("reset-legals")]
     [Description("Resets the legals for all guilds where the bot is in.")]
-    public async ValueTask ResetLegalsAsync(SlashCommandContext context)
+    public ValueTask ResetLegalsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return ResetLegalsCoreAsync(context);
+    }
+
+    private async ValueTask ResetLegalsCoreAsync(SlashCommandContext context)
+    {
         _logger.CommandRequested(nameof(ResetLegalsAsync), context.User.Username);
 
         await context.DeferResponseAsync();
@@ -196,7 +218,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
 
     [Command("send-bot-wide-message")]
     [Description("Sends a message to all servers the bot is in.")]
-    public async ValueTask SendBotWideMessageAsync
+    public ValueTask SendBotWideMessageAsync
     (
         SlashCommandContext context,
         [Description("The message you want to send.")][MinMaxLength(1, 2000)] string message
@@ -204,6 +226,11 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return SendBotWideMessageCoreAsync(context, message);
+    }
+
+    private async ValueTask SendBotWideMessageCoreAsync(SlashCommandContext context, string message)
+    {
         _logger.CommandRequested(nameof(SendBotWideMessageAsync), context.User.Username);
 
         if (string.IsNullOrWhiteSpace(message))
@@ -228,7 +255,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
 
     [Command("view-logs")]
     [Description("View the logs of the bot.")]
-    public async ValueTask ViewLogsAsync
+    public ValueTask ViewLogsAsync
     (
         SlashCommandContext context,
         [Description("The log file you want to read.")][SlashAutoCompleteProvider<AzzyViewLogsAutocomplete>] string? logfile = null
@@ -236,6 +263,11 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return ViewLogsCoreAsync(context, logfile);
+    }
+
+    private async ValueTask ViewLogsCoreAsync(SlashCommandContext context, string? logfile)
+    {
         _logger.CommandRequested(nameof(ViewLogsAsync), context.User.Username);
 
         await context.DeferResponseAsync();
@@ -247,7 +279,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
         }
         else
         {
-            fileDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            fileDate = _timeProvider.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             logfile = FileSharedUtils.GetFilesInDirectory("Logs", latest: true).First();
         }
 
@@ -266,7 +298,7 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
     {
         const string DirectMessageAddition = "\n\nYou receive this message directly because you haven't provided a notification channel in your server.";
         string newMessage = message.Replace("""\n""", Environment.NewLine, StringComparison.OrdinalIgnoreCase);
-        IReadOnlyList<GuildEntity> databaseGuilds = await _dbActions.ReadGuildsAsync(loadGuildPreferences: true);
+        IReadOnlyList<GuildEntity> databaseGuilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Preferences);
         foreach (DiscordGuild guild in guilds.Values)
         {
             GuildEntity? guildEntity = databaseGuilds.FirstOrDefault(e => e.UniqueId == guild.Id);

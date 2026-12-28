@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,8 +9,8 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
@@ -21,18 +22,20 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.AzuraCast;
 
-public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayingJob> logger, IAzuraCastApiService apiService, IDbActions dbActions, IDiscordBotService botService) : IJob
+public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayingJob> logger, IAzuraCastApiService apiService, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob
 {
     private readonly ILogger<AzuraPersistentNowPlayingJob> _logger = logger;
     private readonly IAzuraCastApiService _apiService = apiService;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
+    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
         try
         {
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPreferences: true, loadStations: true, loadStationPreferences: true, loadGuild: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences | AzuraCastIncludes.Guild);
             if (azuraCasts.Count is 0)
                 return;
 
@@ -47,14 +50,19 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 
-    private async Task UpdateNowPlayingEmbedAsync(AzuraCastStationEntity station)
+    private Task UpdateNowPlayingEmbedAsync(AzuraCastStationEntity station)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return UpdateNowPlayingEmbedCoreAsync(station);
+    }
+
+    private async Task UpdateNowPlayingEmbedCoreAsync(AzuraCastStationEntity station)
+    {
         if (station.Preferences.NowPlayingEmbedChannelId is <= 0)
             return;
 
@@ -65,11 +73,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             return;
         }
 
-        string apiKey = (!string.IsNullOrEmpty(station.ApiKey))
-            ? Crypto.Decrypt(station.ApiKey)
-            : Crypto.Decrypt(station.AzuraCast.AdminApiKey);
-
-        Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
 
         AzuraNowPlayingData? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId);
         if (nowPlaying?.IsOnline is not true)
@@ -96,7 +100,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying);
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow());
         if (station.Preferences.NowPlayingEmbedMessageId is > 0)
         {
             DiscordMessage? messageToEdit = null;

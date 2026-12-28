@@ -36,10 +36,15 @@ public static class FileSharedUtils
         return filePath;
     }
 
-    public static async Task<string> CreateTemporaryFileAsync(string content, string? fileName = null)
+    public static Task<string> CreateTemporaryFileAsync(string content, string? fileName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(content);
 
+        return CreateTemporaryFileCoreAsync(content, fileName);
+    }
+
+    private static async Task<string> CreateTemporaryFileCoreAsync(string content, string? fileName)
+    {
         string temporaryFilePath = (!string.IsNullOrEmpty(fileName))
             ? Path.Combine(Path.GetTempPath(), Path.GetFileName(fileName))
             : Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
@@ -49,12 +54,17 @@ public static class FileSharedUtils
         return temporaryFilePath;
     }
 
-    public static async Task CreateZipFileAsync(string zipFileName, string zipFileDirectory, string filesDirectory)
+    public static Task CreateZipFileAsync(string zipFileName, string zipFileDirectory, string filesDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(zipFileName);
         ArgumentException.ThrowIfNullOrWhiteSpace(zipFileDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(filesDirectory);
 
+        return CreateZipFileCoreAsync(zipFileName, zipFileDirectory, filesDirectory);
+    }
+
+    private static async Task CreateZipFileCoreAsync(string zipFileName, string zipFileDirectory, string filesDirectory)
+    {
         string zipPath = Path.Combine(zipFileDirectory, zipFileName);
         await using FileStream stream = new(zipPath, FileMode.Create);
         await using ZipArchive zipFile = new(stream, ZipArchiveMode.Create, leaveOpen: false, Encoding.UTF8);
@@ -96,12 +106,15 @@ public static class FileSharedUtils
         }
     }
 
-    public static async Task<string> GetFileContentAsync(string path)
+    public static Task<string> GetFileContentAsync(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        return await File.ReadAllTextAsync(path);
+        return GetFileContentCoreAsync(path);
     }
+
+    private static async Task<string> GetFileContentCoreAsync(string path)
+        => await File.ReadAllTextAsync(path);
 
     public static IEnumerable<string> GetFilesInDirectory(string path, bool latest = false)
     {
@@ -112,11 +125,14 @@ public static class FileSharedUtils
             : Directory.EnumerateFiles(path).OrderDescending(StringComparer.Ordinal);
     }
 
-    public static async Task WriteToFileAsync(string path, string content)
+    public static Task WriteToFileAsync(string path, string content)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(content);
 
-        await File.WriteAllTextAsync(path, content);
+        return WriteToFileCoreAsync(path, content);
     }
+
+    private static async Task WriteToFileCoreAsync(string path, string content)
+        => await File.WriteAllTextAsync(path, content);
 }

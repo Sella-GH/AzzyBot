@@ -12,9 +12,9 @@ using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Serialization.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Core.Constants;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
@@ -23,24 +23,27 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService discordBotService) : IAzuraCastFileService
+public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService discordBotService, TimeProvider timeProvider) : IAzuraCastFileService
 {
     private readonly ILogger<AzuraCastFileService> _logger = logger;
     private readonly IAzuraCastApiService _azuraCast = azuraCast;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = discordBotService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async Task CheckForFileChangesAsync(AzuraCastStationEntity station)
+    public Task CheckForFileChangesAsync(AzuraCastStationEntity station)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return CheckForFileChangesCoreAsync(station);
+    }
+
+    private async Task CheckForFileChangesCoreAsync(AzuraCastStationEntity station)
+    {
         if (!Directory.Exists(_azuraCast.FilePath))
             Directory.CreateDirectory(_azuraCast.FilePath);
 
-        Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        string apiKey = (string.IsNullOrEmpty(station.ApiKey))
-            ? Crypto.Decrypt(station.AzuraCast.AdminApiKey)
-            : Crypto.Decrypt(station.ApiKey);
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
 
         AzuraStation? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station.StationId);
         if (azuraStation is null)
@@ -61,25 +64,31 @@ public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, I
         await CheckIfFilesWereModifiedAsync(onlineFiles, localFiles, station, azuraStation.Name, station.AzuraCast.Preferences.NotificationChannelId);
     }
 
-    private async Task CheckIfFilesWereModifiedAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
+    private Task CheckIfFilesWereModifiedAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelId);
         ArgumentException.ThrowIfNullOrWhiteSpace(stationName);
 
+        return CheckIfFilesWereModifiedCoreAsync(onlineFiles, localFiles, station, stationName, channelId);
+    }
+
+    private async Task CheckIfFilesWereModifiedCoreAsync(IEnumerable<AzuraFile> onlineFiles, IEnumerable<AzuraFile> localFiles, AzuraCastStationEntity station, string stationName, ulong channelId)
+    {
         HashSet<AzuraFile> onlineHashSet = new(onlineFiles, new AzuraFileComparer());
         HashSet<AzuraFile> localHashSet = new(localFiles, new AzuraFileComparer());
 
         List<AzuraFile> addedFiles = [.. onlineHashSet.Except(localHashSet)];
         List<AzuraFile> removedFiles = [.. localHashSet.Except(onlineHashSet)];
         bool filesChanged = addedFiles.Count is not 0 || removedFiles.Count is not 0;
-        await _dbActions.UpdateAzuraCastStationChecksAsync(station.AzuraCast.Guild.UniqueId, station.StationId, updateLastFileChangesCheck: true);
+        AzuraCastStationChecksUpdate checksUpdate = new() { UpdateLastFileChangesCheck = true };
+        await _dbActions.UpdateAzuraCastStationChecksAsync(station.AzuraCast.Guild.UniqueId, station.StationId, checksUpdate);
         if (!filesChanged)
             return;
 
         _logger.BackgroundServiceStationFilesChanged(station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
 
-        string addedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-added.txt"));
-        string removedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-removed.txt"));
+        string addedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-added.txt"));
+        string removedFileName = Path.Combine(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}-{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-removed.txt"));
         StringBuilder added = new();
         StringBuilder removed = new();
         List<string> paths = [with(addedFiles.Count + removedFiles.Count)];

@@ -18,6 +18,7 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -34,15 +35,16 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("debug")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService)
+public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService, TimeProvider timeProvider)
 {
     private readonly ILogger<DebugGroup> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IWebRequestService _webRequestService = webRequestService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("cluster-logging")]
     [Description("Test the logging file rotation feature of the bot.")]
-    public async ValueTask DebugClusterLoggingAsync
+    public ValueTask DebugClusterLoggingAsync
     (
         SlashCommandContext context,
         [Description("Set the amount of log entries to be written.")] int logAmount = 1000000
@@ -50,6 +52,11 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return DebugClusterLoggingCoreAsync(context, logAmount);
+    }
+
+    private async ValueTask DebugClusterLoggingCoreAsync(SlashCommandContext context, int logAmount)
+    {
         _logger.CommandRequested(nameof(DebugClusterLoggingAsync), context.User.Username);
 
         await context.DeferResponseAsync();
@@ -61,10 +68,9 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         await context.EditResponseAsync("Cluster logging test was successful!");
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Debug test")]
     [Command("database-concurrency")]
     [Description("Test the database concurrency feature of the bot.")]
-    public async ValueTask DebugDatabaseConcurrencyAsync
+    public ValueTask DebugDatabaseConcurrencyAsync
     (
         SlashCommandContext context,
         [Description("Select the Guild to test the concurrency.")][SlashAutoCompleteProvider<GuildsAutocomplete>] string serverId
@@ -72,6 +78,12 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return DebugDatabaseConcurrencyCoreAsync(context, serverId);
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Debug test")]
+    private async ValueTask DebugDatabaseConcurrencyCoreAsync(SlashCommandContext context, string serverId)
+    {
         _logger.CommandRequested(nameof(DebugDatabaseConcurrencyAsync), context.User.Username);
 
         if (!ulong.TryParse(serverId, out ulong guildIdValue))
@@ -99,12 +111,14 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         {
             if (value is 1)
             {
-                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, updateLastPermissionCheck: true);
+                GuildUpdate guildUpdate = new() { UpdateLastPermissionCheck = true };
+                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate);
                 stringBuilder.AppendLine("Changed LastPermissionCheck to true");
             }
             else if (value is 2)
             {
-                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, legalsAccepted: true);
+                GuildUpdate guildUpdate = new() { LegalsAccepted = true };
+                await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate);
                 stringBuilder.AppendLine("Changed LegalsAccepted to true");
             }
         }
@@ -131,7 +145,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
     [Command("encrypt-decrypt")]
     [Description("Test the encryption and decryption features of the bot.")]
-    public async ValueTask DebugEncryptDecryptAsync
+    public ValueTask DebugEncryptDecryptAsync
     (
         SlashCommandContext context,
         [Description("Enter the text which should be encrypted and decrypted again.")][MinMaxLength(0, 1000)] string text
@@ -139,6 +153,11 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return DebugEncryptDecryptCoreAsync(context, text);
+    }
+
+    private async ValueTask DebugEncryptDecryptCoreAsync(SlashCommandContext context, string text)
+    {
         _logger.CommandRequested(nameof(DebugEncryptDecryptAsync), context.User.Username);
 
         await context.DeferResponseAsync();
@@ -151,7 +170,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
     [Command("trigger-exception")]
     [Description("Triggers an InvalidOperationException to test if the error reporting system works.")]
-    public async ValueTask DebugTriggerExceptionAsync
+    public ValueTask DebugTriggerExceptionAsync
     (
         SlashCommandContext context,
         [Description("Enable to defer the message before throwing the exception.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int throwAfterDefering = 0,
@@ -160,6 +179,11 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return DebugTriggerExceptionCoreAsync(context, throwAfterDefering, afterReply);
+    }
+
+    private async ValueTask DebugTriggerExceptionCoreAsync(SlashCommandContext context, int throwAfterDefering, int afterReply)
+    {
         _logger.CommandRequested(nameof(DebugTriggerExceptionAsync), context.User.Username);
 
         if (throwAfterDefering is 1)
@@ -176,7 +200,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
 
     [Command("webservice-tests")]
     [Description("Test if the bot is able to resolve connections to external websites.")]
-    public async ValueTask DebugWebServiceTestsAsync
+    public ValueTask DebugWebServiceTestsAsync
     (
         SlashCommandContext context,
         [Description("Enter a valid url like the following: https://google.com")] Uri url
@@ -184,6 +208,11 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return DebugWebServiceTestsCoreAsync(context, url);
+    }
+
+    private async ValueTask DebugWebServiceTestsCoreAsync(SlashCommandContext context, Uri url)
+    {
         _logger.CommandRequested(nameof(DebugWebServiceTestsAsync), context.User.Username);
 
         await context.DeferResponseAsync(ephemeral: true);
@@ -213,7 +242,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
             return;
         }
 
-        string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{DateTime.UtcNow:yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
+        string fileName = string.Create(CultureInfo.InvariantCulture, $"WebRequestDebug_{_timeProvider.GetUtcNow():yyyy-MM-dd_HH-mm-ss-fffffff}.txt");
         string filePath = await FileSharedUtils.CreateTemporaryFileAsync(request.Content, fileName);
         await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
         DiscordInteractionResponseBuilder builder = new();

@@ -30,7 +30,7 @@ public sealed class AzzyViewLogsAutocomplete : IAutoCompleteProvider
                 continue;
 
             FileInfo fileInfo = new(file);
-            results.Add(new(string.Create(CultureConstants.UserText, $"{fileInfo.Name} ({Math.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), file));
+            results.Add(new(string.Create(CultureConstants.UserText, $"{fileInfo.Name} ({double.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), file));
         }
 
         return ValueTask.FromResult<IEnumerable<DiscordAutoCompleteChoice>>(results);

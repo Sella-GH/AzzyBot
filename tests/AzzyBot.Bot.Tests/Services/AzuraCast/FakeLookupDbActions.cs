@@ -1,0 +1,36 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading.Tasks;
+
+using AzzyBot.Data.Entities;
+using AzzyBot.Data.Services.General;
+
+namespace AzzyBot.Bot.Tests.Services.AzuraCast;
+
+/// <summary>
+/// Stands in for the reads of a lookup, so that no test needs a database.
+/// Every other call of the interface fails the test.
+/// </summary>
+public class FakeLookupDbActions : DispatchProxy
+{
+    public AzuraCastEntity? AzuraCast { get; set; }
+    public AzuraCastStationEntity? Station { get; set; }
+
+    /// <summary>
+    /// Gets the arguments of each read in the order of the calls.
+    /// </summary>
+    public IList<object?[]> Reads { get; } = [];
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        Reads.Add(args ?? []);
+
+        return targetMethod?.Name switch
+        {
+            nameof(IDbActions.ReadAzuraCastAsync) => Task.FromResult(AzuraCast),
+            nameof(IDbActions.ReadAzuraCastStationAsync) => Task.FromResult(Station),
+            _ => throw new NotSupportedException(targetMethod?.Name)
+        };
+    }
+}

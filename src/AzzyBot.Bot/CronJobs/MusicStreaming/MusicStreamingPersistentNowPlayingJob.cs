@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -20,13 +21,15 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.MusicStreaming;
 
-public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreamingPersistentNowPlayingJob> logger, IMusicStreamingService musicStreaming, IDbActions dbActions, IDiscordBotService botService) : IJob
+public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreamingPersistentNowPlayingJob> logger, IMusicStreamingService musicStreaming, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob
 {
     private readonly ILogger<MusicStreamingPersistentNowPlayingJob> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IMusicStreamingService _musicStreaming = musicStreaming;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
+    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
         try
@@ -43,14 +46,19 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 
-    private async Task UpdateNowPlayingEmbedAsync(MusicStreamingEntity stream)
+    private Task UpdateNowPlayingEmbedAsync(MusicStreamingEntity stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
+        return UpdateNowPlayingEmbedCoreAsync(stream);
+    }
+
+    private async Task UpdateNowPlayingEmbedCoreAsync(MusicStreamingEntity stream)
+    {
         if (stream.NowPlayingEmbedChannelId is <= 0)
             return;
 

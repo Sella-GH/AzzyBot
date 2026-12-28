@@ -12,7 +12,7 @@ using AzzyBot.Core.Enums.General;
 using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
-using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -31,22 +31,24 @@ public sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStationsI
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
 
-    public async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
+    public ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPreferences: true, loadStations: true, loadGuild: true);
+        return AutoCompleteCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
+    {
+        AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
         if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
             return [];
-        }
 
         if (!azuraCast.IsOnline)
             return [];
 
-        ICollection<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
+        IReadOnlyCollection<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
         if (stationsInDb.Count is 0)
             return [];
 
@@ -103,11 +105,11 @@ public sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStationsI
 
                 case "start-station" when !config.IsEnabled:
                 case "stop-station" when config.IsEnabled:
-                    results.Add(new($"{azuraStation.Name} ({FormattingSharedUtils.GetReadableBool(config.IsEnabled, ReadableBools.StartedStopped, lower: true)})", station.StationId));
+                    results.Add(new($"{azuraStation.Name} ({FormattingSharedUtils.GetReadableBool(config.IsEnabled, ReadableBools.StartedStopped, LetterCase.Lower)})", station.StationId));
                     break;
 
                 case "toggle-song-requests":
-                    results.Add(new($"{azuraStation.Name} ({FormattingSharedUtils.GetReadableBool(config.EnableRequests, ReadableBools.EnabledDisabled, lower: true)})", station.StationId));
+                    results.Add(new($"{azuraStation.Name} ({FormattingSharedUtils.GetReadableBool(config.EnableRequests, ReadableBools.EnabledDisabled, LetterCase.Lower)})", station.StationId));
                     break;
 
                 default:

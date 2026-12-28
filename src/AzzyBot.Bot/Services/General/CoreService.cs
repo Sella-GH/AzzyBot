@@ -11,6 +11,8 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Structs.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
@@ -20,16 +22,17 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService) : ICoreService
+public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : ICoreService
 {
     private readonly ILogger<CoreService> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync()
     {
-        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadGuildPreferences: true);
+        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Preferences);
         if (guilds.Count is 0)
             return new Dictionary<GuildEntity, AzzyInactiveGuild>();
 
@@ -54,16 +57,21 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             victims.Add(guild, inactiveGuild);
         }
 
-        await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
+        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync();
 
         return victims;
     }
 
-    public async Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    public Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
-        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1, nameof(guilds));
 
+        return DeleteUnusedGuildsCoreAsync(guilds);
+    }
+
+    private async Task<int> DeleteUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    {
         StringBuilder builder = new();
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
@@ -104,12 +112,17 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return count;
     }
 
-    [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    public async Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    public Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
         ArgumentNullException.ThrowIfNull(guilds);
-        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1, nameof(guilds));
 
+        return NotifyUnusedGuildsCoreAsync(guilds);
+    }
+
+    [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
+    private async Task<int> NotifyUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    {
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
@@ -121,11 +134,11 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             else
             {
                 leaveDate = (guild.Value.HasAcceptedLegals)
-                    ? DateTimeOffset.UtcNow.AddDays(7)
-                    : DateTimeOffset.UtcNow.AddDays(3);
+                    ? _timeProvider.GetUtcNow().AddDays(7)
+                    : _timeProvider.GetUtcNow().AddDays(3);
             }
 
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value.HasConfig, guild.Value.HasAcceptedLegals, guild.Value.Guild, in leaveDate);
+            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value, in leaveDate, _timeProvider.GetUtcNow());
 
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)
@@ -146,7 +159,8 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
                 continue;
             }
 
-            await _dbActions.UpdateGuildAsync(guild.Key.UniqueId, reminderLeaveDate: leaveDate);
+            GuildUpdate guildUpdate = new() { ReminderLeaveDate = leaveDate };
+            await _dbActions.UpdateGuildAsync(guild.Key.UniqueId, guildUpdate);
             count++;
         }
 

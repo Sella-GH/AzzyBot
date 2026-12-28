@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -8,29 +9,35 @@ using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Serialization.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
-using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiService, IDbActions dbActions, IDiscordBotService botService, IUpdaterService updaterService, IWebRequestService webRequest) : IAzuraCastUpdateService
+public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiService, IDbActions dbActions, IDiscordBotService botService, IUpdaterService updaterService, IWebRequestService webRequest, TimeProvider timeProvider) : IAzuraCastUpdateService
 {
     private readonly IAzuraCastApiService _azuraCastApiService = azuraCastApiService;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IUpdaterService _updaterService = updaterService;
     private readonly IWebRequestService _webRequest = webRequest;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false)
+    public Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
-        string apiKey = Crypto.Decrypt(azuraCast.AdminApiKey);
-        Uri baseUrl = new(Crypto.Decrypt(azuraCast.BaseUrl));
+        return CheckForAzuraCastUpdatesCoreAsync(azuraCast, forced);
+    }
+
+    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "Which types the request and the message can throw is not settled, so the catch keeps taking what it takes today (2026-12-28).")]
+    private async Task CheckForAzuraCastUpdatesCoreAsync(AzuraCastEntity azuraCast, bool forced)
+    {
+        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForInstance(azuraCast);
 
         string? body;
         try
@@ -74,15 +81,17 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
 
         if (!update.NeedsReleaseUpdate && !update.NeedsRollingUpdate)
         {
-            await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateNotificationCounter: 0, updateLastUpdateCheck: true);
+            AzuraCastChecksUpdate resetUpdate = new() { UpdateNotificationCounter = 0, UpdateLastUpdateCheck = true };
+            await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, resetUpdate);
             return;
         }
 
         AzuraCastChecksEntity checks = azuraCast.Checks;
-        if (!forced && !FormattingSharedUtils.CheckUpdateNotification(checks.UpdateNotificationCounter, checks.LastUpdateCheck))
+        if (!forced && !FormattingSharedUtils.CheckUpdateNotification(checks.UpdateNotificationCounter, checks.LastUpdateCheck, _timeProvider.GetUtcNow()))
             return;
 
-        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, updateNotificationCounter: checks.UpdateNotificationCounter + 1, updateLastUpdateCheck: true);
+        AzuraCastChecksUpdate checksUpdate = new() { UpdateNotificationCounter = checks.UpdateNotificationCounter + 1, UpdateLastUpdateCheck = true };
+        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate);
 
         List<DiscordEmbed> embeds =
         [

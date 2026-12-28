@@ -58,4 +58,5 @@ namespace AzzyBot.Bot.Serialization.General;
 [JsonSerializable(typeof(AzuraUpdate))]
 [JsonSerializable(typeof(AzuraUpdateError))]
 [JsonSerializable(typeof(List<AzzyUpdate>))]
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "This is the list of every type that is written as or read from JSON (2026-12-28).")]
 public sealed partial class JsonSourceGen : JsonSerializerContext;

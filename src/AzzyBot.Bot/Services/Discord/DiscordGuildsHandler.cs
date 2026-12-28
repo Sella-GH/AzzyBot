@@ -7,6 +7,7 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus;
@@ -18,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService)
+public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
     : IEventHandler<GuildCreatedEventArgs>, IEventHandler<GuildDeletedEventArgs>, IEventHandler<GuildDownloadCompletedEventArgs>
 {
     private readonly ILogger<DiscordGuildsHandler> _logger = logger;
@@ -26,21 +27,39 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
     private readonly ICronJobManager _cron = cron;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async Task HandleEventAsync(DiscordClient sender, GuildCreatedEventArgs eventArgs)
+    public Task HandleEventAsync(DiscordClient sender, GuildCreatedEventArgs eventArgs)
     {
         ArgumentNullException.ThrowIfNull(eventArgs);
 
+        return HandleEventCoreAsync(eventArgs);
+    }
+
+    public Task HandleEventAsync(DiscordClient sender, GuildDeletedEventArgs eventArgs)
+    {
+        ArgumentNullException.ThrowIfNull(eventArgs);
+
+        return HandleEventCoreAsync(eventArgs);
+    }
+
+    public Task HandleEventAsync(DiscordClient sender, GuildDownloadCompletedEventArgs eventArgs)
+    {
+        ArgumentNullException.ThrowIfNull(eventArgs);
+
+        return HandleEventCoreAsync(eventArgs);
+    }
+
+    private async Task HandleEventCoreAsync(GuildCreatedEventArgs eventArgs)
+    {
         _logger.GuildCreated(eventArgs.Guild.Name);
 
         await _dbActions.CreateGuildAsync(eventArgs.Guild.Id);
         await GuildCreatedHelperAsync([eventArgs.Guild]);
     }
 
-    public async Task HandleEventAsync(DiscordClient sender, GuildDeletedEventArgs eventArgs)
+    private async Task HandleEventCoreAsync(GuildDeletedEventArgs eventArgs)
     {
-        ArgumentNullException.ThrowIfNull(eventArgs);
-
         if (eventArgs.Guild.Id == _settings.ServerId)
         {
             _logger.RemovedFromHomeGuild(_settings.ServerId);
@@ -59,14 +78,12 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
 
         await _dbActions.DeleteGuildAsync(eventArgs.Guild.Id);
 
-        DiscordEmbed embed = EmbedBuilder.BuildGuildRemovedEmbed(eventArgs.Guild.Id, eventArgs.Guild);
+        DiscordEmbed embed = EmbedBuilder.BuildGuildRemovedEmbed(eventArgs.Guild.Id, _timeProvider.GetLocalNow(), eventArgs.Guild);
         await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
     }
 
-    public async Task HandleEventAsync(DiscordClient sender, GuildDownloadCompletedEventArgs eventArgs)
+    private async Task HandleEventCoreAsync(GuildDownloadCompletedEventArgs eventArgs)
     {
-        ArgumentNullException.ThrowIfNull(eventArgs);
-
         if (!eventArgs.Guilds.ContainsKey(_settings.ServerId))
         {
             _logger.NotInHomeGuild(_settings.ServerId);
@@ -85,25 +102,25 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
         {
             foreach (ulong removedGuild in removedGuilds)
             {
-                embed = EmbedBuilder.BuildGuildRemovedEmbed(removedGuild);
+                embed = EmbedBuilder.BuildGuildRemovedEmbed(removedGuild, _timeProvider.GetLocalNow());
                 await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
             }
         }
 
-        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadEverything: true);
+        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything);
         await _botService.CheckPermissionsAsync(guilds);
 
         AzzyBotEntity? azzyBot = await _dbActions.ReadAzzyBotAsync();
 #if DEBUG
         if (azzyBot is null)
 #else
-        if (azzyBot is null || azzyBot.LastGuildReminderCheck.AddDays(0.98) > DateTimeOffset.UtcNow)
+        if (azzyBot is null || azzyBot.LastGuildReminderCheck.AddDays(0.98) > _timeProvider.GetUtcNow())
 #endif
             return;
 
         _cron.RunAzzyBotInactiveGuildJob();
-        azzyBot.LastGuildReminderCheck = DateTimeOffset.UtcNow;
-        await _dbActions.UpdateAzzyBotAsync(updateLastGuildReminder: true);
+        azzyBot.LastGuildReminderCheck = _timeProvider.GetUtcNow();
+        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync();
     }
 
     private async Task GuildCreatedHelperAsync(IEnumerable<DiscordGuild> guilds)

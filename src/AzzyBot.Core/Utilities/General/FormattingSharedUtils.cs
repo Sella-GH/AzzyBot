@@ -8,9 +8,9 @@ namespace AzzyBot.Core.Utilities.General;
 
 public static class FormattingSharedUtils
 {
-    public static bool CheckUpdateNotification(int notifyCounter, in DateTimeOffset lastNotificationTime)
+    public static bool CheckUpdateNotification(int notifyCounter, in DateTimeOffset lastNotificationTime, in DateTimeOffset now)
     {
-        TimeSpan elapsed = DateTimeOffset.UtcNow - lastNotificationTime;
+        TimeSpan elapsed = now - lastNotificationTime;
 
         return notifyCounter switch
         {
@@ -27,7 +27,7 @@ public static class FormattingSharedUtils
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(elapsed);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(duration);
 
-        int position = Convert.ToInt32(Math.Floor(number * (elapsed / duration)));
+        int position = Convert.ToInt32(double.Floor(number * (elapsed / duration)));
 
         StringBuilder bar = new();
         for (int i = 0; i <= number; i++)
@@ -46,7 +46,7 @@ public static class FormattingSharedUtils
     }
 
     [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Make it more universal")]
-    public static string GetReadableBool(bool value, ReadableBools type, bool lower = false)
+    public static string GetReadableBool(bool value, ReadableBools type, LetterCase letterCase = LetterCase.Capitalised)
     {
         string result = type switch
         {
@@ -56,7 +56,7 @@ public static class FormattingSharedUtils
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, message: null)
         };
 
-        return (lower) ? result.ToLowerInvariant() : result;
+        return (letterCase is LetterCase.Lower) ? result.ToLowerInvariant() : result;
     }
 
     public static Uri SanitizeUri(Uri uri)

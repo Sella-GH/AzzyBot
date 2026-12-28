@@ -12,7 +12,7 @@ public sealed class SerializableExceptionTests
     {
         try
         {
-            throw new InvalidOperationException("outer", new ArgumentException("inner"));
+            throw new InvalidOperationException("outer", new FormatException("inner"));
         }
         catch (InvalidOperationException exception)
         {
@@ -30,6 +30,6 @@ public sealed class SerializableExceptionTests
         Assert.NotEmpty(result.StackTrace!);
         Assert.All(result.StackTrace!, static line => Assert.False(line.StartsWith(' ', StringComparison.Ordinal)));
         Assert.Equal("inner", result.InnerException?.Message);
-        Assert.Equal(typeof(ArgumentException).ToString(), result.InnerException?.Type);
+        Assert.Equal(typeof(FormatException).ToString(), result.InnerException?.Type);
     }
 }

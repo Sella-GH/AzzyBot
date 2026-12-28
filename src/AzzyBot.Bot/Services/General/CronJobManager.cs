@@ -15,10 +15,11 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotService botService) : ICronJobManager
+public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotService botService, TimeProvider timeProvider) : ICronJobManager
 {
     private readonly IInstantJobRegistry _jobRegistry = jobRegistry;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public void RunAzuraCheckApiPermissionsJob(AzuraCastEntity azuraCast)
         => _jobRegistry.RunInstantJob<AzuraCheckApiPermissionsJob>(azuraCast);
@@ -67,7 +68,7 @@ public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotS
 
     public async Task<bool> TryHandleAsync(IJobExecutionContext jobExecutionContext, Exception exception, CancellationToken cancellationToken)
     {
-        await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+        await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
 
         return true;
     }

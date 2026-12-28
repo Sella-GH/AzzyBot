@@ -9,20 +9,21 @@ namespace AzzyBot.Core.Tests.Utilities.General;
 
 public sealed class FormattingSharedUtilsTests
 {
-    [Theory]
-    [InlineData(2, 25, true)]
-    [InlineData(2, 23, false)]
-    [InlineData(3, 13, true)]
-    [InlineData(3, 11, false)]
-    [InlineData(6, 7, false)]
-    [InlineData(7, 7, true)]
-    [InlineData(7, 5, false)]
-    public void ANotificationIsDueSoonerTheMoreOftenItWasSent(int notifyCounter, int hoursSinceTheLast, bool expected)
-    {
-        // The method reads the clock of the system, so every age here lies well away from a limit.
-        DateTimeOffset lastNotification = TimeProvider.System.GetUtcNow().AddHours(-hoursSinceTheLast);
+    private static readonly DateTimeOffset Now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
 
-        Assert.Equal(expected, FormattingSharedUtils.CheckUpdateNotification(notifyCounter, in lastNotification));
+    [Theory]
+    [InlineData(2, 86328, false)]
+    [InlineData(2, 86329, true)]
+    [InlineData(3, 43129, true)]
+    [InlineData(6, 43128, false)]
+    [InlineData(7, 21528, false)]
+    [InlineData(7, 21529, true)]
+    public void ANotificationIsDueSoonerTheMoreOftenItWasSent(int notifyCounter, int secondsSinceTheLast, bool expected)
+    {
+        // The ages are exactly at a limit of 23.98, 11.98 or 5.98 hours, or one second past it.
+        DateTimeOffset lastNotification = Now.AddSeconds(-secondsSinceTheLast);
+
+        Assert.Equal(expected, FormattingSharedUtils.CheckUpdateNotification(notifyCounter, in lastNotification, in Now));
     }
 
     [Theory]
@@ -50,7 +51,7 @@ public sealed class FormattingSharedUtilsTests
 
     [Fact]
     public void ABooleanReadsInLowerCaseWhenAsked()
-        => Assert.Equal("enabled", FormattingSharedUtils.GetReadableBool(value: true, ReadableBools.EnabledDisabled, lower: true));
+        => Assert.Equal("enabled", FormattingSharedUtils.GetReadableBool(value: true, ReadableBools.EnabledDisabled, LetterCase.Lower));
 
     [Fact]
     public void ASanitisedAddressKeepsOnlySchemeHostAndPort()

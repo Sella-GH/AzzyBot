@@ -8,6 +8,7 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Logging.General;
+using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -25,26 +26,32 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("legals")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions)
+public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions, TimeProvider timeProvider)
 {
     private readonly ILogger<LegalsGroup> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("accept-legals")]
     [Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
-    public async ValueTask AcceptLegalsAsync(SlashCommandContext context)
+    public ValueTask AcceptLegalsAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(context.Guild);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
+        return AcceptLegalsCoreAsync(context, context.Guild);
+    }
+
+    private async ValueTask AcceptLegalsCoreAsync(SlashCommandContext context, DiscordGuild discordGuild)
+    {
         _logger.CommandRequested(nameof(AcceptLegalsAsync), context.User.Username);
 
         await context.DeferResponseAsync();
 
-        GuildEntity? guild = await _dbActions.ReadGuildAsync(context.Guild.Id);
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(discordGuild.Id);
         if (guild is null)
         {
-            _logger.DatabaseGuildNotFound(context.Guild.Id);
+            _logger.DatabaseGuildNotFound(discordGuild.Id);
             await context.EditResponseAsync(GeneralTextConstants.GuildNotFound);
             return;
         }
@@ -55,7 +62,7 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
             return;
         }
 
-        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"accept_legals_{context.Guild.Id}_{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}"), "Accept Legals.");
+        DiscordButtonComponent button = new(DiscordButtonStyle.Success, string.Create(CultureInfo.InvariantCulture, $"accept_legals_{discordGuild.Id}_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss-fffffff}"), "Accept Legals.");
         DiscordMessageBuilder messageBuilder = new();
         messageBuilder.AddActionRowComponent(button);
         string content = GeneralTextConstants.LegalsInformation
@@ -73,7 +80,8 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
             return;
         }
 
-        await _dbActions.UpdateGuildAsync(context.Guild.Id, legalsAccepted: true);
+        GuildUpdate guildUpdate = new() { LegalsAccepted = true };
+        await _dbActions.UpdateGuildAsync(discordGuild.Id, guildUpdate);
 
         await context.EditResponseAsync(GeneralTextConstants.LegalsAccepted);
     }

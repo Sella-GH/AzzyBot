@@ -1,26 +1,35 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Models.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBotService botService) : IJob<AzzyPermissionCheck?>
+public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzzyPermissionCheck?>
 {
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async Task RunAsync(IJobExecutionContext<AzzyPermissionCheck?> context, CancellationToken token)
+    public Task RunAsync(IJobExecutionContext<AzzyPermissionCheck?> context, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        return RunCoreAsync(context);
+    }
+
+    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
+    private async Task RunCoreAsync(IJobExecutionContext<AzzyPermissionCheck?> context)
+    {
         try
         {
             if (context.Parameter is AzzyPermissionCheck permissionCheck)
@@ -39,7 +48,7 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
                 }
             }
 
-            IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(loadEverything: true);
+            IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything);
             if (guilds.Count is 0)
                 return;
 
@@ -47,7 +56,7 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _botService.LogExceptionAsync(exception, DateTimeOffset.Now);
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 }

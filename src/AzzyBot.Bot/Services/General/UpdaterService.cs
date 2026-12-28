@@ -19,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<AzzyBotSettings> botSettings, IOptions<CoreUpdaterSettings> updaterSettings, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webService) : IUpdaterService
+public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<AzzyBotSettings> botSettings, IOptions<CoreUpdaterSettings> updaterSettings, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webService, TimeProvider timeProvider) : IUpdaterService
 {
     private readonly ILogger<UpdaterService> _logger = logger;
     private readonly AzzyBotSettings _botSettings = botSettings.Value;
@@ -27,6 +27,7 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
     private readonly IWebRequestService _webService = webService;
+    private readonly TimeProvider _timeProvider = timeProvider;
     private DateTimeOffset _lastAzzyUpdateNotificationTime = DateTimeOffset.MinValue;
     private string _lastOnlineVersion = string.Empty;
     private int _azzyNotifyCounter;
@@ -48,7 +49,8 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
         bool isPreview = localVersion.Contains("-preview", StringComparison.OrdinalIgnoreCase);
 
         Uri url = (isPreview) ? _previewApiUrl : _latestApiUrl;
-        string? body = await _webService.GetWebAsync(url, _headers, acceptJson: true);
+        WebRequestOptions options = new() { AcceptJson = true };
+        string? body = await _webService.GetWebAsync(url, _headers, options);
         if (string.IsNullOrEmpty(body))
         {
             _logger.OnlineVersionEmpty();
@@ -65,14 +67,14 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
             return;
         }
 
-        await _dbActions.UpdateAzzyBotAsync(updateLastUpdateCheck: true);
+        await _dbActions.UpdateAzzyBotLastUpdateCheckAsync();
 
         string onlineVersion = update.Name;
         if (string.Equals(localVersion, onlineVersion, StringComparison.OrdinalIgnoreCase))
             return;
 
         if (!DateTimeOffset.TryParse(update.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset releaseDate))
-            releaseDate = DateTimeOffset.Now;
+            releaseDate = _timeProvider.GetLocalNow();
 
         await SendUpdateMessageAsync(onlineVersion, releaseDate, update.Body);
     }
@@ -85,10 +87,10 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
             _azzyNotifyCounter = 0;
         }
 
-        if (!FormattingSharedUtils.CheckUpdateNotification(_azzyNotifyCounter, in _lastAzzyUpdateNotificationTime))
+        if (!FormattingSharedUtils.CheckUpdateNotification(_azzyNotifyCounter, in _lastAzzyUpdateNotificationTime, _timeProvider.GetUtcNow()))
             return;
 
-        _lastAzzyUpdateNotificationTime = DateTimeOffset.UtcNow;
+        _lastAzzyUpdateNotificationTime = _timeProvider.GetUtcNow();
         _lastOnlineVersion = updateVersion;
         _azzyNotifyCounter++;
 

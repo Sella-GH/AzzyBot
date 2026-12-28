@@ -31,6 +31,7 @@
 - The Docker images start without a mounted `Logs` folder
 - The Docker images use the locale `en_GB.UTF-8` instead of one that does not exist
 - The names of downloaded AzuraCast logs use the 24-hour clock
+- The command `config modify-azuracast-station` also answers when somebody removes the instance or the station while it runs
 
 ## 2.11.1 - 2026-06-18
 ### Fixes
