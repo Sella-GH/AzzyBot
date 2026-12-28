@@ -621,7 +621,9 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     {
         _logger.CommandRequested(nameof(UpdateAzuraCastStationAsync), context.User.Username);
 
-        if (stationId is null && apiKey is null && adminGroup is null && djGroup is null && uploadChannel is null && string.IsNullOrWhiteSpace(uploadPath) && requestsChannel is null && showPlaylist is 0)
+        // The number that the station has already is no change.
+        int? newNumber = (stationId == station) ? null : stationId;
+        if (newNumber is null && apiKey is null && adminGroup is null && djGroup is null && uploadChannel is null && string.IsNullOrWhiteSpace(uploadPath) && requestsChannel is null && showPlaylist is 0)
         {
             await context.EditResponseAsync(GeneralTextConstants.ConfigParameterMissing);
             return;
@@ -634,7 +636,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         // Before every change, so that a refused number leaves the whole station as it was.
-        if (stationId is not null && await RefuseStationNumberAsync(context, guild.Id, member, stationId.Value))
+        if (newNumber is not null && await RefuseStationNumberAsync(context, guild.Id, member, newNumber.Value))
             return;
 
         bool? showPlaylistInEmbed = null;
@@ -649,7 +651,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         AzuraCastStationUpdate stationUpdate = new()
         {
-            NewStationId = stationId,
+            NewStationId = newNumber,
             ApiKey = apiKey,
             StationAdminRoleId = adminGroup?.Id,
             StationDjRoleId = djGroup?.Id,
@@ -667,14 +669,14 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         CheckNewChannels(guild, [requestsChannel, uploadChannel]);
 
-        bool isStationChanged = stationId is not null || !string.IsNullOrWhiteSpace(apiKey);
+        bool isStationChanged = newNumber is not null || !string.IsNullOrWhiteSpace(apiKey);
 
         // The response shows the options of the command, so it goes before anything else can end the command.
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationModified);
 
         if (isStationChanged)
-            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
+            await RunFileChangesCheckAsync(guild.Id, newNumber ?? station);
     }
 
     private async Task<bool> RefuseStationNumberAsync(SlashCommandContext context, ulong guildId, DiscordMember member, int newNumber)
