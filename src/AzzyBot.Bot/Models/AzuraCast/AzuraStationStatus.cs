@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the status of an AzuraCast station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraStationStatus
+internal sealed record class AzuraStationStatus
 {
     /// <summary>
     /// Whether the station backend service is running.

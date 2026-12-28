@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents partial data for a song from AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraTrack
+internal sealed record class AzuraTrack
 {
     /// <summary>
     /// A unique identifier associated with this record.

@@ -3,7 +3,7 @@ namespace AzzyBot.Bot.Models.Discord;
 /// <summary>
 /// Represents an embed field for a Discord message.
 /// </summary>
-public sealed record class EmbedField
+internal sealed record class EmbedField
 {
     /// <summary>
     /// The description of the field.

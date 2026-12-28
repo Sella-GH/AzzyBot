@@ -15,7 +15,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDiscordBotService botService, IHostEnvironment environment, TimeProvider timeProvider) : IJob<int?>
+internal sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDiscordBotService botService, IHostEnvironment environment, TimeProvider timeProvider) : IJob<int?>
 {
     private readonly ILogger<LogfileCleaningJob> _logger = logger;
     private readonly IDiscordBotService _botService = botService;

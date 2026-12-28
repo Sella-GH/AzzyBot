@@ -13,7 +13,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzzyPermissionCheck?>
+internal sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzzyPermissionCheck?>
 {
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;

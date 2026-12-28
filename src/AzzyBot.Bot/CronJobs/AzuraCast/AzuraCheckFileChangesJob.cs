@@ -14,7 +14,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.AzuraCast;
 
-public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileService, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<object?>
+internal sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileService, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<object?>
 {
     private readonly IAzuraCastFileService _azuraFileService = azuraFileService;
     private readonly IDbActions _dbActions = dbActions;

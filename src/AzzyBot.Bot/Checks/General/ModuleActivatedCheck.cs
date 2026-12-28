@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Checks.General;
 
-public sealed class ModuleActivatedCheck(ILogger<ModuleActivatedCheck> logger, IDbActions dbActions) : IContextCheck<ModuleActivatedCheckAttribute>
+internal sealed class ModuleActivatedCheck(ILogger<ModuleActivatedCheck> logger, IDbActions dbActions) : IContextCheck<ModuleActivatedCheckAttribute>
 {
     private readonly ILogger<ModuleActivatedCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

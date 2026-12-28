@@ -9,7 +9,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// </summary>
 [SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "It is a string and not an uri.")]
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraStation
+internal sealed record class AzuraStation
 {
     /// <summary>
     /// Station ID

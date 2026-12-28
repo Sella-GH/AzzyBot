@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the currently playing song on the station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraNowPlaying : AzuraStationQueueItem
+internal sealed record class AzuraNowPlaying : AzuraStationQueueItem
 {
     /// <summary>
     /// Elapsed time of the song's playback since it started.

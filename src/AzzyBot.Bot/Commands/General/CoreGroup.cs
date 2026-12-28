@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -30,11 +29,10 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Commands.General;
 
-[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 [Command("core")]
 [RequireGuild]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cronJobManager, IDbActions dbActions)
+internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cronJobManager, IDbActions dbActions)
 {
     private readonly ILogger<CoreGroup> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;

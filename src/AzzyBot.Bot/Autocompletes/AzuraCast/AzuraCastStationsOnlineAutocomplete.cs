@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Autocompletes.AzuraCast;
 
-public sealed class AzuraCastStationsOnlineAutocomplete(ILogger<AzuraCastStationsOnlineAutocomplete> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions) : IAutoCompleteProvider
+internal sealed class AzuraCastStationsOnlineAutocomplete(ILogger<AzuraCastStationsOnlineAutocomplete> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions) : IAutoCompleteProvider
 {
     private readonly ILogger<AzuraCastStationsOnlineAutocomplete> _logger = logger;
     private readonly IAzuraCastApiService _azuraCast = azuraCastApi;

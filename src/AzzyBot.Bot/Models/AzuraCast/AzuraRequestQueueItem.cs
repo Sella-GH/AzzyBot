@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a song request inside the queue.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraRequestQueueItem
+internal sealed record class AzuraRequestQueueItem
 {
     /// <summary>
     /// The timestamp of when the song was requested.

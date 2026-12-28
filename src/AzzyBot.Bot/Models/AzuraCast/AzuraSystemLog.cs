@@ -5,7 +5,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents a system log.
 /// </summary>
-public sealed record class AzuraSystemLog
+internal sealed record class AzuraSystemLog
 {
     /// <summary>
     /// The content of the log.

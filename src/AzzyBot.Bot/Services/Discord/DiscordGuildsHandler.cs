@@ -27,7 +27,7 @@ namespace AzzyBot.Bot.Services.Discord;
 /// <remarks>
 /// The only tokens in reach are those of the lifetime of the host, and an event is not stopped half-way, so no call gets one.
 /// </remarks>
-public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService, IHostApplicationLifetime lifetime, TimeProvider timeProvider)
+internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService, IHostApplicationLifetime lifetime, TimeProvider timeProvider)
     : IEventHandler<GuildCreatedEventArgs>, IEventHandler<GuildDeletedEventArgs>, IEventHandler<GuildDownloadCompletedEventArgs>
 {
     private readonly ILogger<DiscordGuildsHandler> _logger = logger;

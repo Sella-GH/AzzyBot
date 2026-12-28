@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the data for the currently playing song on the station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraNowPlayingData
+internal sealed record class AzuraNowPlayingData
 {
     /// <summary>
     /// The station that is currently playing music.

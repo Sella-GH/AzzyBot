@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the status of the AzuraCast instance.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public record class AzuraStatus
+internal record class AzuraStatus
 {
     /// <summary>
     /// Whether the service is online or not (should always be true)

@@ -6,7 +6,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Models.General;
 
-public sealed record class AzzyPermissionCheck
+internal sealed record class AzzyPermissionCheck
 {
     public DiscordGuild? DiscordGuild { get; init; }
     public IReadOnlyList<ulong>? DiscordGuildIds { get; init; }

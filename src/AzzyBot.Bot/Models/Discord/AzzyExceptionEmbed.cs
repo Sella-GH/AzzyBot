@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace AzzyBot.Bot.Models.Discord;
 
-public sealed record class AzzyExceptionEmbed
+internal sealed record class AzzyExceptionEmbed
 {
     public required Exception Exception { get; init; }
     public required string Timestamp { get; init; }

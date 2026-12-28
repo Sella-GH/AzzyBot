@@ -38,7 +38,7 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequireApplicationOwner]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, IHostEnvironment environment, TimeProvider timeProvider)
+internal sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, IHostEnvironment environment, TimeProvider timeProvider)
 {
     private readonly ILogger<AdminGroup> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;

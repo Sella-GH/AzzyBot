@@ -7,7 +7,7 @@ using AzzyBot.Bot.Settings.Validators;
 
 namespace AzzyBot.Bot.Settings;
 
-public sealed record class AzzyBotSettings
+internal sealed record class AzzyBotSettings
 {
     /// <summary>
     /// The discord bot token.

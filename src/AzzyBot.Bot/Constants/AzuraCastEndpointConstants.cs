@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Constants;
 
-public static class AzuraCastEndpointConstants
+internal static class AzuraCastEndpointConstants
 {
     public const string Admin = "admin";
     public const string Art = "art";

@@ -9,7 +9,7 @@ namespace AzzyBot.Bot.Settings.Validators;
 /// Accepts a list in which every entry is one host name or one IP address.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class HostListAttribute : ValidationAttribute
+internal sealed class HostListAttribute : ValidationAttribute
 {
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {

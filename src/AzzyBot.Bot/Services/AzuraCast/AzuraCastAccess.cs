@@ -10,7 +10,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 /// <summary>
 /// The decrypted address of an AzuraCast instance and the key that a request to it uses.
 /// </summary>
-public readonly record struct AzuraCastAccess(Uri BaseUrl, string ApiKey)
+internal readonly record struct AzuraCastAccess(Uri BaseUrl, string ApiKey)
 {
     /// <summary>
     /// Gives the access with the administrator key of the instance.

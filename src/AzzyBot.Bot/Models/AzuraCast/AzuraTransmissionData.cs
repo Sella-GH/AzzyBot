@@ -5,7 +5,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the transmission data for an AzuraCast instance.
 /// </summary>
-public sealed record class AzuraTransmissionData
+internal sealed record class AzuraTransmissionData
 {
     /// <summary>
     /// The speed of the transmission.

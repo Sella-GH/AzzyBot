@@ -5,7 +5,7 @@ using DSharpPlus.Entities;
 namespace AzzyBot.Bot.Structs.General;
 
 [StructLayout(LayoutKind.Auto)]
-public readonly record struct AzzyInactiveGuild
+internal readonly record struct AzzyInactiveGuild
 {
     public required DiscordGuild Guild { get; init; }
     public required bool HasConfig { get; init; }

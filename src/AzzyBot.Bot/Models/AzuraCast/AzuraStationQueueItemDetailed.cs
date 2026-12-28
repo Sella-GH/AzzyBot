@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a detailed queue item from AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraStationQueueItemDetailed : AzuraStationQueueItem
+internal sealed record class AzuraStationQueueItemDetailed : AzuraStationQueueItem
 {
     /// <summary>
     /// UNIX timestamp when the AutoDJ is expected to queue the song for playback.

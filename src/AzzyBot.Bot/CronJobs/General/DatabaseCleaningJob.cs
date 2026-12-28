@@ -14,7 +14,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBotService botService, DiscordClient discordClient, TimeProvider timeProvider) : IJob
+internal sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBotService botService, DiscordClient discordClient, TimeProvider timeProvider) : IJob
 {
     private readonly IDbMaintenance _dbMaintenance = dbMaintenance;
     private readonly IDiscordBotService _botService = botService;

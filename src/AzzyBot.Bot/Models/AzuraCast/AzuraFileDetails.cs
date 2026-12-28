@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the detailed data for a media file from AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraFileDetails : AzuraFile
+internal sealed record class AzuraFileDetails : AzuraFile
 {
     /// <summary>
     /// A list of all the playlists the media file is in.

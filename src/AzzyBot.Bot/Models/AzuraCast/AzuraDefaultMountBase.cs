@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a base record for a mount point.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public record class AzuraDefaultMountBase : AzuraMountBase
+internal record class AzuraDefaultMountBase : AzuraMountBase
 {
     /// <summary>
     /// Bitrate (kbps) of the broadcasted audio (if known)

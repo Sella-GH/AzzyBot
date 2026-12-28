@@ -24,7 +24,7 @@ namespace AzzyBot.Bot.Autocompletes.AzuraCast;
 /// Reads what an autocomplete needs of AzuraCast.
 /// An autocomplete cannot answer with a message, so only the log says that something is not there.
 /// </summary>
-public static class AzuraCastAutocompleteLookup
+internal static class AzuraCastAutocompleteLookup
 {
     /// <summary>
     /// Reads the station that the user chose in the option before this one, or <see langword="null"/> when none is chosen yet.

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordBotServiceHost(ILogger<DiscordBotServiceHost> logger, IOptions<DiscordStatusSettings> settings, IDiscordBotService botService, DiscordClient client) : IDiscordBotServiceHost
+internal sealed class DiscordBotServiceHost(ILogger<DiscordBotServiceHost> logger, IOptions<DiscordStatusSettings> settings, IDiscordBotService botService, DiscordClient client) : IDiscordBotServiceHost
 {
     private readonly ILogger<DiscordBotServiceHost> _logger = logger;
     private readonly DiscordStatusSettings _settings = settings.Value;

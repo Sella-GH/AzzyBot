@@ -8,7 +8,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the custom data for a song that was played on the station to export it.
 /// </summary>
 [GenSepParsable]
-public sealed partial record class AzuraStationHistoryExport
+internal sealed partial record class AzuraStationHistoryExport
 {
     /// <summary>
     /// The date the song was played.

@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Models.General;
 /// <summary>
 /// Represents the final response of a request that was retried because of rate limits.
 /// </summary>
-public sealed class AzzyRetriedResponse(HttpResponseMessage response, HttpRequestHeaders requestHeaders, int retries) : IDisposable
+internal sealed class AzzyRetriedResponse(HttpResponseMessage response, HttpRequestHeaders requestHeaders, int retries) : IDisposable
 {
     /// <summary>
     /// The response to the last request.

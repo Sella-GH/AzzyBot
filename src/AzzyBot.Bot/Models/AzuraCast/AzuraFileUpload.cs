@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the data for a media file upload to AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraFileUpload
+internal sealed record class AzuraFileUpload
 {
     /// <summary>
     /// The relative path of the media file.

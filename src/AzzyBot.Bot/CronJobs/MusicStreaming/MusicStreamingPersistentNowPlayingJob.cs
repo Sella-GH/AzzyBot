@@ -20,7 +20,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.MusicStreaming;
 
-public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreamingPersistentNowPlayingJob> logger, IMusicStreamingService musicStreaming, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob
+internal sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreamingPersistentNowPlayingJob> logger, IMusicStreamingService musicStreaming, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob
 {
     private readonly ILogger<MusicStreamingPersistentNowPlayingJob> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

@@ -24,7 +24,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService discordBotService, TimeProvider timeProvider) : IAzuraCastFileService
+internal sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger, IAzuraCastApiService azuraCast, IDbActions dbActions, IDiscordBotService discordBotService, TimeProvider timeProvider) : IAzuraCastFileService
 {
     private readonly ILogger<AzuraCastFileService> _logger = logger;
     private readonly IAzuraCastApiService _azuraCast = azuraCast;

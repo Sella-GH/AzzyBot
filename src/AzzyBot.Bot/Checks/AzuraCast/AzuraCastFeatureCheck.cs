@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Checks.AzuraCast;
 
-public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastFeatureCheckAttribute>
+internal sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastFeatureCheckAttribute>
 {
     private readonly ILogger<AzuraCastFeatureCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a listener record from an AzuraCast station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraStationListener
+internal sealed record class AzuraStationListener
 {
     /// <summary>
     /// The listener's IP address

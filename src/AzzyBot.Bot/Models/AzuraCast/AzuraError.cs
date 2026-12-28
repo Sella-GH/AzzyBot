@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace AzzyBot.Bot.Models.AzuraCast;
 
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraError
+internal sealed record class AzuraError
 {
     /// <summary>
     /// The numeric code of the error.

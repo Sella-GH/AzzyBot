@@ -51,7 +51,7 @@ namespace AzzyBot.Bot.Commands.General;
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
 [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A command group holds the commands of one name, and each of them brings the types of its answer (2026-12-28).")]
-public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup, IPrivateHostGuard privateHostGuard)
+internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup, IPrivateHostGuard privateHostGuard)
 {
     private readonly ILogger<ConfigGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;

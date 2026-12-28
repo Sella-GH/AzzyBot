@@ -13,7 +13,7 @@ namespace AzzyBot.Bot.Checks.General;
 /// <summary>
 /// Fails a command whose user lacks the Discord permission Administrator on the server, and returns a message.
 /// </summary>
-public sealed class DiscordAdministratorCheck : IContextCheck<DiscordAdministratorCheckAttribute>
+internal sealed class DiscordAdministratorCheck : IContextCheck<DiscordAdministratorCheckAttribute>
 {
     public ValueTask<string?> ExecuteCheckAsync(DiscordAdministratorCheckAttribute attribute, CommandContext context)
     {

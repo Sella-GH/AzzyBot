@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the network data for an AzuraCast instance.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraNetworkData
+internal sealed record class AzuraNetworkData
 {
     /// <summary>
     /// The interface name for the network data.

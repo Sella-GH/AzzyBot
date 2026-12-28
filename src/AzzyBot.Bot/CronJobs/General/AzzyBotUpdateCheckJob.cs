@@ -9,7 +9,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class AzzyBotUpdateCheckJob(IDiscordBotService botService, IUpdaterService updater, TimeProvider timeProvider) : IJob
+internal sealed class AzzyBotUpdateCheckJob(IDiscordBotService botService, IUpdaterService updater, TimeProvider timeProvider) : IJob
 {
     private readonly IDiscordBotService _botService = botService;
     private readonly IUpdaterService _updater = updater;

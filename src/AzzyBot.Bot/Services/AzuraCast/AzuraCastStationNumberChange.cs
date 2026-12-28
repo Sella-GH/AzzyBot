@@ -12,7 +12,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 /// <summary>
 /// Decides whether a station of an instance may get a number.
 /// </summary>
-public static class AzuraCastStationNumberChange
+internal static class AzuraCastStationNumberChange
 {
     /// <summary>
     /// Returns <see langword="null"/> when the member may give a station this number, and otherwise the answer that says why not.

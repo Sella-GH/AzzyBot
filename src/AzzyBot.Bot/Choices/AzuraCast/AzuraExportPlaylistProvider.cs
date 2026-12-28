@@ -7,7 +7,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Choices.AzuraCast;
 
-public sealed class AzuraExportPlaylistProvider : IChoiceProvider
+internal sealed class AzuraExportPlaylistProvider : IChoiceProvider
 {
     private static readonly IEnumerable<DiscordApplicationCommandOptionChoice> ExportProviders =
     [

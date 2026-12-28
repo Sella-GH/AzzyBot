@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Enums.General;
 
-public enum AzzyModules
+internal enum AzzyModules
 {
     AzuraCast,
     LegalTerms

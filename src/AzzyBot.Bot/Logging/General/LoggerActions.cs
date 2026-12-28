@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Logging.General;
 
-public static partial class LoggerActions
+internal static partial class LoggerActions
 {
 #if DEBUG
     [LoggerMessage(LogLevel.Debug, "Cluster logging test interval {I}")]

@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the live information for the station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraNowPlayingLive
+internal sealed record class AzuraNowPlayingLive
 {
     /// <summary>
     /// Whether the stream is known to currently have a live DJ.

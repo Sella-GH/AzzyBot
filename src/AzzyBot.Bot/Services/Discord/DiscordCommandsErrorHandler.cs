@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHandler> logger, IDiscordBotService botService, TimeProvider timeProvider)
+internal sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHandler> logger, IDiscordBotService botService, TimeProvider timeProvider)
 {
     private readonly ILogger<DiscordCommandsErrorHandler> _logger = logger;
     private readonly IDiscordBotService _botService = botService;

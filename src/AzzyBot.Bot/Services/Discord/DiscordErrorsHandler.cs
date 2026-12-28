@@ -6,7 +6,7 @@ using DSharpPlus.Exceptions;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordErrorsHandler(IDiscordBotService botService, TimeProvider timeProvider) : IClientErrorHandler
+internal sealed class DiscordErrorsHandler(IDiscordBotService botService, TimeProvider timeProvider) : IClientErrorHandler
 {
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;

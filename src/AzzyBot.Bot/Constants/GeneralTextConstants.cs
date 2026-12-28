@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Constants;
 
-public static class GeneralTextConstants
+internal static class GeneralTextConstants
 {
     public const string AdministratorRequired = "You don't have the required permissions to execute this command!\nYou need the Discord permission Administrator.";
     public const string AdminBotWideMessageEmpty = "You have to provide a message first!";

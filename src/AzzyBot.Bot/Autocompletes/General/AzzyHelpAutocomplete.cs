@@ -15,7 +15,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Autocompletes.General;
 
-public sealed class AzzyHelpAutocomplete(IOptions<AzzyBotSettings> settings) : IAutoCompleteProvider
+internal sealed class AzzyHelpAutocomplete(IOptions<AzzyBotSettings> settings) : IAutoCompleteProvider
 {
     private readonly AzzyBotSettings _settings = settings.Value;
 

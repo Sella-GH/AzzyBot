@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastLookupService(IDbActions dbActions) : IAzuraCastLookupService
+internal sealed class AzuraCastLookupService(IDbActions dbActions) : IAzuraCastLookupService
 {
     private readonly IDbActions _dbActions = dbActions;
 

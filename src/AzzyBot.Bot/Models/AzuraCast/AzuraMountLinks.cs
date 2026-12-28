@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a link section of a mount point on an AzuraCast station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public record class AzuraMountLinks : AzuraMountLinksBase
+internal record class AzuraMountLinks : AzuraMountLinksBase
 {
     /// <summary>
     /// Full URL to the intro of the mount point

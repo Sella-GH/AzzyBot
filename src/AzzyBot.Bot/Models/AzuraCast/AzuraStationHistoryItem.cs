@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the data for a song that was played on the station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraStationHistoryItem : AzuraStationQueueItem
+internal sealed record class AzuraStationHistoryItem : AzuraStationQueueItem
 {
     /// <summary>
     /// Indicates the current streamer that was connected, if available, or empty string if not.

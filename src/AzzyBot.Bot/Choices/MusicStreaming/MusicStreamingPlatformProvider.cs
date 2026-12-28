@@ -9,7 +9,7 @@ using Lavalink4NET.Rest.Entities.Tracks;
 
 namespace AzzyBot.Bot.Choices.MusicStreaming;
 
-public sealed class MusicStreamingPlatformProvider : IChoiceProvider
+internal sealed class MusicStreamingPlatformProvider : IChoiceProvider
 {
     private static readonly IEnumerable<DiscordApplicationCommandOptionChoice> Platforms =
     [

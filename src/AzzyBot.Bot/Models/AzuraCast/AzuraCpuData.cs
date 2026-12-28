@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the cpu data for an AzuraCast instance.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraCpuData
+internal sealed record class AzuraCpuData
 {
     /// <summary>
     /// The total cpu data for the server.

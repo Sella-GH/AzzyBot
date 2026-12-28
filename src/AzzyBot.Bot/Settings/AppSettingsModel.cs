@@ -2,7 +2,7 @@ using AzzyBot.Data.Settings;
 
 namespace AzzyBot.Bot.Settings;
 
-public sealed record class AppSettingsModel
+internal sealed record class AppSettingsModel
 {
     public required AzzyBotSettings AzzyBotSettings { get; init; }
     public required DatabaseSettings DatabaseSettings { get; init; }

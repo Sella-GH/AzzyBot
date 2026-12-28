@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the data for an internal song request.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraInternalRequest
+internal sealed record class AzuraInternalRequest
 {
     /// <summary>
     /// The current directory of the request.

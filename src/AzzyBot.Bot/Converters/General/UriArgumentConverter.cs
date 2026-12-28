@@ -7,7 +7,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Converters.General;
 
-public sealed class UriArgumentConverter : ISlashArgumentConverter<Uri>
+internal sealed class UriArgumentConverter : ISlashArgumentConverter<Uri>
 {
     public DiscordApplicationCommandOptionType ParameterType
         => DiscordApplicationCommandOptionType.String;

@@ -19,7 +19,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiService, IDbActions dbActions, IDiscordBotService botService, IUpdaterService updaterService, IWebRequestService webRequest, TimeProvider timeProvider) : IAzuraCastUpdateService
+internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiService, IDbActions dbActions, IDiscordBotService botService, IUpdaterService updaterService, IWebRequestService webRequest, TimeProvider timeProvider) : IAzuraCastUpdateService
 {
     private readonly IAzuraCastApiService _azuraCastApiService = azuraCastApiService;
     private readonly IDbActions _dbActions = dbActions;

@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Settings;
 /// <summary>
 /// Represents the application statistics record.
 /// </summary>
-public sealed record class AppStats
+internal sealed record class AppStats
 {
     /// <summary>
     /// The commit hash.

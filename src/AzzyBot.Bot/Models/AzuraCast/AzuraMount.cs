@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a mount point on an AzuraCast station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraMount : AzuraMountBase
+internal sealed record class AzuraMount : AzuraMountBase
 {
     /// <summary>
     /// Number of unique listeners currently tuned in to this mount

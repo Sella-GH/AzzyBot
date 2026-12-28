@@ -11,7 +11,7 @@ using DSharpPlus.Commands.Processors.SlashCommands;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public interface IAzuraCastApiService
+internal interface IAzuraCastApiService
 {
     string AzuraCastPermissionsWiki { get; }
     string FilePath { get; }

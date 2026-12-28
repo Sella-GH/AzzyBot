@@ -3,7 +3,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the (custom made) state of a playlist.
 /// </summary>
-public sealed record class AzuraPlaylistState
+internal sealed record class AzuraPlaylistState
 {
     /// <summary>
     /// The name of the playlist.

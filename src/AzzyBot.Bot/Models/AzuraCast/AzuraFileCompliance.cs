@@ -3,7 +3,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents custom compliance data for a media file from AzuraCast.
 /// </summary>
-public sealed record class AzuraFileCompliance
+internal sealed record class AzuraFileCompliance
 {
     /// <summary>
     /// Whether the media file is compliant.

@@ -39,7 +39,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, DiscordClient client, TimeProvider timeProvider) : IDiscordBotService
+internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, DiscordClient client, TimeProvider timeProvider) : IDiscordBotService
 {
     private readonly ILogger<DiscordBotService> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;

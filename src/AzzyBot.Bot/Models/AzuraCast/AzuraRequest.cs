@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the data for a song request.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraRequest
+internal sealed record class AzuraRequest
 {
     /// <summary>
     /// Requestable ID unique identifier

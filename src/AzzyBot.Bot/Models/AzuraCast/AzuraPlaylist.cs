@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a playlist from AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraPlaylist
+internal sealed record class AzuraPlaylist
 {
     /// <summary>
     /// The name of the playlist.

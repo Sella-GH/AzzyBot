@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the update information for AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraUpdate
+internal sealed record class AzuraUpdate
 {
     /// <summary>
     /// The current release version of AzuraCast.

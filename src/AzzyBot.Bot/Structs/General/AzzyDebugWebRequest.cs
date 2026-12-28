@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 namespace AzzyBot.Bot.Structs.General;
 
 [StructLayout(LayoutKind.Auto)]
-public readonly record struct AzzyDebugWebRequest
+internal readonly record struct AzzyDebugWebRequest
 {
     public required Uri RequestUri { get; init; }
     public required HttpMethod Method { get; init; }

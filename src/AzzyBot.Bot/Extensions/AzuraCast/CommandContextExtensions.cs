@@ -6,7 +6,7 @@ using DSharpPlus.Commands;
 
 namespace AzzyBot.Bot.Extensions.AzuraCast;
 
-public static class CommandContextExtensions
+internal static class CommandContextExtensions
 {
     /// <summary>
     /// The name of the option in which a command names an AzuraCast station.

@@ -12,7 +12,7 @@ namespace AzzyBot.Bot.Services.Discord;
 /// <summary>
 /// The files of one message. Disposing closes them and deletes every one, the ones that were not attached too.
 /// </summary>
-public sealed class MessageAttachments(IReadOnlyList<string> paths) : IAsyncDisposable
+internal sealed class MessageAttachments(IReadOnlyList<string> paths) : IAsyncDisposable
 {
     private readonly IReadOnlyList<string> _paths = paths;
     private readonly List<FileStream> _streams = [];

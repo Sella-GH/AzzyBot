@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Checks.AzuraCast;
 
-public sealed class AzuraCastOnlineCheck(ILogger<AzuraCastOnlineCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastOnlineCheckAttribute>
+internal sealed class AzuraCastOnlineCheck(ILogger<AzuraCastOnlineCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastOnlineCheckAttribute>
 {
     private readonly ILogger<AzuraCastOnlineCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

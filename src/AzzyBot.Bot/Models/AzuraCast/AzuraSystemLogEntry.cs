@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a system log entry.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraSystemLogEntry
+internal sealed record class AzuraSystemLogEntry
 {
     /// <summary>
     /// The name of the log.

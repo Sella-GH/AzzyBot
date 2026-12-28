@@ -1,13 +1,11 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
 using Microsoft.Extensions.Configuration;
 
 namespace AzzyBot.Bot.Extensions.General;
 
-[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "https://github.com/dotnet/sdk/issues/51681")]
-public static class IConfigurationManagerExtensions
+internal static class IConfigurationManagerExtensions
 {
     extension(IConfigurationManager configurationManager)
     {

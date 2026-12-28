@@ -5,7 +5,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the memory data for an AzuraCast instance.
 /// </summary>
-public sealed record class AzuraMemoryData : AzuraDiskData
+internal sealed record class AzuraMemoryData : AzuraDiskData
 {
     /// <summary>
     /// The cached memory for the server.

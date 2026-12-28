@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a base record for a mount point.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public record class AzuraMountBase
+internal record class AzuraMountBase
 {
     /// <summary>
     /// Mount/Remote ID number.

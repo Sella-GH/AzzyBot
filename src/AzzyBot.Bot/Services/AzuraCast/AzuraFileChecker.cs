@@ -7,7 +7,7 @@ using TagLibSharp2.Core;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public static class AzuraFileChecker
+internal static class AzuraFileChecker
 {
     public static async Task<AzuraFileCompliance> FileIsCompliantAsync(string path, CancellationToken cancellationToken = default)
     {

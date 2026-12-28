@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the configuration for a station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraAdminStationConfig
+internal sealed record class AzuraAdminStationConfig
 {
     /// <summary>
     /// Station ID

@@ -9,7 +9,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.General;
 
-public interface ICronJobManager : IExceptionHandler
+internal interface ICronJobManager : IExceptionHandler
 {
     void RunAzuraCheckApiPermissionsJob(AzuraCastEntity azuraCast);
     void RunAzuraCheckApiPermissionsJob(AzuraCastStationEntity station);

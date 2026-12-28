@@ -9,7 +9,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Services.General;
 
-public static class AzzyHelp
+internal static class AzzyHelp
 {
     private static bool CheckIfMemberHasPermission(bool adminServer, bool approvedDebug, DiscordMember member, string command)
     {
