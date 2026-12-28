@@ -495,9 +495,8 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        // The name comes from the user, so drop any directory parts.
-        string fileName = Path.GetFileName(file.FileName);
-        if (string.IsNullOrWhiteSpace(fileName))
+        // The name comes from the user, so only its last part is taken, without invisible characters.
+        if (!FileNameUtils.TryGetSafeFileName(file.FileName, out string? fileName))
         {
             await context.EditResponseAsync(GeneralTextConstants.FileNotFound);
             return;
@@ -510,7 +509,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         }
 
         string[] allowedTypes = [".aac", ".flac", ".m4a", ".mp3", ".ogg", ".opus", ".wav"];
-        if (!allowedTypes.Contains(Path.GetExtension(fileName)))
+        if (!allowedTypes.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase))
         {
             await context.EditResponseAsync($"The file type is not allowed. Please upload a file with the following extensions: {string.Join(", ", allowedTypes)}");
             return;
