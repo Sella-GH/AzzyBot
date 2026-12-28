@@ -41,11 +41,12 @@ public sealed class EmbedBuilderTests
         return new() { Station = station, NowPlaying = nowPlaying, Listeners = new(), Live = live, IsOnline = true };
     }
 
-    private static AzuraHardwareStats CreateHardwareStats(int interfaces)
+    private static AzuraHardwareStats CreateHardwareStats(int interfaces = 0, int cores = 0)
     {
         AzuraTransmissionData transmission = new() { Speed = "1 KB" };
         AzuraCpuTotalData total = new() { Usage = "10", IoWait = "1", Steal = "0" };
-        AzuraCpuData cpu = new() { Total = total, Cores = [], Load = [0.5, 0.25, 0.125] };
+        AzuraCoreData core = new() { Usage = "100", IoWait = "0", Steal = "0" };
+        AzuraCpuData cpu = new() { Total = total, Cores = [.. Enumerable.Repeat(core, cores)], Load = [0.5, 0.25, 0.125] };
         AzuraMemoryData memory = new() { Total = "8 GB", Free = "4 GB", Used = "4 GB", Cached = "1 GB" };
         AzuraDiskData disk = new() { Total = "100 GB", Free = "60 GB", Used = "40 GB" };
 
@@ -83,6 +84,17 @@ public sealed class EmbedBuilderTests
         DiscordEmbed embed = EmbedBuilder.BuildAzuraCastHardwareStatsEmbed(CreateHardwareStats(interfaces: 30));
 
         Assert.Equal(25, embed.Fields?.Count);
+    }
+
+    [Fact]
+    public void TheHardwareStatsCountTheCoresThatDoNotFit()
+    {
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastHardwareStatsEmbed(CreateHardwareStats(cores: 100));
+
+        string usage = Assert.IsType<string>(Field(embed, "CPU Usage"));
+        int shown = usage.Split('\n').Count(static line => line.StartsWith("Core ", StringComparison.Ordinal));
+        Assert.EndsWith(string.Create(CultureConstants.UserText, $"and {100 - shown} more cores"), usage, StringComparison.Ordinal);
+        Assert.InRange(usage.Length, 1000, 1024);
     }
 
     [Fact]

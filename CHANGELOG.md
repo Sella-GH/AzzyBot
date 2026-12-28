@@ -35,6 +35,7 @@
 - The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
 - The now playing message of a live stream shows since when the stream is live instead of a wrong date
 - A long changelog of an AzzyBot update is replaced by a link instead of failing to be sent
+- The AzuraCast hardware stats also work on servers with many processor cores, and say how many cores they leave out
 
 ## 2.11.1 - 2026-06-18
 ### Fixes
