@@ -400,23 +400,14 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, Description, DiscordColor.SpringGreen, fields: fields);
     }
 
-    [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
     public static DiscordEmbed BuildAzzyInactiveGuildEmbed(in AzzyInactiveGuild inactive, in DateTimeOffset leaveDate, in DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(inactive.Guild, nameof(inactive));
 
         const string Title = "Configuration Reminder";
-        long timestamp;
-        if (leaveDate != DateTimeOffset.MinValue)
-        {
-            timestamp = leaveDate.ToUnixTimeSeconds();
-        }
-        else
-        {
-            timestamp = (inactive.HasAcceptedLegals)
-                ? now.AddDays(7).ToUnixTimeSeconds()
-                : now.AddDays(3).ToUnixTimeSeconds();
-        }
+        int days = (inactive.HasAcceptedLegals) ? 7 : 3;
+        DateTimeOffset end = (leaveDate != DateTimeOffset.MinValue) ? leaveDate : now.AddDays(days);
+        long timestamp = end.ToUnixTimeSeconds();
 
         StringBuilder message = new();
         message.AppendLine(GeneralTextConstants.ReminderBegin);

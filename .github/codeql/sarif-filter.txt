@@ -6,3 +6,9 @@
 -**/obj/**
 # Source generators write these files during a build, so nobody can correct a result in them (2026-12-27).
 -**/*.g.cs
+# The handler hands the answer to HttpClient, which releases it (2026-12-28).
+-tests/AzzyBot.Bot.Tests/Services/General/FakeHttpMessageHandler.cs:cs/local-not-disposed =1
+# The connected socket goes to the stream that is returned, and only one without a connection is released here (2026-12-28).
+-src/AzzyBot.Bot/Services/General/PrivateHostGuard.cs:cs/missed-using-statement =1
+# Every failure of a new instance means that it cannot be reached, and the log names the kind (2026-12-28).
+-src/AzzyBot.Bot/Commands/General/ConfigGroup.cs:cs/catch-of-all-exceptions =1

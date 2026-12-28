@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -78,26 +77,17 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            StringBuilder builder = new();
-            builder.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
-            if (!guild.Value.HasAcceptedLegals)
-                builder.AppendLine(GeneralTextConstants.ReminderLegals);
-
-            if (!guild.Value.HasConfig)
-                builder.AppendLine(GeneralTextConstants.ReminderConfig);
-
-            builder.AppendLine(GeneralTextConstants.ReminderForceLeaveEnd);
-
+            string message = DescribeLeave(guild.Value);
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)
             {
-                result = await _botService.SendMessageAsync(guild.Key.Preferences.AdminNotifyChannelId, content: builder.ToString());
+                result = await _botService.SendMessageAsync(guild.Key.Preferences.AdminNotifyChannelId, content: message);
                 _logger.BackgroundServiceGuildDeletionNotified(guild.Key.Preferences.AdminNotifyChannelId, guild.Key.UniqueId);
             }
 
             if (!result)
             {
-                result = await _botService.SendMessageToOwnerAsync(guild.Key.UniqueId, content: builder.ToString());
+                result = await _botService.SendMessageToOwnerAsync(guild.Key.UniqueId, content: message);
                 _logger.BackgroundServiceGuildDeletionNotifiedOwner(guild.Key.UniqueId);
             }
 
@@ -114,6 +104,21 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return count;
     }
 
+    private static string DescribeLeave(in AzzyInactiveGuild guild)
+    {
+        StringBuilder builder = new();
+        builder.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
+        if (!guild.HasAcceptedLegals)
+            builder.AppendLine(GeneralTextConstants.ReminderLegals);
+
+        if (!guild.HasConfig)
+            builder.AppendLine(GeneralTextConstants.ReminderConfig);
+
+        builder.AppendLine(GeneralTextConstants.ReminderForceLeaveEnd);
+
+        return builder.ToString();
+    }
+
     public Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(guilds);
@@ -122,7 +127,6 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return NotifyUnusedGuildsCoreAsync(guilds, cancellationToken);
     }
 
-    [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
     private async Task<int> NotifyUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken)
     {
         int count = 0;
@@ -130,17 +134,10 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            DateTimeOffset leaveDate;
-            if (guild.Key.ReminderLeaveDate != DateTimeOffset.MinValue)
-            {
-                leaveDate = guild.Key.ReminderLeaveDate;
-            }
-            else
-            {
-                leaveDate = (guild.Value.HasAcceptedLegals)
-                    ? _timeProvider.GetUtcNow().AddDays(7)
-                    : _timeProvider.GetUtcNow().AddDays(3);
-            }
+            int days = (guild.Value.HasAcceptedLegals) ? 7 : 3;
+            DateTimeOffset leaveDate = (guild.Key.ReminderLeaveDate != DateTimeOffset.MinValue)
+                ? guild.Key.ReminderLeaveDate
+                : _timeProvider.GetUtcNow().AddDays(days);
 
             DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value, in leaveDate, _timeProvider.GetUtcNow());
 
