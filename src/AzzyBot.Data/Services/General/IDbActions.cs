@@ -19,7 +19,7 @@ public interface IDbActions
     Task<IEnumerable<DiscordGuild>> CreateGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds);
     Task CreateMusicStreamingAsync(ulong guildId, ulong nowPlayingEmbedChannelId = 0, ulong nowPlayingEmbedMessageId = 0, int volume = 50);
     Task DeleteAzuraCastAsync(ulong guildId);
-    Task DeleteAzuraCastStationAsync(int stationId);
+    Task DeleteAzuraCastStationAsync(ulong guildId, int stationId);
     Task DeleteGuildAsync(ulong guildId);
     Task<IEnumerable<ulong>> DeleteGuildsAsync(IAsyncEnumerable<DiscordGuild> guilds);
     Task DeleteMusicStreamingAsync(ulong guildId);

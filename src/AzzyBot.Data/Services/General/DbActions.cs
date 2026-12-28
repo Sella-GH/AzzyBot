@@ -263,11 +263,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
     }
 
-    public async Task DeleteAzuraCastStationAsync(int stationId)
+    public async Task DeleteAzuraCastStationAsync(ulong guildId, int stationId)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        await dbContext.AzuraCastStations.Where(s => s.StationId == stationId).ExecuteDeleteAsync();
+        await dbContext.AzuraCastStations.Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == stationId).ExecuteDeleteAsync();
     }
 
     public async Task DeleteGuildAsync(ulong guildId)
