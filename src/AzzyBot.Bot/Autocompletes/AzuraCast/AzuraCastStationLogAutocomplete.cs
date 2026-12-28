@@ -36,7 +36,7 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
 
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
-        int stationId = AzuraCastAutocompleteLookup.ReadStationOption(context);
+        int stationId = AzuraCastAutocompleteLookup.ReadStationOption(context) ?? 0;
         if (stationId is 0)
             return [];
 

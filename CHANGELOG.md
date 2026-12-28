@@ -53,6 +53,7 @@
 - The address of an AzuraCast instance is stored without a user name and password, only with its scheme, host and port
 - A `ServerId` of 0 is refused at the start with a message that names the setting
 - The option `remove-old` of `dj switch-playlist` says that it defaults to No
+- The suggestions of an option that depends on a station stay empty until you choose the station
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
 - The outage message of an instance says when the bot does not connect to it because its address is not public
