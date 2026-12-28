@@ -595,10 +595,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         IEnumerable<AzuraRequest>? songs = await GetRequestableSongsAsync(baseUrl, apiKey, stationId, cancellationToken);
 
         return songs?.FirstOrDefault(request =>
-            MatchesOptionalFilter(songId, request.Song.SongId) &&
-            MatchesOptionalFilter(name, request.Song.Title) &&
-            MatchesOptionalFilter(artist, request.Song.Artist) &&
-            MatchesOptionalFilter(album, request.Song.Album));
+            MatchesOptionalFilter(songId, request.Song.SongId)
+            && MatchesOptionalFilter(name, request.Song.Title)
+            && MatchesOptionalFilter(artist, request.Song.Artist)
+            && MatchesOptionalFilter(album, request.Song.Album));
     }
 
     public Task<IEnumerable<AzuraRequest>?> GetRequestableSongsAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -655,12 +655,12 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             return null;
 
         AzuraFile? song = songs.FirstOrDefault(file =>
-            MatchesOptionalFilter(uniqueId, file.UniqueId) &&
-            MatchesOptionalFilter(songId, file.SongId) &&
-            MatchesOptionalFilter(name, file.Title) &&
-            MatchesOptionalFilter(artist, file.Artist) &&
-            MatchesOptionalFilter(album, file.Album)) ??
-            throw new InvalidOperationException($"Song {name} not found.");
+            MatchesOptionalFilter(uniqueId, file.UniqueId)
+            && MatchesOptionalFilter(songId, file.SongId)
+            && MatchesOptionalFilter(name, file.Title)
+            && MatchesOptionalFilter(artist, file.Artist)
+            && MatchesOptionalFilter(album, file.Album))
+            ?? throw new InvalidOperationException($"Song {name} not found.");
 
         return new()
         {

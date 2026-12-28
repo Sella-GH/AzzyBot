@@ -218,7 +218,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         await context.DeferResponseAsync(ephemeral: true);
 
         AzzyDebugWebRequest request = await _webRequestService.DebugGetWebAsync(url);
-        string description = DescribeRequest(request);
+        string description = DescribeRequest(in request);
 
         if (string.IsNullOrEmpty(request.Content))
         {
@@ -237,7 +237,7 @@ public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions,
         await context.EditResponseAsync(builder.AsEphemeral());
     }
 
-    private static string DescribeRequest(AzzyDebugWebRequest request)
+    private static string DescribeRequest(in AzzyDebugWebRequest request)
     {
         StringBuilder stringBuilder = new();
         stringBuilder.AppendLine(CultureConstants.UserText, $"Request Uri: {request.RequestUri}");

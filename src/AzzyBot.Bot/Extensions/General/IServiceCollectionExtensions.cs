@@ -175,6 +175,7 @@ public static class IServiceCollectionExtensions
                 string host = (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost))
                     ? defaultHost
                     : musicSettings.LavalinkHost;
+
                 int port = (musicSettings.LavalinkPort is 0) ? 2333 : musicSettings.LavalinkPort;
                 string scheme = (musicSettings.LavalinkUseTls) ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 

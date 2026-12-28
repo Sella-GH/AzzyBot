@@ -32,7 +32,7 @@ public sealed class CryptoStoredKeyTests : IDisposable
     {
         Crypto.ClearEncryptionKey();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => Crypto.Encrypt("secret"));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => Crypto.Encrypt("secret"));
     }
 
     [Theory]

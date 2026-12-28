@@ -29,12 +29,12 @@ public static class FileNameUtils
         Span<char> buffer = stackalloc char[2];
         foreach (Rune rune in segment.EnumerateRunes())
         {
-            if (!IsRemoved(rune))
+            if (!IsRemoved(in rune))
                 builder.Append(buffer[..rune.EncodeToUtf16(buffer)]);
         }
 
         string candidate = builder.ToString();
-        if (string.IsNullOrWhiteSpace(candidate) || candidate is "." or "..")
+        if (string.IsNullOrWhiteSpace(candidate) || string.Equals(candidate, ".", StringComparison.Ordinal) || string.Equals(candidate, "..", StringComparison.Ordinal))
             return false;
 
         safeName = candidate;
@@ -42,7 +42,7 @@ public static class FileNameUtils
         return true;
     }
 
-    private static bool IsRemoved(Rune rune)
+    private static bool IsRemoved(in Rune rune)
         => rune.Value is not (ZeroWidthNonJoiner or ZeroWidthJoiner)
             && Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned;
 }
