@@ -42,6 +42,7 @@
 - The `azuracast`, `dj` and `music` commands now say that the AzuraCast module is not activated on a server that has not added AzuraCast
 - The song suggestions of `music search-song` show the cached songs while the AzuraCast instance is offline
 - The mount suggestions also work for a station that has HLS switched on but no HLS mount
+- When the bot joins several servers at once, each server gets the welcome message
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

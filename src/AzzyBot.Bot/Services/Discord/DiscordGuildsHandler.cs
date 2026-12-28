@@ -126,25 +126,25 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
     private async Task GuildCreatedHelperAsync(IEnumerable<DiscordGuild> guilds)
     {
         DiscordChannel? channel;
-        DiscordEmbed embed = EmbedBuilder.BuildAzzyAddedEmbed();
+        DiscordEmbed welcomeEmbed = EmbedBuilder.BuildAzzyAddedEmbed();
         DiscordMember owner;
         foreach (DiscordGuild guild in guilds)
         {
             owner = await guild.GetGuildOwnerAsync();
-            await owner.SendMessageAsync(embed);
+            await owner.SendMessageAsync(welcomeEmbed);
 
             channel = guild.GetDefaultChannel();
             if (channel is not null)
             {
-                await channel.SendMessageAsync(embed);
+                await channel.SendMessageAsync(welcomeEmbed);
             }
             else
             {
                 _logger.UnableToNotifyGuildCreated(guild.Id);
             }
 
-            embed = await EmbedBuilder.BuildGuildAddedEmbedAsync(guild);
-            await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
+            DiscordEmbed addedEmbed = await EmbedBuilder.BuildGuildAddedEmbedAsync(guild);
+            await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [addedEmbed]);
         }
     }
 }
