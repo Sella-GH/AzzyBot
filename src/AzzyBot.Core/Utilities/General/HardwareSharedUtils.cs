@@ -168,8 +168,9 @@ public static class HardwareSharedUtils
     }
 
     /// <summary>
-    /// Reads the memory usage from the lines of <c>/proc/meminfo</c>.
+    /// Reads the memory usage from the lines of /proc/meminfo.
     /// </summary>
+    /// <exception cref="InvalidOperationException">A line that counts holds no number.</exception>
     public static AppMemoryUsage ParseMemoryUsage(IEnumerable<string> memoryInfoLines)
     {
         ArgumentNullException.ThrowIfNull(memoryInfoLines);
@@ -194,7 +195,7 @@ public static class HardwareSharedUtils
             {
                 totalMemoryKilobytes = ParseValue(line);
             }
-            // MemFree leaves out the caches, which the system releases as soon as a program asks for memory
+            // MemFree leaves out the caches, which the system releases as soon as a program asks for memory.
             else if (line.StartsWith("MemAvailable:", StringComparison.OrdinalIgnoreCase))
             {
                 availableMemoryKilobytes = ParseValue(line);
