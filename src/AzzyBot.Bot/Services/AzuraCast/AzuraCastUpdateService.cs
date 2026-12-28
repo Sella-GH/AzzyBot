@@ -69,7 +69,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         }
         catch (JsonException exception)
         {
-            AzuraUpdateError? updateError = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateError) ?? throw new InvalidOperationException($"Failed to deserialise body: {body}.", exception);
+            AzuraUpdateError? updateError = JsonSerializer.Deserialize(body, JsonSourceGen.Default.AzuraUpdateError) ?? throw new InvalidOperationException($"The answer of the updates endpoint is neither an {nameof(AzuraUpdate)} nor an {nameof(AzuraUpdateError)}.", exception);
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {updateError.FormattedMessage}");
             return;
         }

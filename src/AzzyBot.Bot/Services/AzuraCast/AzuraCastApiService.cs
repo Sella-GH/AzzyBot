@@ -250,10 +250,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+                throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as {jsonType.Type.Name}.", jsonException);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+            throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as {jsonType.Type.Name}.", jsonException);
         }
     }
 
@@ -289,10 +289,10 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             catch (JsonException)
             {
                 // The body is no error model either, so report the original deserialisation failure.
-                throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+                throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as a list of {typeof(T).Name}.", jsonException);
             }
 
-            throw new InvalidOperationException($"Failed to deserialise body: {body}.", jsonException);
+            throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as a list of {typeof(T).Name}.", jsonException);
         }
     }
 
@@ -459,11 +459,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         try
         {
             return JsonSerializer.Deserialize(content, JsonSourceGen.Default.IEnumerableAzuraFile)
-                ?? throw new InvalidOperationException($"Could not deserialise content: {content}.");
+                ?? throw new InvalidOperationException($"The file {Path.GetFileName(file)} holds no list of {nameof(AzuraFile)}.");
         }
         catch (JsonException exception)
         {
-            throw new InvalidOperationException($"Failed to deserialise content: {content}.", exception);
+            throw new InvalidOperationException($"Failed to deserialise the file {Path.GetFileName(file)} as a list of {nameof(AzuraFile)}.", exception);
         }
     }
 
