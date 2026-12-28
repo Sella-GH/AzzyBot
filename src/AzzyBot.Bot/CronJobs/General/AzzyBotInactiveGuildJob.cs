@@ -16,7 +16,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
-public sealed class AzzyBotInactiveGuildJob(ILogger<AzzyBotInactiveGuildJob> logger, ICoreService coreService, IDiscordBotService botService, TimeProvider timeProvider) : IJob
+internal sealed class AzzyBotInactiveGuildJob(ILogger<AzzyBotInactiveGuildJob> logger, ICoreService coreService, IDiscordBotService botService, TimeProvider timeProvider) : IJob
 {
     private readonly ILogger<AzzyBotInactiveGuildJob> _logger = logger;
     private readonly ICoreService _coreService = coreService;

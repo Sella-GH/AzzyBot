@@ -11,7 +11,7 @@ using Lavalink4NET.Tracks;
 
 namespace AzzyBot.Bot.Services.MusicStreaming;
 
-public interface IMusicStreamingService
+internal interface IMusicStreamingService
 {
     LavalinkPlayer? GetLavalinkPlayer(ulong guildId);
     Task<bool> CheckIfPlayedMusicIsStationAsync(SlashCommandContext context, string station, CancellationToken cancellationToken = default);

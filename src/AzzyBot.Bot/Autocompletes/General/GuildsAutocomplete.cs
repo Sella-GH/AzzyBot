@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Autocompletes.General;
 
-public sealed class GuildsAutocomplete(IOptions<AzzyBotSettings> settings, IDiscordBotService botService) : IAutoCompleteProvider
+internal sealed class GuildsAutocomplete(IOptions<AzzyBotSettings> settings, IDiscordBotService botService) : IAutoCompleteProvider
 {
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDiscordBotService _botService = botService;

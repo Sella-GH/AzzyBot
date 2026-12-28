@@ -42,7 +42,7 @@ namespace AzzyBot.Bot.Commands.MusicStreaming;
 [RequireGuild]
 [RequirePermissions(botPermissions: [DiscordPermission.Connect, DiscordPermission.Speak], userPermissions: [DiscordPermission.Connect])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IMusicStreamingService musicStreamingService, IAzuraCastLookupService lookup)
+internal sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IMusicStreamingService musicStreamingService, IAzuraCastLookupService lookup)
 {
     private const int DefaultVolume = 50;
     private readonly ILogger<PlayerGroup> _logger = logger;

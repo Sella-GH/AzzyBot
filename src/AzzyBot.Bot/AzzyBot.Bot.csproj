@@ -57,6 +57,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="AzzyBot.Bot.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AzzyBot.Core\AzzyBot.Core.csproj" />
     <ProjectReference Include="..\AzzyBot.Data\AzzyBot.Data.csproj" />
   </ItemGroup>

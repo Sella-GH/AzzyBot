@@ -9,7 +9,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 /// <summary>
 /// The file that holds the export of a playlist.
 /// </summary>
-public static class AzuraCastPlaylistFile
+internal static class AzuraCastPlaylistFile
 {
     /// <summary>
     /// Builds the name of the file from the id and the short name, of which only letters, digits, hyphens and underscores stay.

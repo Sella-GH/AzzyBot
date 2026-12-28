@@ -25,7 +25,7 @@ namespace AzzyBot.Bot.Checks.AzuraCast;
 /// <summary>
 /// Fails a command whose user has none of the roles that its permissions stand for, and returns a message.
 /// </summary>
-public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastDiscordPermissionCheckAttribute>
+internal sealed class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastDiscordPermissionCheckAttribute>
 {
     private readonly ILogger<AzuraCastDiscordPermissionCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

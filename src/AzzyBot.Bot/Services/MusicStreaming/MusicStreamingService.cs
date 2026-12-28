@@ -26,7 +26,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.MusicStreaming;
 
-public sealed class MusicStreamingService(IAudioService audioService, ILogger<MusicStreamingService> logger, IDiscordBotService botService) : IMusicStreamingService
+internal sealed class MusicStreamingService(IAudioService audioService, ILogger<MusicStreamingService> logger, IDiscordBotService botService) : IMusicStreamingService
 {
     private readonly IAudioService _audioService = audioService;
     private readonly ILogger<MusicStreamingService> _logger = logger;

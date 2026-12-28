@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Enums.AzuraCast;
 
-public enum AzuraCastFeatures
+internal enum AzuraCastFeatures
 {
     FileUploading
 }

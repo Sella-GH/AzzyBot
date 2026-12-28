@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace AzzyBot.Bot.Services.General;
 
-public interface IPrivateHostGuard
+internal interface IPrivateHostGuard
 {
     ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken);
     Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, CancellationToken cancellationToken = default);

@@ -6,4 +6,4 @@ namespace AzzyBot.Bot.Settings.Validators;
 
 [SuppressMessage("Roslynator", "RCS1251:Remove unnecessary braces from record declaration", Justification = "Class has to be empty.")]
 [OptionsValidator]
-public sealed partial class DiscordStatusSettingsValidator : IValidateOptions<DiscordStatusSettings>;
+internal sealed partial class DiscordStatusSettingsValidator : IValidateOptions<DiscordStatusSettings>;

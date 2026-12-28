@@ -9,7 +9,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// </summary>
 [GenSepParsable]
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public partial record class AzuraSongBasicData
+internal partial record class AzuraSongBasicData
 {
     /// <summary>
     /// The song artist.

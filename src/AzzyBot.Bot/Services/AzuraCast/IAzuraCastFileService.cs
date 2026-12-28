@@ -5,7 +5,7 @@ using AzzyBot.Data.Entities;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public interface IAzuraCastFileService
+internal interface IAzuraCastFileService
 {
     Task CheckForFileChangesAsync(AzuraCastStationEntity station, CancellationToken cancellationToken = default);
 }

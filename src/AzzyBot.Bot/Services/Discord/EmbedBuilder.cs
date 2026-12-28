@@ -31,7 +31,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public static class EmbedBuilder
+internal static class EmbedBuilder
 {
     private static readonly Uri AzuraCastPic = new(UriStrings.AzuraCastPic);
     private static readonly Uri AzuraCastRollingUrl = new(UriStrings.AzuraCastRollingUrl);

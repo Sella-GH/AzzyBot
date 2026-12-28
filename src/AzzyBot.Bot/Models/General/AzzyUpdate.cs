@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.General;
 /// Represents an update from the AzzyBot GitHub repository.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzzyUpdate
+internal sealed record class AzzyUpdate
 {
     /// <summary>
     /// The name of the update.

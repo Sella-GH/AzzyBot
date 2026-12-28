@@ -27,7 +27,7 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("legals")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions, TimeProvider timeProvider)
+internal sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActions, TimeProvider timeProvider)
 {
     private readonly ILogger<LegalsGroup> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

@@ -7,7 +7,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Choices.General;
 
-public sealed class BooleanYesNoStateProvider : IChoiceProvider
+internal sealed class BooleanYesNoStateProvider : IChoiceProvider
 {
     private static readonly IEnumerable<DiscordApplicationCommandOptionChoice> BooleanStates =
     [

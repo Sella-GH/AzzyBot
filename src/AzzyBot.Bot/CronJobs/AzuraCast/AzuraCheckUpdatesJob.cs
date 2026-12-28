@@ -14,7 +14,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.CronJobs.AzuraCast;
 
-public sealed class AzuraCheckUpdatesJob(IAzuraCastUpdateService azuraUpdateService, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzuraCastEntity?>
+internal sealed class AzuraCheckUpdatesJob(IAzuraCastUpdateService azuraUpdateService, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider) : IJob<AzuraCastEntity?>
 {
     private readonly IAzuraCastUpdateService _azuraUpdateService = azuraUpdateService;
     private readonly IDbActions _dbActions = dbActions;

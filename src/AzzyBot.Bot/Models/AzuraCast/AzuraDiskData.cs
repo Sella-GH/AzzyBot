@@ -5,7 +5,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the disk data for an AzuraCast instance.
 /// </summary>
-public record class AzuraDiskData
+internal record class AzuraDiskData
 {
     /// <summary>
     /// The total disk space for the server.

@@ -11,7 +11,7 @@ namespace AzzyBot.Bot.Services.Discord;
 /// <summary>
 /// Puts what <see cref="AzuraCastDiscordPermissionCheck"/> returned into words for the user.
 /// </summary>
-public static class AzuraCastPermissionReply
+internal static class AzuraCastPermissionReply
 {
     /// <summary>
     /// Builds the answer, which names the role to contact.

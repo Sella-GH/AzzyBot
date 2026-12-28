@@ -14,7 +14,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 /// Reads what a command needs of AzuraCast, and answers the command when it is not there.
 /// The logger is that of the caller, so that the log names the command group.
 /// </summary>
-public interface IAzuraCastLookupService
+internal interface IAzuraCastLookupService
 {
     /// <summary>
     /// Reads the AzuraCast instance of the guild with its preferences, which name the channel for the notices.

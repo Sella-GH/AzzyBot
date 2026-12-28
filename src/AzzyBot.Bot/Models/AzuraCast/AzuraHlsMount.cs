@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents an HLS mount point.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraHlsMount : AzuraDefaultMountBase
+internal sealed record class AzuraHlsMount : AzuraDefaultMountBase
 {
     /// <summary>
     /// Total number of listeners (unique or not) currently tuned in to this mount

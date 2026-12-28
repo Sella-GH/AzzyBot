@@ -19,7 +19,7 @@ namespace AzzyBot.Bot.Checks.AzuraCast;
 /// <summary>
 /// Fails a command that runs outside the channel which the AzuraCast station preferences name, and returns that channel ID.
 /// </summary>
-public sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannelCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastDiscordChannelCheckAttribute>
+internal sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannelCheck> logger, IDbActions dbActions) : IContextCheck<AzuraCastDiscordChannelCheckAttribute>
 {
     private readonly ILogger<AzuraCastDiscordChannelCheck> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

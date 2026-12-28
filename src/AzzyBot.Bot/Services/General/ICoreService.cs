@@ -7,7 +7,7 @@ using AzzyBot.Data.Entities;
 
 namespace AzzyBot.Bot.Services.General;
 
-public interface ICoreService
+internal interface ICoreService
 {
     Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync(CancellationToken cancellationToken = default);
     Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken = default);

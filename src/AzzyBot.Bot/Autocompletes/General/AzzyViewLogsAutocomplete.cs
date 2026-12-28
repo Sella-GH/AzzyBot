@@ -15,7 +15,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace AzzyBot.Bot.Autocompletes.General;
 
-public sealed class AzzyViewLogsAutocomplete(IHostEnvironment environment) : IAutoCompleteProvider
+internal sealed class AzzyViewLogsAutocomplete(IHostEnvironment environment) : IAutoCompleteProvider
 {
     private readonly string _logsDirectory = Path.GetFullPath("Logs", environment.ContentRootPath);
 

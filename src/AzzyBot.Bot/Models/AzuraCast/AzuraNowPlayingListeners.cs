@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the listeners that are currently listening to the station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraNowPlayingListeners
+internal sealed record class AzuraNowPlayingListeners
 {
     /// <summary>
     /// Total non-unique current listeners

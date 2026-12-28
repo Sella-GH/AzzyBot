@@ -44,7 +44,7 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
 [AzuraCastOnlineCheck]
 [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A command group holds the commands of one name, and each of them brings the types of its answer (2026-12-28).")]
-public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDiscordBotService botService, IWebRequestService webRequest, TimeProvider timeProvider, IAzuraCastLookupService lookup)
+internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDiscordBotService botService, IWebRequestService webRequest, TimeProvider timeProvider, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<MusicGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;

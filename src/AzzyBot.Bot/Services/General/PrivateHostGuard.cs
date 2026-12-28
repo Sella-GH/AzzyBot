@@ -27,7 +27,7 @@ namespace AzzyBot.Bot.Services.General;
 /// The administrators of a server choose the address of their AzuraCast instance, and its answers can lead to further ones.
 /// Without this check they could reach the network in which the bot runs.
 /// </remarks>
-public sealed class PrivateHostGuard : IPrivateHostGuard
+internal sealed class PrivateHostGuard : IPrivateHostGuard
 {
     /// <summary>
     /// A foreign server can lead the bot to any number of names, and they must not flood the notification channel.

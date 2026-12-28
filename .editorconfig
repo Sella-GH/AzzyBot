@@ -2441,13 +2441,6 @@ dotnet_diagnostic.DSP1003.severity = warning
 ## Off: MA0015 asks for the name of the parameter that holds a checked member, such as context.Guild, and no call follows both rules (2026-12-28).
 dotnet_diagnostic.S3236.severity = none
 
-# Rules that the code does not follow yet
-# Each one is switched on again with the change that corrects the code.
-
-## CA1515: Consider making public types internal
-## Off until the code is corrected (2026-12-27): 169 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
-dotnet_diagnostic.CA1515.severity = none
-
 # Code that DSharpPlus calls without a token
 [{src/AzzyBot.Bot/{Autocompletes,Checks,Choices,Commands,Converters}/**.cs,src/AzzyBot.Bot/Services/Discord/DiscordCommandsErrorHandler.cs}]
 ## MA0032: Use an overload with a CancellationToken argument

@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Constants;
 
-public static class AzuraCastPermissionCheckTextConstants
+internal static class AzuraCastPermissionCheckTextConstants
 {
     public const string AzuraCastIsNull = "AzuraCast is null!";
     public const string Dj = "DJ";

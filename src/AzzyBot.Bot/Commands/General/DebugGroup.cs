@@ -35,7 +35,7 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("debug")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService, TimeProvider timeProvider)
+internal sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService, TimeProvider timeProvider)
 {
     private readonly ILogger<DebugGroup> _logger = logger;
     private readonly IDbActions _dbActions = dbActions;

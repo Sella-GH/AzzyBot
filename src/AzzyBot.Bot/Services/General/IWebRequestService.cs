@@ -10,7 +10,7 @@ using AzzyBot.Bot.Structs.General;
 
 namespace AzzyBot.Bot.Services.General;
 
-public interface IWebRequestService
+internal interface IWebRequestService
 {
     Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default);
     Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default);

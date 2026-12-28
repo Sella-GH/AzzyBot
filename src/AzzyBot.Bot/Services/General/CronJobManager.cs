@@ -15,7 +15,7 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotService botService, TimeProvider timeProvider) : ICronJobManager
+internal sealed class CronJobManager(IInstantJobRegistry jobRegistry, IDiscordBotService botService, TimeProvider timeProvider) : ICronJobManager
 {
     private readonly IInstantJobRegistry _jobRegistry = jobRegistry;
     private readonly IDiscordBotService _botService = botService;

@@ -7,7 +7,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the system logs available.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraSystemLogs
+internal sealed record class AzuraSystemLogs
 {
     /// <summary>
     /// The list of logs available.

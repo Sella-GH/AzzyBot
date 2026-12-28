@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,8 +14,7 @@ using Npgsql;
 
 namespace AzzyBot.Bot.Extensions.General;
 
-[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "https://github.com/dotnet/sdk/issues/51681")]
-public static class IHostExtensions
+internal static class IHostExtensions
 {
     extension(IHost app)
     {

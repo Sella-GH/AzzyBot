@@ -9,7 +9,7 @@ namespace AzzyBot.Bot.Checks.General;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true, AllowMultiple = false)]
 #pragma warning disable MA0109 // Consider adding an overload with a Span<T> or Memory<T>
-public sealed class ModuleActivatedCheckAttribute(AzzyModules[] modules) : ContextCheckAttribute
+internal sealed class ModuleActivatedCheckAttribute(AzzyModules[] modules) : ContextCheckAttribute
 #pragma warning restore MA0109 // Consider adding an overload with a Span<T> or Memory<T>
 {
     public IReadOnlyList<AzzyModules> Modules { get; } = modules;

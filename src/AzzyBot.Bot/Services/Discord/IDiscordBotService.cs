@@ -11,7 +11,7 @@ using DSharpPlus.Entities;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public interface IDiscordBotService
+internal interface IDiscordBotService
 {
     Task<bool> CheckChannelPermissionsAsync(DiscordMember member, ulong channelId, DiscordPermissions permissions);
     Task CheckPermissionsAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds);

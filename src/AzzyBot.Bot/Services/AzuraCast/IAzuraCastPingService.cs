@@ -5,7 +5,7 @@ using AzzyBot.Data.Entities;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public interface IAzuraCastPingService
+internal interface IAzuraCastPingService
 {
     Task PingInstanceAsync(AzuraCastEntity azuraCast, CancellationToken cancellationToken = default);
 }

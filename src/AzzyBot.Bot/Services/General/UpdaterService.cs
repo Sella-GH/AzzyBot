@@ -20,7 +20,7 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<AzzyBotSettings> botSettings, IOptions<CoreUpdaterSettings> updaterSettings, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webService, TimeProvider timeProvider) : IUpdaterService
+internal sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<AzzyBotSettings> botSettings, IOptions<CoreUpdaterSettings> updaterSettings, IDbActions dbActions, IDiscordBotService botService, IWebRequestService webService, TimeProvider timeProvider) : IUpdaterService
 {
     private readonly ILogger<UpdaterService> _logger = logger;
     private readonly AzzyBotSettings _botSettings = botSettings.Value;

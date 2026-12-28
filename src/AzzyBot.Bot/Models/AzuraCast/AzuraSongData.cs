@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the full data for a song from AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraSongData : AzuraSongAdvancedData
+internal sealed record class AzuraSongData : AzuraSongAdvancedData
 {
     /// <summary>
     /// The song genre.

@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Constants;
 
-public static class AzuraCastFilterConstants
+internal static class AzuraCastFilterConstants
 {
     public const string End = "end";
     public const string History = "history";

@@ -10,7 +10,7 @@ namespace AzzyBot.Bot.Services.General;
 /// The bot refused to connect to a host, because its address is not public and the settings do not allow it.
 /// </summary>
 [SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "A refused connection has no status code (2026-12-28).")]
-public sealed class PrivateHostException : HttpRequestException
+internal sealed class PrivateHostException : HttpRequestException
 {
     public PrivateHostException()
     { }

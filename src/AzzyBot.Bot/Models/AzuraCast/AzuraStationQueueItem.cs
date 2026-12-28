@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents a queue item from AzuraCast.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public record class AzuraStationQueueItem
+internal record class AzuraStationQueueItem
 {
     /// <summary>
     /// UNIX timestamp when playback is expected to start.

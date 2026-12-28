@@ -3,7 +3,7 @@ namespace AzzyBot.Bot.Models.General;
 /// <summary>
 /// Represents an IP address record.
 /// </summary>
-public sealed record class AzzyIpAddresses
+internal sealed record class AzzyIpAddresses
 {
     /// <summary>
     /// The IPv4 address.

@@ -27,7 +27,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Services.General;
 
-public sealed class WebRequestService : IWebRequestService
+internal sealed class WebRequestService : IWebRequestService
 {
     private readonly IHttpClientFactory _factory;
     private readonly ILogger<WebRequestService> _logger;

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace AzzyBot.Bot.Settings;
 
-public sealed record class MusicStreamingSettings
+internal sealed record class MusicStreamingSettings
 {
     /// <summary>
     /// The hostname of the lavalink server.

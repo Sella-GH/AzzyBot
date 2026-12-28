@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the data for a custom queue item that was requested by a user.
 /// </summary>
-public sealed record class AzuraCustomQueueItem
+internal sealed record class AzuraCustomQueueItem
 {
     /// <summary>
     /// The guild ID of the guild that requested the song.

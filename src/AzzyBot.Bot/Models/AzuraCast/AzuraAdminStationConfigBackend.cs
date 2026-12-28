@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents the backend configuration for a station.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraAdminStationConfigBackend
+internal sealed record class AzuraAdminStationConfigBackend
 {
     /// <summary>
     /// By default, all playlists are written to Liquidsoap as a backup in case the normal AutoDJ fails. Disable to only write essential playlists to Liquidsoap.

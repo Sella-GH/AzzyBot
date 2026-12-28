@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace AzzyBot.Bot.Settings;
 
-public sealed record class DiscordStatusSettings
+internal sealed record class DiscordStatusSettings
 {
     /// <summary>
     /// The activity type the bot is showing.

@@ -19,7 +19,7 @@ namespace AzzyBot.Bot.Checks.AzuraCast;
 /// <summary>
 /// Fails a command that names no station, unless its user is an administrator of the server, an admin of the instance, or an admin or a DJ of any station of the server, and returns a message.
 /// </summary>
-public sealed class StationRoleOrAdministratorCheck(IDbActions dbActions) : IContextCheck<StationRoleOrAdministratorCheckAttribute>
+internal sealed class StationRoleOrAdministratorCheck(IDbActions dbActions) : IContextCheck<StationRoleOrAdministratorCheckAttribute>
 {
     private static readonly AzuraCastDiscordPermission[] AnyRoleOfAStation = [AzuraCastDiscordPermission.StationDJGroup];
     private readonly IDbActions _dbActions = dbActions;

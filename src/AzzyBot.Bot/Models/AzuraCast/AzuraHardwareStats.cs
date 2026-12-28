@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// <summary>
 /// Represents the hardware stats for an AzuraCast instance.
 /// </summary>
-public sealed record class AzuraHardwareStats
+internal sealed record class AzuraHardwareStats
 {
     /// <summary>
     /// The ping to the server.

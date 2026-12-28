@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AzzyBot.Bot.Settings;
 
-public sealed record class CoreUpdaterSettings
+internal sealed record class CoreUpdaterSettings
 {
     /// <summary>
     /// Whether to display the changelog when the bot finds an update.

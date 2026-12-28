@@ -1,6 +1,6 @@
 namespace AzzyBot.Bot.Constants;
 
-public static class ModuleCheckTextConstants
+internal static class ModuleCheckTextConstants
 {
     public const string AzuraCastIsNull = "AzuraCast is null!";
     public const string GuildIsNull = "Guild is null!";

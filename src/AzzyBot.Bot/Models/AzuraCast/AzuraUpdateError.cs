@@ -6,7 +6,7 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// Represents an error from an AzuraCast update.
 /// </summary>
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraUpdateError
+internal sealed record class AzuraUpdateError
 {
     /// <summary>
     /// The error message.

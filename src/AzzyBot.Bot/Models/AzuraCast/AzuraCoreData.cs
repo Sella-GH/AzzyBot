@@ -8,4 +8,4 @@ namespace AzzyBot.Bot.Models.AzuraCast;
 /// </summary>
 [SuppressMessage("Minor Code Smell", "S2094:Classes should not be empty", Justification = "Required for deserialisation.")]
 [JsonNamingPolicy(JsonKnownNamingPolicy.SnakeCaseLower)]
-public sealed record class AzuraCoreData : AzuraCpuTotalData;
+internal sealed record class AzuraCoreData : AzuraCpuTotalData;

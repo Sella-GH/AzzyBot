@@ -5,7 +5,7 @@ namespace AzzyBot.Bot.Models.General;
 /// <summary>
 /// Represents a help record for a command.
 /// </summary>
-public sealed record class CommandHelp
+internal sealed record class CommandHelp
 {
     /// <summary>
     /// The subcommand for the help record.

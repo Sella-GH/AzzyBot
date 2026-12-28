@@ -30,11 +30,10 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Commands.General;
 
-[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "DSharpPlus best practice")]
 [Command("core")]
 [RequireGuild]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cronJobManager, IDbActions dbActions)
+internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cronJobManager, IDbActions dbActions)
 {
     private readonly ILogger<CoreGroup> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
@@ -137,7 +136,8 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     }
 
     [Command("stats")]
-    public sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger, TimeProvider timeProvider)
+    [SuppressMessage("Design", "MA0182:Avoid unused internal types", Justification = "DSharpPlus finds it as a nested type of the group (2026-12-28).")]
+    internal sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger, TimeProvider timeProvider)
     {
         private readonly AppStats _stats = stats.Value;
         private readonly AzzyBotSettings _settings = settings.Value;

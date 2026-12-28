@@ -11,7 +11,7 @@ namespace AzzyBot.Bot.Services.Discord;
 /// <summary>
 /// The options of a failed command, as the error report names them.
 /// </summary>
-public static class ErrorReportOptions
+internal static class ErrorReportOptions
 {
     /// <summary>
     /// Says whether the command got an option that holds a secret.

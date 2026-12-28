@@ -6,4 +6,4 @@ namespace AzzyBot.Bot.Commands.General;
 /// Marks an option of a command whose value no report may name.
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter)]
-public sealed class SecretOptionAttribute : Attribute;
+internal sealed class SecretOptionAttribute : Attribute;

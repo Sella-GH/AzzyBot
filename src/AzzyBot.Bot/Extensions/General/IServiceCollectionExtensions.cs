@@ -45,9 +45,8 @@ using NCronJob;
 
 namespace AzzyBot.Bot.Extensions.General;
 
-[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "https://github.com/dotnet/sdk/issues/51681")]
 [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "This is the list of everything that the bot registers (2026-12-28).")]
-public static class IServiceCollectionExtensions
+internal static class IServiceCollectionExtensions
 {
     private static DatabaseSettings ReadDatabaseSettings(IConfiguration configuration)
     {

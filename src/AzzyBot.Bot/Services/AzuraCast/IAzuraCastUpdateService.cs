@@ -5,7 +5,7 @@ using AzzyBot.Data.Entities;
 
 namespace AzzyBot.Bot.Services.AzuraCast;
 
-public interface IAzuraCastUpdateService
+internal interface IAzuraCastUpdateService
 {
     Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false, CancellationToken cancellationToken = default);
 }
