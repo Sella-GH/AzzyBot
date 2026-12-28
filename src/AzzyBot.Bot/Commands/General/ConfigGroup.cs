@@ -289,7 +289,11 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             ApiKey = apiKey,
             StationDjGroup = djGroup?.Id
         };
-        await _dbActions.CreateAzuraCastStationAsync(guild.Id, stationSetup);
+        if (!await _dbActions.CreateAzuraCastStationAsync(guild.Id, stationSetup))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigStationNotAdded);
+            return;
+        }
 
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationAdded);

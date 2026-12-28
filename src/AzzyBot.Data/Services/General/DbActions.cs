@@ -104,14 +104,17 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         await dbContext.SaveChangesAsync();
     }
 
-    public Task CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup)
+    /// <summary>
+    /// Stores a new station and returns whether it did. It stores nothing for a number that is taken or a server without an instance.
+    /// </summary>
+    public Task<bool> CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup)
     {
         ArgumentNullException.ThrowIfNull(setup);
 
         return CreateAzuraCastStationCoreAsync(guildId, setup);
     }
 
-    private async Task CreateAzuraCastStationCoreAsync(ulong guildId, AzuraCastStationSetup setup)
+    private async Task<bool> CreateAzuraCastStationCoreAsync(ulong guildId, AzuraCastStationSetup setup)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -119,11 +122,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
-            return;
+            return false;
         }
 
         if (await dbContext.AzuraCastStations.AnyAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == setup.StationId))
-            return;
+            return false;
 
         AzuraCastStationEntity station = new()
         {
@@ -153,6 +156,8 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
 
         await dbContext.AzuraCastStations.AddAsync(station);
         await dbContext.SaveChangesAsync();
+
+        return true;
     }
 
     public Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false)

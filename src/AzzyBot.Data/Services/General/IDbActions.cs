@@ -13,7 +13,7 @@ namespace AzzyBot.Data.Services.General;
 public interface IDbActions
 {
     Task CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup);
-    Task CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup);
+    Task<bool> CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup);
     Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false);
     Task CreateGuildAsync(ulong guildId);
     Task<IEnumerable<DiscordGuild>> CreateGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds);

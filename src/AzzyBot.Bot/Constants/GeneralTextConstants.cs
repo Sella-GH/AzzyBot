@@ -32,6 +32,7 @@ public static class GeneralTextConstants
     public const string ConfigStationDeleted = "Your station was deleted successfully.";
     public const string ConfigStationModified = "Your station was modified successfully and private data has been encrypted.";
     public const string ConfigStationModifiedChecks = "Your station was modified successfully.";
+    public const string ConfigStationNotAdded = "I did not add the station, because its number is taken or your instance no longer exists.";
     public const string ConfigStationNotModified = "I did not change the station, because its number is taken or the station no longer exists.";
     public const string ConfigStationNumberTaken = "A station of your instance already has this number.";
     public const string ConfigStationNumberTooLow = "The number of a station has to be 1 or higher.";
