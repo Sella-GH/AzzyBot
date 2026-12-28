@@ -8,7 +8,8 @@
   },
   "DatabaseSettings": {
     "EncryptionKey": null,
-    "NewEncryptionKey": null
+    "NewEncryptionKey": null,
+    "Password": null
   },
   "DiscordStatusSettings": {
     "Activity": 2,

@@ -61,10 +61,12 @@ The maintainer hosts the bot, so you can [invite it](https://discord.com/discove
 
 To run your own bot you need [Docker with Docker Compose](https://docs.docker.com/compose/), an AzuraCast instance and a Discord application with a bot token.
 Download the archive of the [latest release](https://github.com/Sella-GH/AzzyBot/releases/latest), unpack it and fill in `AzzyBot/Settings/AzzyBotSettings-Docker.json`.
-Then start the containers in that folder:
+Choose a password for the database, enter it there as `Password` under `DatabaseSettings`, and write it into the new file `AzzyBot/Secrets/database-password.txt`.
+Then write the user that the bot runs as into the file `.env`, and start the containers in that folder:
 
 ```bash
-CURRENT_UID="$(id -u):$(id -g)" docker compose up -d
+printf 'CURRENT_UID=%s:%s\n' "$(id -u)" "$(id -g)" > .env
+docker compose up -d
 ```
 
 The log of the bot shows the address that invites it to your server.

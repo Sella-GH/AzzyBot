@@ -43,9 +43,10 @@ public sealed record class DatabaseSettings
     /// <summary>
     /// The password used to connect to the database.
     /// </summary>
+    [Required(ErrorMessage = "Your database password is missing. Enter the password of your database as Password under DatabaseSettings in the settings file.")]
     [StringLength(1000, MinimumLength = 1, ErrorMessage = "Your database password is not accepted. Please choose one between 1 and 1000 characters.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public string Password { get; set; } = "thisIsAzzyB0!P@ssw0rd";
+    public string Password { get; set; } = string.Empty;
 
     /// <summary>
     /// The name of the database to connect to.

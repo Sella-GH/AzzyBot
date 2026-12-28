@@ -43,7 +43,8 @@ public sealed class IServiceCollectionExtensionsTests
             ["AzzyBotSettings:ServerId"] = "1",
             ["AzzyBotSettings:ErrorChannelId"] = "2",
             ["AzzyBotSettings:NotificationChannelId"] = "3",
-            ["DatabaseSettings:EncryptionKey"] = new('k', 32)
+            ["DatabaseSettings:EncryptionKey"] = new('k', 32),
+            ["DatabaseSettings:Password"] = "password"
         };
 
     private static HostApplicationBuilder CreateBuilder(Dictionary<string, string?> settings)

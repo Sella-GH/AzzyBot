@@ -16,6 +16,7 @@
 **/azds.yaml
 **/bin
 **/charts
+**/database-password.txt
 **/*docker-compose*
 **/*Dockerfile*
 **/node_modules

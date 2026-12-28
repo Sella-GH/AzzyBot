@@ -440,5 +440,8 @@ FodyWeavers.xsd
 # Config files
 AzzyBotSettings-Dev.json
 
+# The password of the database for Docker Compose
+database-password.txt
+
 # Claude files
 .claude/settings.local.json

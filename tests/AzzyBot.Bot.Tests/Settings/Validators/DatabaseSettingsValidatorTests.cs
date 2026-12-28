@@ -20,7 +20,8 @@ public sealed class DatabaseSettingsValidatorTests
             EncryptionKey = new(c: 'k', count: key),
             Port = port,
             User = new(c: 'u', count: user),
-            Password = new(c: 'p', count: password),
+            // A null in the settings file reaches the property as it is
+            Password = (password < 0) ? null! : new(c: 'p', count: password),
             DatabaseName = new(c: 'd', count: databaseName)
         };
 
@@ -40,6 +41,7 @@ public sealed class DatabaseSettingsValidatorTests
     [InlineData(32, 65536, 1, 1, 1, nameof(DatabaseSettings.Port))]
     [InlineData(32, 1, 0, 1, 1, nameof(DatabaseSettings.User))]
     [InlineData(32, 1, 64, 1, 1, nameof(DatabaseSettings.User))]
+    [InlineData(32, 1, 1, -1, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 0, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 1001, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 1, 0, nameof(DatabaseSettings.DatabaseName))]

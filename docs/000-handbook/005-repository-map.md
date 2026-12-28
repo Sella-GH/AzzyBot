@@ -48,7 +48,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | [DbActions.cs](../../src/AzzyBot.Data/Services/General/DbActions.cs) | The reads and writes of the database |
 | [Migrations/](../../src/AzzyBot.Data/Migrations) | The migrations and the model snapshot of Entity Framework Core |
 | [docker-compose.yml](../../docker-compose.yml) | How a user runs the released bot with its database and Lavalink |
-| [docker-compose.dev.yml](../../docker-compose.dev.yml) | The same with the `dev` image of `main` |
+| [docker-compose.dev.yml](../../docker-compose.dev.yml) | What differs for the `dev` image of `main`, given to `docker compose` after `docker-compose.yml`, each with `-f` |
 | [ubuntu.Dockerfile](../../ubuntu.Dockerfile) and [alpine.Dockerfile](../../alpine.Dockerfile) | The two variants of the [images](../500-operations/045-images.md) |
 
 ## What to read for the tasks of this project
