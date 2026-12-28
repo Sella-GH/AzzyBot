@@ -476,32 +476,35 @@ public sealed class ConfigCommands
                     _cronJobManager.RunAzzyBotCheckPermissionsJob(context.Guild, [.. channels]);
             }
 
-            if (stationId.HasValue || !string.IsNullOrWhiteSpace(apiKey))
-            {
-                await _dbActions.UpdateAzuraCastStationAsync(context.Guild.Id, station, stationId, apiKey);
+            ulong guildId = context.Guild.Id;
+            bool stationChanged = stationId.HasValue || !string.IsNullOrWhiteSpace(apiKey);
+            if (stationChanged)
+                await _dbActions.UpdateAzuraCastStationAsync(guildId, station, stationId, apiKey);
 
-                ulong guildId = context.Guild.Id;
-
-                AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPrefs: true, loadStations: true, loadGuild: true);
-                if (dAzuraCast is null)
-                {
-                    _logger.DatabaseAzuraCastNotFound(guildId);
-                    return;
-                }
-
-                AzuraCastStationEntity? dStation = dAzuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-                if (dStation is null)
-                {
-                    _logger.DatabaseAzuraCastStationNotFound(guildId, dAzuraCast.Id, station);
-                    return;
-                }
-
-                if (dAzuraCast.IsOnline)
-                    _cronJobManager.RunAzuraCheckFileChangesJob(dStation);
-            }
-
+            // The response shows the options of the command, so it goes before anything else can end the command
             await context.DeleteResponseAsync();
             await context.FollowupAsync(GeneralStrings.ConfigStationModified);
+
+            if (!stationChanged)
+                return;
+
+            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId, loadPrefs: true, loadStations: true, loadGuild: true);
+            if (dAzuraCast is null)
+            {
+                _logger.DatabaseAzuraCastNotFound(guildId);
+                return;
+            }
+
+            int currentStation = stationId ?? station;
+            AzuraCastStationEntity? dStation = dAzuraCast.Stations.FirstOrDefault(s => s.StationId == currentStation);
+            if (dStation is null)
+            {
+                _logger.DatabaseAzuraCastStationNotFound(guildId, dAzuraCast.Id, currentStation);
+                return;
+            }
+
+            if (dAzuraCast.IsOnline)
+                _cronJobManager.RunAzuraCheckFileChangesJob(dStation);
         }
 
         [Command("modify-azuracast-station-checks"), Description("Modify the automatic checks inside an AzuraCast station."), ModuleActivatedCheck([AzzyModules.AzuraCast]), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup])]
