@@ -184,6 +184,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Error, "An error occurred while logging the exception to discord: {ex}")]
     public static partial void UnableToLogException(this ILogger<DiscordBotService> logger, string ex);
 
+    [LoggerMessage(LogLevel.Error, "The response that shows an API key could not be deleted: {ex}")]
+    public static partial void UnableToDeleteResponse(this ILogger<DiscordBotService> logger, string ex);
+
     [LoggerMessage(LogLevel.Error, "An error occurred while sending a message to discord: {ex}")]
     public static partial void UnableToSendMessage(this ILogger<DiscordBotService> logger, string ex);
 

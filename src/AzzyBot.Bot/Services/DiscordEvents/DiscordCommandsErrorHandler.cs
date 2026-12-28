@@ -36,6 +36,9 @@ public sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHand
             return;
         }
 
+        // Discord shows the options of the command with its response
+        await _botService.DeleteResponseWithKeyAsync(slashContext);
+
         switch (ex)
         {
             case ChecksFailedException checksFailed:
