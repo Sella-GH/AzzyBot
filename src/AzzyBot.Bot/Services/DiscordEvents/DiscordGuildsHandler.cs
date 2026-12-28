@@ -127,8 +127,8 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
                 _logger.UnableToNotifyGuildCreated(guild.Id);
             }
 
-            embed = await EmbedBuilder.BuildGuildAddedEmbedAsync(guild);
-            await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
+            DiscordEmbed addedEmbed = await EmbedBuilder.BuildGuildAddedEmbedAsync(guild);
+            await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [addedEmbed]);
         }
     }
 }

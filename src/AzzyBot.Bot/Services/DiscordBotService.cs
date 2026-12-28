@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Security;
 using System.Text;
 using System.Text.Json;
@@ -174,6 +175,27 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return member;
     }
 
+    public async Task DeleteResponseWithKeyAsync(SlashCommandContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!HasKeyOption(context) || context.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+            return;
+
+        try
+        {
+            await context.DeleteResponseAsync();
+        }
+        catch (NotFoundException)
+        {
+            // The command has already deleted it
+        }
+        catch (Exception ex) when (ex is DiscordException or HttpRequestException or TaskCanceledException)
+        {
+            _logger.UnableToDeleteResponse(ex.Message);
+        }
+    }
+
     public async Task LogExceptionAsync(Exception ex, DateTimeOffset timestamp, SlashCommandContext? ctx = null, string? jsonMessage = null)
     {
         ArgumentNullException.ThrowIfNull(ex);
@@ -185,7 +207,17 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         DiscordEmbed embed;
         if (ctx is not null)
         {
-            DiscordMessage? discordMessage = await AcknowledgeExceptionAsync(ctx);
+            DiscordMessage? discordMessage = null;
+            try
+            {
+                discordMessage = await AcknowledgeExceptionAsync(ctx);
+            }
+            catch (Exception answerEx) when (answerEx is DiscordException or HttpRequestException or TaskCanceledException)
+            {
+                // The report goes to the error channel even when the user gets no answer
+                _logger.UnableToAnswerFailure(answerEx.Message);
+            }
+
             string? message = discordMessage?.JumpLink.ToString();
             string guild = $"{ctx.Guild?.Name} ({ctx.Guild?.Id})";
             string userMention = $"{ctx.User.GlobalName} ({ctx.User.Id})";
@@ -295,7 +327,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             }
 
             builder.WithContent(reply);
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
+            return;
+        }
+
+        ContextCheckFailedData? administratorCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AdministratorCheckAttribute);
+        if (administratorCheck is not null)
+        {
+            builder.WithContent(administratorCheck.ErrorMessage);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -310,7 +350,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (azuraCastOnlineCheck is not null)
         {
             builder.WithContent($"The AzuraCast instance is currently offline!\nPlease contact <@&{azuraCast.Preferences.InstanceAdminRoleId}>.");
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -344,7 +384,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             }
 
             builder.WithContent(message);
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -352,7 +392,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (azuraCastFeatureCheck is not null)
         {
             builder.WithContent($"This feature is not activated on this station! Please inform <@&{azuraCastFeatureCheck.ErrorMessage}>.");
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -362,12 +402,12 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             if (ulong.TryParse(azuraCastDiscordChannelCheck.ErrorMessage, out ulong channelId) && channelId is not 0)
             {
                 builder.WithContent($"This command is only usable in: <#{channelId}>");
-                await context.EditResponseAsync(builder);
+                await AnswerFailureAsync(context, builder);
                 return;
             }
 
             builder.WithContent("This command is unable to use in this channel!");
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -501,12 +541,32 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return userStatus;
     }
 
-    private static async Task<DiscordMessage?> AcknowledgeExceptionAsync(SlashCommandContext ctx)
+    private static Task<DiscordMessage?> AcknowledgeExceptionAsync(SlashCommandContext ctx)
     {
         DiscordMessageBuilder builder = new()
         {
             Content = $"An unexpected error occurred. Our team has been notified and is working on a fix.\nJoin our support server for more information: {UriStrings.DiscordSupportServer}"
         };
+
+        return AnswerFailureAsync(ctx, builder);
+    }
+
+    private static async Task<DiscordMessage?> AnswerFailureAsync(SlashCommandContext ctx, DiscordMessageBuilder builder)
+    {
+        // The response with the key is deleted, and an ephemeral answer has no link for the error report
+        if (HasKeyOption(ctx))
+        {
+            if (ctx.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+            {
+                await ctx.RespondAsync(new DiscordInteractionResponseBuilder(builder).AsEphemeral());
+            }
+            else
+            {
+                await ctx.FollowupAsync(new DiscordFollowupMessageBuilder(builder).AsEphemeral());
+            }
+
+            return null;
+        }
 
         switch (ctx.Interaction.ResponseState)
         {
@@ -525,6 +585,12 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         }
     }
 
+    private static bool HasKeyOption(SlashCommandContext context)
+        => context.Options.Any(static o => IsKeyOption(o.Name));
+
+    private static bool IsKeyOption(string name)
+        => name.Contains("key", StringComparison.OrdinalIgnoreCase);
+
     private static void ProcessOptions(IReadOnlyDictionary<CommandParameter, object?> parameters, Dictionary<string, string> commandParameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
@@ -533,6 +599,10 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         {
             string name = kvp.Key.Name;
             string value = kvp.Value?.ToString() ?? "undefined";
+
+            // The report goes to a Discord channel, so it only says that a key was set
+            if (kvp.Value is not null && IsKeyOption(name))
+                value = "set, not shown";
 
             if (!string.IsNullOrEmpty(name) && value is not "0")
                 commandParameters.Add(name, value);

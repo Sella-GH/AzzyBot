@@ -59,6 +59,9 @@ public static class Misc
         return (lower) ? result.ToLowerInvariant() : result;
     }
 
+    public static bool HaveSameAddress(Uri first, Uri second)
+        => SanitizeUri(first) == SanitizeUri(second);
+
     public static Uri SanitizeUri(Uri uri)
     {
         ArgumentNullException.ThrowIfNull(uri);

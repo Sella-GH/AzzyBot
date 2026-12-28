@@ -9,6 +9,7 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Net.NetworkInformation;
 using System.Net.Quic;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -31,13 +32,15 @@ public sealed class WebRequestService : IWebRequestService
 {
     private readonly IHttpClientFactory _factory;
     private readonly ILogger<WebRequestService> _logger;
+    private readonly IPrivateHostGuard _privateHostGuard;
     private const string MediaTypeJson = MediaTypeNames.Application.Json;
     private static readonly string HttpClientName = SoftwareStats.GetAppName;
 
-    public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger)
+    public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger, IPrivateHostGuard privateHostGuard)
     {
         _factory = factory;
         _logger = logger;
+        _privateHostGuard = privateHostGuard;
 
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
@@ -180,8 +183,10 @@ public sealed class WebRequestService : IWebRequestService
 
         try
         {
+            IPAddress[] addresses = await _privateHostGuard.ResolveAsync(uri.IdnHost);
+
             using Ping ping = new();
-            PingReply reply = await ping.SendPingAsync(uri.Host, TimeSpan.FromMilliseconds(1000));
+            PingReply reply = await ping.SendPingAsync(addresses[0], TimeSpan.FromMilliseconds(1000));
 
             return reply.RoundtripTime;
         }
@@ -190,7 +195,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception ex) when (ex is PingException or TaskCanceledException)
+        catch (Exception ex) when (ex is PingException or SocketException or HttpRequestException or TaskCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Get, ex.Message, uri);
             throw;
@@ -433,7 +438,9 @@ public sealed class WebRequestService : IWebRequestService
 
     private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool acceptImage = false, bool noCache = true)
     {
-        request.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+        // HTTP/3 opens its connections without the check of the address, so no request may change to it
+        request.Version = HttpVersion.Version20;
+        request.VersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
 
         if (acceptImage && acceptJson)
             throw new ArgumentException("Cannot accept both image and JSON content types.");

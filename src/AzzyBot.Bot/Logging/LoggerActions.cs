@@ -172,6 +172,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Could not fetch local file content for station {station} (db: {dId}) in instance {instance} in guild {guild}")]
     public static partial void LocalFileContentNotFound(this ILogger<AzuraCastApiService> logger, int station, int dId, int instance, int guild);
 
+    [LoggerMessage(LogLevel.Warning, "Refused to connect to the host {host}, because it leads to an address that is not public: {addresses}. If the bot should connect to it, add the IP address to {setting} in the settings file, or the name if you control its DNS.")]
+    public static partial void PrivateHostRefused(this ILogger<PrivateHostGuard> logger, string host, string addresses, string setting);
+
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
 
@@ -180,6 +183,12 @@ public static partial class LoggerActions
 
     [LoggerMessage(LogLevel.Error, "An error occurred while logging the exception to discord: {ex}")]
     public static partial void UnableToLogException(this ILogger<DiscordBotService> logger, string ex);
+
+    [LoggerMessage(LogLevel.Error, "The user of a failed command could not be answered: {ex}")]
+    public static partial void UnableToAnswerFailure(this ILogger<DiscordBotService> logger, string ex);
+
+    [LoggerMessage(LogLevel.Error, "The response that shows an API key could not be deleted: {ex}")]
+    public static partial void UnableToDeleteResponse(this ILogger<DiscordBotService> logger, string ex);
 
     [LoggerMessage(LogLevel.Error, "An error occurred while sending a message to discord: {ex}")]
     public static partial void UnableToSendMessage(this ILogger<DiscordBotService> logger, string ex);

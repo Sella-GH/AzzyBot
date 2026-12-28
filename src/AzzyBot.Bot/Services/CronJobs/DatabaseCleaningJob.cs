@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -23,7 +24,7 @@ public sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBo
     {
         try
         {
-            IAsyncEnumerable<DiscordGuild> guilds = _discordClient.GetGuildsAsync(cancellationToken: token);
+            IAsyncEnumerable<DiscordGuild> guilds = ReadAllGuildsAsync(after => _discordClient.GetGuildsAfterAsync(after, cancellationToken: token), token);
 
             await _dbMaintenance.CleanupLeftoverGuildsAsync(guilds);
         }
@@ -31,5 +32,33 @@ public sealed class DatabaseCleaningJob(IDbMaintenance dbMaintenance, IDiscordBo
         {
             await _botService.LogExceptionAsync(ex, DateTimeOffset.Now);
         }
+    }
+
+    /// <summary>
+    /// Reads all servers of the bot, page after page, until a page is empty.
+    /// </summary>
+    /// <remarks>
+    /// The clean-up deletes every server that is missing here. DSharpPlus reads only one page of 200 servers, and none without an exception when it is cancelled.
+    /// </remarks>
+    /// <param name="readPageAfter">Reads the servers whose id is higher than the given one, in the order of their ids.</param>
+    /// <param name="cancellationToken">Ends the reading with an <see cref="OperationCanceledException"/>.</param>
+    private static async IAsyncEnumerable<DiscordGuild> ReadAllGuildsAsync(Func<ulong, IAsyncEnumerable<DiscordGuild>> readPageAfter, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ulong lastId = 0;
+        bool isPageEmpty;
+        do
+        {
+            isPageEmpty = true;
+            await foreach (DiscordGuild guild in readPageAfter(lastId))
+            {
+                isPageEmpty = false;
+                lastId = guild.Id;
+
+                yield return guild;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        while (!isPageEmpty);
     }
 }
