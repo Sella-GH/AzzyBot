@@ -118,6 +118,7 @@ These values are encrypted with AES-GCM and a 256-bit key before they are stored
 - the API key of a station
 
 The key is the setting `EncryptionKey`, which has 32 ASCII characters.
+The bot clears its copies of the key as bytes when it no longer needs them, but the text in the settings cannot be cleared and stays in memory until the process ends.
 When `NewEncryptionKey` is set, the bot encrypts the stored values again at its next start and writes the new key into its settings file.
 
 ## Scheduled jobs

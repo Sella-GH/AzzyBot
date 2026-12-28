@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -87,7 +88,36 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
         _logger.DatabaseReencryptionStart();
 
         byte[] newEncryptionKey = Encoding.UTF8.GetBytes(newKey);
+        try
+        {
+            await ReencryptStoredValuesAsync(newEncryptionKey);
+            Crypto.SetEncryptionKey(newEncryptionKey);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(newEncryptionKey);
+        }
 
+        _dbSettings.EncryptionKey = newKey;
+        _dbSettings.NewEncryptionKey = string.Empty;
+
+        AppSettingsModel appSettings = new()
+        {
+            AzzyBotSettings = _azzySettings,
+            DatabaseSettings = _dbSettings,
+            DiscordStatusSettings = _discordSettings,
+            MusicStreamingSettings = _musicStreamingSettings,
+            CoreUpdaterSettings = _updaterSettings
+        };
+
+        string json = JsonSerializer.Serialize(appSettings, JsonSourceGen.Default.AppSettingsModel);
+        await FileSharedUtils.WriteToFileAsync(settingsFile, json, CancellationToken.None);
+
+        _logger.DatabaseReencryptionComplete();
+    }
+
+    private async Task ReencryptStoredValuesAsync(byte[] newEncryptionKey)
+    {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         List<AzuraCastEntity> azuraCast = await dbContext.AzuraCast.ToListAsync(CancellationToken.None);
@@ -122,23 +152,5 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
         {
             throw new InvalidOperationException("An error occurred while re-encrypting the database.", exception);
         }
-
-        Crypto.SetEncryptionKey(newEncryptionKey);
-        _dbSettings.EncryptionKey = newKey;
-        _dbSettings.NewEncryptionKey = string.Empty;
-
-        AppSettingsModel appSettings = new()
-        {
-            AzzyBotSettings = _azzySettings,
-            DatabaseSettings = _dbSettings,
-            DiscordStatusSettings = _discordSettings,
-            MusicStreamingSettings = _musicStreamingSettings,
-            CoreUpdaterSettings = _updaterSettings
-        };
-
-        string json = JsonSerializer.Serialize(appSettings, JsonSourceGen.Default.AppSettingsModel);
-        await FileSharedUtils.WriteToFileAsync(settingsFile, json, CancellationToken.None);
-
-        _logger.DatabaseReencryptionComplete();
     }
 }
