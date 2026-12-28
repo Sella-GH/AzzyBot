@@ -542,6 +542,10 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             string name = kvp.Key.Name;
             string value = kvp.Value?.ToString() ?? "undefined";
 
+            // The report goes to a Discord channel, so it only says that a key was set
+            if (kvp.Value is not null && name.Contains("key", StringComparison.OrdinalIgnoreCase))
+                value = "set, not shown";
+
             if (!string.IsNullOrEmpty(name) && value is not "0")
                 commandParameters.Add(name, value);
         }
