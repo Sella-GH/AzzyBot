@@ -31,7 +31,7 @@
 - The Docker images start without a mounted `Logs` folder
 - The Docker images use the locale `en_GB.UTF-8` instead of one that does not exist
 - The names of downloaded AzuraCast logs use the 24-hour clock
-- The command `config modify-azuracast-station` also answers when somebody removes the instance or the station while it runs
+- The command `config modify-azuracast-station` also answers when you change the number of a station, and then checks the files under the new number
 - The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
 - The now playing message of a live stream shows since when the stream is live instead of a wrong date
 - A long changelog of an AzzyBot update is replaced by a link instead of failing to be sent
