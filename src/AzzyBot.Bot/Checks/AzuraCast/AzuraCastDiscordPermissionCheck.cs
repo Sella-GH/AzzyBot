@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Enums.AzuraCast;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Data.Entities;
@@ -50,7 +51,7 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guild.Id);
-            return "AzuraCast is null!";
+            return AzuraCastPermissionCheckTextConstants.AzuraCastIsNull;
         }
 
         bool fillStation;
@@ -86,7 +87,7 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
             if (station is null)
             {
                 _logger.DatabaseAzuraCastStationNotFound(guild.Id, azuraCast.Id, stationId);
-                return "Station is null!";
+                return AzuraCastPermissionCheckTextConstants.StationIsNull;
             }
         }
 
@@ -152,19 +153,19 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
 
             case AzuraCastDiscordPermission.InstanceAdminGroup:
                 _logger.AzuraCastDiscordPermission(nameof(AzuraCastDiscordPermission.InstanceAdminGroup));
-                return "Instance";
+                return AzuraCastPermissionCheckTextConstants.Instance;
 
             case AzuraCastDiscordPermission.StationAdminGroup:
                 _logger.AzuraCastDiscordPermission(nameof(AzuraCastDiscordPermission.StationAdminGroup));
-                return string.Create(CultureInfo.InvariantCulture, $"Station:{station.StationId}");
+                return string.Create(CultureInfo.InvariantCulture, $"{AzuraCastPermissionCheckTextConstants.Station}:{station.StationId}");
 
             case AzuraCastDiscordPermission.StationDJGroup:
                 _logger.AzuraCastDiscordPermission(nameof(AzuraCastDiscordPermission.StationDJGroup));
-                return string.Create(CultureInfo.InvariantCulture, $"DJ:{station.StationId}");
+                return string.Create(CultureInfo.InvariantCulture, $"{AzuraCastPermissionCheckTextConstants.Dj}:{station.StationId}");
 
             default:
-                _logger.AzuraCastDiscordPermission("Invalid permission!");
-                return "Invalid permission!";
+                _logger.AzuraCastDiscordPermission(AzuraCastPermissionCheckTextConstants.InvalidPermission);
+                return AzuraCastPermissionCheckTextConstants.InvalidPermission;
         }
     }
 }
