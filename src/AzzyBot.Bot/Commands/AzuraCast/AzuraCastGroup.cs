@@ -79,7 +79,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     {
         _logger.CommandRequested(nameof(ExportPlaylistsAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -183,7 +183,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     {
         _logger.CommandRequested(nameof(ForceApiPermissionCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks);
         if (azuraCast is null)
             return;
 
@@ -223,7 +223,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     {
         _logger.CommandRequested(nameof(ForceCacheRefreshAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild);
         if (azuraCast is null)
             return;
 
@@ -260,7 +260,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     {
         _logger.CommandRequested(nameof(ForceOnlineCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Guild);
         if (azuraCast is null)
             return;
 
@@ -284,7 +284,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
     {
         _logger.CommandRequested(nameof(ForceUpdateCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Checks | AzuraCastIncludes.Guild);
         if (azuraCast is null)
             return;
 

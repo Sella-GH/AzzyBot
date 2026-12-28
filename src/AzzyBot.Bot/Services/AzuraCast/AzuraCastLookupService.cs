@@ -37,7 +37,7 @@ public sealed class AzuraCastLookupService(IDbActions dbActions) : IAzuraCastLoo
 
     private async Task<AzuraCastEntity?> ReadInstanceCoreAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes)
     {
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, includes);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, includes | AzuraCastIncludes.Preferences);
         if (azuraCast is null)
         {
             logger.DatabaseAzuraCastNotFound(guildId);
