@@ -36,7 +36,8 @@ public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger,
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
-        int stationId = context.ReadStationOption();
+        // A command with this check always names a station, and none has the number 0.
+        int stationId = context.ReadStationOption() ?? 0;
 
         switch (attribute.Feature)
         {

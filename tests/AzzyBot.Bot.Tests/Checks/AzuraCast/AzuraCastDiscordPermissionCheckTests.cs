@@ -27,7 +27,7 @@ public sealed class AzuraCastDiscordPermissionCheckTests
 
     private readonly IDbActions _dbActions = DispatchProxy.Create<IDbActions, FakeLookupDbActions>();
 
-    private async Task<string?> CheckAsync(AzuraCastDiscordPermission[] permissions, int stationId, params ulong[] memberRoleIds)
+    private async Task<string?> CheckAsync(AzuraCastDiscordPermission[] permissions, int? stationId, params ulong[] memberRoleIds)
     {
         AzuraCastPreferencesEntity instancePreferences = new() { Id = 1, InstanceAdminRoleId = InstanceAdmin };
         AzuraCastEntity azuraCast = new() { Id = 1, Preferences = instancePreferences };
@@ -56,10 +56,10 @@ public sealed class AzuraCastDiscordPermissionCheckTests
     [InlineData(FirstStationDj, 7, "Station:7", null)]
     [InlineData(SecondStationAdmin, 7, "Station:7", "DJ:7")]
     [InlineData(SecondStationDj, 7, "Station:7", "DJ:7")]
-    [InlineData(InstanceAdmin, 9, "Station is null!", "Station is null!")]
-    [InlineData(InstanceAdmin, 0, null, null)]
-    [InlineData(FirstStationAdmin, 0, "Station:0", "DJ:0")]
-    public async Task TheRoleOfAStationCountsOnlyForThatStationAsync(ulong roleId, int stationId, string? stationCommand, string? djCommand)
+    [InlineData(InstanceAdmin, 0, "Station is null!", "Station is null!")]
+    [InlineData(InstanceAdmin, null, null, null)]
+    [InlineData(FirstStationAdmin, null, "Station:0", "DJ:0")]
+    public async Task TheRoleOfAStationCountsOnlyForThatStationAsync(ulong roleId, int? stationId, string? stationCommand, string? djCommand)
     {
         string? stationRefusal = await CheckAsync([AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup], stationId, roleId);
         string? djRefusal = await CheckAsync([AzuraCastDiscordPermission.StationDJGroup, AzuraCastDiscordPermission.StationAdminGroup, AzuraCastDiscordPermission.InstanceAdminGroup], stationId, roleId);
@@ -79,7 +79,7 @@ public sealed class AzuraCastDiscordPermissionCheckTests
     [Fact]
     public async Task TheInstanceIsReadByTheServerOfTheCommandAsync()
     {
-        await CheckAsync([AzuraCastDiscordPermission.InstanceAdminGroup], stationId: 0, InstanceAdmin);
+        await CheckAsync([AzuraCastDiscordPermission.InstanceAdminGroup], stationId: null, InstanceAdmin);
 
         object?[] read = Assert.Single(Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false).Reads);
         Assert.Equal(GuildId, read[0]);

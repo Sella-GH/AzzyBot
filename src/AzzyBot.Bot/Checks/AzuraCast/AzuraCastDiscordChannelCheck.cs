@@ -39,7 +39,8 @@ public sealed class AzuraCastDiscordChannelCheck(ILogger<AzuraCastDiscordChannel
         if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
-        int stationId = context.ReadStationOption();
+        // A command with this check always names a station, and none has the number 0.
+        int stationId = context.ReadStationOption() ?? 0;
         AzuraCastStationPreferencesEntity? preferences = await _dbActions.ReadAzuraCastStationPreferencesAsync(guild.Id, stationId);
         if (preferences is null)
         {

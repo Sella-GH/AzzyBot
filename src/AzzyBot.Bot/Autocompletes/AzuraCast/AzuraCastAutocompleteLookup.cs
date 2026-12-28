@@ -38,7 +38,7 @@ public static class AzuraCastAutocompleteLookup
     /// <summary>
     /// Says whether the member may run the command of this autocomplete on the station, so that nobody else gets suggestions.
     /// </summary>
-    public static Task<bool> IsAllowedAsync(AutoCompleteContext context, int stationId)
+    public static Task<bool> IsAllowedAsync(AutoCompleteContext context, int? stationId)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
@@ -52,7 +52,7 @@ public static class AzuraCastAutocompleteLookup
     /// <summary>
     /// Asks the check with the permissions that the command carries. A command without them is open to everyone.
     /// </summary>
-    public static Task<bool> IsAllowedAsync(AzuraCastDiscordPermissionCheck check, Command command, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    public static Task<bool> IsAllowedAsync(AzuraCastDiscordPermissionCheck check, Command command, ulong guildId, int? stationId, IReadOnlySet<ulong> memberRoleIds)
     {
         ArgumentNullException.ThrowIfNull(check);
         ArgumentNullException.ThrowIfNull(command);
@@ -80,7 +80,7 @@ public static class AzuraCastAutocompleteLookup
         return ReadStationCoreAsync(dbActions, logger, guildId, stationId);
     }
 
-    private static async Task<bool> IsAllowedCoreAsync(AzuraCastDiscordPermissionCheck check, Command command, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    private static async Task<bool> IsAllowedCoreAsync(AzuraCastDiscordPermissionCheck check, Command command, ulong guildId, int? stationId, IReadOnlySet<ulong> memberRoleIds)
     {
         AzuraCastDiscordPermissionCheckAttribute? attribute = command.Attributes.OfType<AzuraCastDiscordPermissionCheckAttribute>().FirstOrDefault();
 

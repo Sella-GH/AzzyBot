@@ -53,9 +53,9 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
     /// </summary>
     /// <param name="permissions">The permissions of the command, of which one is enough.</param>
     /// <param name="guildId">The server of the command.</param>
-    /// <param name="stationId">The number of the station that the command names, or 0 when it names none. Then only the admins of the instance pass.</param>
+    /// <param name="stationId">The number of the station that the command names, or <see langword="null"/> when it names none. Then only the admins of the instance pass.</param>
     /// <param name="memberRoleIds">The roles of the member.</param>
-    public Task<string?> CheckPermissionsAsync(IReadOnlyList<AzuraCastDiscordPermission> permissions, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    public Task<string?> CheckPermissionsAsync(IReadOnlyList<AzuraCastDiscordPermission> permissions, ulong guildId, int? stationId, IReadOnlySet<ulong> memberRoleIds)
     {
         ArgumentNullException.ThrowIfNull(permissions);
         ArgumentOutOfRangeException.ThrowIfZero(permissions.Count, nameof(permissions));
@@ -64,7 +64,7 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
         return CheckPermissionsCoreAsync(permissions, guildId, stationId, memberRoleIds);
     }
 
-    private async Task<string?> CheckPermissionsCoreAsync(IReadOnlyList<AzuraCastDiscordPermission> permissions, ulong guildId, int stationId, IReadOnlySet<ulong> memberRoleIds)
+    private async Task<string?> CheckPermissionsCoreAsync(IReadOnlyList<AzuraCastDiscordPermission> permissions, ulong guildId, int? stationId, IReadOnlySet<ulong> memberRoleIds)
     {
         AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
         if (azuraCast is null)
@@ -73,14 +73,14 @@ public class AzuraCastDiscordPermissionCheck(ILogger<AzuraCastDiscordPermissionC
             return AzuraCastPermissionCheckTextConstants.AzuraCastIsNull;
         }
 
-        // The other commands name no station, or one that is not stored yet.
+        // A command of the instance admins alone may name a station that is not stored yet.
         AzuraCastStationEntity? station = null;
-        if (stationId is not 0 && permissions.Any(static p => p is not AzuraCastDiscordPermission.InstanceAdminGroup))
+        if (stationId is not null && permissions.Any(static p => p is not AzuraCastDiscordPermission.InstanceAdminGroup))
         {
             station = azuraCast.Stations.SingleOrDefault(o => o.StationId == stationId);
             if (station is null)
             {
-                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, stationId);
+                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, stationId.Value);
                 return AzuraCastPermissionCheckTextConstants.StationIsNull;
             }
         }

@@ -16,13 +16,15 @@ public static class CommandContextExtensions
     extension(CommandContext context)
     {
         /// <summary>
-        /// Reads the number of the station that the command names, or 0 when it names none.
+        /// Reads the number of the station that the command names, or <see langword="null"/> when it names none.
         /// </summary>
-        public int ReadStationOption()
+        public int? ReadStationOption()
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            return Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, StationOptionName, StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
+            object? value = context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, StationOptionName, StringComparison.Ordinal)).Value;
+
+            return (value is null) ? null : Convert.ToInt32(value, CultureInfo.InvariantCulture);
         }
     }
 }

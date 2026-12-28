@@ -44,7 +44,7 @@ public sealed class AzuraCastAutocompleteLookupTests
         Command command = CommandTree.ReadCommands().Single(c => string.Equals(c.FullName, commandName, StringComparison.Ordinal));
         HashSet<ulong> roles = [roleId];
 
-        bool isAllowed = await AzuraCastAutocompleteLookup.IsAllowedAsync(check, command, GuildId, 0, roles);
+        bool isAllowed = await AzuraCastAutocompleteLookup.IsAllowedAsync(check, command, GuildId, stationId: null, roles);
 
         Assert.Equal(expected, isAllowed);
     }

@@ -15,16 +15,16 @@ namespace AzzyBot.Bot.Tests.Extensions.AzuraCast;
 public sealed class CommandContextExtensionsTests
 {
     [Fact]
-    public void TheStationOfACommandIsZeroUntilItNamesOne()
+    public void TheStationOfACommandIsNullUntilItNamesOne()
     {
         Command command = CommandTree.ReadCommands().Single(static c => string.Equals(c.FullName, "dj skip-song", StringComparison.Ordinal));
         CommandParameter station = command.Parameters.Single(static p => string.Equals(p.Name, CommandContextExtensions.StationOptionName, StringComparison.Ordinal));
-        FakeCommandContext without = new();
-        FakeCommandContext unset = new() { Arguments = new Dictionary<CommandParameter, object?>() { [station] = null } };
-        FakeCommandContext chosen = new() { Arguments = new Dictionary<CommandParameter, object?>() { [station] = 7 } };
+        FakeCommandContext stubWithout = new();
+        FakeCommandContext stubUnset = new() { Arguments = new Dictionary<CommandParameter, object?>() { [station] = null } };
+        FakeCommandContext stubZero = new() { Arguments = new Dictionary<CommandParameter, object?>() { [station] = 0 } };
 
-        int[] stations = [without.ReadStationOption(), unset.ReadStationOption(), chosen.ReadStationOption()];
+        int?[] stations = [stubWithout.ReadStationOption(), stubUnset.ReadStationOption(), stubZero.ReadStationOption()];
 
-        Assert.Equal([0, 0, 7], stations);
+        Assert.Equal([null, null, 0], stations);
     }
 }

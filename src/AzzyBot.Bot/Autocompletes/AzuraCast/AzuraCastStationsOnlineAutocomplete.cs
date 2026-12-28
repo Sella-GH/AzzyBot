@@ -36,7 +36,7 @@ public sealed class AzuraCastStationsOnlineAutocomplete(ILogger<AzuraCastStation
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
         // The station is what this option chooses, so the command names none yet.
-        if (!await AzuraCastAutocompleteLookup.IsAllowedAsync(context, stationId: 0))
+        if (!await AzuraCastAutocompleteLookup.IsAllowedAsync(context, stationId: null))
             return [];
 
         AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id, AzuraCastIncludes.Stations);
