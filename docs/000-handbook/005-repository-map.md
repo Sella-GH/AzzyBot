@@ -24,6 +24,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests) | The tests of those analysers |
 | [tests/scripts/](../../tests/scripts) and [tests/githooks/](../../tests/githooks) | The tests of the scripts and of the Git hooks |
 | [docs/](../README.md) | The documentation |
+| [docs/site/](../site) | The settings, the menu and the home page of the [documentation site](../500-operations/180-documentation-site.md) |
 | [legal/](../../legal) | The privacy policy and the terms of service of the hosted bot |
 | [scripts/](../../scripts) | The [local check](../500-operations/030-local-check.md), the checks of the texts and the plan of a release |
 | [.github/](../../.github) | The workflows, their actions, the settings of Dependabot and the templates |

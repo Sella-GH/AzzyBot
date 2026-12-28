@@ -1,0 +1,50 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "build": {
+    "content": [
+      {
+        "files": [
+          "index.md",
+          "toc.yml"
+        ]
+      },
+      {
+        "files": [
+          "*.md"
+        ],
+        "src": "../300-guides",
+        "dest": "guides"
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "icon.svg"
+        ]
+      },
+      {
+        "files": [
+          "images/**"
+        ],
+        "src": "../300-guides",
+        "dest": "guides"
+      }
+    ],
+    "output": "_site",
+    "template": [
+      "default",
+      "modern"
+    ],
+    "globalMetadata": {
+      "_appName": "AzzyBot",
+      "_appTitle": "AzzyBot",
+      "_appFooter": "AzzyBot",
+      "_appLogoPath": "icon.svg",
+      "_appFaviconPath": "icon.svg",
+      "_enableSearch": true,
+      "_disableBreadcrumb": true,
+      "_lang": "en-GB",
+      "pdf": false
+    }
+  }
+}

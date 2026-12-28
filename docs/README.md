@@ -77,6 +77,12 @@ Change the title or the summary in the document and never here ([the index](000-
 
 | Document | Summary |
 |---|---|
+| [Change the settings of the bot](300-guides/settings.md) | Every setting of your own AzzyBot, in the settings file and in the Compose file, with its default, and how to change the encryption key and the database password. |
+| [Create the API keys of AzuraCast](300-guides/azuracast-api-keys.md) | Create the account and the API keys that AzzyBot uses on your AzuraCast instance, with the permissions that each key needs. |
+| [Install, update and remove the bot](300-guides/install.md) | Run your own AzzyBot with Docker, from the bot account on Discord to the first start, bring it to a new version and remove it again. |
+| [Play music in a voice channel](300-guides/play-music.md) | Let AzzyBot play your station or a track in a voice channel, manage the queue and the volume, and find the bot among the listeners of your station. |
+| [Set up the bot on your Discord server](300-guides/set-up-your-server.md) | Accept the legal terms, name the admin role and channel of the bot and add your AzuraCast instance and its stations. |
+| [Use the commands](300-guides/commands.md) | Every command of AzzyBot with what it does and who may run it, from now playing and song requests to the commands for DJs and admins. |
 
 ## Reference
 
@@ -120,4 +126,10 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Reference](900-templates/reference.md) | Template for a new reference page. |
 | [Rules](900-templates/rules.md) | Template for a new rules page. |
 | [Runbook](900-templates/runbook.md) | Template for a new runbook page. |
+
+## Site
+
+| Document | Summary |
+|---|---|
+| [AzzyBot](site/index.md) | The home page of the documentation site, which says what AzzyBot is and leads to the guides. |
 <!-- docs-index:end -->

@@ -1,0 +1,33 @@
+# Publishes the documentation site after each merge that changes it, for a project whose site describes the state of main (docs/500-operations/180-documentation-site.md#the-workflow).
+name: Site on merge
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".config/dotnet-tools.json"
+      - ".github/workflows/site*.yml"
+      - "docs/300-guides/**"
+      - "docs/site/**"
+
+permissions:
+  contents: read
+
+# Nobody signs or checks a cache, and a changed one would end in the published site
+cache-mode: none
+
+# The called workflow has a group of its own, which also holds for a start by hand
+concurrency:
+  group: site-on-merge
+  cancel-in-progress: false
+  queue: single
+
+jobs:
+  site:
+    name: Site
+    permissions:
+      contents: read
+      pages: write # the deployment to GitHub Pages
+      id-token: write # the identity that GitHub Pages checks
+    uses: $/.github/workflows/site.yml
