@@ -3,7 +3,7 @@ title: Build and test
 type: reference
 summary: The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
 audience: [agent, human]
-covers: [AzzyBot.slnx, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
+covers: [AzzyBot.slnx, tests/AzzyBot.*/**, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -45,7 +45,8 @@ The rules that the code does not follow yet are switched off at the end of [.edi
 [Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) hold the general settings.
 What only the bot needs is in [Directory.Build.props](../../Directory.Build.props), whose values win.
 
-The [local check](../500-operations/030-local-check.md) restores and builds both configurations, fails on every warning and runs the tests:
+The [local check](../500-operations/030-local-check.md) restores and builds both configurations, fails on every warning and runs the tests.
+It also fails when the model of the database has a change without a [migration](../300-guides/005-change-the-database.md):
 
 ```bash
 pwsh scripts/Invoke-LocalCheck.ps1 -Part build
@@ -56,13 +57,18 @@ The [CodeQL](../500-operations/060-codeql.md) analysis is the part `codeql`, whi
 
 ## Test
 
-The bot has no unit tests, so prove a change of its behaviour with a run of the bot on your own server.
+The unit tests are in [tests/AzzyBot.Bot.Tests](../../tests/AzzyBot.Bot.Tests), [tests/AzzyBot.Core.Tests](../../tests/AzzyBot.Core.Tests) and [tests/AzzyBot.Data.Tests](../../tests/AzzyBot.Data.Tests), and they need no database, no Discord and no AzuraCast.
+Prove a change of what the bot does with one of those with a run of the bot on your own server.
+The `dotnet test` commands read the build of the same configuration.
 
 | What | Command |
 |---|---|
-| The analysers for the code rules | `dotnet test --solution AzzyBot.slnx -c Release` |
+| Every unit test and the tests of the analysers for the code rules | `dotnet test --solution AzzyBot.slnx -c Release` |
+| The unit tests of one project | `dotnet test --project tests/AzzyBot.Bot.Tests -c Release` |
 | The scripts of the repository, with [Pester](https://pester.dev/) | `pwsh scripts/Invoke-ScriptTest.ps1` |
 | The Git hooks | `bash tests/githooks/test.sh` |
+
+[SonarQube Cloud](../500-operations/005-ci.md) measures which lines of the bot the unit tests run.
 
 ## When a build fails
 

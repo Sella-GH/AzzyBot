@@ -42,6 +42,7 @@ Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
    ```bash
    dotnet restore AzzyBot.slnx --configfile Nuget.config
    dotnet build AzzyBot.slnx -c Debug
+   dotnet test --solution AzzyBot.slnx -c Debug
    pwsh scripts/Invoke-ScriptTest.ps1
    ```
 
@@ -65,7 +66,8 @@ To run the bot itself, follow [the setup of a development machine](docs/200-deve
    - A change that a user notices gets a line in `CHANGELOG.md` ([projects and files](docs/000-handbook/145-code-rules-of-azzybot.md#projects-and-files)).
 
 3. Prove your change.
-   The bot has no unit tests, so run it on your own server, and add or change the tests of a script that you change.
+   Add or change the [tests](docs/200-development/015-build-and-test.md#test) of the code or the script that you change.
+   The tests reach no Discord and no AzuraCast, so also run the bot on your own server when you change what it does there.
 4. Update the documents that describe what you changed ([the documentation pass](docs/000-handbook/030-documentation.md#after-every-change)).
 5. Commit with a short imperative subject in British English of at most 72 characters.
    A commit names only human authors, so leave out every line that a coding assistant adds about itself ([attribution](docs/000-handbook/040-commits-and-prs.md#attribution)).

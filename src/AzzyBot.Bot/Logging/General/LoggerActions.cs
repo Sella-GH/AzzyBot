@@ -160,7 +160,7 @@ public static partial class LoggerActions
     public static partial void UnableToNotifyGuildCreated(this ILogger<DiscordGuildsHandler> logger, ulong guildId);
 
     [LoggerMessage(LogLevel.Warning, "Bot is ratelimited on uri: {Uri} retrying in {Time} seconds")]
-    public static partial void BotRatelimited(this ILogger<WebRequestService> logger, Uri uri, int time);
+    public static partial void BotRatelimited(this ILogger<WebRequestService> logger, Uri uri, double time);
 
     [LoggerMessage(LogLevel.Warning, "Unable to notify admins or owner of guild {GuildName} ({GuildId}) about leaving")]
     public static partial void UnableToNotifyUnusedGuildDeleted(this ILogger<CoreService> logger, string guildName, ulong guildId);

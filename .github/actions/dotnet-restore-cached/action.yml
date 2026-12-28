@@ -1,11 +1,11 @@
 name: "Dotnet Restore (Cached)"
-description: "Sets up the pinned .NET SDK with NuGet package caching and restores AzzyBot.Bot"
+description: "Sets up the pinned .NET SDK with NuGet package caching and restores the solution"
 
 inputs:
   project-path:
-    description: "Path to the csproj to restore"
+    description: "Path to the solution or project to restore"
     required: false
-    default: "./src/AzzyBot.Bot/AzzyBot.Bot.csproj"
+    default: "./AzzyBot.slnx"
   nuget-config-path:
     description: "Path to Nuget.config"
     required: false
@@ -29,4 +29,4 @@ runs:
       env:
         PROJECT_PATH: ${{ inputs.project-path }}
         NUGET_CONFIG_PATH: ${{ inputs.nuget-config-path }}
-      run: dotnet restore "${PROJECT_PATH}" --configfile "${NUGET_CONFIG_PATH}" --ucr
+      run: dotnet restore "${PROJECT_PATH}" --configfile "${NUGET_CONFIG_PATH}"

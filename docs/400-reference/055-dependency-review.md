@@ -3,7 +3,7 @@ title: Dependency review
 type: reference
 summary: This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds.
 audience: [agent, human]
-covers: [Directory.Packages.props, Shared.Build.*, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
+covers: [Directory.Packages.props, Shared.Build.*, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml, .config/dotnet-tools.json]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -34,7 +34,7 @@ Read [AGENTS.md](../../AGENTS.md) first, then [the code rules of the bot](../000
 |---|---|---|
 | `DSharpPlus`, `DSharpPlus.Commands`, `DSharpPlus.Interactivity` | [Directory.Packages.props](../../Directory.Packages.props) | Each other, on the same nightly build |
 | `Lavalink4NET.DSharpPlus.Nightly` | `Directory.Packages.props` | DSharpPlus, when the new version asks for a newer nightly |
-| `Microsoft.EntityFrameworkCore.*`, `Microsoft.Extensions.*` | `Directory.Packages.props` | Each other, and the `dotnet-ef` tool on your machine |
+| `Microsoft.EntityFrameworkCore.*`, `Microsoft.Extensions.*` | `Directory.Packages.props` | Each other, and `dotnet-ef` in [.config/dotnet-tools.json](../../.config/dotnet-tools.json) |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `Directory.Packages.props` | The major version of Entity Framework Core |
 | The analysers | `Directory.Packages.props`, as `GlobalPackageReference` for every project | The `Roslynator` packages with each other |
 | Every other package | `Directory.Packages.props` | Nothing |
@@ -53,7 +53,7 @@ An item that needs one of these does not apply, however convenient.
 
 | Not here | Because |
 |---|---|
-| Unit tests of the bot | A change is proven with a run of the bot ([test](../200-development/015-build-and-test.md#test)) |
+| Tests against Discord, AzuraCast, Lavalink or a database | A change of what the bot does there is proven with a run of the bot ([test](../200-development/015-build-and-test.md#test)) |
 | A web server or an HTTP endpoint of its own | The bot only calls out, to Discord, AzuraCast, Lavalink and GitHub |
 | Native AOT or trimming | The images run the framework-dependent output on the .NET runtime |
 | Reflection-based JSON | [Shared.Build.targets](../../Shared.Build.targets) switches it off, so every serialised type has generated code |
