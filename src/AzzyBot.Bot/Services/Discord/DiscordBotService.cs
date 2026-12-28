@@ -264,23 +264,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             if (!string.IsNullOrWhiteSpace(exception.StackTrace))
             {
                 // No token: the report of a failure is also written while the bot stops.
-                List<string> filePaths = [with(2)];
                 SerializableException serializableException = new(exception);
                 string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
                 string exceptionJson = JsonSerializer.Serialize(serializableException, JsonSourceGen.Default.SerializableException);
                 string exceptionFileName = $"AzzyBotException_{fileTimestamp}.json";
                 string exceptionTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(exceptionJson, exceptionFileName, CancellationToken.None);
-                filePaths.Add(exceptionTemporaryFilePath);
-
-                if (!string.IsNullOrEmpty(jsonMessage))
-                {
-                    string jsonFileName = $"AzzyBotJson_{fileTimestamp}.json";
-                    string jsonTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(jsonMessage, jsonFileName, CancellationToken.None);
-                    filePaths.Add(jsonTemporaryFilePath);
-                }
 
                 messageSent = await SendMessageAsync(_settings.ErrorChannelId, embeds: [embed], filePaths: [exceptionTemporaryFilePath]);
-                FileSharedUtils.DeleteFiles(filePaths);
+                FileSharedUtils.DeleteFile(exceptionTemporaryFilePath);
             }
             else
             {
