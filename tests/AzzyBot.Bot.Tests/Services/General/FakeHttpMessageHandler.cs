@@ -33,7 +33,7 @@ public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) 
 
         HttpResponseMessage response = new(next.StatusCode)
         {
-            Content = new StringContent("content")
+            Content = new StringContent(next.Content)
         };
         response.Headers.RetryAfter = next.RetryAfter;
 

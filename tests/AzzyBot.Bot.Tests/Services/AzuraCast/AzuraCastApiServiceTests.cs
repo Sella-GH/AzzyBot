@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -45,6 +46,21 @@ public sealed class AzuraCastApiServiceTests
             "https://example.com/api/admin/log/..%2Fusers%3Fall%23top",
             "https://example.com/api/station/7/files/list?searchPhrase=playlist:rock%26roll%231"
         ];
+        Assert.Equal(expected, handler.Addresses);
+    }
+
+    [Fact]
+    public async Task AnUnknownPlaylistChangesNothingAsync()
+    {
+        FakeResponse playlists = new(HttpStatusCode.OK) { Content = """[{"id":1,"name":"Rock","is_enabled":true}]""" };
+        using FakeHttpMessageHandler handler = new([playlists]);
+        AzuraCastApiService service = CreateService(handler);
+
+        IReadOnlyList<AzuraPlaylistState>? states = await service.SwitchPlaylistsAsync(BaseUrl, "key", 7, 3, removeOld: true);
+
+        Assert.NotNull(states);
+        Assert.Empty(states);
+        string[] expected = ["https://example.com/api/station/7/playlists"];
         Assert.Equal(expected, handler.Addresses);
     }
 
