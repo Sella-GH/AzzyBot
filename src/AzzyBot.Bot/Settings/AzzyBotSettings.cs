@@ -19,21 +19,21 @@ public sealed record class AzzyBotSettings
     /// The main server id where the bot is running.
     /// </summary>
     [Required]
-    [Range(1d, ulong.MaxValue, ErrorMessage = "The ServerId has to be the id of your home server and cannot be 0.")]
+    [DeniedValues(0UL, ErrorMessage = "The ServerId has to be the id of your home server and cannot be 0.")]
     public required ulong ServerId { get; set; }
 
     /// <summary>
     /// The error channel id where the bot will send error messages.
     /// </summary>
     [Required]
-    [Range(1d, ulong.MaxValue, ErrorMessage = "The ErrorChannelId has to be the id of a channel on your home server and cannot be 0.")]
+    [DeniedValues(0UL, ErrorMessage = "The ErrorChannelId has to be the id of a channel on your home server and cannot be 0.")]
     public required ulong ErrorChannelId { get; set; }
 
     /// <summary>
     /// The notification channel id where the bot will send notifications.
     /// </summary>
     [Required]
-    [Range(1d, ulong.MaxValue, ErrorMessage = "The NotificationChannelId has to be the id of a channel on your home server and cannot be 0.")]
+    [DeniedValues(0UL, ErrorMessage = "The NotificationChannelId has to be the id of a channel on your home server and cannot be 0.")]
     public required ulong NotificationChannelId { get; set; }
 
     /// <summary>

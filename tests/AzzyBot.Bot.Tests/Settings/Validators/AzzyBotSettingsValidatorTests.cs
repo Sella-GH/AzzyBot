@@ -58,7 +58,7 @@ public sealed class AzzyBotSettingsValidatorTests
         ValidateOptionsResult result = Validate(settings);
 
         Assert.True(result.Failed);
-        Assert.Contains(setting, Assert.Single(result.Failures), StringComparison.Ordinal);
+        Assert.Matches($"The {setting} has to be .+ and cannot be 0", Assert.Single(result.Failures));
     }
 
     [Fact]
