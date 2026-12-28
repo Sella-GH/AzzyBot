@@ -1136,6 +1136,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(jsonType);
 
         return UploadFileCoreAsync<T>(baseUrl, apiKey, stationId, file, fileName, filePath, jsonType, cancellationToken);
     }
