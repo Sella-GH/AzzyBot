@@ -681,7 +681,7 @@ public static class EmbedBuilder
         const string Title = "Changelog";
         string description = changelog;
 
-        if (Title.Length + description.Length is > 6000)
+        if (description.Length is > 4096)
             description = $"The changelog is too big to display it in an Embed, you can view it [here]({url}).";
 
         return CreateBasicEmbed(Title, description, DiscordColor.White);

@@ -34,6 +34,7 @@
 - The command `config modify-azuracast-station` also answers when somebody removes the instance or the station while it runs
 - The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
 - The now playing message of a live stream shows since when the stream is live instead of a wrong date
+- A long changelog of an AzzyBot update is replaced by a link instead of failing to be sent
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

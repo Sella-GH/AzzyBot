@@ -133,14 +133,16 @@ public sealed class EmbedBuilderTests
         Assert.Equal("Yes", Field(embed, "Stable Switch Available?"));
     }
 
-    [Fact]
-    public void AChangelogThatIsTooLongBecomesALink()
+    [Theory]
+    [InlineData(4096, false)]
+    [InlineData(4097, true)]
+    public void AChangelogThatIsTooLongBecomesALink(int length, bool isLink)
     {
         Uri url = new("https://example.com/changelog");
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzzyUpdatesChangelogEmbed(new(c: 'a', count: 6000), url);
+        DiscordEmbed embed = EmbedBuilder.BuildAzzyUpdatesChangelogEmbed(new(c: 'a', count: length), url);
 
-        Assert.Contains(url.AbsoluteUri, embed.Description, StringComparison.Ordinal);
+        Assert.Equal(isLink, embed.Description?.Contains(url.AbsoluteUri, StringComparison.Ordinal));
     }
 
     [Fact]
