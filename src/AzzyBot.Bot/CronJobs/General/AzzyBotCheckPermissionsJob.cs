@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -24,11 +23,10 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return RunCoreAsync(context);
+        return RunCoreAsync(context, token);
     }
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
-    private async Task RunCoreAsync(IJobExecutionContext<AzzyPermissionCheck?> context)
+    private async Task RunCoreAsync(IJobExecutionContext<AzzyPermissionCheck?> context, CancellationToken token)
     {
         try
         {
@@ -43,18 +41,18 @@ public sealed class AzzyBotCheckPermissionsJob(IDbActions dbActions, IDiscordBot
 
                 if (permissionCheck.GuildEntity is not null)
                 {
-                    await _botService.CheckPermissionsAsync(permissionCheck.GuildEntity);
+                    await _botService.CheckPermissionsAsync(permissionCheck.GuildEntity, token);
                     return;
                 }
             }
 
-            IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything);
+            IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything, token);
             if (guilds.Count is 0)
                 return;
 
-            await _botService.CheckPermissionsAsync(guilds);
+            await _botService.CheckPermissionsAsync(guilds, token);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }

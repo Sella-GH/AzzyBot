@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -35,6 +36,7 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
         return AutoCompleteCoreAsync(context, context.Guild);
     }
 
+    [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "The services that it calls take a CancellationToken, and that type counts although an autocomplete gets none to pass on (2026-12-28).")]
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
         int stationId = AzuraCastAutocompleteLookup.ReadStationOption(context);

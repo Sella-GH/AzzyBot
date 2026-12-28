@@ -1,6 +1,7 @@
 using System;
 using System.Net.Http;
 using System.Security.Authentication;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Logging.General;
@@ -24,22 +25,22 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = discordBotService;
 
-    public Task PingInstanceAsync(AzuraCastEntity azuraCast)
+    public Task PingInstanceAsync(AzuraCastEntity azuraCast, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
-        return PingInstanceCoreAsync(azuraCast);
+        return PingInstanceCoreAsync(azuraCast, cancellationToken);
     }
 
-    private async Task PingInstanceCoreAsync(AzuraCastEntity azuraCast)
+    private async Task PingInstanceCoreAsync(AzuraCastEntity azuraCast, CancellationToken cancellationToken)
     {
         Uri uri = new(Crypto.Decrypt(azuraCast.BaseUrl));
         AzuraStatus? status = null;
         try
         {
-            status = await _azuraCast.GetInstanceStatusAsync(uri);
+            status = await _azuraCast.GetInstanceStatusAsync(uri, cancellationToken);
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             string message = $"AzuraCast instance **{uri}** is **down**!";
             PrivateHostException? refusal = PrivateHostException.Find(exception);
@@ -65,7 +66,7 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
                 _logger.BackgroundServiceInstanceStatus(azuraCast.GuildId, azuraCast.Id, "offline");
             }
 
-            await _dbActions.UpdateAzuraCastAsync(azuraCast.Guild.UniqueId, isOnline: false);
+            await _dbActions.UpdateAzuraCastAsync(azuraCast.Guild.UniqueId, isOnline: false, cancellationToken: cancellationToken);
             await _botService.SendMessageAsync(azuraCast.Preferences.OutagesChannelId, message);
         }
 
@@ -75,7 +76,8 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
 
             if (!azuraCast.IsOnline)
             {
-                await _dbActions.UpdateAzuraCastAsync(azuraCast.Guild.UniqueId, isOnline: true);
+                // The message is sent only while the row says offline, so a stop must not come between the two.
+                await _dbActions.UpdateAzuraCastAsync(azuraCast.Guild.UniqueId, isOnline: true, cancellationToken: CancellationToken.None);
                 await _botService.SendMessageAsync(azuraCast.Preferences.OutagesChannelId, $"AzuraCast instance **{uri}** is **up** again!");
             }
         }
@@ -85,6 +87,6 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
         }
 
         AzuraCastChecksUpdate checksUpdate = new() { UpdateLastServerStatusCheck = true };
-        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate);
+        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate, cancellationToken);
     }
 }

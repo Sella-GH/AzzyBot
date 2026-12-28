@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Logging.General;
@@ -43,14 +44,14 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
     public IReadOnlyDictionary<string, string> GitHubHeaders
         => _headers;
 
-    public async Task CheckForAzzyUpdatesAsync()
+    public async Task CheckForAzzyUpdatesAsync(CancellationToken cancellationToken = default)
     {
         string localVersion = SoftwareSharedUtils.GetAppVersion;
         bool isPreview = localVersion.Contains("-preview", StringComparison.OrdinalIgnoreCase);
 
         Uri url = (isPreview) ? _previewApiUrl : _latestApiUrl;
         WebRequestOptions options = new() { AcceptJson = true };
-        string? body = await _webService.GetWebAsync(url, _headers, options);
+        string? body = await _webService.GetWebAsync(url, _headers, options, cancellationToken);
         if (string.IsNullOrEmpty(body))
         {
             _logger.OnlineVersionEmpty();
@@ -67,7 +68,7 @@ public sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Azzy
             return;
         }
 
-        await _dbActions.UpdateAzzyBotLastUpdateCheckAsync();
+        await _dbActions.UpdateAzzyBotLastUpdateCheckAsync(cancellationToken);
 
         string onlineVersion = update.Name;
         if (string.Equals(localVersion, onlineVersion, StringComparison.OrdinalIgnoreCase))

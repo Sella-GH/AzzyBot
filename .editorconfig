@@ -2449,6 +2449,18 @@ dotnet_diagnostic.S3236.severity = none
 ## Off until the code is corrected (2026-12-27): 169 types are public, and DSharpPlus may need some of them so, which a trial has to show first.
 dotnet_diagnostic.CA1515.severity = none
 
+# Code that DSharpPlus calls without a token
+[{src/AzzyBot.Bot/{Autocompletes,Checks,Choices,Commands,Converters}/**.cs,src/AzzyBot.Bot/Services/Discord/{DiscordCommandsErrorHandler,DiscordGuildsHandler}.cs}]
 ## MA0032: Use an overload with a CancellationToken argument
-## Off until the code is corrected (2026-12-28): the tokens would reach about 150 places in the commands, which get none from DSharpPlus.
+## Off: DSharpPlus gives commands, autocompletes, checks, choice providers, converters and event handlers no token that they could pass on (2026-12-28).
 dotnet_diagnostic.MA0032.severity = none
+
+# An event handler that holds the lifetime of the host only to stop it
+[src/AzzyBot.Bot/Services/Discord/DiscordGuildsHandler.cs]
+## MA0040: Forward the CancellationToken parameter to methods that take one
+## Off: the only tokens in reach are those of the lifetime of the host, and an event is not stopped half-way (2026-12-28).
+dotnet_diagnostic.MA0040.severity = none
+
+## S8949: Methods should pass cancellation tokens
+## Off: the only tokens in reach are those of the lifetime of the host, and an event is not stopped half-way (2026-12-28).
+dotnet_diagnostic.S8949.severity = none

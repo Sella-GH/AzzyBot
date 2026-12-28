@@ -41,6 +41,7 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
 
         _logger.BotStarting(name, version, os, architecture, dotnet);
 
+        // The work of the start is not stopped: the host logs a cancelled start as a failure, and a half re-encrypted setup cannot start again.
         await EnsureAzzyBotDbTableIsCreatedAsync();
         if (!string.IsNullOrWhiteSpace(_dbSettings.NewEncryptionKey) && (!string.Equals(_dbSettings.NewEncryptionKey, _dbSettings.EncryptionKey, StringComparison.Ordinal)))
             await ReencryptDatabaseAsync();
@@ -57,14 +58,14 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        if (await dbContext.AzzyBot.AnyAsync())
+        if (await dbContext.AzzyBot.AnyAsync(CancellationToken.None))
             return;
 
         try
         {
-            await dbContext.AzzyBot.AddAsync(new AzzyBotEntity());
+            await dbContext.AzzyBot.AddAsync(new AzzyBotEntity(), CancellationToken.None);
 
-            await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is DbUpdateConcurrencyException or DbUpdateException)
         {
@@ -89,8 +90,8 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
 
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        List<AzuraCastEntity> azuraCast = await dbContext.AzuraCast.ToListAsync();
-        List<AzuraCastStationEntity> azuraCastStations = await dbContext.AzuraCastStations.Where(static e => !string.IsNullOrEmpty(e.ApiKey)).ToListAsync();
+        List<AzuraCastEntity> azuraCast = await dbContext.AzuraCast.ToListAsync(CancellationToken.None);
+        List<AzuraCastStationEntity> azuraCastStations = await dbContext.AzuraCastStations.Where(static e => !string.IsNullOrEmpty(e.ApiKey)).ToListAsync(CancellationToken.None);
 
         try
         {
@@ -115,7 +116,7 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
                 entity.ApiKey = Crypto.Encrypt(entity.ApiKey, newEncryptionKey);
             }
 
-            await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is DbUpdateConcurrencyException or DbUpdateException)
         {
@@ -136,7 +137,7 @@ public sealed class CoreServiceHost(ILogger<CoreServiceHost> logger, IOptions<Az
         };
 
         string json = JsonSerializer.Serialize(appSettings, JsonSourceGen.Default.AppSettingsModel);
-        await FileSharedUtils.WriteToFileAsync(settingsFile, json);
+        await FileSharedUtils.WriteToFileAsync(settingsFile, json, CancellationToken.None);
 
         _logger.DatabaseReencryptionComplete();
     }

@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Services.Discord;
@@ -47,6 +48,33 @@ public sealed class WebRequestServiceTests
         return new(stubFactory, _mockLogger, _mockTime, guard ?? DispatchProxy.Create<IPrivateHostGuard, FakeUnusedService>());
     }
 
+    private static PrivateHostGuard CreateGuard(IReadOnlyList<string> allowedPrivateHosts)
+    {
+        AzzyBotSettings settings = new() { BotToken = "token", ServerId = 1, ErrorChannelId = 2, NotificationChannelId = 0, AllowedPrivateHosts = allowedPrivateHosts };
+
+        return new(new FakeLogger<PrivateHostGuard>(), Options.Create(settings), DispatchProxy.Create<IDiscordBotService, FakeUnusedService>());
+    }
+
+    private static async Task CallAsync(WebRequestService service, string method, CancellationToken cancellationToken)
+    {
+        Dictionary<string, string> headers = [with(StringComparer.Ordinal)];
+        Task call = method switch
+        {
+            nameof(WebRequestService.CheckForApiPermissionsAsync) => service.CheckForApiPermissionsAsync([Url], headers, cancellationToken),
+            nameof(WebRequestService.DeleteAsync) => service.DeleteAsync(Url, cancellationToken: cancellationToken),
+            nameof(WebRequestService.DownloadAsync) => service.DownloadAsync(Url, "download", cancellationToken: cancellationToken),
+            nameof(WebRequestService.GetIpAddressesAsync) => service.GetIpAddressesAsync(cancellationToken),
+            nameof(WebRequestService.GetPingAsync) => service.GetPingAsync(new("https://127.0.0.1/"), cancellationToken),
+            nameof(WebRequestService.GetWebAsync) => service.GetWebAsync(Url, cancellationToken: cancellationToken),
+            nameof(WebRequestService.PostWebAsync) => service.PostWebAsync(Url, cancellationToken: cancellationToken),
+            nameof(WebRequestService.PutWebAsync) => service.PutWebAsync(Url, cancellationToken: cancellationToken),
+            nameof(WebRequestService.UploadAsync) => service.UploadAsync(Url, "file", "name", "path", cancellationToken: cancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(method), method, message: null)
+        };
+
+        await call;
+    }
+
     private async Task<IReadOnlyList<double>> AdvanceThroughWaitsAsync(int count)
     {
         List<double> seconds = [];
@@ -60,12 +88,34 @@ public sealed class WebRequestServiceTests
         return seconds;
     }
 
+    [Theory]
+    [InlineData(nameof(WebRequestService.CheckForApiPermissionsAsync))]
+    [InlineData(nameof(WebRequestService.DeleteAsync))]
+    [InlineData(nameof(WebRequestService.DownloadAsync))]
+    [InlineData(nameof(WebRequestService.GetIpAddressesAsync))]
+    [InlineData(nameof(WebRequestService.GetPingAsync))]
+    [InlineData(nameof(WebRequestService.GetWebAsync))]
+    [InlineData(nameof(WebRequestService.PostWebAsync))]
+    [InlineData(nameof(WebRequestService.PutWebAsync))]
+    [InlineData(nameof(WebRequestService.UploadAsync))]
+    public async Task ACancelledRequestEndsWithoutAFailureInTheLogAsync(string method)
+    {
+        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.OK), new(HttpStatusCode.OK)]);
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync();
+        WebRequestService service = CreateService(stubHandler, CreateGuard(["127.0.0.1"]));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await CallAsync(service, method, stop.Token));
+
+        Assert.DoesNotContain(_mockLogger.Collector.GetSnapshot(), static record => record.Level is >= LogLevel.Warning);
+    }
+
     [Fact]
     public async Task NoRequestMayChangeToHttp3Async()
     {
         using FakeHttpMessageHandler mockHandler = new([Ok()]);
 
-        await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url));
+        await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpVersion.Version20, mockHandler.LastRequest?.Version);
         Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, mockHandler.LastRequest?.VersionPolicy);
@@ -75,11 +125,9 @@ public sealed class WebRequestServiceTests
     public async Task ThePingAsksTheGuardAboutItsHostAsync()
     {
         using FakeHttpMessageHandler stubHandler = new([]);
-        AzzyBotSettings settings = new() { BotToken = "token", ServerId = 1, ErrorChannelId = 2, NotificationChannelId = 0 };
-        PrivateHostGuard guard = new(new FakeLogger<PrivateHostGuard>(), Options.Create(settings), DispatchProxy.Create<IDiscordBotService, FakeUnusedService>());
-        WebRequestService service = CreateService(stubHandler, guard);
+        WebRequestService service = CreateService(stubHandler, CreateGuard([]));
 
-        await Assert.ThrowsAsync<PrivateHostException>(async () => await service.GetPingAsync(new("http://127.0.0.1/")));
+        await Assert.ThrowsAsync<PrivateHostException>(async () => await service.GetPingAsync(new("http://127.0.0.1/"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -87,7 +135,7 @@ public sealed class WebRequestServiceTests
     {
         using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.NotFound)]);
 
-        Assert.Null(await WithLimitAsync(CreateService(stubHandler).GetWebAsync(Url)));
+        Assert.Null(await WithLimitAsync(CreateService(stubHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -95,7 +143,7 @@ public sealed class WebRequestServiceTests
     {
         using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.BadGateway)]);
 
-        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(async () => await WithLimitAsync(CreateService(stubHandler).GetWebAsync(Url)));
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(async () => await WithLimitAsync(CreateService(stubHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken)));
 
         Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
     }
@@ -107,7 +155,7 @@ public sealed class WebRequestServiceTests
     public async Task ARetryAfterHeaderSetsTheWaitUpToALimitAsync(string retryAfter, int expectedSeconds)
     {
         using FakeHttpMessageHandler mockHandler = new([TooManyRequests(RetryConditionHeaderValue.Parse(retryAfter)), Ok()]);
-        Task<string?> request = CreateService(mockHandler).GetWebAsync(Url);
+        Task<string?> request = CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken);
 
         IReadOnlyList<double> seconds = await AdvanceThroughWaitsAsync(1);
 
@@ -123,17 +171,30 @@ public sealed class WebRequestServiceTests
     {
         using FakeHttpMessageHandler mockHandler = new([TooManyRequests(new(Start.AddSeconds(-10))), Ok()]);
 
-        string? content = await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url));
+        string? content = await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("content", content);
         Assert.Equal(2, mockHandler.RequestCount);
     }
 
     [Fact]
+    public async Task AStopEndsTheWaitForTheNextRetryAsync()
+    {
+        using CancellationTokenSource stop = new();
+        using FakeHttpMessageHandler stubHandler = new([TooManyRequests()]);
+        Task<string?> request = CreateService(stubHandler).GetWebAsync(Url, cancellationToken: stop.Token);
+        await _mockTime.NextTimerDueTimeAsync();
+
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await WithLimitAsync(request));
+    }
+
+    [Fact]
     public async Task AfterSevenRetriesTheLastRateLimitedResponseGivesNullAsync()
     {
         using FakeHttpMessageHandler mockHandler = new(RateLimited(8));
-        Task<string?> request = CreateService(mockHandler).GetWebAsync(Url);
+        Task<string?> request = CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken);
 
         IReadOnlyList<double> seconds = await AdvanceThroughWaitsAsync(7);
 

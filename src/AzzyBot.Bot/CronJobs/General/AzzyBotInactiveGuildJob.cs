@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,14 +23,13 @@ public sealed class AzzyBotInactiveGuildJob(ILogger<AzzyBotInactiveGuildJob> log
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
         _logger.DatabaseUnusedGuildsStart();
 
         try
         {
-            IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> unusedGuilds = await _coreService.CheckUnusedGuildsAsync();
+            IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> unusedGuilds = await _coreService.CheckUnusedGuildsAsync(token);
             if (unusedGuilds.Count is 0)
                 return;
 
@@ -40,15 +38,15 @@ public sealed class AzzyBotInactiveGuildJob(ILogger<AzzyBotInactiveGuildJob> log
                 .ToDictionary(static pair => pair.Key, static pair => pair.Value);
 
             if (deletionGuilds.Count is not 0)
-                await _coreService.DeleteUnusedGuildsAsync(deletionGuilds);
+                await _coreService.DeleteUnusedGuildsAsync(deletionGuilds, token);
 
             Dictionary<GuildEntity, AzzyInactiveGuild> reminderGuilds = unusedGuilds.Except(deletionGuilds).ToDictionary(static pair => pair.Key, static pair => pair.Value);
             if (reminderGuilds.Count is not 0)
-                await _coreService.NotifyUnusedGuildsAsync(reminderGuilds);
+                await _coreService.NotifyUnusedGuildsAsync(reminderGuilds, token);
 
             _logger.DatabaseUnusedGuildsComplete(unusedGuilds.Count, deletionGuilds.Count, reminderGuilds.Count);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }

@@ -205,6 +205,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Information, "Read the settings from {SettingsFile}")]
     public static partial void SettingsFileLoaded(this ILogger logger, string settingsFile);
 
+    [LoggerMessage(LogLevel.Warning, "The bot stopped before every service was finished: ")]
+    public static partial void HostStoppedEarly(this ILogger logger, Exception exception);
+
     [LoggerMessage(LogLevel.Critical, "The host terminated unexpectedly: ")]
     public static partial void HostTerminated(this ILogger logger, Exception exception);
 

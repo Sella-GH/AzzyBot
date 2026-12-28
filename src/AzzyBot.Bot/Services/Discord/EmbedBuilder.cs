@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
@@ -444,7 +445,7 @@ public static class EmbedBuilder
         return CreateBasicEmbed(Title, message.ToString(), DiscordColor.Orange, author: author);
     }
 
-    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avatarUrl, int ping, bool isRunningInContainer, DateTimeOffset now)
+    public static async Task<DiscordEmbed> BuildAzzyHardwareStatsEmbedAsync(Uri avatarUrl, int ping, bool isRunningInContainer, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         const string Title = "AzzyBot Hardware Stats";
         const string NotLinux = "To display more information you need to have a linux os.";
@@ -467,12 +468,12 @@ public static class EmbedBuilder
         if (!HardwareSharedUtils.CheckIfLinuxOs)
             return CreateBasicEmbed(Title, color: DiscordColor.Orange, thumbnailUrl: avatarUrl?.OriginalString, footerText: NotLinux, fields: fields);
 
-        IReadOnlyDictionary<int, double> cpuUsage = await HardwareSharedUtils.GetSystemCpuAsync();
-        IReadOnlyDictionary<string, double> cpuTemperatures = await HardwareSharedUtils.GetSystemCpuTemperatureAsync();
-        AppCpuLoad cpuLoads = await HardwareSharedUtils.GetSystemCpuLoadAsync();
-        AppMemoryUsage memory = await HardwareSharedUtils.GetSystemMemoryUsageAsync();
+        IReadOnlyDictionary<int, double> cpuUsage = await HardwareSharedUtils.GetSystemCpuAsync(cancellationToken);
+        IReadOnlyDictionary<string, double> cpuTemperatures = await HardwareSharedUtils.GetSystemCpuTemperatureAsync(cancellationToken);
+        AppCpuLoad cpuLoads = await HardwareSharedUtils.GetSystemCpuLoadAsync(cancellationToken);
+        AppMemoryUsage memory = await HardwareSharedUtils.GetSystemMemoryUsageAsync(cancellationToken);
         AppDiskUsage disk = HardwareSharedUtils.GetSystemDiskUsage();
-        IReadOnlyDictionary<string, AppNetworkSpeed> networkUsage = await HardwareSharedUtils.GetSystemNetworkUsageAsync();
+        IReadOnlyDictionary<string, AppNetworkSpeed> networkUsage = await HardwareSharedUtils.GetSystemNetworkUsageAsync(cancellationToken);
 
         if (cpuTemperatures.Count is > 0)
         {

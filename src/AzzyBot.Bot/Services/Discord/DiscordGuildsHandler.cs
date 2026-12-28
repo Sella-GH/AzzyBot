@@ -14,12 +14,13 @@ using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
+public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, IOptions<AzzyBotSettings> settings, ICronJobManager cron, IDbActions dbActions, IDiscordBotService botService, IHostApplicationLifetime lifetime, TimeProvider timeProvider)
     : IEventHandler<GuildCreatedEventArgs>, IEventHandler<GuildDeletedEventArgs>, IEventHandler<GuildDownloadCompletedEventArgs>
 {
     private readonly ILogger<DiscordGuildsHandler> _logger = logger;
@@ -27,6 +28,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
     private readonly ICronJobManager _cron = cron;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
+    private readonly IHostApplicationLifetime _lifetime = lifetime;
     private readonly TimeProvider _timeProvider = timeProvider;
 
     public Task HandleEventAsync(DiscordClient sender, GuildCreatedEventArgs eventArgs)
@@ -63,7 +65,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
         if (eventArgs.Guild.Id == _settings.ServerId)
         {
             _logger.RemovedFromHomeGuild(_settings.ServerId);
-            Environment.Exit(0);
+            _lifetime.StopApplication();
 
             return;
         }
@@ -87,7 +89,7 @@ public sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger, I
         if (!eventArgs.Guilds.ContainsKey(_settings.ServerId))
         {
             _logger.NotInHomeGuild(_settings.ServerId);
-            Environment.Exit(0);
+            _lifetime.StopApplication();
 
             return;
         }

@@ -78,7 +78,8 @@ cd src/AzzyBot.Bot
 dotnet run
 ```
 
-Run it from this folder, because the bot reads `Settings/` and writes `Logs/` relative to the current directory.
+The build copies your settings file next to the program, below `artifacts/bin/AzzyBot.Bot/debug/`, and the bot reads `Settings/` and `Certificates/` and writes `Logs/` there.
+A change of the encryption key is written into that copy, so carry the new key over into your file.
 For more detail in the log, run `dotnet run -- -LogLevel=Trace`, or choose the launch profile *Trace logs* in your editor.
 
 The bot writes its invite address into the log.

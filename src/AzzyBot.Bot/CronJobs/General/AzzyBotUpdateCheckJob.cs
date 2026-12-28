@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,14 +15,13 @@ public sealed class AzzyBotUpdateCheckJob(IDiscordBotService botService, IUpdate
     private readonly IUpdaterService _updater = updater;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
         try
         {
-            await _updater.CheckForAzzyUpdatesAsync();
+            await _updater.CheckForAzzyUpdatesAsync(token);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }

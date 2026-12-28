@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace AzzyBot.Bot.Services.General;
@@ -6,5 +7,5 @@ namespace AzzyBot.Bot.Services.General;
 public interface IUpdaterService
 {
     IReadOnlyDictionary<string, string> GitHubHeaders { get; }
-    Task CheckForAzzyUpdatesAsync();
+    Task CheckForAzzyUpdatesAsync(CancellationToken cancellationToken = default);
 }

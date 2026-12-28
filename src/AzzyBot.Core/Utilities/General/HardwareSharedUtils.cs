@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Core.Models.General;
@@ -20,7 +21,7 @@ public static class HardwareSharedUtils
     public static bool CheckIfLinuxOs
         => OperatingSystem.IsLinux();
 
-    public static async Task<IReadOnlyDictionary<int, double>> GetSystemCpuAsync()
+    public static async Task<IReadOnlyDictionary<int, double>> GetSystemCpuAsync(CancellationToken cancellationToken = default)
     {
         const int IdleTime = 3;
         const double Percentage = 100.0;
@@ -59,9 +60,9 @@ public static class HardwareSharedUtils
             return values;
         }
 
-        static async Task<Dictionary<int, long[]>> ReadCpuTimesAsync()
+        static async Task<Dictionary<int, long[]>> ReadCpuTimesAsync(CancellationToken cancellationToken)
         {
-            string[] statLines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "stat"));
+            string[] statLines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "stat"), cancellationToken);
             Dictionary<int, long[]> cpuTimes = new()
             {
                 // Index 0 is the aggregate of all cores.
@@ -86,9 +87,9 @@ public static class HardwareSharedUtils
 
         #endregion Declare local methods
 
-        Dictionary<int, long[]> previousCpuTimes = await ReadCpuTimesAsync();
-        await Task.Delay(DelayInMilliseconds);
-        Dictionary<int, long[]> currentCpuTimes = await ReadCpuTimesAsync();
+        Dictionary<int, long[]> previousCpuTimes = await ReadCpuTimesAsync(cancellationToken);
+        await Task.Delay(DelayInMilliseconds, cancellationToken);
+        Dictionary<int, long[]> currentCpuTimes = await ReadCpuTimesAsync(cancellationToken);
         Dictionary<int, double> coreUsages = [with(previousCpuTimes.Count)];
 
         foreach (KeyValuePair<int, long[]> pair in previousCpuTimes)
@@ -105,7 +106,7 @@ public static class HardwareSharedUtils
         return coreUsages;
     }
 
-    public static async Task<IReadOnlyDictionary<string, double>> GetSystemCpuTemperatureAsync()
+    public static async Task<IReadOnlyDictionary<string, double>> GetSystemCpuTemperatureAsync(CancellationToken cancellationToken = default)
     {
         string typeFolderPath = Path.Combine("/sys", "class", "thermal");
         if (!Directory.Exists(typeFolderPath))
@@ -118,7 +119,7 @@ public static class HardwareSharedUtils
             if (!File.Exists(typeFilePath))
                 continue;
 
-            string content = await File.ReadAllTextAsync(typeFilePath);
+            string content = await File.ReadAllTextAsync(typeFilePath, cancellationToken);
 
             string type = content switch
             {
@@ -130,7 +131,7 @@ public static class HardwareSharedUtils
             if (!File.Exists(temporaryFilePath))
                 continue;
 
-            string tempInfo = await File.ReadAllTextAsync(temporaryFilePath);
+            string tempInfo = await File.ReadAllTextAsync(temporaryFilePath, cancellationToken);
 
             result.Add(type, double.Round(double.Parse(tempInfo, CultureInfo.InvariantCulture) / 1000.0, MidpointRounding.ToEven));
         }
@@ -138,9 +139,9 @@ public static class HardwareSharedUtils
         return result;
     }
 
-    public static async Task<AppCpuLoad> GetSystemCpuLoadAsync()
+    public static async Task<AppCpuLoad> GetSystemCpuLoadAsync(CancellationToken cancellationToken = default)
     {
-        string loadInfoLines = await File.ReadAllTextAsync(Path.Combine(ProcDirectory, "loadavg"));
+        string loadInfoLines = await File.ReadAllTextAsync(Path.Combine(ProcDirectory, "loadavg"), cancellationToken);
         string[] loadInfoParts = loadInfoLines.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         double oneMinute = double.Parse(loadInfoParts[0], CultureInfo.InvariantCulture);
         double fiveMinutes = double.Parse(loadInfoParts[1], CultureInfo.InvariantCulture);
@@ -159,9 +160,9 @@ public static class HardwareSharedUtils
         return new(double.Round(totalSize, 2, MidpointRounding.ToEven), double.Round(totalFreeSpace, 2, MidpointRounding.ToEven), double.Round(totalUsedSpace, 2, MidpointRounding.ToEven));
     }
 
-    public static async Task<AppMemoryUsage> GetSystemMemoryUsageAsync()
+    public static async Task<AppMemoryUsage> GetSystemMemoryUsageAsync(CancellationToken cancellationToken = default)
     {
-        string[] memoryInfoLines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "meminfo"));
+        string[] memoryInfoLines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "meminfo"), cancellationToken);
         long totalMemoryKilobytes = 0;
         long freeMemoryKilobytes = 0;
 
@@ -198,14 +199,14 @@ public static class HardwareSharedUtils
         return new(totalMemoryGigabytes, usedMemoryGigabytes);
     }
 
-    public static async Task<IReadOnlyDictionary<string, AppNetworkSpeed>> GetSystemNetworkUsageAsync()
+    public static async Task<IReadOnlyDictionary<string, AppNetworkSpeed>> GetSystemNetworkUsageAsync(CancellationToken cancellationToken = default)
     {
         const int DelayInMilliseconds = 1000;
         const int BytesPerKilobit = 125;
 
-        static async Task<Dictionary<string, AppNetworkStats>> ReadNetworkStatsAsync()
+        static async Task<Dictionary<string, AppNetworkStats>> ReadNetworkStatsAsync(CancellationToken cancellationToken)
         {
-            string[] lines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "net", "dev"));
+            string[] lines = await File.ReadAllLinesAsync(Path.Combine(ProcDirectory, "net", "dev"), cancellationToken);
             Dictionary<string, AppNetworkStats> networkStats = [with(StringComparer.Ordinal)];
 
             for (int i = 2; i < lines.Length; i++)
@@ -225,9 +226,9 @@ public static class HardwareSharedUtils
             return networkStats;
         }
 
-        Dictionary<string, AppNetworkStats> previousNetworkStats = await ReadNetworkStatsAsync();
-        await Task.Delay(DelayInMilliseconds);
-        Dictionary<string, AppNetworkStats> currentNetworkStats = await ReadNetworkStatsAsync();
+        Dictionary<string, AppNetworkStats> previousNetworkStats = await ReadNetworkStatsAsync(cancellationToken);
+        await Task.Delay(DelayInMilliseconds, cancellationToken);
+        Dictionary<string, AppNetworkStats> currentNetworkStats = await ReadNetworkStatsAsync(cancellationToken);
 
         Dictionary<string, AppNetworkSpeed> networkSpeeds = new(previousNetworkStats.Count, StringComparer.Ordinal);
         foreach (KeyValuePair<string, AppNetworkStats> pair in previousNetworkStats)

@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Security;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Checks.AzuraCast;
@@ -77,18 +78,18 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         return CheckPermissionsInChannelsCoreAsync(guild, channelIds);
     }
 
-    public Task CheckPermissionsAsync(GuildEntity guildEntity)
+    public Task CheckPermissionsAsync(GuildEntity guildEntity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(guildEntity);
 
-        return CheckPermissionsOfGuildCoreAsync(guildEntity);
+        return CheckPermissionsOfGuildCoreAsync(guildEntity, cancellationToken);
     }
 
-    public Task CheckPermissionsAsync(IReadOnlyList<GuildEntity> guilds)
+    public Task CheckPermissionsAsync(IReadOnlyList<GuildEntity> guilds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(guilds);
 
-        return CheckPermissionsOfGuildsCoreAsync(guilds);
+        return CheckPermissionsOfGuildsCoreAsync(guilds, cancellationToken);
     }
 
     private async Task CheckPermissionsInChannelsCoreAsync(DiscordGuild guild, ReadOnlyMemory<ulong> channelIds)
@@ -103,7 +104,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         await CheckPermissionsCoreAsync(guild, member, channelIds);
     }
 
-    private async Task CheckPermissionsOfGuildCoreAsync(GuildEntity guildEntity)
+    private async Task CheckPermissionsOfGuildCoreAsync(GuildEntity guildEntity, CancellationToken cancellationToken)
     {
         DiscordGuild? guild = GetDiscordGuild(guildEntity.UniqueId);
         if (guild is null)
@@ -148,17 +149,19 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         }
 
         GuildUpdate guildUpdate = new() { UpdateLastPermissionCheck = true };
-        await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate);
+        await _dbActions.UpdateGuildAsync(guildEntity.UniqueId, guildUpdate, cancellationToken);
 
         ulong[] channelArray = [.. channels];
         await CheckPermissionsCoreAsync(guild, member, channelArray);
     }
 
-    private async Task CheckPermissionsOfGuildsCoreAsync(IReadOnlyList<GuildEntity> guilds)
+    private async Task CheckPermissionsOfGuildsCoreAsync(IReadOnlyList<GuildEntity> guilds, CancellationToken cancellationToken)
     {
         foreach (GuildEntity guild in guilds)
         {
-            await CheckPermissionsAsync(guild);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await CheckPermissionsAsync(guild, cancellationToken);
         }
     }
 
@@ -260,18 +263,19 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             bool messageSent;
             if (!string.IsNullOrWhiteSpace(exception.StackTrace))
             {
+                // No token: the report of a failure is also written while the bot stops.
                 List<string> filePaths = [with(2)];
                 SerializableException serializableException = new(exception);
                 string fileTimestamp = timestamp.ToString("yyyy-MM-dd_HH-mm-ss-fffffff", CultureInfo.InvariantCulture);
                 string exceptionJson = JsonSerializer.Serialize(serializableException, JsonSourceGen.Default.SerializableException);
                 string exceptionFileName = $"AzzyBotException_{fileTimestamp}.json";
-                string exceptionTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(exceptionJson, exceptionFileName);
+                string exceptionTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(exceptionJson, exceptionFileName, CancellationToken.None);
                 filePaths.Add(exceptionTemporaryFilePath);
 
                 if (!string.IsNullOrEmpty(jsonMessage))
                 {
                     string jsonFileName = $"AzzyBotJson_{fileTimestamp}.json";
-                    string jsonTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(jsonMessage, jsonFileName);
+                    string jsonTemporaryFilePath = await FileSharedUtils.CreateTemporaryFileAsync(jsonMessage, jsonFileName, CancellationToken.None);
                     filePaths.Add(jsonTemporaryFilePath);
                 }
 
@@ -292,17 +296,17 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         }
     }
 
-    public Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context)
+    public Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
         // Discord takes the answer to a command over HTTP, so a shard that reconnects is no reason to leave the user without one.
-        return RespondToChecksExceptionCoreAsync(exception, context, context.Guild);
+        return RespondToChecksExceptionCoreAsync(exception, context, context.Guild, cancellationToken);
     }
 
-    private async Task RespondToChecksExceptionCoreAsync(ChecksFailedException exception, SlashCommandContext context, DiscordGuild guild)
+    private async Task RespondToChecksExceptionCoreAsync(ChecksFailedException exception, SlashCommandContext context, DiscordGuild guild, CancellationToken cancellationToken)
     {
         // A check that threw has refused nothing, so its text is no answer for the user.
         Exception? thrown = exception.Errors.Select(static e => e.Exception).FirstOrDefault(static e => e is not null);
@@ -355,7 +359,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences, cancellationToken);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guild.Id);

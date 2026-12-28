@@ -16,21 +16,22 @@ public static class ILoggingBuilderExtensions
 {
     extension(ILoggingBuilder logging)
     {
-        public void AzzyBotLogging(LogLevel logLevel, TimeProvider timeProvider)
+        public void AzzyBotLogging(string contentRootPath, LogLevel logLevel, TimeProvider timeProvider)
         {
-            if (!Directory.Exists("Logs"))
-                Directory.CreateDirectory("Logs");
+            string logsDirectory = Path.GetFullPath("Logs", contentRootPath);
+            if (!Directory.Exists(logsDirectory))
+                Directory.CreateDirectory(logsDirectory);
 
-            foreach (string file in Directory.EnumerateFiles("Logs").Where(static f => !f.Contains("AzzyBot_", StringComparison.OrdinalIgnoreCase)))
+            foreach (string file in Directory.EnumerateFiles(logsDirectory).Where(static f => !Path.GetFileName(f).Contains("AzzyBot_", StringComparison.OrdinalIgnoreCase)))
             {
                 File.Delete(file);
             }
 
             logging.AddConsole();
-            logging.AddFile(Path.Join("Logs", "AzzyBot_{0:yyyy-MM-dd}.log"), options =>
+            logging.AddFile(Path.Join(logsDirectory, "AzzyBot_{0:yyyy-MM-dd}.log"), options =>
             {
                 options.UseUtcTimestamp = false;
-                options.FormatLogFileName = _ => Path.Join("Logs", string.Create(CultureInfo.InvariantCulture, $"AzzyBot_{timeProvider.GetLocalNow():yyyy-MM-dd}.log"));
+                options.FormatLogFileName = _ => Path.Join(logsDirectory, string.Create(CultureInfo.InvariantCulture, $"AzzyBot_{timeProvider.GetLocalNow():yyyy-MM-dd}.log"));
                 options.FormatLogEntry = (message) =>
                 {
                     string logMessage = string.Create(CultureInfo.InvariantCulture, $"[{timeProvider.GetLocalNow():yyyy-MM-dd'T'HH:mm:sszzz}] {message.LogLevel}: {message.LogName}[{message.EventId.Id}] {message.Message}");
