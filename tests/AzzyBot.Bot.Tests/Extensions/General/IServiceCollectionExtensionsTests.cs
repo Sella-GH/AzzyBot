@@ -14,6 +14,7 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
 using AzzyBot.Bot.Settings;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Services.General;
@@ -127,6 +128,16 @@ public sealed class IServiceCollectionExtensionsTests
 
         Assert.NotNull(PrivateHostException.Find(exception));
         Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, client.DefaultVersionPolicy);
+    }
+
+    [Fact]
+    public void TheHttpClientTakesNoAnswerAboveTheLimit()
+    {
+        using NeverStartedHost host = CreateHost(ValidSettings());
+
+        using HttpClient client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(SoftwareSharedUtils.GetAppName);
+
+        Assert.Equal(FileSizeConstants.MaxAnswerSize, client.MaxResponseContentBufferSize);
     }
 
     [Theory]

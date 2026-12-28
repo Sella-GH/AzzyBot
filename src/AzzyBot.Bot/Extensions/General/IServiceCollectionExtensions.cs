@@ -19,6 +19,7 @@ using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Bot.Settings.Validators;
+using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Extensions.General;
 using AzzyBot.Data.Settings;
@@ -125,6 +126,7 @@ public static class IServiceCollectionExtensions
                 client.DefaultRequestVersion = HttpVersion.Version20;
                 client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
                 client.Timeout = TimeSpan.FromSeconds(30);
+                client.MaxResponseContentBufferSize = FileSizeConstants.MaxAnswerSize;
             })
                 .ConfigurePrimaryHttpMessageHandler(static provider => new SocketsHttpHandler()
                 {
