@@ -33,13 +33,10 @@ public sealed class AzuraCastFeatureCheck(ILogger<AzuraCastFeatureCheck> logger,
 
     private async ValueTask<string?> ExecuteCheckCoreAsync(AzuraCastFeatureCheckAttribute attribute, CommandContext context, DiscordGuild guild)
     {
-        SlashCommandContext? slashContext = context as SlashCommandContext;
-        if (slashContext?.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+        if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
-        int stationId = 0;
-        if (slashContext is not null)
-            stationId = Convert.ToInt32(slashContext.Interaction.Data.Options.Single(static o => string.Equals(o.Name, "upload-files", StringComparison.Ordinal)).Options.Single(static o => string.Equals(o.Name, "station", StringComparison.Ordinal)).Value, CultureInfo.InvariantCulture);
+        int stationId = Convert.ToInt32(context.Arguments.SingleOrDefault(static o => string.Equals(o.Key.Name, "station", StringComparison.Ordinal) && o.Value is not null).Value, CultureInfo.InvariantCulture);
 
         switch (attribute.Feature)
         {
