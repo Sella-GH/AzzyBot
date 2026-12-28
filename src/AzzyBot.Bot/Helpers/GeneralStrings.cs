@@ -17,6 +17,8 @@ public static class GeneralStrings
     public const string ConfigInstanceDeleted = "Your AzuraCast installation was deleted successfully.";
     public const string ConfigInstanceModified = "Your AzuraCast installation was modified successfully and private data has been encrypted.";
     public const string ConfigInstanceModifiedChecks = "Your AzuraCast installation was modified successfully.";
+    public const string ConfigInstanceNewAddressNeedsKey = "This is a new address for your AzuraCast installation, so nothing was saved. Use the command again and also enter the administrator api key for the new address in `api-key`. The stored api keys are never sent to a new address.";
+    public const string ConfigInstanceNewAddressStationKeysDeleted = "The address is new, so I deleted the api keys of your stations. The stations use the administrator api key until you enter new ones with `config modify-azuracast-station`.";
     public const string ConfigInstanceNotificationChannelMissing = "You have to select a notification channel first!";
     public const string ConfigInstanceOutageChannelMissing = "You have to select an outage channel first!";
     public const string ConfigInstanceUnreachable = "The provided AzuraCast instance is unreachable. Please check that the API Endpoint `/api/status` does exist and is reachable.\nCheck for this URL as its that what I am trying to reach: {URL}api/status";

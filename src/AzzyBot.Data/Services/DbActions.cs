@@ -23,6 +23,20 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     private readonly ILogger<DbActions> _logger = logger;
     private readonly IDbContextFactory<AzzyDbContext> _dbContextFactory = dbContextFactory;
 
+    private static async Task<int> ClearStationApiKeysAsync(AzzyDbContext dbContext, int azuraCastId)
+    {
+        List<AzuraCastStationEntity> stations = await dbContext.AzuraCastStations
+            .Where(s => s.AzuraCastId == azuraCastId && !string.IsNullOrEmpty(s.ApiKey))
+            .ToListAsync();
+
+        foreach (AzuraCastStationEntity station in stations)
+        {
+            station.ApiKey = string.Empty;
+        }
+
+        return stations.Count;
+    }
+
     private async Task HandleConcurrencyExceptionAsync(IReadOnlyList<EntityEntry> entries)
     {
         _logger.DatabaseConcurrencyHandlerEnter();
@@ -481,7 +495,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .ToListAsync();
     }
 
-    public async Task UpdateAzuraCastAsync(ulong guildId, Uri? baseUrl = null, string? apiKey = null, bool? isOnline = null)
+    public async Task<int> UpdateAzuraCastAsync(ulong guildId, Uri? baseUrl = null, string? apiKey = null, bool? isOnline = null)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -492,11 +506,21 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
-            return;
+            return 0;
         }
 
+        int deletedStationKeys = 0;
         if (baseUrl is not null)
+        {
+            // The stored keys belong to the old address, so a new one must never get them
+            if (!Misc.HaveSameAddress(new(Crypto.Decrypt(azuraCast.BaseUrl)), baseUrl))
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
+                deletedStationKeys = await ClearStationApiKeysAsync(dbContext, azuraCast.Id);
+            }
+
             azuraCast.BaseUrl = Crypto.Encrypt(baseUrl.OriginalString);
+        }
 
         if (!string.IsNullOrEmpty(apiKey))
             azuraCast.AdminApiKey = Crypto.Encrypt(apiKey);
@@ -515,10 +539,12 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(ex);
 
             await HandleConcurrencyExceptionAsync(ex.Entries);
-            await UpdateAzuraCastAsync(guildId, baseUrl, apiKey, isOnline);
+            deletedStationKeys = await UpdateAzuraCastAsync(guildId, baseUrl, apiKey, isOnline);
 
             _logger.DatabaseConcurrencyResolved();
         }
+
+        return deletedStationKeys;
     }
 
     public async Task UpdateAzuraCastChecksAsync(ulong guildId, bool? serverStatus = null, bool? updates = null, bool? changelog = null, int? updateNotificationCounter = null, bool updateLastUpdateCheck = false, bool updateLastServerStatusCheck = false)

@@ -289,19 +289,36 @@ public sealed class ConfigCommands
             }
 
             ulong guildId = context.Guild.Id;
-            if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+            if (url is not null)
             {
-                if (url is not null)
-                    url = Misc.SanitizeUri(url);
+                url = Misc.SanitizeUri(url);
 
-                await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
+                AzuraCastEntity? storedAzuraCast = await _dbActions.ReadAzuraCastAsync(guildId);
+                if (storedAzuraCast is null)
+                {
+                    _logger.DatabaseAzuraCastNotFound(guildId);
+                    await context.DeleteResponseAsync();
+                    await context.FollowupAsync(GeneralStrings.InstanceNotFound, ephemeral: true);
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(apiKey) && !Misc.HaveSameAddress(new(Crypto.Decrypt(storedAzuraCast.BaseUrl)), url))
+                {
+                    await context.DeleteResponseAsync();
+                    await context.FollowupAsync(GeneralStrings.ConfigInstanceNewAddressNeedsKey, ephemeral: true);
+                    return;
+                }
             }
+
+            int deletedStationKeys = 0;
+            if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+                deletedStationKeys = await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
 
             if (instanceAdminGroup is not null || notificationsChannel is not null || outagesChannel is not null)
                 await _dbActions.UpdateAzuraCastPreferencesAsync(guildId, instanceAdminGroup?.Id, notificationsChannel?.Id, outagesChannel?.Id);
 
             await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralStrings.ConfigInstanceModified);
+            await context.FollowupAsync((deletedStationKeys is 0) ? GeneralStrings.ConfigInstanceModified : $"{GeneralStrings.ConfigInstanceModified}\n{GeneralStrings.ConfigInstanceNewAddressStationKeysDeleted}");
 
             if (notificationsChannel is not null || outagesChannel is not null)
             {
