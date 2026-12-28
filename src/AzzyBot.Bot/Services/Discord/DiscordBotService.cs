@@ -309,7 +309,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (thrown is not null)
         {
             // It also answers with AcknowledgeExceptionAsync.
-            await LogExceptionAsync(thrown, _timeProvider.GetLocalNow(), context);
+            await LogExceptionAsync(thrown, _timeProvider.GetLocalNow(), context, (thrown as DiscordException)?.JsonMessage);
             return;
         }
 
