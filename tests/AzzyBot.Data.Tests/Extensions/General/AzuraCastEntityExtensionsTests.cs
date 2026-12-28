@@ -10,6 +10,7 @@ using Xunit;
 
 namespace AzzyBot.Data.Tests.Extensions.General;
 
+[Collection(nameof(Crypto))]
 public sealed class AzuraCastEntityExtensionsTests
 {
     [Theory]

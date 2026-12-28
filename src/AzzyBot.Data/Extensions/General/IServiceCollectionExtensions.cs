@@ -50,7 +50,7 @@ public static class IServiceCollectionExtensions
                         builder.SslCertificate = Path.GetFullPath(sslClientCertificate, certificatesPath);
 
                     if (!string.IsNullOrWhiteSpace(sslClientPassword))
-                        builder.SslPassword = Path.Combine(CertificatesDirectory, sslClientPassword);
+                        builder.SslPassword = sslClientPassword;
                 }
 
                 return builder.ConnectionString;
