@@ -121,9 +121,6 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Information, "Stopping AzzyBot")]
     public static partial void BotStopping(this ILogger<CoreServiceHost> logger);
 
-    [LoggerMessage(LogLevel.Warning, "AzzyBot is not connected to Discord!")]
-    public static partial void BotNotConnected(this ILogger<DiscordBotService> logger);
-
     [LoggerMessage(LogLevel.Warning, "Commands error occurred!")]
     public static partial void CommandsError(this ILogger<DiscordCommandsErrorHandler> logger);
 

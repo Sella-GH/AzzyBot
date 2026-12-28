@@ -1168,14 +1168,11 @@ public sealed class AzuraCastCommands
             int artPos = artUri.LastIndexOf('/') + 1;
             string artId = artUri[artPos..];
 
-            // Create and then replace the file path, because we don't know if it's only .jpg or else
-            string filePath = Path.Combine(Path.GetTempPath(), $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{artId}");
+            // The name is fixed, because the id comes from AzuraCast. The download adds the extension.
+            string filePath = Path.Combine(Path.GetTempPath(), $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_artwork");
             filePath = await _azuraCast.DownloadSongArtworkAsync(new(artUri), apiKey, filePath);
 
-            // Get the file type from the path
-            int filePos = filePath.LastIndexOf('.') + 1;
-            string fileType = filePath[filePos..];
-            string fileName = $"{artId}.{fileType}";
+            string fileName = artId + Path.GetExtension(filePath);
 
             FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
             builder.AddFile(fileName, artStream);
@@ -1354,14 +1351,23 @@ public sealed class AzuraCastCommands
                 await context.EditResponseAsync(GeneralStrings.FileNotFound);
                 return;
             }
-            else if (file.FileSize > FileSizes.AzuraFileSize)
+
+            // The name comes from the user, so drop any directory parts
+            string fileName = Path.GetFileName(file.FileName);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                await context.EditResponseAsync(GeneralStrings.FileNotFound);
+                return;
+            }
+
+            if (file.FileSize > FileSizes.AzuraFileSize)
             {
                 await context.EditResponseAsync(GeneralStrings.FileTooBig);
                 return;
             }
 
             string[] allowedTypes = [".aac", ".flac", ".m4a", ".mp3", ".ogg", ".opus", ".wav"];
-            if (!allowedTypes.Contains(Path.GetExtension(file.FileName)))
+            if (!allowedTypes.Contains(Path.GetExtension(fileName)))
             {
                 await context.EditResponseAsync($"The file type is not allowed. Please upload a file with the following extensions: {string.Join(", ", allowedTypes)}");
                 return;
@@ -1386,7 +1392,7 @@ public sealed class AzuraCastCommands
             string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
 
-            string filePath = Path.Combine(Path.GetTempPath(), $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{file.FileName}");
+            string filePath = Path.Combine(Path.GetTempPath(), $"{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss-fffffff}_{ac.GuildId}-{ac.Id}-{acStation.Id}_{fileName}");
             await _webRequest.DownloadAsync(new(file.Url), filePath);
 
             AzuraFileComplianceModel compliance = await AzuraFileChecker.FileIsCompliantAsync(filePath);
@@ -1407,7 +1413,7 @@ public sealed class AzuraCastCommands
 
             string uploadPath = (string.IsNullOrEmpty(acStation.Preferences.FileUploadPath)) ? "/" : acStation.Preferences.FileUploadPath;
 
-            AzuraFilesDetailedModel? uploadedFile = await _azuraCast.UploadFileAsync(baseUrl, apiKey, station, filePath, file.FileName, uploadPath, JsonSourceGen.Default.AzuraFilesDetailedModel);
+            AzuraFilesDetailedModel? uploadedFile = await _azuraCast.UploadFileAsync(baseUrl, apiKey, station, filePath, fileName, uploadPath, JsonSourceGen.Default.AzuraFilesDetailedModel);
             AzuraStationModel? azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, station);
             if (uploadedFile is null || azuraStation is null)
             {
