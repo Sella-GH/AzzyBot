@@ -21,7 +21,7 @@ lavalink:
       # The default Youtube source is now deprecated and won't receive further updates. Please use https://github.com/lavalink-devs/youtube-source#plugin instead.
       youtube: false
       bandcamp: false
-      soundcloud: false
+      soundcloud: true
       twitch: false
       vimeo: false
       nico: false

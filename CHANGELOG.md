@@ -64,6 +64,7 @@
 - The address of an AzuraCast instance is stored without a user name and password, only with its scheme, host and port
 - The option `remove-old` of `dj switch-playlist` says that it defaults to No
 - A request whose answer is larger than 256 MB fails like other failed requests
+- `player play` works with the shipped Lavalink settings, which had SoundCloud switched off. For an existing installation, set `soundcloud: true` in `AzzyBot/Modules/MusicStreaming/Files/application.yml` and run `docker compose restart AzzyBot-Ms`
 - The new setting `LavalinkUseTls` connects to a Lavalink server over HTTPS, and it is off unless you switch it on
 - Temporary files are also deleted when a command or a report fails
 - The files of a report or a notice that the bot sends to a channel stay within the size limit of Discord together
