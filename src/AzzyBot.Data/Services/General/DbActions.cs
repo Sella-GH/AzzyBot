@@ -259,56 +259,23 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        try
-        {
-            await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            _logger.DatabaseConcurrencyException(exception);
-
-            await HandleConcurrencyExceptionAsync(exception.Entries);
-
-            await DeleteAzuraCastAsync(guildId);
-        }
+        await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
     }
 
     public async Task DeleteAzuraCastStationAsync(int stationId)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        try
-        {
-            await dbContext.AzuraCastStations.Where(s => s.StationId == stationId).ExecuteDeleteAsync();
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            _logger.DatabaseConcurrencyException(exception);
-
-            await HandleConcurrencyExceptionAsync(exception.Entries);
-
-            await DeleteAzuraCastStationAsync(stationId);
-        }
+        await dbContext.AzuraCastStations.Where(s => s.StationId == stationId).ExecuteDeleteAsync();
     }
 
     public async Task DeleteGuildAsync(ulong guildId)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        try
-        {
-            await dbContext.MusicStreaming.Where(m => m.Guild.UniqueId == guildId).ExecuteDeleteAsync();
-            await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
-            await dbContext.Guilds.Where(g => g.UniqueId == guildId).ExecuteDeleteAsync();
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            _logger.DatabaseConcurrencyException(exception);
-
-            await HandleConcurrencyExceptionAsync(exception.Entries);
-
-            await DeleteGuildAsync(guildId);
-        }
+        await dbContext.MusicStreaming.Where(m => m.Guild.UniqueId == guildId).ExecuteDeleteAsync();
+        await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
+        await dbContext.Guilds.Where(g => g.UniqueId == guildId).ExecuteDeleteAsync();
     }
 
     /// <summary>
@@ -340,19 +307,8 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (!guildsToDelete.Any())
             return [];
 
-        try
-        {
-            await dbContext.AzuraCast.Where(a => guildsToDelete.Select(static g => g.UniqueId).Contains(a.Guild.UniqueId)).ExecuteDeleteAsync();
-            await dbContext.Guilds.Where(g => guildsToDelete.Select(static g => g.UniqueId).Contains(g.UniqueId)).ExecuteDeleteAsync();
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            _logger.DatabaseConcurrencyException(exception);
-
-            await HandleConcurrencyExceptionAsync(exception.Entries);
-
-            return await DeleteGuildsAsync(guilds);
-        }
+        await dbContext.AzuraCast.Where(a => guildsToDelete.Select(static g => g.UniqueId).Contains(a.Guild.UniqueId)).ExecuteDeleteAsync();
+        await dbContext.Guilds.Where(g => guildsToDelete.Select(static g => g.UniqueId).Contains(g.UniqueId)).ExecuteDeleteAsync();
 
         return guildsToDelete
             .Where(guild => !currentGuildIds.Contains(guild.UniqueId))
@@ -363,18 +319,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        try
-        {
-            await dbContext.MusicStreaming.Where(m => m.Guild.UniqueId == guildId).ExecuteDeleteAsync();
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            _logger.DatabaseConcurrencyException(exception);
-
-            await HandleConcurrencyExceptionAsync(exception.Entries);
-
-            await DeleteMusicStreamingAsync(guildId);
-        }
+        await dbContext.MusicStreaming.Where(m => m.Guild.UniqueId == guildId).ExecuteDeleteAsync();
     }
 
     public async Task<AzuraCastEntity?> ReadAzuraCastAsync(ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None)
@@ -899,19 +844,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        try
-        {
-            await dbContext.Guilds.ExecuteUpdateAsync(static g => g.SetProperty(static p => p.LegalsAccepted, valueExpression: false));
-        }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            _logger.DatabaseConcurrencyException(exception);
-
-            await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateGuildsLegalsAsync();
-
-            _logger.DatabaseConcurrencyResolved();
-        }
+        await dbContext.Guilds.ExecuteUpdateAsync(static g => g.SetProperty(static p => p.LegalsAccepted, valueExpression: false));
     }
 
     public async Task UpdateGuildPreferencesAsync(ulong guildId, ulong? adminRoleId = null, ulong? adminNotifyChannelId = null)
