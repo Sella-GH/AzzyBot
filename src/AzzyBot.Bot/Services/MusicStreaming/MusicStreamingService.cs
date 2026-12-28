@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Services.Discord;
+using AzzyBot.Bot.Services.General;
 using AzzyBot.Core.Utilities.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -26,11 +28,12 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.MusicStreaming;
 
-internal sealed class MusicStreamingService(IAudioService audioService, ILogger<MusicStreamingService> logger, IDiscordBotService botService) : IMusicStreamingService
+internal sealed class MusicStreamingService(IAudioService audioService, ILogger<MusicStreamingService> logger, IDiscordBotService botService, IPrivateHostGuard privateHostGuard) : IMusicStreamingService
 {
     private readonly IAudioService _audioService = audioService;
     private readonly ILogger<MusicStreamingService> _logger = logger;
     private readonly IDiscordBotService _botService = botService;
+    private readonly IPrivateHostGuard _privateHostGuard = privateHostGuard;
 
     public LavalinkPlayer? GetLavalinkPlayer(ulong guildId)
     {
@@ -377,6 +380,40 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
         return true;
     }
 
+    /// <summary>
+    /// Checks the address of a link with the guard of every other connection before Lavalink gets it.
+    /// </summary>
+    /// <returns>What Lavalink gets, or <see langword="null"/> when the user got an answer that says why the bot does not play the track.</returns>
+    private async Task<string?> ReadIdentifierAsync(SlashCommandContext context, string track, CancellationToken cancellationToken)
+    {
+        if (!TrackLink.IsLink(track))
+            return track;
+
+        string response = GeneralTextConstants.VoiceTrackNotLoaded;
+        if (TrackLink.TryRead(track, out Uri? link))
+        {
+            try
+            {
+                // The user gets the answer below, so the operator needs no report of what a user tries.
+                await _privateHostGuard.ResolveAsync(link.IdnHost, reportsRefusal: false, cancellationToken);
+
+                return link.AbsoluteUri;
+            }
+            catch (PrivateHostException)
+            {
+                response = GeneralTextConstants.VoiceTrackPrivateHost;
+            }
+            catch (Exception exception) when (exception is SocketException or ArgumentException)
+            {
+                // The name has no address or is too long for one, so Lavalink could not load the track either.
+            }
+        }
+
+        await context.EditResponseAsync(response);
+
+        return null;
+    }
+
     public Task<string?> PlayMusicAsync(SlashCommandContext context, string query, TrackSearchMode searchMode, float volume, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -387,6 +424,10 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
 
     private async Task<string?> PlayMusicCoreAsync(SlashCommandContext context, string query, TrackSearchMode searchMode, float volume, CancellationToken cancellationToken)
     {
+        string? identifier = await ReadIdentifierAsync(context, query, cancellationToken);
+        if (identifier is null)
+            return null;
+
         if (await GetLavalinkPlayerAsync(context, useDefault: false, connectToVoice: true, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return null;
 
@@ -397,10 +438,10 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
             SearchMode = searchMode
         };
 
-        TrackLoadResult tracks = await _audioService.Tracks.LoadTracksAsync(query, trackOptions, cancellationToken: cancellationToken);
+        TrackLoadResult tracks = await _audioService.Tracks.LoadTracksAsync(identifier, trackOptions, cancellationToken: cancellationToken);
         if (!tracks.IsSuccess)
         {
-            await context.EditResponseAsync("An error occurred while trying to load the track.\nPlease check if you used the correct url for your selected provider!");
+            await context.EditResponseAsync(GeneralTextConstants.VoiceTrackNotLoaded);
             return null;
         }
 
@@ -427,6 +468,10 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
 
     private async Task<bool> PlayMountMusicCoreAsync(SlashCommandContext context, string mountPoint, float volume, CancellationToken cancellationToken)
     {
+        string? identifier = await ReadIdentifierAsync(context, mountPoint, cancellationToken);
+        if (identifier is null)
+            return false;
+
         LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, connectToVoice: true, cancellationToken: cancellationToken);
         if (player is null)
             return false;
@@ -438,7 +483,7 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
             SearchMode = TrackSearchMode.None
         };
 
-        LavalinkTrack? track = await _audioService.Tracks.LoadTrackAsync(mountPoint, trackOptions, cancellationToken: cancellationToken);
+        LavalinkTrack? track = await _audioService.Tracks.LoadTrackAsync(identifier, trackOptions, cancellationToken: cancellationToken);
         if (track is null)
         {
             await context.EditResponseAsync("An error occurred while trying to load the track.");

@@ -109,6 +109,13 @@ Without an address the bot takes port 2333, in a container on the host `AzzyBot-
 The connection uses HTTP, and HTTPS when `LavalinkUseTls` is set.
 The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and SoundCloud, which `player play` offers, and leaves the other built-in sources off.
 
+Two checks keep Lavalink to public addresses:
+
+- The bot checks the address of a link with `PrivateHostGuard` and gives Lavalink the address that it checked, not the text of the user ([TrackLink](../../src/AzzyBot.Bot/Services/MusicStreaming/TrackLink.cs)).
+- The compose files block the internal networks in the container of Lavalink.
+  The container sets these routes as root at its start and then runs Lavalink as a user without rights.
+  `ALLOWED_PRIVATE_ADDRESSES` lists the exceptions.
+
 ## Encryption of stored values
 
 These values are encrypted with AES-GCM and a 256-bit key before they are stored:

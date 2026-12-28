@@ -76,3 +76,4 @@ What earlier reviews taught about a dependency.
 | Dependency | Notes |
 |---|---|
 | DSharpPlus | [The code rules of the bot](../000-handbook/145-code-rules-of-azzybot.md#dsharpplus) |
+| Lavalink image | The compose files replace its `ENTRYPOINT`, so compare the Java command and the user `lavalink` there with the ones of the image |

@@ -68,10 +68,47 @@ services:
     image: ghcr.io/lavalink-devs/lavalink:4-alpine
     pull_policy: always
     restart: unless-stopped
+    # Put no other service into the network of this one, because Lavalink can still open addresses there.
+    environment:
+      # Lavalink opens no address of an internal network, except the IPv4 addresses that you list here, each once and separated by spaces.
+      # List the IP address of your AzuraCast installation if it is not public, for example 192.168.1.10.
+      # Also list the IP address of your DNS server if it is not public and Lavalink finds no names. Docker 27 and older need this, and every version when you set the DNS server for this container.
+      - ALLOWED_PRIVATE_ADDRESSES=
+    # The container starts as root to block the internal networks, and Lavalink itself then runs as its own user without any rights.
+    user: root
     cap_drop: [ALL]
+    # NET_ADMIN blocks the networks, SETGID and SETUID change to the user of Lavalink
+    cap_add: [NET_ADMIN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: local
+    # The commands below block networks of IPv4, so the container has no IPv6. Remove these two lines if the kernel of your server runs without IPv6.
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
+    entrypoint:
+      - /bin/sh
+      - -euc
+      - |
+        gateway="$$(ip route show default | awk '{ print $$3; exit }')"
+        interface="$$(ip route show default | awk '{ print $$5; exit }')"
+        for address in $$ALLOWED_PRIVATE_ADDRESSES; do
+          [ "$$address" = "$$gateway" ] || ip route add "$$address" via "$$gateway"
+        done
+        for network in 10.0.0.0/8 100.64.0.0/10 168.63.129.16 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 198.18.0.0/15; do
+          case " $$ALLOWED_PRIVATE_ADDRESSES " in
+            *" $$network "*) ;;
+            *) ip route add unreachable "$$network" ;;
+          esac
+        done
+        # An unreachable route would also stop the answers to the ARP requests of the gateway, so its traffic goes to a MAC address that nobody has.
+        case " $$ALLOWED_PRIVATE_ADDRESSES " in
+          *" $$gateway "*) ;;
+          *)
+            arp -i "$$interface" -s 192.0.2.1 02:00:00:00:00:01
+            ip route add "$$gateway" via 192.0.2.1 dev "$$interface" onlink
+            ;;
+        esac
+        exec su -s /bin/sh lavalink -c 'exec java --sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED -jar Lavalink.jar'
     networks:
       - AzzyBot-Nw
     hostname: AzzyBot-Ms
