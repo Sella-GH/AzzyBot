@@ -560,16 +560,19 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (adminGroup is not null || djGroup is not null || uploadChannel is not null || requestsChannel is not null || !string.IsNullOrWhiteSpace(uploadPath) || showPlaylistInEmbed is not null)
             await UpdateStationPreferencesAsync(guild, station, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylistInEmbed);
 
-        if (stationId is not null || !string.IsNullOrWhiteSpace(apiKey))
+        bool isStationChanged = stationId is not null || !string.IsNullOrWhiteSpace(apiKey);
+        if (isStationChanged)
         {
             AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
             await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
-
-            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
         }
 
+        // The response shows the options of the command, so it goes before anything else can end the command.
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationModified);
+
+        if (isStationChanged)
+            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
     }
 
     private async Task UpdateStationPreferencesAsync(DiscordGuild guild, int station, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, bool? showPlaylistInEmbed)
