@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -135,7 +136,8 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
     }
 
     [Command("stats")]
-    public sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger, TimeProvider timeProvider)
+    [SuppressMessage("Design", "MA0182:Avoid unused internal types", Justification = "DSharpPlus finds it as a nested type of the group (2026-12-28).")]
+    internal sealed class CoreStats(IOptions<AppStats> stats, IOptions<AzzyBotSettings> settings, ILogger<CoreStats> logger, TimeProvider timeProvider)
     {
         private readonly AppStats _stats = stats.Value;
         private readonly AzzyBotSettings _settings = settings.Value;
