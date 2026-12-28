@@ -2,8 +2,9 @@ namespace AzzyBot.Data.Models.General;
 
 /// <summary>
 /// The settings of a new AzuraCast station.
+/// It is no record, because the text of a record would show the key.
 /// </summary>
-public sealed record class AzuraCastStationSetup
+public sealed class AzuraCastStationSetup
 {
     public required int StationId { get; init; }
     public required ulong StationAdminGroup { get; init; }

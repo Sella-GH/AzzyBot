@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
@@ -34,4 +36,13 @@ public readonly record struct AzuraCastAccess(Uri BaseUrl, string ApiKey)
 
         return new(new(Crypto.Decrypt(azuraCast.BaseUrl)), apiKey);
     }
+
+    /// <summary>
+    /// Leaves both values out of the text of the record, because the key is a secret and the address is stored encrypted.
+    /// </summary>
+    [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "The compiler asks for exactly this signature (2026-12-28).")]
+    [SuppressMessage("Design", "MA0038:Make method static", Justification = "The compiler asks for exactly this signature (2026-12-28).")]
+    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The compiler asks for exactly this signature (2026-12-28).")]
+    private bool PrintMembers(StringBuilder builder)
+        => false;
 }

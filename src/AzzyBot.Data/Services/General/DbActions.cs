@@ -461,10 +461,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .AsNoTracking()
             .Where(g => g.UniqueId == guildId)
             .IncludeIf(includes.HasFlag(GuildIncludes.Preferences), static q => q.Include(static g => g.Preferences))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.MusicStreaming))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.MusicStreaming))
             .SingleOrDefaultAsync();
     }
 
@@ -475,10 +475,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         return await dbContext.Guilds
             .AsNoTracking()
             .IncludeIf(includes.HasFlag(GuildIncludes.Preferences), static q => q.Include(static g => g.Preferences))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
-            .IncludeIf(includes.HasFlag(GuildIncludes.Everything), static q => q.Include(static g => g.MusicStreaming))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.AzuraCast).Include(static g => g.AzuraCast!.Checks).Include(static g => g.AzuraCast!.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Checks))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.AzuraCast!.Stations).ThenInclude(static s => s.Preferences))
+            .IncludeIf(includes.HasFlag(GuildIncludes.Modules), static q => q.Include(static g => g.MusicStreaming))
             .ToListAsync();
     }
 

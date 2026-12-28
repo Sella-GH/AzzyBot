@@ -4,8 +4,9 @@ namespace AzzyBot.Data.Models.General;
 
 /// <summary>
 /// The settings of a new AzuraCast instance.
+/// It is no record, because the text of a record would show the key.
 /// </summary>
-public sealed record class AzuraCastSetup
+public sealed class AzuraCastSetup
 {
     public required Uri BaseUrl { get; init; }
     public required string ApiKey { get; init; }
