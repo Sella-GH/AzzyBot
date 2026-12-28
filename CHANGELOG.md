@@ -58,6 +58,7 @@
 - Temporary files are also deleted when a command or a report fails
 - The files that the bot attaches to one message stay within the size limit of Discord together
 - `music upload-files` accepts an extension in capitals, such as `.MP3`, and removes invisible characters from the file name
+- `player play` and `player play-mount` play at the volume that you choose, and at the saved one when you choose none
 - The suggestions of an option that depends on a station stay empty until you choose the station
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
