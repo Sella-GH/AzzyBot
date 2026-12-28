@@ -45,9 +45,10 @@ public sealed class CryptoTests
         byte[] nonce = new byte[12];
         byte[] cipherBytes = new byte[1];
         byte[] tag = new byte[16];
+        byte[] noText = [0xFF];
         using (AesGcm aes = new(Key, 16))
         {
-            aes.Encrypt(nonce, [0xFF], cipherBytes, tag);
+            aes.Encrypt(nonce, noText, cipherBytes, tag);
         }
 
         string cipher = $"{Convert.ToBase64String(nonce)}:{Convert.ToBase64String(cipherBytes)}:{Convert.ToBase64String(tag)}";

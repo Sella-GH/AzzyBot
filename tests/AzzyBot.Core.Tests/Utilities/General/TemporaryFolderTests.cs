@@ -13,13 +13,15 @@ public sealed class TemporaryFolderTests
     [Fact]
     public async Task DisposingDeletesTheFolderWithItsFilesAsync()
     {
-        using TemporaryFolder folder = new();
         using TemporaryFolder other = new();
-        await File.WriteAllTextAsync(Path.Join(folder.FullName, "file.txt"), "content", TestContext.Current.CancellationToken);
+        string path;
+        using (TemporaryFolder folder = new())
+        {
+            path = folder.FullName;
+            await File.WriteAllTextAsync(Path.Join(path, "file.txt"), "content", TestContext.Current.CancellationToken);
+        }
 
-        folder.Dispose();
-
-        Assert.NotEqual(folder.FullName, other.FullName, StringComparer.Ordinal);
-        Assert.False(Directory.Exists(folder.FullName));
+        Assert.NotEqual(path, other.FullName, StringComparer.Ordinal);
+        Assert.False(Directory.Exists(path));
     }
 }
