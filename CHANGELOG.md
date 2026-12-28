@@ -51,6 +51,7 @@
 - The password of the client certificate for the database, `SslPassword`, is used as you write it in the settings
 - The report about an answer of AzuraCast that the bot cannot read names the endpoint and no longer holds the answer itself
 - The address of an AzuraCast instance is stored without a user name and password, only with its scheme, host and port
+- A `ServerId` of 0 is refused at the start with a message that names the setting
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
 - The outage message of an instance says when the bot does not connect to it because its address is not public

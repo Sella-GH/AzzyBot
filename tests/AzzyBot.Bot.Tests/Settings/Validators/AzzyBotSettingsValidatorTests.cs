@@ -48,6 +48,18 @@ public sealed class AzzyBotSettingsValidatorTests
     }
 
     [Fact]
+    public void AServerIdOfZeroFails()
+    {
+        AzzyBotSettings settings = Create("token");
+        settings.ServerId = 0;
+
+        ValidateOptionsResult result = Validate(settings);
+
+        Assert.True(result.Failed);
+        Assert.Contains(nameof(AzzyBotSettings.ServerId), Assert.Single(result.Failures), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ABlankTokenFails()
     {
         ValidateOptionsResult result = Validate(Create("   "));

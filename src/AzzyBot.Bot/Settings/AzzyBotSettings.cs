@@ -19,12 +19,15 @@ public sealed record class AzzyBotSettings
     /// The main server id where the bot is running.
     /// </summary>
     [Required]
-    [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A server id can only contain numbers!")]
+    [Range(1d, ulong.MaxValue, ErrorMessage = "The ServerId has to be the id of your home server and cannot be 0.")]
     public required ulong ServerId { get; set; }
 
     /// <summary>
     /// The error channel id where the bot will send error messages.
     /// </summary>
+    /// <remarks>
+    /// 0 does not switch the reports off: an error still reaches the log, but sending its report then fails.
+    /// </remarks>
     [Required]
     [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public required ulong ErrorChannelId { get; set; }
@@ -32,6 +35,10 @@ public sealed record class AzzyBotSettings
     /// <summary>
     /// The notification channel id where the bot will send notifications.
     /// </summary>
+    /// <remarks>
+    /// With 0, a notice about a new version goes to the system channel of the home server and a refused private address only reaches the log.
+    /// The notices about servers that add or remove the bot cannot be sent then, and the attempt ends in an error.
+    /// </remarks>
     [Required]
     [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public required ulong NotificationChannelId { get; set; }
@@ -39,6 +46,9 @@ public sealed record class AzzyBotSettings
     /// <summary>
     /// The announcement channel id where the bot will send its announcements.
     /// </summary>
+    /// <remarks>
+    /// With 0, a message to all servers goes to no announcement channel.
+    /// </remarks>
     [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public ulong BotAnnouncementChannelId { get; set; }
 
