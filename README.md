@@ -1,6 +1,6 @@
 # AzzyBot
 
-AzzyBot is a Discord bot that lets a community manage its [AzuraCast](https://github.com/AzuraCast/AzuraCast) stations and listen to music, without leaving Discord.
+AzzyBot brings your [AzuraCast](https://github.com/AzuraCast/AzuraCast) web radio into Discord: your community listens, requests songs and runs the station together, without leaving the server.
 
 [Documentation](https://github.com/Sella-GH/AzzyBot/blob/main/docs/README.md) · [Guides](https://azzybot.github.sellara.dev) · [Report a bug](https://github.com/Sella-GH/AzzyBot/issues/new?template=10-bug-report.yml) ·
 [Request a feature](https://github.com/Sella-GH/AzzyBot/issues/new?template=20-feature-request.yml) · [Invite AzzyBot](https://discord.com/discovery/applications/1270502179936931840) · [Discord community](https://discord.gg/8j6kRAJ5AY)
@@ -15,62 +15,61 @@ AzzyBot is a Discord bot that lets a community manage its [AzuraCast](https://gi
 
 ## About
 
-AzzyBot is a kind of music bot for Discord, written in C# with [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus).
-It is made for use with AzuraCast and does not work to its full glory without it.
+AzzyBot is a Discord bot for communities with a web radio.
+Listeners hear the station in a voice channel and request songs, DJs change what plays, and admins hear about it in Discord when something is wrong with the server.
+Each station has its own roles, so everyone gets the commands that fit.
+
+The commands for a station need an AzuraCast instance.
+Without one, AzzyBot still plays tracks from SoundCloud in a voice channel, with a queue, a history and a volume for each server.
 
 ### Features
 
-The features of [AzuraCast](https://github.com/Sella-GH/AzzyBot/tree/main/src/AzzyBot.Bot/Commands/AzuraCast):
+[Every command](https://azzybot.github.sellara.dev/guides/commands.html) has its place in the guide, with who may run it.
 
-- Create, manage and work with your station directly from Discord.
-- Check whether new files have been added to your station.
-- Check whether the instance needs updates.
-- Check whether your instance is still online or down.
-- Export your playlists.
-- Get the history of songs played.
-- Get some technical hardware statistics about your server.
-- Get the songs from inside your playlists.
-- Listen to the mount points of your station in voice channels.
-- Remove songs from your song request queue.
-- Find and request a specific song on your station.
-- See what is currently playing.
-- Skip songs if you do not want to hear them.
-- Start and stop your station.
-- Change the current playlist.
-- Update your AzuraCast instance with a single command.
-- Allow users to upload files in a specific channel.
-- View your AzuraCast system logs.
+**Listen**
 
-The features of [music streaming](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Commands/MusicStreaming/PlayerGroup.cs):
+- [Play your station](https://azzybot.github.sellara.dev/guides/play-music.html) in a voice channel, from any of its mount points.
+- Play tracks from SoundCloud, and pause, skip or queue them.
+- See what plays in a message that keeps itself up to date.
 
-- Listen to songs, with SoundCloud as the one provider that you can choose.
-- Clear your upcoming song queue, or only one song from it.
-- Get the history of played songs.
-- Get the upcoming queue.
-- Pause the music.
-- Resume the music.
-- Skip one song or several.
+**Request songs**
+
+- Search the songs of a station and request one.
+- See what played on a day, and which songs a playlist holds.
+- Upload your own songs in the channel that the station names for it.
+
+**Run the station**
+
+- Skip a song, switch the playlist and put a song next in line, as a DJ.
+- Remove a request that does not fit, or stop taking requests for a while.
+- Start and stop a station, and export its playlists.
+
+**Watch the server**
+
+- [Get a message](https://azzybot.github.sellara.dev/guides/set-up-your-server.html) when the instance goes offline, when it has an update and when files of a station change.
+- Install the update of AzuraCast with one command.
+- Read the logs and the load of the server.
 
 ### State
 
-AzzyBot is published as [releases](https://github.com/Sella-GH/AzzyBot/releases) with container images on [Docker Hub](https://hub.docker.com/r/sellagh/azzybot).
-The images of `main`, and of every release from now on, are also on `ghcr.io/sella-gh/azzybot`.
-The maintainer hosts the bot, so you can [invite it](https://discord.com/discovery/applications/1270502179936931840) without running one yourself.
+AzzyBot is published as [releases](https://github.com/Sella-GH/AzzyBot/releases), with container images on [Docker Hub](https://hub.docker.com/r/sellagh/azzybot) and on [GitHub](https://github.com/Sella-GH/AzzyBot/pkgs/container/azzybot).
+The maintainer also hosts the bot, so you can use it without a server of your own.
 
 ## Get started
 
-To run your own bot you need [Docker with Docker Compose](https://docs.docker.com/compose/), an AzuraCast instance and a Discord application with a bot token.
-Download the archive of the [latest release](https://github.com/Sella-GH/AzzyBot/releases/latest), unpack it and fill in `AzzyBot/Settings/AzzyBotSettings-Docker.json`.
-Choose a password for the database, enter it there as `Password` under `DatabaseSettings`, and write it into the new file `AzzyBot/Secrets/database-password.txt`.
-Then write the user that the bot runs as into the file `.env`, and start the containers in that folder:
+### Use the hosted bot
 
-```bash
-printf 'CURRENT_UID=%s:%s\n' "$(id -u)" "$(id -g)" > .env
-docker compose up -d
-```
+1. [Invite AzzyBot](https://discord.com/discovery/applications/1270502179936931840) to your Discord server.
+2. Run `/legals accept-legals` there as an administrator.
+3. [Set up your server](https://azzybot.github.sellara.dev/guides/set-up-your-server.html), which adds your AzuraCast instance and its stations.
 
-The log of the bot shows the address that invites it to your server.
-The [guides](https://azzybot.github.sellara.dev) explain every step and setting.
+`/core help` lists the commands.
+
+### Run your own bot
+
+You need [Docker with Docker Compose](https://docs.docker.com/compose/) and a Discord application with a bot token.
+Download the archive of the [latest release](https://github.com/Sella-GH/AzzyBot/releases/latest), and follow the guide to [install the bot](https://azzybot.github.sellara.dev/guides/install.html).
+It takes you from the bot account on Discord to the first start, and it also says how to update and remove the bot.
 
 ## Contribute
 
@@ -86,21 +85,13 @@ The [release runbook](https://github.com/Sella-GH/AzzyBot/blob/main/docs/500-ope
 
 ## Built with
 
-- [.NET 11](https://github.com/dotnet/runtime), the platform and language of the bot.
-- [AzuraCast](https://github.com/AzuraCast/AzuraCast), the radio server that the bot manages.
-- [Docker](https://www.docker.com/), which runs the bot and its services.
-- [Lavalink](https://github.com/lavalink-devs/Lavalink), the server that plays the audio.
-- [PostgreSQL](https://www.postgresql.org/), the database.
-- [Visual Studio 2026 Community](https://visualstudio.microsoft.com/downloads/), the editor.
+- [.NET](https://github.com/dotnet/runtime) and C#.
 - [DSharpPlus](https://github.com/DSharpPlus/DSharpPlus), the Discord library.
-- [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET), the client of Lavalink.
-- [Entity Framework Core](https://github.com/dotnet/efcore) with [Npgsql](https://github.com/npgsql/npgsql) and its [provider](https://github.com/npgsql/efcore.pg), the access to the database.
-- [Microsoft.Extensions](https://github.com/dotnet/runtime), the host, the configuration and the HTTP clients.
-- [NCronJob](https://github.com/NCronJob-Dev/NCronJob), the scheduled jobs.
-- [NReco.Logging.File](https://github.com/NReco/Logging), the log files.
-- [Sep](https://github.com/nietras/Sep) and [Dameng.SepEx](https://github.com/dameng324/Dameng.SepEx), the export of the song history and of the songs in a playlist as CSV.
-- [TagLibSharp2](https://github.com/decriptor/TagLibSharp2), the tags of uploaded files.
-- [Roslynator](https://github.com/dotnet/roslynator), [SonarAnalyzer](https://github.com/SonarSource/sonar-dotnet) and [Meziantou.Analyzer](https://github.com/meziantou/Meziantou.Analyzer), the analysers of the build.
+- [Lavalink](https://github.com/lavalink-devs/Lavalink), the server that plays the audio, and its client [Lavalink4NET](https://github.com/angelobreuer/Lavalink4NET).
+- [PostgreSQL](https://www.postgresql.org/) with [Entity Framework Core](https://github.com/dotnet/efcore), the database.
+- [Docker](https://www.docker.com/), which runs the bot and its services.
+
+[Directory.Packages.props](https://github.com/Sella-GH/AzzyBot/blob/main/Directory.Packages.props) lists every package.
 
 ## Licence
 
