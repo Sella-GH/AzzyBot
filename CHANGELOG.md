@@ -45,6 +45,7 @@
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
 - The outage message of an instance says when the bot does not connect to it because its address is not public
+- The bot does not start when `AllowedPrivateHosts` is a single name without square brackets, instead of ignoring it
 
 ## 2.11.2 - 2026-12-28
 ### Before you update

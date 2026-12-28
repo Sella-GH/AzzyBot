@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.CronJobs.AzuraCast;
@@ -11,6 +13,7 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
+using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Services.General;
 
@@ -41,6 +44,16 @@ public sealed class IServiceCollectionExtensionsTests
         builder.Configuration.AddInMemoryCollection(settings);
 
         return builder;
+    }
+
+    private static IHost CreateHostWithAllowedPrivateHosts(string json)
+    {
+        HostApplicationBuilder builder = CreateBuilder(ValidSettings());
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes($$$"""{"AzzyBotSettings":{"AllowedPrivateHosts":{{{json}}}}}"""));
+        builder.Configuration.AddJsonStream(stream);
+        builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false);
+
+        return builder.Build();
     }
 
     private static NeverStartedHost CreateHost(Dictionary<string, string?> settings)
@@ -109,6 +122,30 @@ public sealed class IServiceCollectionExtensionsTests
 
         Assert.NotNull(PrivateHostException.Find(exception));
         Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, client.DefaultVersionPolicy);
+    }
+
+    [Theory]
+    [InlineData("[]", 0)]
+    [InlineData("""["azuracast.lan", "192.168.1.10"]""", 2)]
+    public void TheAllowedPrivateHostsAreReadFromAList(string json, int expected)
+    {
+        using IHost host = CreateHostWithAllowedPrivateHosts(json);
+
+        AzzyBotSettings settings = host.Services.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
+
+        Assert.Equal(expected, settings.AllowedPrivateHosts.Count);
+    }
+
+    [Fact]
+    public void AnAllowedPrivateHostWithoutBracketsIsRefused()
+    {
+        using IHost host = CreateHostWithAllowedPrivateHosts("""
+            "azuracast.lan"
+            """);
+
+        OptionsValidationException exception = Assert.Throws<OptionsValidationException>(() => host.Services.GetRequiredService<IOptions<AzzyBotSettings>>().Value);
+
+        Assert.Equal("""AllowedPrivateHosts is a list, so put its entries in square brackets, like ["azuracast.lan"].""", Assert.Single(exception.Failures));
     }
 
     [Fact]

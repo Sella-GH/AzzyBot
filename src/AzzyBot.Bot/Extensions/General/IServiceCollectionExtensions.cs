@@ -34,6 +34,7 @@ using DSharpPlus.Interactivity.Extensions;
 
 using Lavalink4NET.Extensions;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -163,6 +164,8 @@ public static class IServiceCollectionExtensions
         {
             services.AddOptionsWithValidateOnStart<AzzyBotSettings>()
                 .Validate<AzzyBotSettingsValidator>()
+                // A single value binds to an empty list without a word, so the hosts that the operator names would be refused.
+                .Validate<IConfiguration>(static (_, configuration) => string.IsNullOrEmpty(configuration[ConfigurationPath.Combine(nameof(AzzyBotSettings), nameof(AzzyBotSettings.AllowedPrivateHosts))]), $"""{nameof(AzzyBotSettings.AllowedPrivateHosts)} is a list, so put its entries in square brackets, like ["azuracast.lan"].""")
                 .BindConfiguration(nameof(AzzyBotSettings))
                 .Configure(settings =>
                 {
