@@ -4,7 +4,7 @@ type: reference
 summary: This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds.
 audience: [agent, human]
 covers: [Directory.Packages.props, Shared.Build.*, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml, .config/dotnet-tools.json]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 

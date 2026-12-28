@@ -4,7 +4,7 @@ type: reference
 summary: Where the container images of the bot are published, which tags they get, what the image workflows and the weekly build do and what keeps an older release from moving a tag back.
 audience: [agent, human]
 covers: [.github/workflows/images.yml, .github/workflows/images-weekly.yml, .github/workflows/images-build.yml, .github/workflows/images-publish.yml, .github/actions/refuse-older-release/action.yml, .github/actions/build-metadata/action.yml, ubuntu.Dockerfile, alpine.Dockerfile]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 

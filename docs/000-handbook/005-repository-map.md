@@ -4,7 +4,7 @@ type: reference
 summary: What each folder and key file of AzzyBot holds, what to read for the tasks that only this project has, and which file or document owns each fact of the project.
 audience: [agent, human]
 covers: [AzzyBot.slnx]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
