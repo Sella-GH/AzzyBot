@@ -36,6 +36,7 @@ The images and the archive are built before the tag, and the release stays a dra
 
 - The owner has decided this release ([reviews and merges](../000-handbook/010-working-rules.md#reviews-and-merges)).
 - The environment `docker-hub` holds the secrets of [the CI page](005-ci.md#stored-secrets).
+- A release that starts while [the weekly build](045-images.md#the-weekly-build) runs waits until it ends, because both move the same image tags.
 
 ## Cut a release branch
 

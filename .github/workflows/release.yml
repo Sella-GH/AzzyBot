@@ -16,6 +16,7 @@ cache-mode: none
 
 # One release at a time, because which one is the newest depends on the tags of the others
 concurrency:
+  # workflow-form: allow-group - images-weekly.yml moves the same image tags, so a run of one waits for a run of the other
   group: release
   cancel-in-progress: false
   queue: max
