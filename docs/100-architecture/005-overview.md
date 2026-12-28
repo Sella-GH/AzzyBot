@@ -98,7 +98,7 @@ The connection settings are in the section `DatabaseSettings`, with an optional 
 `UseSsl` switches the TLS settings on, and `SslMode` is `Prefer` by default.
 This mode connects without encryption when the server offers none and never checks the certificate, so it fits a database on the same machine.
 `Require` or `VerifyFull` fit every other one.
-[Change the database](../300-guides/005-change-the-database.md) says how the schema changes.
+[Change the database](../200-development/025-change-the-database.md) says how the schema changes.
 
 ## Music through Lavalink
 
@@ -169,5 +169,5 @@ The settings are in [Directory.Build.props](../../Directory.Build.props), [Share
 ## Related
 
 - [Set up](../200-development/005-setup.md)
-- [Add a command](../300-guides/015-add-a-command.md)
-- [Change the database](../300-guides/005-change-the-database.md)
+- [Add a command](../200-development/035-add-a-command.md)
+- [Change the database](../200-development/025-change-the-database.md)

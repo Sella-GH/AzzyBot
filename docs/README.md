@@ -70,13 +70,13 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Set up a development machine](200-development/005-setup.md) | Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker. |
 | [Build the documentation site](200-development/010-documentation-site.md) | Build the DocFX site from docs/site/ and the guides on this machine, and view it in a browser before a change is merged. |
 | [Build and test](200-development/015-build-and-test.md) | The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
+| [Change the database](200-development/025-change-the-database.md) | Change an entity of the bot, write its migration with the tool of Entity Framework Core and check that existing data survives. |
+| [Add a command](200-development/035-add-a-command.md) | Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date. |
 
 ## Guides
 
 | Document | Summary |
 |---|---|
-| [Change the database](300-guides/005-change-the-database.md) | Change an entity of the bot, write its migration with the tool of Entity Framework Core and check that existing data survives. |
-| [Add a command](300-guides/015-add-a-command.md) | Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date. |
 
 ## Reference
 
