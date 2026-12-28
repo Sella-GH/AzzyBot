@@ -61,6 +61,9 @@
 - `player play` and `player play-mount` play at the volume that you choose, and at the saved one when you choose none
 - The log no longer shows an error when the bot connects to Lavalink 4.3.0
 - The suggestions of an option that depends on a station stay empty until you choose the station
+- `core force-channel-permissions-check` checks the server where you run it. Until now it checked the home server of the bot
+- `player streaming-nowplaying-embed` is only for administrators of the server, the instance admins, and the admins and DJs of a station of the server
+- The messages about the legal terms name the command `/legals accept-legals` correctly
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
 - The outage message of an instance says when the bot does not connect to it because its address is not public

@@ -17,6 +17,7 @@ namespace AzzyBot.Bot.Tests.Commands;
 
 public sealed class CommandCheckTests
 {
+    private const string NowPlayingEmbedCommand = "player streaming-nowplaying-embed";
     private static readonly string[] GroupsForAdministratorsOrDjs = ["azuracast", "config", "dj"];
 
     /// <summary>
@@ -29,7 +30,7 @@ public sealed class CommandCheckTests
     /// RequirePermissions is none of these checks, because it does not look at the user of a slash command.
     /// </summary>
     private static bool ChecksTheUserWhenItRuns(Command command)
-        => command.Attributes.Any(static a => a is DiscordAdministratorCheckAttribute or AzuraCastDiscordPermissionCheckAttribute or RequireApplicationOwnerAttribute);
+        => command.Attributes.Any(static a => a is DiscordAdministratorCheckAttribute or AzuraCastDiscordPermissionCheckAttribute or StationRoleOrAdministratorCheckAttribute or RequireApplicationOwnerAttribute);
 
     /// <summary>
     /// A server that opens one of these groups to a role in Discord opens every command of the group.
@@ -43,11 +44,11 @@ public sealed class CommandCheckTests
     [Fact]
     public void EveryCommandThatIsNotForEveryoneChecksTheUserWhenItRuns()
     {
-        IReadOnlyList<Command> commands = [.. CommandTree.ReadCommands().Where(static c => IsForAdministrators(c) || IsOfAGroupForAdministratorsOrDjs(c))];
+        IReadOnlyList<Command> commands = [.. CommandTree.ReadCommands().Where(static c => IsForAdministrators(c) || IsOfAGroupForAdministratorsOrDjs(c) || string.Equals(c.FullName, NowPlayingEmbedCommand, StringComparison.Ordinal))];
 
         IEnumerable<string> withoutCheck = commands.Where(static c => !ChecksTheUserWhenItRuns(c)).Select(static c => c.FullName);
 
-        Assert.NotEmpty(commands);
+        Assert.Contains(NowPlayingEmbedCommand, commands.Select(static c => c.FullName), StringComparer.Ordinal);
         Assert.Empty(withoutCheck);
     }
 

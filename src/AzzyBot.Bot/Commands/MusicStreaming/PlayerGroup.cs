@@ -500,6 +500,7 @@ public sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServic
 
     [Command("streaming-nowplaying-embed")]
     [Description("Configure the channel where the now playing embed should be sent. Leave empty to remove it.")]
+    [StationRoleOrAdministratorCheck]
     public ValueTask StreamingNowPlayingEmbedAsync
     (
         SlashCommandContext context,

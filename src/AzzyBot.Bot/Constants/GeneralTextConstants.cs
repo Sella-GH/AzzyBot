@@ -41,7 +41,7 @@ public static class GeneralTextConstants
     public const string FileNotFound = "Are you sure you uploaded a file with your command?";
     public const string FileTooBig = "The file is too big. Please upload a file smaller than 50MB.";
     public const string GuildIdInvalid = "This server ID is invalid.";
-    public const string GuildJoinLegals = "Before you're able to use me, you have to accept my legal conditions.\n\nPlease use the command `/legal accept-legals` for this.\nAfter this the whole functionality will be unlocked.\n\nIf you need more help about setting me up, please consult the following help page:";
+    public const string GuildJoinLegals = "Before you're able to use me, you have to accept my legal conditions.\n\nPlease use the command `/legals accept-legals` for this.\nAfter this the whole functionality will be unlocked.\n\nIf you need more help about setting me up, please consult the following help page:";
     public const string GuildNotFound = "This server does not exist in the database yet.";
     public const string HlsNotAvailable = "This station does not support HLS streaming.";
     public const string InstanceNotFound = "AzuraCast is not set up for this server.";
@@ -51,7 +51,7 @@ public static class GeneralTextConstants
     public const string LegalsAccepted = "Thank you for accepting the terms! Now you have to set my settings through `/config modify-core`.\nBe aware that only administrators are able to execute this command right now.";
     public const string LegalsInformation = "Please accept the following two legal agreements to use me in your server:\n\n1. **[Privacy Policy](%PP%)**\n2. **[Terms Of Service](%TOS%)**";
     public const string LegalsNotAccepted = "You have to accept the legal conditions first before you're able to use me!";
-    public const string LegalsReset = "Attention!\n\nThe associated legal agreements (Privacy Policy & Terms Of Service) have changed. Please accept them again if you wish to continue your usage of the bot. Use the command `/legal accept-legals` for this.\n\nIf you do not accept you're unable to use the bot in your server anymore.";
+    public const string LegalsReset = "Attention!\n\nThe associated legal agreements (Privacy Policy & Terms Of Service) have changed. Please accept them again if you wish to continue your usage of the bot. Use the command `/legals accept-legals` for this.\n\nIf you do not accept you're unable to use the bot in your server anymore.";
     public const string LogNotFound = "This log does not exist.";
     public const string MessageSentToAll = "Your message has been sent to all servers.";
     public const string MountPointNotFound = "This mount point does not exist.";
@@ -63,7 +63,7 @@ public static class GeneralTextConstants
     public const string ReminderConfig = "- Core settings have not been set up.";
     public const string ReminderConfigFix = "Please use the command `/config modify-core` for this.";
     public const string ReminderLegals = "- Legal conditions have not been accepted.";
-    public const string ReminderLegalsFix = "Please use the command `/legal accept-legals` for this.";
+    public const string ReminderLegalsFix = "Please use the command `/legals accept-legals` for this.";
     public const string ReminderForceLeaveAnnouncement = "I will leave this server now because the following conditions have not been met:";
     public const string ReminderForceLeaveEnd = "If you want to use me in the future, you have to add me to your server and then set me up correctly.";
     public const string ReminderForceLeaveThreat = "If you do not comply with this request within {%TIMEFRAME%} I will be forced to leave your server.";
@@ -74,6 +74,7 @@ public static class GeneralTextConstants
     public const string StationLogEmpty = "This station log is empty and cannot be viewed.";
     public const string StationNotFound = "This station does not exist.";
     public const string StationOffline = "This station is currently offline.";
+    public const string StationRoleOrAdministratorRequired = "You don't have the required permissions to execute this command!\nYou need the admin or DJ role of a station, the admin role of the AzuraCast instance, or the Discord permission Administrator.";
     public const string StationUsersDisconnected = "All users have been disconnected from the station.";
     public const string StreamProviderNotFound = "This stream provider does not exist.";
     public const string SystemLogEmpty = "This system log is empty and cannot be viewed.";

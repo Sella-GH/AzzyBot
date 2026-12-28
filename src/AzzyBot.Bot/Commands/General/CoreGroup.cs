@@ -42,21 +42,22 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     private readonly IDbActions _dbActions = dbActions;
 
     [Command("force-channel-permissions-check")]
-    [Description("Forces a check of the permissions for the bot in the necessary channel.")]
+    [Description("Forces a check of the permissions of the bot in the channels that it uses on this server.")]
     [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
     [DiscordAdministratorCheck]
     public ValueTask ForceChannelPermissionsCheckAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
-        return ForceChannelPermissionsCheckCoreAsync(context);
+        return ForceChannelPermissionsCheckCoreAsync(context, context.Guild);
     }
 
-    private async ValueTask ForceChannelPermissionsCheckCoreAsync(SlashCommandContext context)
+    private async ValueTask ForceChannelPermissionsCheckCoreAsync(SlashCommandContext context, DiscordGuild discordGuild)
     {
         _logger.CommandRequested(nameof(ForceChannelPermissionsCheckAsync), context.User.Username);
 
-        GuildEntity? guild = await _dbActions.ReadGuildAsync(_settings.ServerId, GuildIncludes.Everything);
+        GuildEntity? guild = await _dbActions.ReadGuildAsync(discordGuild.Id, GuildIncludes.Everything);
         if (guild is null)
         {
             await context.RespondAsync(GeneralTextConstants.GuildNotFound);
@@ -64,7 +65,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
         }
 
         _cronJobManager.RunAzzyBotCheckPermissionsJob(guild);
-        await context.EditResponseAsync("I initiated a check of the permissions for the bot, please wait a little for the result.");
+        await context.EditResponseAsync("I initiated a check of my permissions on this server. Its owner gets a message if one is missing.");
     }
 
     [Command("help")]
