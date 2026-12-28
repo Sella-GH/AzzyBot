@@ -21,7 +21,7 @@ public sealed class AzuraCastApiServiceTests
 
     private static AzuraCastApiService CreateService(FakeHttpMessageHandler handler)
     {
-        WebRequestService webService = new(new FakeHttpClientFactory(handler), new FakeLogger<WebRequestService>(), TimeProvider.System);
+        WebRequestService webService = new(new FakeHttpClientFactory(handler), new FakeLogger<WebRequestService>(), TimeProvider.System, DispatchProxy.Create<IPrivateHostGuard, FakeUnusedService>());
 
         return new(new FakeLogger<AzuraCastApiService>(), DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), webService, TimeProvider.System);
     }

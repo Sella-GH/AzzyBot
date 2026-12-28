@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net.Http;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.CronJobs.AzuraCast;
@@ -10,6 +11,7 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
+using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Services.General;
 
 using Microsoft.Extensions.Configuration;
@@ -41,9 +43,9 @@ public sealed class IServiceCollectionExtensionsTests
         return builder;
     }
 
-    private static NeverStartedHost CreateHost()
+    private static NeverStartedHost CreateHost(Dictionary<string, string?> settings)
     {
-        HostApplicationBuilder builder = CreateBuilder(ValidSettings());
+        HostApplicationBuilder builder = CreateBuilder(settings);
         builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false);
         builder.Services.AzzyBotServices(usesFastSchedule: false);
 
@@ -88,10 +90,25 @@ public sealed class IServiceCollectionExtensionsTests
             typeof(LogfileCleaningJob),
             typeof(MusicStreamingPersistentNowPlayingJob)
         ];
-        using NeverStartedHost host = CreateHost();
+        using NeverStartedHost host = CreateHost(ValidSettings());
         await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
 
         Assert.All(services, service => Assert.NotNull(scope.ServiceProvider.GetService(service)));
+    }
+
+    [Fact]
+    public async Task TheHttpClientRefusesAPrivateAddressAsync()
+    {
+        // Without a notification channel the refusal is only logged, so nothing is sent to Discord.
+        Dictionary<string, string?> settings = ValidSettings();
+        settings["AzzyBotSettings:NotificationChannelId"] = "0";
+        using NeverStartedHost host = CreateHost(settings);
+        using HttpClient client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(SoftwareSharedUtils.GetAppName);
+
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(async () => await client.GetAsync(new Uri("http://127.0.0.1:9/"), TestContext.Current.CancellationToken));
+
+        Assert.NotNull(PrivateHostException.Find(exception));
+        Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, client.DefaultVersionPolicy);
     }
 
     [Fact]

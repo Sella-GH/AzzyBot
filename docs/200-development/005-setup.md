@@ -65,6 +65,7 @@ Set these values:
 | `BotToken` | The token of your Discord application |
 | `ServerId` | The id of your home server |
 | `ErrorChannelId`, `NotificationChannelId` | Ids of channels on that server |
+| `AllowedPrivateHosts` | Only for an AzuraCast instance whose address is not public: a list of host names or IP addresses, such as `["localhost"]` |
 | `EncryptionKey` | Exactly 32 letters, digits or signs of ASCII, under which the bot encrypts the stored AzuraCast values |
 | `Password` under `DatabaseSettings` | The password that you gave the database container |
 

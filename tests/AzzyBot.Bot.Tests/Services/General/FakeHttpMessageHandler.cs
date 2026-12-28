@@ -13,6 +13,7 @@ public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) 
 {
     private readonly Queue<FakeResponse> _responses = new(responses);
 
+    public HttpRequestMessage? LastRequest { get; private set; }
     public int RequestCount { get; private set; }
 
     /// <summary>
@@ -24,6 +25,7 @@ public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) 
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        LastRequest = request;
         RequestCount++;
         Addresses.Add($"{request.RequestUri?.AbsoluteUri}");
         if (!_responses.TryDequeue(out FakeResponse? next))

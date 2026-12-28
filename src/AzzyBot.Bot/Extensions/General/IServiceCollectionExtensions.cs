@@ -43,6 +43,7 @@ using NCronJob;
 namespace AzzyBot.Bot.Extensions.General;
 
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "https://github.com/dotnet/sdk/issues/51681")]
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "This is the list of everything that the bot registers (2026-12-28).")]
 public static class IServiceCollectionExtensions
 {
     extension(IServiceCollection services)
@@ -73,16 +74,19 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IDiscordBotServiceHost, DiscordBotServiceHost>().AddHostedService(static s => s.GetRequiredService<IDiscordBotServiceHost>());
             services.AddSingleton<ICoreService, CoreService>();
 
+            services.AddSingleton<IPrivateHostGuard, PrivateHostGuard>();
             services.AddHttpClient(SoftwareSharedUtils.GetAppName, static client =>
             {
                 client.DefaultRequestHeaders.UserAgent.Add(new(SoftwareSharedUtils.GetAppName, SoftwareSharedUtils.GetAppVersion));
-                client.DefaultRequestVersion = HttpVersion.Version11;
-                client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+                // HTTP/3 opens its connections without the ConnectCallback and so without the check of the address.
+                client.DefaultRequestVersion = HttpVersion.Version20;
+                client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
                 client.Timeout = TimeSpan.FromSeconds(30);
             })
-                .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler()
+                .ConfigurePrimaryHttpMessageHandler(static provider => new SocketsHttpHandler()
                 {
                     AutomaticDecompression = DecompressionMethods.All,
+                    ConnectCallback = provider.GetRequiredService<IPrivateHostGuard>().ConnectAsync,
                     ConnectTimeout = TimeSpan.FromSeconds(5),
                     PooledConnectionLifetime = TimeSpan.FromMinutes(5)
                 });

@@ -178,6 +178,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Could not fetch local file content for station {Station} (db: {DatabaseId}) in instance {Instance} in guild {Guild}")]
     public static partial void LocalFileContentNotFound(this ILogger<AzuraCastApiService> logger, int station, int databaseId, int instance, int guild);
 
+    [LoggerMessage(LogLevel.Warning, "Refused to connect to the host {Host}, because it leads to an address that is not public: {Addresses}. If the bot should connect to it, add the IP address to {Setting} in the settings file, or the name if you control its DNS.")]
+    public static partial void PrivateHostRefused(this ILogger<PrivateHostGuard> logger, string host, string addresses, string setting);
+
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
 

@@ -50,6 +50,7 @@ The services are singletons, registered in [IServiceCollectionExtensions.cs](../
 |---|---|
 | [DiscordBotService](../../src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs) | Sends messages, checks channel permissions and reports errors to the error channel |
 | [WebRequestService](../../src/AzzyBot.Bot/Services/General/WebRequestService.cs) | Every HTTP request, with one named client and retries |
+| [PrivateHostGuard](../../src/AzzyBot.Bot/Services/General/PrivateHostGuard.cs) | Refuses a connection to an address that is not public, unless the setting `AllowedPrivateHosts` lists the host |
 | [UpdaterService](../../src/AzzyBot.Bot/Services/General/UpdaterService.cs) | Looks for a newer release of the bot |
 | [CoreService](../../src/AzzyBot.Bot/Services/General/CoreService.cs) | Reminds and then removes servers that do not use the bot |
 | [AzuraCastApiService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastApiService.cs) | The calls of the AzuraCast API |
@@ -138,7 +139,7 @@ The settings are in [Directory.Build.props](../../Directory.Build.props), [Share
 | Globalisation is not invariant | Cultures stay available, so the images hold ICU and set the locale |
 | JSON with source generators, reflection off | The types that are serialised are known at build time |
 | Configuration binding with a source generator | The settings are bound by generated code instead of reflection |
-| `libmsquic` in the images | HTTP/3 needs it, and a request may use a newer HTTP version when the server offers one |
+| Every request asks for HTTP/2 or lower | HTTP/3 opens its connections without the check of the address. The images still hold `libmsquic`, the library of HTTP/3 |
 | Overflow checks | An integer overflow throws instead of giving a wrong value |
 
 ## Constraints
