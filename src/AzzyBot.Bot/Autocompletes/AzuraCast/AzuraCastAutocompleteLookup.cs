@@ -39,7 +39,7 @@ public static class AzuraCastAutocompleteLookup
     }
 
     /// <summary>
-    /// Reads the station with its checks, its instance and the preferences of the instance.
+    /// Reads the station with its instance and the preferences of the instance.
     /// </summary>
     public static Task<AzuraCastStationEntity?> ReadStationAsync(IDbActions dbActions, ILogger logger, ulong guildId, int stationId)
     {
@@ -60,7 +60,7 @@ public static class AzuraCastAutocompleteLookup
 
     private static async Task<AzuraCastStationEntity?> ReadStationCoreAsync(IDbActions dbActions, ILogger logger, ulong guildId, int stationId)
     {
-        AzuraCastStationEntity? station = await dbActions.ReadAzuraCastStationAsync(guildId, stationId, AzuraCastStationIncludes.Checks | AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences);
+        AzuraCastStationEntity? station = await dbActions.ReadAzuraCastStationAsync(guildId, stationId, AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences);
         if (station is null)
             logger.DatabaseAzuraCastStationNotFound(guildId, 0, stationId);
 

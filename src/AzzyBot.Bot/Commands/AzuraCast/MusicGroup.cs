@@ -343,7 +343,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
     {
         _logger.CommandRequested(nameof(SearchSongAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations);
         if (azuraCast is null)
             return;
 
@@ -361,7 +361,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
             return;
         }
 
-        AzuraRequest? songRequest = await FindSongAsync(context, azuraCast, azuraCastStation, stationConfig, baseUrl, apiKey, song);
+        AzuraRequest? songRequest = await FindSongAsync(context, station, stationConfig, baseUrl, apiKey, song);
         if (songRequest is null)
             return;
 
@@ -379,12 +379,12 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         await OfferSongRequestAsync(context, guild.Id, baseUrl, station, songRequest, embed);
     }
 
-    private async Task<AzuraRequest?> FindSongAsync(SlashCommandContext context, AzuraCastEntity azuraCast, AzuraCastStationEntity azuraCastStation, AzuraAdminStationConfig stationConfig, Uri baseUrl, string apiKey, string song)
+    private async Task<AzuraRequest?> FindSongAsync(SlashCommandContext context, int station, AzuraAdminStationConfig stationConfig, Uri baseUrl, string apiKey, string song)
     {
         AzuraRequest? songRequest;
         if (stationConfig.EnableRequests)
         {
-            songRequest = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, azuraCastStation.StationId, song);
+            songRequest = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, song);
             if (songRequest is null)
             {
                 await context.EditResponseAsync(GeneralTextConstants.SongRequestNotFound);
@@ -393,21 +393,7 @@ public sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiService 
         }
         else
         {
-            AzuraSongData? songData;
-            if (azuraCast.IsOnline)
-            {
-                songData = await _azuraCastApi.GetSongInfoAsync(baseUrl, apiKey, azuraCastStation, online: true, songId: song);
-            }
-            else if (azuraCastStation.Checks.FileChanges)
-            {
-                songData = await _azuraCastApi.GetSongInfoAsync(baseUrl, apiKey, azuraCastStation, online: false, songId: song);
-            }
-            else
-            {
-                await context.EditResponseAsync(GeneralTextConstants.SongRequestOffline);
-                return null;
-            }
-
+            AzuraSongData? songData = await _azuraCastApi.GetSongInfoAsync(baseUrl, apiKey, station, songId: song);
             if (songData is null)
             {
                 await context.EditResponseAsync(GeneralTextConstants.SongRequestNotFound);
