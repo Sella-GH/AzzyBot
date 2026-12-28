@@ -2,7 +2,7 @@
 
 AzzyBot is a Discord bot that lets a community manage its [AzuraCast](https://github.com/AzuraCast/AzuraCast) stations and listen to music, without leaving Discord.
 
-[Documentation](https://github.com/Sella-GH/AzzyBot/blob/main/docs/README.md) · [Wiki](https://github.com/Sella-GH/AzzyBot/wiki) · [Report a bug](https://github.com/Sella-GH/AzzyBot/issues/new?template=10-bug-report.yml) ·
+[Documentation](https://github.com/Sella-GH/AzzyBot/blob/main/docs/README.md) · [Guides](https://azzybot.github.sellara.dev) · [Report a bug](https://github.com/Sella-GH/AzzyBot/issues/new?template=10-bug-report.yml) ·
 [Request a feature](https://github.com/Sella-GH/AzzyBot/issues/new?template=20-feature-request.yml) · [Invite AzzyBot](https://discord.com/discovery/applications/1270502179936931840) · [Discord community](https://discord.gg/8j6kRAJ5AY)
 
 [![Downloads](https://img.shields.io/github/downloads/Sella-GH/AzzyBot/total)](https://github.com/Sella-GH/AzzyBot/releases)
@@ -70,7 +70,7 @@ docker compose up -d
 ```
 
 The log of the bot shows the address that invites it to your server.
-The [wiki](https://github.com/Sella-GH/AzzyBot/wiki) explains every step and setting.
+The [guides](https://azzybot.github.sellara.dev) explain every step and setting.
 
 ## Contribute
 

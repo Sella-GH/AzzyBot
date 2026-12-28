@@ -13,7 +13,7 @@ namespace AzzyBot.Bot.Services.AzuraCast;
 
 internal interface IAzuraCastApiService
 {
-    string AzuraCastPermissionsWiki { get; }
+    string AzuraCastPermissionsGuide { get; }
     string FilePath { get; }
     Task CheckForApiPermissionsAsync(AzuraCastEntity azuraCast, CancellationToken cancellationToken = default);
     Task CheckForApiPermissionsAsync(AzuraCastStationEntity station, CancellationToken cancellationToken = default);

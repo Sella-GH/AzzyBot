@@ -148,7 +148,7 @@
     <value>https://github.com/AzuraCast/AzuraCast/blob/stable/CHANGELOG.md</value>
   </data>
   <data name="SetupInstructions" xml:space="preserve">
-    <value>https://github.com/Sella-GH/AzzyBot/wiki/Setup-instructions</value>
+    <value>https://azzybot.github.sellara.dev/guides/set-up-your-server.html</value>
   </data>
   <data name="AzuraCastStableRawUrl" xml:space="preserve">
     <value>https://raw.githubusercontent.com/AzuraCast/AzuraCast/refs/heads/stable/CHANGELOG.md</value>

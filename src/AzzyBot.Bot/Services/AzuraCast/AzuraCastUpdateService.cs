@@ -58,7 +58,7 @@ internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiSe
 
         if (string.IsNullOrEmpty(body))
         {
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative updates** endpoint.\n{_azuraCastApiService.AzuraCastPermissionsWiki}");
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative updates** endpoint.\n{_azuraCastApiService.AzuraCastPermissionsGuide}");
             return;
         }
 
@@ -76,7 +76,7 @@ internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiSe
 
         if (update is null)
         {
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative updates** endpoint.\n{_azuraCastApiService.AzuraCastPermissionsWiki}");
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative updates** endpoint.\n{_azuraCastApiService.AzuraCastPermissionsGuide}");
             return;
         }
 

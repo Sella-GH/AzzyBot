@@ -35,7 +35,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     private readonly IWebRequestService _webService = webService;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    public string AzuraCastPermissionsWiki { get; } = "Please review your [permissions](https://github.com/Sella-GH/AzzyBot/wiki/AzuraCast-API-Key-required-permissions) set.";
+    public string AzuraCastPermissionsGuide { get; } = "Please review your [permissions](https://azzybot.github.sellara.dev/guides/azuracast-api-keys.html) set.";
     public string FilePath { get; } = Path.Join(AppDomain.CurrentDomain.BaseDirectory, "Modules", "AzuraCast", "Files");
 
     private static Dictionary<string, string> CreateHeader(string apiKey)
@@ -101,7 +101,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
             builder.AppendLine(api);
         }
 
-        builder.AppendLine(AzuraCastPermissionsWiki);
+        builder.AppendLine(AzuraCastPermissionsGuide);
 
         await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, builder.ToString());
     }
@@ -145,7 +145,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
             builder.AppendLine(api);
         }
 
-        builder.AppendLine(AzuraCastPermissionsWiki);
+        builder.AppendLine(AzuraCastPermissionsGuide);
 
         await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, builder.ToString());
     }

@@ -5,9 +5,9 @@ contact_links :
     url : https://github.com/Sella-GH/AzzyBot/discussions
     about : "Need help with something that isn't a bug? Ask the community."
 
-  - name : Azzy Wiki
-    url : https://github.com/Sella-GH/AzzyBot/wiki
-    about : "Check out the wiki for a guide on how to prepare and set-up the discord bot."
+  - name : Azzy Guides
+    url : https://azzybot.github.sellara.dev
+    about : "Check out the guides on how to prepare and set up the Discord bot."
 
   - name : Read the documentation
     url : https://github.com/Sella-GH/AzzyBot/blob/main/docs/README.md

@@ -14,6 +14,7 @@
 
 ### General
 - Upgraded to .NET 11
+- The documentation has moved from the GitHub wiki to <https://azzybot.github.sellara.dev>
 - The Docker images are also available on GitHub as `ghcr.io/sella-gh/azzybot`
 - Every release has version tags that you can pin, such as `X.Y.Z`, `X.Y` or `X`, each also with `-alpine`
 - The images of the newest release are built again every week, so its tags hold the latest fixes of their base images

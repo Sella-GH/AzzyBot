@@ -60,7 +60,7 @@ internal sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocompl
             azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, stationId);
             if (azuraStation is null)
             {
-                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({stationId}) endpoint.\n{_azuraCast.AzuraCastPermissionsWiki}"));
+                await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({stationId}) endpoint.\n{_azuraCast.AzuraCastPermissionsGuide}"));
                 return [];
             }
         }
