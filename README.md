@@ -18,6 +18,7 @@ AzzyBot brings your [AzuraCast](https://github.com/AzuraCast/AzuraCast) web radi
 AzzyBot is a Discord bot for communities with a web radio.
 Listeners hear the station in a voice channel and request songs, DJs change what plays, and admins hear about it in Discord when something is wrong with the server.
 Each station has its own roles, so everyone gets the commands that fit.
+Until version 3.0.0 is out, only the admins of the AzuraCast instance can run the commands for the admins and DJs of a station.
 
 The commands for a station need an AzuraCast instance.
 Without one, AzzyBot still plays tracks from SoundCloud in a voice channel, with a queue, a history and a volume for each server.
