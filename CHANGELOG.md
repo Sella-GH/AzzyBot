@@ -44,6 +44,7 @@
 - The address of an instance is treated like an API key when a command is refused or fails: only you see the answer, and the error report says only that it was set
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
+- The outage message of an instance says when the bot does not connect to it because its address is not public
 
 ## 2.11.2 - 2026-12-28
 ### Before you update
