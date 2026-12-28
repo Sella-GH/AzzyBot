@@ -293,16 +293,11 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     public Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context)
     {
-        if (!CheckIfClientIsConnected)
-        {
-            _logger.BotNotConnected();
-            return Task.CompletedTask;
-        }
-
         ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
+        // Discord takes the answer to a command over HTTP, so a shard that reconnects is no reason to leave the user without one.
         return RespondToChecksExceptionCoreAsync(exception, context, context.Guild);
     }
 
@@ -318,7 +313,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             switch (moduleActivatedCheck.ErrorMessage)
             {
                 case ModuleCheckTextConstants.AzuraCastIsNull:
-                    reply = "The AzuraCast module is not activated, you are unable to use commands from it.";
+                    reply = GeneralTextConstants.AzuraCastNotActivated;
                     break;
 
                 case ModuleCheckTextConstants.GuildIsNull:
@@ -354,6 +349,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guild.Id);
+            builder.WithContent(GeneralTextConstants.AzuraCastNotActivated);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
