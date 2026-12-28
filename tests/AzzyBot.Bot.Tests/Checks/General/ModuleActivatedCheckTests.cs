@@ -20,14 +20,18 @@ public sealed class ModuleActivatedCheckTests
     private FakeLookupDbActions Database
         => Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false);
 
-    [Fact]
-    public async Task AModuleAfterTheFirstIsCheckedTooAsync()
+    [Theory]
+    [InlineData(false, true, ModuleCheckTextConstants.LegalsNotAccepted)]
+    [InlineData(true, false, ModuleCheckTextConstants.AzuraCastIsNull)]
+    [InlineData(true, true, null)]
+    public async Task TheFirstModuleThatIsNotReadyGivesTheAnswerAsync(bool areLegalsAccepted, bool hasAzuraCast, string? expected)
     {
-        Database.Guild = new() { LegalsAccepted = true };
+        Database.Guild = new() { LegalsAccepted = areLegalsAccepted };
+        Database.AzuraCast = (hasAzuraCast) ? new() : null;
         ModuleActivatedCheck check = new(new FakeLogger<ModuleActivatedCheck>(), _dbActions);
 
         string? failure = await check.CheckModulesAsync([AzzyModules.LegalTerms, AzzyModules.AzuraCast], 42);
 
-        Assert.Equal(ModuleCheckTextConstants.AzuraCastIsNull, failure);
+        Assert.Equal(expected, failure);
     }
 }
