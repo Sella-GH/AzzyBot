@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+
+using AzzyBot.Bot.Settings.Validators;
 
 namespace AzzyBot.Bot.Settings;
 
@@ -35,6 +38,21 @@ public sealed record AzzyBotSettings
     /// </summary>
     [Range(ulong.MinValue, ulong.MaxValue, ErrorMessage = "A channel id can only contain numbers!")]
     public ulong BotAnnouncementChannelId { get; set; }
+
+    /// <summary>
+    /// The host names and IP addresses to which the bot may connect although their address is not public.
+    /// </summary>
+    /// <remarks>
+    /// The bot looks only at the address to which the name of an AzuraCast instance resolves.
+    /// An instance with a public address needs no entry, also when it runs on the same machine as the bot.
+    /// An entry is needed for a private address, the name of a container and a name that resolves to a private address.
+    /// A listed name counts only for this name and not for its address, and a listed address counts for every name that resolves to it.
+    /// Every administrator of a server with the bot can then enter this host as an AzuraCast instance, with every port.
+    /// When the environment sets a proxy, the bot connects only to the proxy, so it checks the address of the proxy and not the one of the instance.
+    /// The proxy then has to refuse private addresses itself.
+    /// </remarks>
+    [HostList]
+    public IReadOnlyList<string> AllowedPrivateHosts { get; set; } = [];
 
     /// <summary>
     /// The settings file when it gets updated.

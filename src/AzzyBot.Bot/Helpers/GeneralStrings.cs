@@ -21,6 +21,7 @@ public static class GeneralStrings
     public const string ConfigInstanceNewAddressStationKeysDeleted = "The address is new, so I deleted the api keys of your stations. The stations use the administrator api key until you enter new ones with `config modify-azuracast-station`.";
     public const string ConfigInstanceNotificationChannelMissing = "You have to select a notification channel first!";
     public const string ConfigInstanceOutageChannelMissing = "You have to select an outage channel first!";
+    public const string ConfigInstancePrivateHost = "The address of `{HOST}` is not public, so I do not connect to it and nothing was saved. If your AzuraCast installation runs in the same network as the bot, the operator of the bot has to add `{HOST}` to `AllowedPrivateHosts` in the settings file and restart the bot.";
     public const string ConfigInstanceUnreachable = "The provided AzuraCast instance is unreachable. Please check that the API Endpoint `/api/status` does exist and is reachable.\nCheck for this URL as its that what I am trying to reach: {URL}api/status";
     public const string ConfigInstanceUrlMissing = "You have to provide an url to the instance first!";
     public const string ConfigParameterMissing = "You have to provide at least one parameter first!";

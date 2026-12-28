@@ -5,12 +5,14 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Commands.Autocompletes;
 using AzzyBot.Bot.Commands.Checks;
 using AzzyBot.Bot.Commands.Choices;
 using AzzyBot.Bot.Enums;
+using AzzyBot.Bot.Exceptions;
 using AzzyBot.Bot.Helpers;
 using AzzyBot.Bot.Logging;
 using AzzyBot.Bot.Models.AzuraCast;
@@ -42,13 +44,14 @@ namespace AzzyBot.Bot.Commands;
 public sealed class ConfigCommands
 {
     [Command("config"), RequireGuild, RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator]), ModuleActivatedCheck([AzzyModules.LegalTerms])]
-    public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService)
+    public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IPrivateHostGuard privateHostGuard)
     {
         private readonly ILogger<ConfigGroup> _logger = logger;
         private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
         private readonly ICronJobManager _cronJobManager = cronJobManager;
         private readonly IDbActions _dbActions = dbActions;
         private readonly IDiscordBotService _botService = botService;
+        private readonly IPrivateHostGuard _privateHostGuard = privateHostGuard;
 
         [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "This is just a hard check.")]
         [Command("add-azuracast"), Description("Add an AzuraCast instance to your server. This is a requirement to use the features."), AdministratorCheck]
@@ -125,6 +128,7 @@ public sealed class ConfigCommands
 
             Uri sanitizedUri = Misc.SanitizeUri(url);
             AzuraStatusModel? status = null;
+            PrivateHostException? refusal = null;
             try
             {
                 status = await _azuraCastApi.GetInstanceStatusAsync(sanitizedUri);
@@ -133,6 +137,14 @@ public sealed class ConfigCommands
             {
                 // Only log the exceptions here, we want to check if the instance is reachable
                 _logger.WebRequestExpectedFailure(HttpMethod.Get, sanitizedUri, ex.Message);
+                refusal = PrivateHostException.Find(ex);
+            }
+
+            if (refusal is not null)
+            {
+                await context.DeleteResponseAsync();
+                await context.FollowupAsync(GeneralStrings.ConfigInstancePrivateHost.Replace("{HOST}", refusal.Host, StringComparison.OrdinalIgnoreCase), ephemeral: true);
+                return;
             }
 
             if (status is null)
@@ -306,6 +318,14 @@ public sealed class ConfigCommands
                 {
                     await context.DeleteResponseAsync();
                     await context.FollowupAsync(GeneralStrings.ConfigInstanceNewAddressNeedsKey, ephemeral: true);
+                    return;
+                }
+
+                PrivateHostException? refusal = await FindRefusalAsync(url);
+                if (refusal is not null)
+                {
+                    await context.DeleteResponseAsync();
+                    await context.FollowupAsync(GeneralStrings.ConfigInstancePrivateHost.Replace("{HOST}", refusal.Host, StringComparison.OrdinalIgnoreCase), ephemeral: true);
                     return;
                 }
             }
@@ -713,6 +733,25 @@ public sealed class ConfigCommands
             await _dbActions.CreateGuildAsync(context.Guild.Id);
 
             await context.EditResponseAsync(GeneralStrings.ConfigReset);
+        }
+
+        private async Task<PrivateHostException?> FindRefusalAsync(Uri url)
+        {
+            try
+            {
+                await _privateHostGuard.ResolveAsync(url.IdnHost);
+                return null;
+            }
+            catch (PrivateHostException ex)
+            {
+                return ex;
+            }
+            catch (SocketException ex)
+            {
+                // The name has no address at the moment, and the check of the status reports an instance that is down
+                _logger.WebRequestExpectedFailure(HttpMethod.Get, url, ex.Message);
+                return null;
+            }
         }
     }
 

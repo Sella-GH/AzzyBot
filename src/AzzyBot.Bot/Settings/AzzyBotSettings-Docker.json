@@ -3,7 +3,8 @@
     "BotToken": null,
     "ServerId": 0,
     "ErrorChannelId": 0,
-    "NotificationChannelId": 0
+    "NotificationChannelId": 0,
+    "AllowedPrivateHosts": []
   },
   "DatabaseSettings": {
     "EncryptionKey": null,

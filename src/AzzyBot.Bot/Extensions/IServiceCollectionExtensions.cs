@@ -63,13 +63,16 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IDiscordBotServiceHost, DiscordBotServiceHost>().AddHostedService(static s => s.GetRequiredService<IDiscordBotServiceHost>());
             services.AddSingleton<ICoreService, CoreService>();
 
-            services.AddHttpClient(SoftwareStats.GetAppName, static c =>
+            services.AddSingleton<IPrivateHostGuard, PrivateHostGuard>();
+            IHttpClientBuilder httpClient = services.AddHttpClient(SoftwareStats.GetAppName, static c =>
             {
                 c.DefaultRequestHeaders.UserAgent.Add(new(SoftwareStats.GetAppName, SoftwareStats.GetAppVersion));
-                c.DefaultRequestVersion = HttpVersion.Version11;
-                c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+                // HTTP/3 opens its connections without the ConnectCallback and so without the check of the address
+                c.DefaultRequestVersion = HttpVersion.Version20;
+                c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
                 c.Timeout = TimeSpan.FromSeconds(30);
             });
+            httpClient.UseSocketsHttpHandler(static (handler, sp) => handler.ConnectCallback = sp.GetRequiredService<IPrivateHostGuard>().ConnectAsync);
             services.AddSingleton<IWebRequestService, WebRequestService>();
             services.AddSingleton<IUpdaterService, UpdaterService>();
 
