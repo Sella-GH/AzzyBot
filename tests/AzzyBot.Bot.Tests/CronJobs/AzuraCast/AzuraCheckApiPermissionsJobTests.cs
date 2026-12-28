@@ -17,15 +17,15 @@ namespace AzzyBot.Bot.Tests.CronJobs.AzuraCast;
 
 public sealed class AzuraCheckApiPermissionsJobTests
 {
-    private readonly IDbActions _dbActions = DispatchProxy.Create<IDbActions, FakeLookupDbActions>();
+    private readonly IDbActions _mockDbActions = DispatchProxy.Create<IDbActions, FakeLookupDbActions>();
 
     private async Task RunAsync(object parameter)
     {
-        IJobExecutionContext<object?> context = DispatchProxy.Create<IJobExecutionContext<object?>, FakeJobContext>();
-        Assert.IsType<FakeJobContext>(context, exactMatch: false).Parameter = parameter;
-        AzuraCheckApiPermissionsJob job = new(DispatchProxy.Create<IAzuraCastApiService, FakeUnusedService>(), _dbActions, DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), TimeProvider.System);
+        IJobExecutionContext<object?> stubContext = DispatchProxy.Create<IJobExecutionContext<object?>, FakeJobContext>();
+        Assert.IsType<FakeJobContext>(stubContext, exactMatch: false).Parameter = parameter;
+        AzuraCheckApiPermissionsJob job = new(DispatchProxy.Create<IAzuraCastApiService, FakeUnusedService>(), _mockDbActions, DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), TimeProvider.System);
 
-        await job.RunAsync(context, TestContext.Current.CancellationToken);
+        await job.RunAsync(stubContext, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -37,6 +37,6 @@ public sealed class AzuraCheckApiPermissionsJobTests
         await RunAsync(azuraCast);
         await RunAsync(station);
 
-        Assert.Empty(Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false).Reads);
+        Assert.Empty(Assert.IsType<FakeLookupDbActions>(_mockDbActions, exactMatch: false).Reads);
     }
 }

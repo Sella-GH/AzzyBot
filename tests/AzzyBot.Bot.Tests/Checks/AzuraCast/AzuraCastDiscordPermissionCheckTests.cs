@@ -25,7 +25,7 @@ public sealed class AzuraCastDiscordPermissionCheckTests
     private const ulong SecondStationAdmin = 40;
     private const ulong SecondStationDj = 50;
 
-    private readonly IDbActions _dbActions = DispatchProxy.Create<IDbActions, FakeLookupDbActions>();
+    private readonly IDbActions _mockDbActions = DispatchProxy.Create<IDbActions, FakeLookupDbActions>();
 
     private async Task<string?> CheckAsync(AzuraCastDiscordPermission[] permissions, int? stationId, params ulong[] memberRoleIds)
     {
@@ -43,8 +43,8 @@ public sealed class AzuraCastDiscordPermissionCheckTests
         database.Attach(first);
         database.Attach(second);
         database.Attach(withoutDj);
-        Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false).AzuraCast = azuraCast;
-        AzuraCastDiscordPermissionCheck check = new(new FakeLogger<AzuraCastDiscordPermissionCheck>(), _dbActions);
+        Assert.IsType<FakeLookupDbActions>(_mockDbActions, exactMatch: false).AzuraCast = azuraCast;
+        AzuraCastDiscordPermissionCheck check = new(new FakeLogger<AzuraCastDiscordPermissionCheck>(), _mockDbActions);
         HashSet<ulong> roles = [.. memberRoleIds];
 
         return await check.CheckPermissionsAsync(permissions, GuildId, stationId, roles);
@@ -81,7 +81,7 @@ public sealed class AzuraCastDiscordPermissionCheckTests
     {
         await CheckAsync([AzuraCastDiscordPermission.InstanceAdminGroup], stationId: null, InstanceAdmin);
 
-        object?[] read = Assert.Single(Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false).Reads);
+        object?[] read = Assert.Single(Assert.IsType<FakeLookupDbActions>(_mockDbActions, exactMatch: false).Reads);
         Assert.Equal(GuildId, read[0]);
     }
 

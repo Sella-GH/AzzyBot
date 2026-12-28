@@ -32,8 +32,8 @@ public sealed class AzuraCastApiServiceTests
     [Fact]
     public async Task ATextOfAUserStaysOnePartOfTheAddressAsync()
     {
-        using FakeHttpMessageHandler handler = new(Enumerable.Repeat(new FakeResponse(HttpStatusCode.NotFound), 3));
-        AzuraCastApiService service = CreateService(handler);
+        using FakeHttpMessageHandler mockHandler = new(Enumerable.Repeat(new FakeResponse(HttpStatusCode.NotFound), 3));
+        AzuraCastApiService service = CreateService(mockHandler);
         AzuraPlaylist playlist = new() { ShortName = "rock&roll#1" };
 
         await service.GetStationLogAsync(BaseUrl, "key", 7, "../users?all#top");
@@ -46,22 +46,22 @@ public sealed class AzuraCastApiServiceTests
             "https://example.com/api/admin/log/..%2Fusers%3Fall%23top",
             "https://example.com/api/station/7/files/list?searchPhrase=playlist:rock%26roll%231"
         ];
-        Assert.Equal(expected, handler.Addresses);
+        Assert.Equal(expected, mockHandler.Addresses);
     }
 
     [Fact]
     public async Task AnUnknownPlaylistChangesNothingAsync()
     {
         FakeResponse playlists = new(HttpStatusCode.OK) { Content = """[{"id":1,"name":"Rock","is_enabled":true}]""" };
-        using FakeHttpMessageHandler handler = new([playlists]);
-        AzuraCastApiService service = CreateService(handler);
+        using FakeHttpMessageHandler mockHandler = new([playlists]);
+        AzuraCastApiService service = CreateService(mockHandler);
 
         IReadOnlyList<AzuraPlaylistState>? states = await service.SwitchPlaylistsAsync(BaseUrl, "key", 7, 3, removeOld: true);
 
         Assert.NotNull(states);
         Assert.Empty(states);
         string[] expected = ["https://example.com/api/station/7/playlists"];
-        Assert.Equal(expected, handler.Addresses);
+        Assert.Equal(expected, mockHandler.Addresses);
     }
 
     [Fact]
