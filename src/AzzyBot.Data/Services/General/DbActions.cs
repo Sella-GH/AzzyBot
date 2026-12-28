@@ -273,8 +273,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        await dbContext.MusicStreaming.Where(m => m.Guild.UniqueId == guildId).ExecuteDeleteAsync();
-        await dbContext.AzuraCast.Where(a => a.Guild.UniqueId == guildId).ExecuteDeleteAsync();
+        // One statement is all or nothing, and the database deletes what belongs to the server with its row.
         await dbContext.Guilds.Where(g => g.UniqueId == guildId).ExecuteDeleteAsync();
     }
 
@@ -301,18 +300,18 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             currentGuildIds.Add(guild.Id);
         }
 
-        IEnumerable<GuildEntity> existingGuilds = dbContext.Guilds;
-        IEnumerable<GuildEntity> guildsToDelete = [.. existingGuilds.Where(guild => !currentGuildIds.Contains(guild.UniqueId))];
+        List<ulong> removedGuildIds = await dbContext.Guilds
+            .Where(g => !currentGuildIds.Contains(g.UniqueId))
+            .Select(static g => g.UniqueId)
+            .ToListAsync();
 
-        if (!guildsToDelete.Any())
+        if (removedGuildIds.Count is 0)
             return [];
 
-        await dbContext.AzuraCast.Where(a => guildsToDelete.Select(static g => g.UniqueId).Contains(a.Guild.UniqueId)).ExecuteDeleteAsync();
-        await dbContext.Guilds.Where(g => guildsToDelete.Select(static g => g.UniqueId).Contains(g.UniqueId)).ExecuteDeleteAsync();
+        // One statement is all or nothing, and the database deletes what belongs to a server with its row.
+        await dbContext.Guilds.Where(g => removedGuildIds.Contains(g.UniqueId)).ExecuteDeleteAsync();
 
-        return guildsToDelete
-            .Where(guild => !currentGuildIds.Contains(guild.UniqueId))
-            .Select(static guild => guild.UniqueId);
+        return removedGuildIds;
     }
 
     public async Task DeleteMusicStreamingAsync(ulong guildId)
