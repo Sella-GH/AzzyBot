@@ -39,6 +39,7 @@
 - An address that you enter without `http://` or `https://` gets `https://`, also when it holds another address, and an address with another scheme such as `ftp://` is refused
 - The command `azuracast export-playlists` speaks of one playlist when you export one
 - A command that you lack the role for names the role to contact instead of showing `{0}` or not answering at all
+- The `azuracast`, `dj` and `music` commands now say that the AzuraCast module is not activated on a server that has not added AzuraCast
 
 ## 2.11.1 - 2026-06-18
 ### Fixes
