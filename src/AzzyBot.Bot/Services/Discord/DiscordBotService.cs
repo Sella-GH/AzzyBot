@@ -29,7 +29,6 @@ using DSharpPlus;
 using DSharpPlus.Commands.ContextChecks;
 using DSharpPlus.Commands.Exceptions;
 using DSharpPlus.Commands.Processors.SlashCommands;
-using DSharpPlus.Commands.Trees;
 using DSharpPlus.Entities;
 using DSharpPlus.Exceptions;
 
@@ -211,13 +210,22 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         DiscordEmbed embed;
         if (context is not null)
         {
-            DiscordMessage? discordMessage = await AcknowledgeExceptionAsync(context);
+            DiscordMessage? discordMessage = null;
+            try
+            {
+                discordMessage = await AcknowledgeExceptionAsync(context);
+            }
+            catch (DiscordException answerException)
+            {
+                // The report goes to the error channel even when the user gets no answer.
+                _logger.UnableToSendMessage(answerException.ToString());
+            }
+
             string? message = discordMessage?.JumpLink.ToString();
             string guild = $"{context.Guild?.Name} ({context.Guild?.Id})";
             string userMention = $"{context.User.GlobalName} ({context.User.Id})";
             string commandName = context.Command.FullName;
-            Dictionary<string, string> commandOptions = new(context.Command.Parameters.Count, StringComparer.Ordinal);
-            ProcessOptions(context.Arguments, commandOptions);
+            IReadOnlyDictionary<string, string> commandOptions = ErrorReportOptions.Describe(context.Arguments);
 
             AzzyExceptionEmbed values = new()
             {
@@ -329,7 +337,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             }
 
             builder.WithContent(reply);
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -337,7 +345,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (discordAdministratorCheck is not null)
         {
             builder.WithContent(discordAdministratorCheck.ErrorMessage);
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -352,7 +360,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (azuraCastOnlineCheck is not null)
         {
             builder.WithContent($"The AzuraCast instance is currently offline!\nPlease contact <@&{azuraCast.Preferences.InstanceAdminRoleId}>.");
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -360,7 +368,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (azuraCastDiscordPermissionCheck is not null)
         {
             builder.WithContent(AzuraCastPermissionReply.Build(azuraCastDiscordPermissionCheck.ErrorMessage, azuraCast));
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -368,7 +376,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (azuraCastFeatureCheck is not null)
         {
             builder.WithContent($"This feature is not activated on this station! Please inform <@&{azuraCastFeatureCheck.ErrorMessage}>.");
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -378,12 +386,12 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             if (ulong.TryParse(azuraCastDiscordChannelCheck.ErrorMessage, out ulong channelId) && channelId is not 0)
             {
                 builder.WithContent($"This command is only usable in: <#{channelId}>");
-                await context.EditResponseAsync(builder);
+                await AnswerFailureAsync(context, builder);
                 return;
             }
 
             builder.WithContent("This command is unable to use in this channel!");
-            await context.EditResponseAsync(builder);
+            await AnswerFailureAsync(context, builder);
             return;
         }
 
@@ -542,10 +550,39 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             Content = $"An unexpected error occurred. Our team has been notified and is working on a fix.\nJoin our support server for more information: {UriStrings.DiscordSupportServer}"
         };
 
+        return await AnswerFailureAsync(context, builder);
+    }
+
+    /// <summary>
+    /// Answers a command that was refused or that failed, and returns the message when others can open it.
+    /// Discord shows the options of a command above its response, so with a secret among them the response goes and only the user sees the answer.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The state of the response is unknown.</exception>
+    private static async Task<DiscordMessage?> AnswerFailureAsync(SlashCommandContext context, DiscordMessageBuilder builder)
+    {
+        bool hasSecret = ErrorReportOptions.HasSecret(context.Arguments);
+
         switch (context.Interaction.ResponseState)
         {
             case DiscordInteractionResponseState.Unacknowledged:
-                await context.RespondAsync(builder);
+                IDiscordMessageBuilder answer = (hasSecret)
+                    ? new DiscordInteractionResponseBuilder(builder).AsEphemeral()
+                    : builder;
+
+                await context.RespondAsync(answer);
+                return null;
+
+            case DiscordInteractionResponseState.Deferred or DiscordInteractionResponseState.Replied when hasSecret:
+                try
+                {
+                    await context.DeleteResponseAsync();
+                }
+                catch (NotFoundException)
+                {
+                    // The command deleted its response before it failed.
+                }
+
+                await context.FollowupAsync(new DiscordFollowupMessageBuilder(builder).AsEphemeral());
                 return null;
 
             case DiscordInteractionResponseState.Deferred:
@@ -556,22 +593,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
             default:
                 throw new InvalidOperationException("Unknown response state.");
-        }
-    }
-
-    private static void ProcessOptions(IReadOnlyDictionary<CommandParameter, object?> parameters, Dictionary<string, string> commandParameters)
-    {
-        ArgumentNullException.ThrowIfNull(parameters);
-
-        foreach (KeyValuePair<CommandParameter, object?> pair in parameters)
-        {
-            string name = pair.Key.Name;
-            string value = $"{pair.Value}";
-            if (string.IsNullOrEmpty(value))
-                value = "undefined";
-
-            if (!string.IsNullOrEmpty(name) && value is not "0")
-                commandParameters.Add(name, value);
         }
     }
 

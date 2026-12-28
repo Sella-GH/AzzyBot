@@ -64,8 +64,8 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     public ValueTask AddAzuraCastAsync
     (
         SlashCommandContext context,
-        [Description("Set the base Url, an example: https://demo.azuracast.com/")] Uri url,
-        [Description("Add an administrator api key. It's enough when it has the permission to access system information.")] string apiKey,
+        [Description("Set the base Url, an example: https://demo.azuracast.com/")][SecretOption] Uri url,
+        [Description("Add an administrator api key. It's enough when it has the permission to access system information.")][SecretOption] string apiKey,
         [Description("Select the group that has the admin permissions on this instance.")] DiscordRole instanceAdminGroup,
         [Description("Select a channel to get general notifications about your azuracast installation.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel notificationChannel,
         [Description("Select a channel to get notifications when your azuracast installation is down.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel outagesChannel,
@@ -147,7 +147,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         catch (Exception exception)
         {
             // Only log the exceptions here, we want to check if the instance is reachable.
-            _logger.WebRequestExpectedFailure(HttpMethod.Get, sanitizedUri, exception.Message);
+            _logger.NewInstanceStatusFailed(exception.GetType().Name);
         }
 
         if (status is null)
@@ -199,7 +199,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         [Description("Enable or disable the check if server files have been changed. This also enables local file caching.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int fileChanges,
         [Description("Select a channel where users are able to upload their own songs to your station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
         [Description("Enter a custom path where the user uploaded songs are stored. Like /Requests")] string? uploadPath = null,
-        [Description("Enter the api key of the new station. This is optional if the admin one has the permission.")] string? apiKey = null,
+        [Description("Enter the api key of the new station. This is optional if the admin one has the permission.")][SecretOption] string? apiKey = null,
         [Description("Select the group that has the dj permissions on this station.")] DiscordRole? djGroup = null
     )
     {
@@ -316,8 +316,8 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     public ValueTask UpdateAzuraCastAsync
     (
         SlashCommandContext context,
-        [Description("Update the base Url, an example: https://demo.azuracast.com/")] Uri? url = null,
-        [Description("Update the administrator api key. It's enough when it has the permission to access system info.")] string? apiKey = null,
+        [Description("Update the base Url, an example: https://demo.azuracast.com/")][SecretOption] Uri? url = null,
+        [Description("Update the administrator api key. It's enough when it has the permission to access system info.")][SecretOption] string? apiKey = null,
         [Description("Update the group that has the admin permissions on this instance.")] DiscordRole? instanceAdminGroup = null,
         [Description("Update the channel to get general notifications about your azuracast instance.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? notificationsChannel = null,
         [Description("Update the channel to get notifications when your azuracast instance is down.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? outagesChannel = null
@@ -482,7 +482,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         SlashCommandContext context,
         [Description("Choose the station you want to modify.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
         [Description("Modify the station id.")] int? stationId = null,
-        [Description("Modify the api key.")] string? apiKey = null,
+        [Description("Modify the api key.")][SecretOption] string? apiKey = null,
         [Description("Modify the group that has the admin permissions on this station.")] DiscordRole? adminGroup = null,
         [Description("Modify the group that has the dj permissions on this station.")] DiscordRole? djGroup = null,
         [Description("Modify the channel where users are able to upload their own songs to your station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,

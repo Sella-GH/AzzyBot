@@ -49,6 +49,7 @@ private async ValueTask PingCoreAsync(SlashCommandContext context)
   Without such a check, call `context.DeferResponseAsync()` first.
 - Offer fixed values with a class in [Choices](../../src/AzzyBot.Bot/Choices) and values that depend on the server with one in [Autocompletes](../../src/AzzyBot.Bot/Autocompletes).
 - Put a text that several places use into [GeneralTextConstants](../../src/AzzyBot.Bot/Constants/GeneralTextConstants.cs).
+- Give an option that holds a secret, such as a key or the address of an instance, `SecretOption`, so that the error report only says that it was set and the answer to a refused or failed command is private.
 - Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
 
 ### Read the station

@@ -67,6 +67,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Debug, "Setting channelId to 0 because user is not connected to a voice channel")]
     public static partial void UserNotConnectedSetChannelId(this ILogger<MusicStreamingService> logger);
 
+    [LoggerMessage(LogLevel.Debug, "The status request to a new AzuraCast instance failed with {ExceptionName}")]
+    public static partial void NewInstanceStatusFailed(this ILogger<ConfigGroup> logger, string exceptionName);
+
     [LoggerMessage(LogLevel.Debug, "Expected failure of a {Type} request to {Uri} with exception name {ExceptionMessage}")]
     public static partial void WebRequestExpectedFailure(this ILogger logger, HttpMethod type, Uri uri, string exceptionMessage);
 
