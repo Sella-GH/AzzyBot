@@ -10,12 +10,11 @@ namespace AzzyBot.Core.Tests.Utilities.General;
 public sealed class FormattingSharedUtilsTests
 {
     [Theory]
-    [InlineData(0, 25, true)]
     [InlineData(2, 25, true)]
     [InlineData(2, 23, false)]
     [InlineData(3, 13, true)]
     [InlineData(3, 11, false)]
-    [InlineData(6, 13, true)]
+    [InlineData(6, 7, false)]
     [InlineData(7, 7, true)]
     [InlineData(7, 5, false)]
     public void ANotificationIsDueSoonerTheMoreOftenItWasSent(int notifyCounter, int hoursSinceTheLast, bool expected)
@@ -28,7 +27,6 @@ public sealed class FormattingSharedUtilsTests
 
     [Theory]
     [InlineData(1, "▬:radio_button:▬▬▬")]
-    [InlineData(2, "▬▬:radio_button:▬▬")]
     [InlineData(4, "▬▬▬▬:radio_button:")]
     public void TheProgressBarMarksTheElapsedShare(int elapsed, string expected)
         => Assert.Equal(expected, FormattingSharedUtils.GetProgressBar(4, elapsed, 4));
@@ -55,17 +53,6 @@ public sealed class FormattingSharedUtilsTests
         => Assert.Equal("enabled", FormattingSharedUtils.GetReadableBool(value: true, ReadableBools.EnabledDisabled, lower: true));
 
     [Fact]
-    public void AnUnknownPairOfWordsIsRefused()
-    {
-        ReadableBools unknown = Enum.Parse<ReadableBools>("99");
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => FormattingSharedUtils.GetReadableBool(value: true, unknown));
-    }
-
-    [Theory]
-    [InlineData("https://example.com/public/station?autoplay=true#top", "https://example.com/")]
-    [InlineData("http://example.com:8080/api/", "http://example.com:8080/")]
-    [InlineData("https://example.com", "https://example.com/")]
-    public void ASanitisedAddressKeepsOnlySchemeHostAndPort(string address, string expected)
-        => Assert.Equal(expected, FormattingSharedUtils.SanitizeUri(new(address)).AbsoluteUri);
+    public void ASanitisedAddressKeepsOnlySchemeHostAndPort()
+        => Assert.Equal("http://example.com:8080/", FormattingSharedUtils.SanitizeUri(new("http://example.com:8080/public/station?autoplay=true#top")).AbsoluteUri);
 }

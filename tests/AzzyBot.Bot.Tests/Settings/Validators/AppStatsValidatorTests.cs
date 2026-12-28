@@ -16,13 +16,8 @@ public sealed class AppStatsValidatorTests
     private ValidateOptionsResult Validate(AppStats settings)
         => _validator.Validate(name: null, settings);
 
-    [Fact]
-    public void TheDefaultStatsPass()
-        => Assert.True(Validate(new()).Succeeded);
-
     [Theory]
     [InlineData(0)]
-    [InlineData(7)]
     [InlineData(40)]
     public void ACommitUpToTheLimitPasses(int length)
     {

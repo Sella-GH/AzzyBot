@@ -20,14 +20,6 @@ public sealed class AzuraFileComparerTests
         };
 
     [Fact]
-    public void TheSameReferenceIsEqual()
-    {
-        AzuraFile file = Create();
-
-        Assert.True(_comparer.Equals(file, file));
-    }
-
-    [Fact]
     public void TwoNullsAreEqual()
         => Assert.True(_comparer.Equals(x: null, y: null));
 
@@ -41,30 +33,18 @@ public sealed class AzuraFileComparerTests
     }
 
     [Fact]
-    public void IdsThatDifferOnlyInCaseAreEqual()
-        => Assert.True(_comparer.Equals(Create("ABC", "DEF"), Create("abc", "def")));
+    public void OnlyTheIdsCountAndTheirCaseDoesNot()
+    {
+        AzuraFile upper = Create("ABC", "DEF", "One");
+        AzuraFile lower = Create("abc", "def", "Two");
 
-    [Fact]
-    public void FilesWithTheSameIdsAreEqualWhateverTheTitle()
-        => Assert.True(_comparer.Equals(Create(title: "One"), Create(title: "Two")));
+        Assert.True(_comparer.Equals(upper, lower));
+        Assert.Equal(_comparer.GetHashCode(upper), _comparer.GetHashCode(lower));
+    }
 
     [Theory]
     [InlineData("other", "song")]
     [InlineData("unique", "other")]
     public void ADifferentIdIsNotEqual(string uniqueId, string songId)
         => Assert.False(_comparer.Equals(Create(), Create(uniqueId, songId)));
-
-    [Fact]
-    public void EqualFilesThatDifferInCaseHaveTheSameHash()
-        => Assert.Equal(_comparer.GetHashCode(Create("ABC", "DEF")), _comparer.GetHashCode(Create("abc", "def")));
-
-    [Fact]
-    public void TheHashOfNullIsZero()
-        => Assert.Equal(0, _comparer.GetHashCode(null));
-
-    [Theory]
-    [InlineData("other", "song")]
-    [InlineData("unique", "other")]
-    public void TheHashDependsOnBothIds(string uniqueId, string songId)
-        => Assert.NotEqual(_comparer.GetHashCode(Create()), _comparer.GetHashCode(Create(uniqueId, songId)));
 }

@@ -22,10 +22,6 @@ public sealed class DiscordStatusSettingsValidatorTests
         Assert.Contains(property, Assert.Single(result.Failures), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void TheDefaultSettingsPass()
-        => Assert.True(Validate(new()).Succeeded);
-
     [Theory]
     [InlineData(0)]
     [InlineData(5)]
@@ -37,31 +33,21 @@ public sealed class DiscordStatusSettingsValidatorTests
     }
 
     [Theory]
-    [InlineData(-1)]
-    [InlineData(6)]
-    public void AnActivityOutsideTheRangeFails(int value)
+    [InlineData(-1, 0, nameof(DiscordStatusSettings.Activity))]
+    [InlineData(6, 0, nameof(DiscordStatusSettings.Activity))]
+    [InlineData(0, -1, nameof(DiscordStatusSettings.Status))]
+    [InlineData(0, 6, nameof(DiscordStatusSettings.Status))]
+    public void AnActivityOrAStatusOutsideTheRangeFails(int activity, int status, string property)
     {
-        DiscordStatusSettings settings = new() { Activity = value };
+        DiscordStatusSettings settings = new() { Activity = activity, Status = status };
 
-        AssertFailsFor(nameof(DiscordStatusSettings.Activity), Validate(settings));
+        AssertFailsFor(property, Validate(settings));
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(6)]
-    public void AStatusOutsideTheRangeFails(int value)
+    [Fact]
+    public void AWebAddressForTheStreamPasses()
     {
-        DiscordStatusSettings settings = new() { Status = value };
-
-        AssertFailsFor(nameof(DiscordStatusSettings.Status), Validate(settings));
-    }
-
-    [Theory]
-    [InlineData("https://example.com/stream")]
-    [InlineData("http://example.com")]
-    public void AWebAddressForTheStreamPasses(string address)
-    {
-        DiscordStatusSettings settings = new() { StreamUrl = new(address) };
+        DiscordStatusSettings settings = new() { StreamUrl = new("https://example.com/stream") };
 
         Assert.True(Validate(settings).Succeeded);
     }

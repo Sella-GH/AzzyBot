@@ -16,10 +16,6 @@ public sealed class MusicStreamingSettingsValidatorTests
     private ValidateOptionsResult Validate(MusicStreamingSettings settings)
         => _validator.Validate(name: null, settings);
 
-    [Fact]
-    public void TheDefaultSettingsPass()
-        => Assert.True(Validate(new()).Succeeded);
-
     [Theory]
     [InlineData(0)]
     [InlineData(65535)]

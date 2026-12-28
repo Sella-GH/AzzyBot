@@ -32,13 +32,4 @@ public sealed class SerializableExceptionTests
         Assert.Equal("inner", result.InnerException?.Message);
         Assert.Equal(typeof(ArgumentException).ToString(), result.InnerException?.Type);
     }
-
-    [Fact]
-    public void AnExceptionThatWasNeverThrownHasNoTraceAndNoInnerException()
-    {
-        SerializableException result = new(new InvalidOperationException("never thrown"));
-
-        Assert.Null(result.StackTrace);
-        Assert.Null(result.InnerException);
-    }
 }

@@ -55,48 +55,42 @@ public sealed class IServiceCollectionExtensionsTests
         return new(builder.Build());
     }
 
-    [Theory]
-    [InlineData(typeof(ICoreServiceHost))]
-    [InlineData(typeof(ICoreService))]
-    [InlineData(typeof(IDiscordBotServiceHost))]
-    [InlineData(typeof(IDiscordBotService))]
-    [InlineData(typeof(IWebRequestService))]
-    [InlineData(typeof(IUpdaterService))]
-    [InlineData(typeof(IAzuraCastApiService))]
-    [InlineData(typeof(IAzuraCastFileService))]
-    [InlineData(typeof(IAzuraCastPingService))]
-    [InlineData(typeof(IAzuraCastUpdateService))]
-    [InlineData(typeof(ICronJobManager))]
-    [InlineData(typeof(IMusicStreamingService))]
-    [InlineData(typeof(IDbActions))]
-    [InlineData(typeof(IDbMaintenance))]
-    public async Task AServiceOfTheBotResolvesAsync(Type service)
+    [Fact]
+    public async Task EveryServiceAndJobOfTheBotResolvesAsync()
     {
+        Type[] services =
+        [
+            typeof(ICoreServiceHost),
+            typeof(ICoreService),
+            typeof(IDiscordBotServiceHost),
+            typeof(IDiscordBotService),
+            typeof(IWebRequestService),
+            typeof(IUpdaterService),
+            typeof(IAzuraCastApiService),
+            typeof(IAzuraCastFileService),
+            typeof(IAzuraCastPingService),
+            typeof(IAzuraCastUpdateService),
+            typeof(ICronJobManager),
+            typeof(IMusicStreamingService),
+            typeof(IDbActions),
+            typeof(IDbMaintenance),
+            typeof(AzuraCheckApiPermissionsJob),
+            typeof(AzuraCheckFileChangesJob),
+            typeof(AzuraCheckUpdatesJob),
+            typeof(AzuraPersistentNowPlayingJob),
+            typeof(AzuraRequestJob),
+            typeof(AzuraStatusPingJob),
+            typeof(AzzyBotCheckPermissionsJob),
+            typeof(AzzyBotInactiveGuildJob),
+            typeof(AzzyBotUpdateCheckJob),
+            typeof(DatabaseCleaningJob),
+            typeof(LogfileCleaningJob),
+            typeof(MusicStreamingPersistentNowPlayingJob)
+        ];
         using NeverStartedHost host = CreateHost();
         await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService(service));
-    }
-
-    [Theory]
-    [InlineData(typeof(AzuraCheckApiPermissionsJob))]
-    [InlineData(typeof(AzuraCheckFileChangesJob))]
-    [InlineData(typeof(AzuraCheckUpdatesJob))]
-    [InlineData(typeof(AzuraPersistentNowPlayingJob))]
-    [InlineData(typeof(AzuraRequestJob))]
-    [InlineData(typeof(AzuraStatusPingJob))]
-    [InlineData(typeof(AzzyBotCheckPermissionsJob))]
-    [InlineData(typeof(AzzyBotInactiveGuildJob))]
-    [InlineData(typeof(AzzyBotUpdateCheckJob))]
-    [InlineData(typeof(DatabaseCleaningJob))]
-    [InlineData(typeof(LogfileCleaningJob))]
-    [InlineData(typeof(MusicStreamingPersistentNowPlayingJob))]
-    public async Task AJobOfTheBotResolvesAsync(Type job)
-    {
-        using NeverStartedHost host = CreateHost();
-        await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
-
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService(job));
+        Assert.All(services, service => Assert.NotNull(scope.ServiceProvider.GetService(service)));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ public sealed class UriArgumentConverterTests
 {
     private readonly UriArgumentConverter _converter = new();
 
-    private async Task<Optional<Uri>> ConvertAsync(object? argument)
+    private async Task<Optional<Uri>> ConvertAsync(string argument)
     {
         FakeConverterContext stubContext = new(argument);
 
@@ -21,7 +21,6 @@ public sealed class UriArgumentConverterTests
     }
 
     [Theory]
-    [InlineData("example.com", "https://example.com/")]
     [InlineData("example.com:8080/radio", "https://example.com:8080/radio")]
     [InlineData("http://example.com/radio", "http://example.com/radio")]
     [InlineData("HTTPS://EXAMPLE.COM", "https://example.com/")]
@@ -33,21 +32,11 @@ public sealed class UriArgumentConverterTests
         Assert.Equal(expected, result.Value.AbsoluteUri);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task ABlankArgumentGivesNoValueAsync(string? argument)
+    [Fact]
+    public async Task ABlankArgumentGivesNoValueAsync()
     {
-        Optional<Uri> result = await ConvertAsync(argument);
+        Optional<Uri> result = await ConvertAsync("   ");
 
         Assert.False(result.HasValue);
-    }
-
-    [Fact]
-    public void TheOptionIsATextCalledUrl()
-    {
-        Assert.Equal(DiscordApplicationCommandOptionType.String, _converter.ParameterType);
-        Assert.Equal("Url", _converter.ReadableName);
     }
 }

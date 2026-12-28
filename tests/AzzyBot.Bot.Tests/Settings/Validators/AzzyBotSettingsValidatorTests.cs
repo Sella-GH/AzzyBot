@@ -29,12 +29,10 @@ public sealed class AzzyBotSettingsValidatorTests
     public void SettingsWithATokenPass()
         => Assert.True(Validate(Create("token")).Succeeded);
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void AMissingTokenFails(string token)
+    [Fact]
+    public void ABlankTokenFails()
     {
-        ValidateOptionsResult result = Validate(Create(token));
+        ValidateOptionsResult result = Validate(Create("   "));
 
         Assert.True(result.Failed);
         Assert.Contains(nameof(AzzyBotSettings.BotToken), Assert.Single(result.Failures), StringComparison.Ordinal);

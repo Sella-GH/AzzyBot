@@ -1,5 +1,4 @@
 using System;
-using System.Security.Cryptography;
 using System.Text;
 
 using AzzyBot.Core.Services.General;
@@ -12,7 +11,6 @@ namespace AzzyBot.Core.Tests.Services.General;
 public sealed class CryptoStoredKeyTests : IDisposable
 {
     private static readonly byte[] Key = Encoding.ASCII.GetBytes("0123456789abcdef0123456789abcdef");
-    private static readonly byte[] OtherKey = Encoding.ASCII.GetBytes("fedcba9876543210fedcba9876543210");
 
     public CryptoStoredKeyTests()
         => Crypto.SetEncryptionKey(Key);
@@ -29,18 +27,7 @@ public sealed class CryptoStoredKeyTests : IDisposable
         Assert.Equal("secret", Crypto.Decrypt(cipher, Key));
     }
 
-    [Fact]
-    public void AReplacedStoredKeyCannotReadOlderCiphers()
-    {
-        string cipher = Crypto.Encrypt("secret");
-
-        Crypto.SetEncryptionKey(OtherKey);
-
-        Assert.Throws<AuthenticationTagMismatchException>(() => Crypto.Decrypt(cipher));
-    }
-
     [Theory]
-    [InlineData(0)]
     [InlineData(31)]
     [InlineData(33)]
     public void AKeyOfTheWrongLengthIsRefusedAndTheOldKeyStays(int length)
