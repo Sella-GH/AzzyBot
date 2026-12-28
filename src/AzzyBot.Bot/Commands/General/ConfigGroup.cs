@@ -266,7 +266,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         ulong guildId = guild.Id;
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guildId, AzuraCastIncludes.Stations);
+        AzuraCastEntity? azuraCast = await ReadInstanceOrRefuseAsync(context, guildId);
         if (azuraCast is null)
             return;
 
@@ -440,6 +440,22 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await RefuseAsync(context, refusal);
 
         return false;
+    }
+
+    /// <summary>
+    /// Reads the instance with its stations, or refuses the command when it is gone.
+    /// The lookup of the other commands answers in the response, which shows the options here.
+    /// </summary>
+    private async Task<AzuraCastEntity?> ReadInstanceOrRefuseAsync(SlashCommandContext context, ulong guildId)
+    {
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations);
+        if (azuraCast is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(guildId);
+            await RefuseAsync(context, GeneralTextConstants.InstanceNotFound);
+        }
+
+        return azuraCast;
     }
 
     /// <summary>
@@ -653,7 +669,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
     private async Task<bool> RefuseStationNumberAsync(SlashCommandContext context, ulong guildId, DiscordMember member, int newNumber)
     {
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guildId, AzuraCastIncludes.Stations);
+        AzuraCastEntity? azuraCast = await ReadInstanceOrRefuseAsync(context, guildId);
         if (azuraCast is null)
             return true;
 
