@@ -389,6 +389,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
 
     [Command("hardware-stats")]
     [Description("Get the hardware stats of the running server.")]
+    [DiscordAdministratorCheck]
     [AzuraCastOnlineCheck]
     public ValueTask GetHardwareStatsAsync(SlashCommandContext context)
     {

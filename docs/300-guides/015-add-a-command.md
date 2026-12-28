@@ -75,10 +75,13 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
 ### Add the checks
 
 A check is an attribute on the method or on the group.
+The user permissions of `RequirePermissions` only set who sees a slash command at first, so a command for administrators also needs a check that looks at the user when it runs: `DiscordAdministratorCheck`, `AzuraCastDiscordPermissionCheck` or `RequireApplicationOwner`.
+A command of `config` or `azuracast` needs one of them, because these groups are for administrators.
 The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|
+| `DiscordAdministratorCheck` | A member without the Discord permission Administrator on the server | No |
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
 | `AzuraCastDiscordPermissionCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |

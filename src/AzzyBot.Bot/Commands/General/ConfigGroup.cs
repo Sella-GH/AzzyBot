@@ -47,6 +47,7 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A command group holds the commands of one name, and each of them brings the types of its answer (2026-12-28).")]
 public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<ConfigGroup> _logger = logger;
@@ -58,6 +59,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     private readonly IAzuraCastLookupService _lookup = lookup;
 
     [Command("add-azuracast")]
+    [DiscordAdministratorCheck]
     [Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
     public ValueTask AddAzuraCastAsync
     (
@@ -612,6 +614,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     }
 
     [Command("modify-core")]
+    [DiscordAdministratorCheck]
     [Description("Modify the core settings of the bot.")]
     public ValueTask UpdateCoreAsync
     (
@@ -645,6 +648,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     }
 
     [Command("get-settings")]
+    [DiscordAdministratorCheck]
     [Description("Get all configured settings in a direct message.")]
     public ValueTask GetSettingsAsync(SlashCommandContext context)
     {
@@ -757,6 +761,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     }
 
     [Command("reset-settings")]
+    [DiscordAdministratorCheck]
     [Description("Reset all of your settings, you have to reconfigure everything again.")]
     public ValueTask ResetSettingsAsync(SlashCommandContext context)
     {

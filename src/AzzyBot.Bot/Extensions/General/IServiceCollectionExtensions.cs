@@ -238,6 +238,7 @@ public static class IServiceCollectionExtensions
                     extension.AddCheck<AzuraCastDiscordPermissionCheck>();
                     extension.AddCheck<AzuraCastOnlineCheck>();
                     extension.AddCheck<AzuraCastFeatureCheck>();
+                    extension.AddCheck<DiscordAdministratorCheck>();
                     extension.AddCheck<ModuleActivatedCheck>();
 
                     SlashCommandConfiguration slashCommandConfiguration = new()
