@@ -19,7 +19,7 @@ public static class IServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        public void AzzyBotDataServices(DatabaseSettings settings)
+        public void AzzyBotDataServices(DatabaseSettings settings, string contentRootPath)
         {
             ArgumentNullException.ThrowIfNull(settings);
 
@@ -27,7 +27,7 @@ public static class IServiceCollectionExtensions
 
             #region Local Methods
 
-            static string GetConnectionString(string host, int port, string user, string password, string database, bool useSsl, SslMode sslMode, SslNegotiation sslNegotiation, string? sslRootCertificate, string? sslClientCertificate, string? sslClientPassword)
+            static string GetConnectionString(string host, int port, string user, string password, string database, bool useSsl, SslMode sslMode, SslNegotiation sslNegotiation, string? sslRootCertificate, string? sslClientCertificate, string? sslClientPassword, string contentRootPath)
             {
                 NpgsqlConnectionStringBuilder builder = [];
                 builder.Host = host;
@@ -41,12 +41,13 @@ public static class IServiceCollectionExtensions
                     builder.SslMode = sslMode;
                     builder.SslNegotiation = sslNegotiation;
                     const string CertificatesDirectory = "Certificates";
+                    string certificatesPath = Path.GetFullPath(CertificatesDirectory, contentRootPath);
 
                     if (!string.IsNullOrWhiteSpace(sslRootCertificate))
-                        builder.RootCertificate = Path.Combine(CertificatesDirectory, sslRootCertificate);
+                        builder.RootCertificate = Path.GetFullPath(sslRootCertificate, certificatesPath);
 
                     if (!string.IsNullOrWhiteSpace(sslClientCertificate))
-                        builder.SslCertificate = Path.Combine(CertificatesDirectory, sslClientCertificate);
+                        builder.SslCertificate = Path.GetFullPath(sslClientCertificate, certificatesPath);
 
                     if (!string.IsNullOrWhiteSpace(sslClientPassword))
                         builder.SslPassword = Path.Combine(CertificatesDirectory, sslClientPassword);
@@ -57,7 +58,7 @@ public static class IServiceCollectionExtensions
 
             #endregion Local Methods
 
-            string connectionString = GetConnectionString(settings.Host, settings.Port, settings.User, settings.Password, settings.DatabaseName, settings.UseSsl, settings.SslMode, settings.SslNegotiation, settings.SslRootCert, settings.SslCert, settings.SslPassword);
+            string connectionString = GetConnectionString(settings.Host, settings.Port, settings.User, settings.Password, settings.DatabaseName, settings.UseSsl, settings.SslMode, settings.SslNegotiation, settings.SslRootCert, settings.SslCert, settings.SslPassword, contentRootPath);
 #if DEBUG
             services.AddPooledDbContextFactory<AzzyDbContext>(o => o.UseNpgsql(connectionString, o => o.EnableRetryOnFailure().SetPostgresVersion(settings.DatabaseVersion)).EnableSensitiveDataLogging(true));
 #else

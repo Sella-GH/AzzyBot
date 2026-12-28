@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
@@ -18,12 +19,12 @@ public sealed class AzuraCastLookupService(IDbActions dbActions) : IAzuraCastLoo
 {
     private readonly IDbActions _dbActions = dbActions;
 
-    public Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None)
+    public Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(logger);
 
-        return ReadInstanceCoreAsync(context, logger, guildId, includes);
+        return ReadInstanceCoreAsync(context, logger, guildId, includes, cancellationToken);
     }
 
     public Task<AzuraCastStationEntity?> FindStationAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastEntity azuraCast, int stationId)
@@ -35,9 +36,9 @@ public sealed class AzuraCastLookupService(IDbActions dbActions) : IAzuraCastLoo
         return FindStationCoreAsync(context, logger, guildId, azuraCast, stationId);
     }
 
-    private async Task<AzuraCastEntity?> ReadInstanceCoreAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes)
+    private async Task<AzuraCastEntity?> ReadInstanceCoreAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes, CancellationToken cancellationToken)
     {
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, includes | AzuraCastIncludes.Preferences);
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, includes | AzuraCastIncludes.Preferences, cancellationToken);
         if (azuraCast is null)
         {
             logger.DatabaseAzuraCastNotFound(guildId);

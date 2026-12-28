@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,7 +36,6 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
         return RunCoreAsync(context, token);
     }
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     private async Task RunCoreAsync(IJobExecutionContext<AzuraCustomQueueItem?> context, CancellationToken token)
     {
         try
@@ -49,7 +47,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
             if (context.Parameter is not AzuraCustomQueueItem queueItem)
                 return;
 
-            AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, AzuraCastStationIncludes.Instance);
+            AzuraCastStationEntity? station = await _dbActions.ReadAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, AzuraCastStationIncludes.Instance, token);
             if (station is null)
             {
                 _logger.DatabaseAzuraCastStationNotFound(queueItem.GuildId, 0, queueItem.StationId);
@@ -66,12 +64,18 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
 
             try
             {
-                await _apiService.RequestSongAsync(queueItem.BaseUri, queueItem.StationId, queueItem.RequestId);
+                // The queue has given the song away, so from here on a stop would lose it or send it without a record.
+                await _apiService.RequestSongAsync(queueItem.BaseUri, queueItem.StationId, queueItem.RequestId, CancellationToken.None);
                 AzuraCastStationUpdate stationUpdate = new() { UpdateLastRequestTime = true };
-                await _dbActions.UpdateAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, stationUpdate);
-                await _dbActions.CreateAzuraCastStationRequestAsync(queueItem.GuildId, queueItem.StationId, queueItem.SongId);
+                await _dbActions.UpdateAzuraCastStationAsync(queueItem.GuildId, queueItem.StationId, stationUpdate, CancellationToken.None);
+                await _dbActions.CreateAzuraCastStationRequestAsync(queueItem.GuildId, queueItem.StationId, queueItem.SongId, cancellationToken: CancellationToken.None);
 
                 _logger.BackgroundServiceSongRequestFinished(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
+            }
+            catch (OperationCanceledException exception)
+            {
+                // Nothing in this block gets the token of the job, so this is a timeout, also while the bot stops.
+                throw new TimeoutException($"The song request {queueItem.RequestId} timed out.", exception);
             }
             catch (HttpRequestException)
             {
@@ -81,7 +85,7 @@ public sealed class AzuraRequestJob(ILogger<AzuraRequestJob> logger, IAzuraCastA
                 _logger.BackgroundServiceSongRequestRequeued(queueItem.RequestId, station.AzuraCast.GuildId, station.AzuraCastId, station.Id, station.StationId);
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }

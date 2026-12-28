@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
@@ -30,9 +31,9 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync()
+    public async Task<IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild>> CheckUnusedGuildsAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Preferences);
+        IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Preferences, cancellationToken);
         if (guilds.Count is 0)
             return new Dictionary<GuildEntity, AzzyInactiveGuild>();
 
@@ -57,24 +58,26 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             victims.Add(guild, inactiveGuild);
         }
 
-        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync();
+        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync(cancellationToken);
 
         return victims;
     }
 
-    public Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    public Task<int> DeleteUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1, nameof(guilds));
 
-        return DeleteUnusedGuildsCoreAsync(guilds);
+        return DeleteUnusedGuildsCoreAsync(guilds, cancellationToken);
     }
 
-    private async Task<int> DeleteUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    private async Task<int> DeleteUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken)
     {
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             StringBuilder builder = new();
             builder.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
             if (!guild.Value.HasAcceptedLegals)
@@ -111,20 +114,22 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
         return count;
     }
 
-    public Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    public Task<int> NotifyUnusedGuildsAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(guilds);
         ArgumentOutOfRangeException.ThrowIfLessThan(guilds.Count, 1, nameof(guilds));
 
-        return NotifyUnusedGuildsCoreAsync(guilds);
+        return NotifyUnusedGuildsCoreAsync(guilds, cancellationToken);
     }
 
     [SuppressMessage("Style", "IDE0045:Convert to conditional expression", Justification = "We do not nest ternary expressions.")]
-    private async Task<int> NotifyUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
+    private async Task<int> NotifyUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds, CancellationToken cancellationToken)
     {
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             DateTimeOffset leaveDate;
             if (guild.Key.ReminderLeaveDate != DateTimeOffset.MinValue)
             {
@@ -159,7 +164,8 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             }
 
             GuildUpdate guildUpdate = new() { ReminderLeaveDate = leaveDate };
-            await _dbActions.UpdateGuildAsync(guild.Key.UniqueId, guildUpdate);
+            // The server has the date now, and without the record the next run would announce a later one.
+            await _dbActions.UpdateGuildAsync(guild.Key.UniqueId, guildUpdate, CancellationToken.None);
             count++;
         }
 

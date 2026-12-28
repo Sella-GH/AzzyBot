@@ -33,10 +33,10 @@ public sealed class AzuraCastLookupServiceTests
         Database.AzuraCast = stored;
         AzuraCastLookupService lookup = new(_dbActions);
 
-        AzuraCastEntity? azuraCast = await lookup.ReadInstanceAsync(_context, _logger, GuildId, AzuraCastIncludes.Stations);
+        AzuraCastEntity? azuraCast = await lookup.ReadInstanceAsync(_context, _logger, GuildId, AzuraCastIncludes.Stations, TestContext.Current.CancellationToken);
 
         Assert.Same(stored, azuraCast);
-        Assert.Equal([GuildId, AzuraCastIncludes.Stations | AzuraCastIncludes.Preferences], Assert.Single(Database.Reads));
+        Assert.Equal([GuildId, AzuraCastIncludes.Stations | AzuraCastIncludes.Preferences, TestContext.Current.CancellationToken], Assert.Single(Database.Reads));
         Assert.Empty(_context.Answers);
         Assert.Empty(_logger.Collector.GetSnapshot());
     }
@@ -46,7 +46,7 @@ public sealed class AzuraCastLookupServiceTests
     {
         AzuraCastLookupService lookup = new(_dbActions);
 
-        AzuraCastEntity? azuraCast = await lookup.ReadInstanceAsync(_context, _logger, GuildId);
+        AzuraCastEntity? azuraCast = await lookup.ReadInstanceAsync(_context, _logger, GuildId, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(azuraCast);
         Assert.Equal(GeneralTextConstants.InstanceNotFound, Assert.Single(_context.Answers));

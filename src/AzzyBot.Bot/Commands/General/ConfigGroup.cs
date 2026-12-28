@@ -45,6 +45,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AzzyBot.Bot.Commands.General;
 
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A command group holds the commands of one name, and each of them brings the types of its answer (2026-12-28).")]
 [Command("config")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]

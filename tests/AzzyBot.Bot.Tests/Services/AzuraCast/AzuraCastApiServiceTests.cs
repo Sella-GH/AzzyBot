@@ -36,9 +36,9 @@ public sealed class AzuraCastApiServiceTests
         AzuraCastApiService service = CreateService(mockHandler);
         AzuraPlaylist playlist = new() { ShortName = "rock&roll#1" };
 
-        await service.GetStationLogAsync(BaseUrl, "key", 7, "../users?all#top");
-        await service.GetSystemLogAsync(BaseUrl, "key", "../users?all#top");
-        await service.GetSongsInPlaylistAsync(BaseUrl, "key", 7, playlist);
+        await service.GetStationLogAsync(BaseUrl, "key", 7, "../users?all#top", TestContext.Current.CancellationToken);
+        await service.GetSystemLogAsync(BaseUrl, "key", "../users?all#top", TestContext.Current.CancellationToken);
+        await service.GetSongsInPlaylistAsync(BaseUrl, "key", 7, playlist, TestContext.Current.CancellationToken);
 
         string[] expected =
         [
@@ -56,7 +56,7 @@ public sealed class AzuraCastApiServiceTests
         using FakeHttpMessageHandler mockHandler = new([playlists]);
         AzuraCastApiService service = CreateService(mockHandler);
 
-        IReadOnlyList<AzuraPlaylistState>? states = await service.SwitchPlaylistsAsync(BaseUrl, "key", 7, 3, removeOld: true);
+        IReadOnlyList<AzuraPlaylistState>? states = await service.SwitchPlaylistsAsync(BaseUrl, "key", 7, 3, removeOld: true, TestContext.Current.CancellationToken);
 
         Assert.NotNull(states);
         Assert.Empty(states);
@@ -70,7 +70,7 @@ public sealed class AzuraCastApiServiceTests
         using FakeHttpMessageHandler handler = new([new FakeResponse(HttpStatusCode.NotFound)]);
         AzuraCastApiService service = CreateService(handler);
 
-        await Assert.ThrowsAsync<HttpRequestException>(async () => await service.DownloadPlaylistAsync(BaseUrl, "key", 7, 3, "pls", "no-file"));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await service.DownloadPlaylistAsync(BaseUrl, "key", 7, 3, "pls", "no-file", TestContext.Current.CancellationToken));
 
         string[] expected = ["https://example.com/api/station/7/playlist/3/export/pls"];
         Assert.Equal(expected, handler.Addresses);

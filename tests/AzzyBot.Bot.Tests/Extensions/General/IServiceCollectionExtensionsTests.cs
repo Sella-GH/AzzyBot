@@ -14,6 +14,7 @@ using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
 using AzzyBot.Bot.Settings;
+using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Services.General;
 
@@ -26,6 +27,10 @@ using Xunit;
 
 namespace AzzyBot.Bot.Tests.Extensions.General;
 
+/// <summary>
+/// The registration sets the encryption key of the process, which other tests encrypt with, so they do not run at the same time.
+/// </summary>
+[Collection(nameof(Crypto))]
 public sealed class IServiceCollectionExtensionsTests
 {
     private static Dictionary<string, string?> ValidSettings()
@@ -51,7 +56,7 @@ public sealed class IServiceCollectionExtensionsTests
         HostApplicationBuilder builder = CreateBuilder(ValidSettings());
         using MemoryStream stream = new(Encoding.UTF8.GetBytes($$$"""{"AzzyBotSettings":{"AllowedPrivateHosts":{{{json}}}}}"""));
         builder.Configuration.AddJsonStream(stream);
-        builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false);
+        builder.Services.AddAppSettings(builder.Configuration, "AzzyBotSettings.json", isRunningInContainer: false);
 
         return builder.Build();
     }
@@ -59,8 +64,8 @@ public sealed class IServiceCollectionExtensionsTests
     private static NeverStartedHost CreateHost(Dictionary<string, string?> settings)
     {
         HostApplicationBuilder builder = CreateBuilder(settings);
-        builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false);
-        builder.Services.AzzyBotServices(usesFastSchedule: false);
+        AzzyBotSettings botSettings = builder.Services.AddAppSettings(builder.Configuration, "AzzyBotSettings.json", isRunningInContainer: false);
+        builder.Services.AzzyBotServices(builder.Configuration, builder.Environment, botSettings, usesFastSchedule: false);
 
         // Building checks that every constructor finds what it takes. Nothing is started, so nothing uses the network.
         ServiceProviderOptions options = new() { ValidateOnBuild = true, ValidateScopes = true };
@@ -155,7 +160,7 @@ public sealed class IServiceCollectionExtensionsTests
         settings["DatabaseSettings:EncryptionKey"] = "short";
         HostApplicationBuilder builder = CreateBuilder(settings);
 
-        Assert.Throws<OptionsValidationException>(() => builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false));
+        Assert.Throws<OptionsValidationException>(() => builder.Services.AddAppSettings(builder.Configuration, "AzzyBotSettings.json", isRunningInContainer: false));
     }
 
     [Fact]
@@ -165,6 +170,6 @@ public sealed class IServiceCollectionExtensionsTests
         settings["DatabaseSettings:NewEncryptionKey"] = "short";
         HostApplicationBuilder builder = CreateBuilder(settings);
 
-        Assert.Throws<ArgumentException>(() => builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false));
+        Assert.Throws<ArgumentException>(() => builder.Services.AddAppSettings(builder.Configuration, "AzzyBotSettings.json", isRunningInContainer: false));
     }
 }

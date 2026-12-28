@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
+using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Models.AzuraCast;
@@ -27,29 +28,23 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
     private readonly IWebRequestService _webRequest = webRequest;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    public Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false)
+    public Task CheckForAzuraCastUpdatesAsync(AzuraCastEntity azuraCast, bool forced = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
-        return CheckForAzuraCastUpdatesCoreAsync(azuraCast, forced);
+        return CheckForAzuraCastUpdatesCoreAsync(azuraCast, forced, cancellationToken);
     }
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "Which types the request and the message can throw is not settled, so the catch keeps taking what it takes today (2026-12-28).")]
-    private async Task CheckForAzuraCastUpdatesCoreAsync(AzuraCastEntity azuraCast, bool forced)
+    private async Task CheckForAzuraCastUpdatesCoreAsync(AzuraCastEntity azuraCast, bool forced, CancellationToken cancellationToken)
     {
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForInstance(azuraCast);
 
         string? body;
         try
         {
-            body = await _azuraCastApiService.GetUpdatesAsync(baseUrl, apiKey);
-            if (string.IsNullOrEmpty(body))
-            {
-                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative updates** endpoint.\n{_azuraCastApiService.AzuraCastPermissionsWiki}");
-                return;
-            }
+            body = await _azuraCastApiService.GetUpdatesAsync(baseUrl, apiKey, cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or NotSupportedException or FormatException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             // The server is probably down or something, check if user has uptime monitoring enabled.
             // If yes then just exit silently.
@@ -58,6 +53,12 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
 
             // If no we notify the user that something went wrong.
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {exception.Message}");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(body))
+        {
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative updates** endpoint.\n{_azuraCastApiService.AzuraCastPermissionsWiki}");
             return;
         }
 
@@ -82,16 +83,13 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         if (!update.NeedsReleaseUpdate && !update.NeedsRollingUpdate)
         {
             AzuraCastChecksUpdate resetUpdate = new() { UpdateNotificationCounter = 0, UpdateLastUpdateCheck = true };
-            await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, resetUpdate);
+            await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, resetUpdate, cancellationToken);
             return;
         }
 
         AzuraCastChecksEntity checks = azuraCast.Checks;
         if (!forced && !FormattingSharedUtils.CheckUpdateNotification(checks.UpdateNotificationCounter, checks.LastUpdateCheck, _timeProvider.GetUtcNow()))
             return;
-
-        AzuraCastChecksUpdate checksUpdate = new() { UpdateNotificationCounter = checks.UpdateNotificationCounter + 1, UpdateLastUpdateCheck = true };
-        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate);
 
         List<DiscordEmbed> embeds =
         [
@@ -104,7 +102,7 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
             string? onlineChangelog = null;
             if (update.NeedsReleaseUpdate)
             {
-                onlineChangelog = await _webRequest.GetWebAsync(new(UriStrings.AzuraCastStableRawUrl), _updaterService.GitHubHeaders);
+                onlineChangelog = await _webRequest.GetWebAsync(new(UriStrings.AzuraCastStableRawUrl), _updaterService.GitHubHeaders, cancellationToken: cancellationToken);
                 if (!string.IsNullOrEmpty(onlineChangelog))
                     onlineChangelog = onlineChangelog.Split("---")[1];
             }
@@ -113,5 +111,9 @@ public sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiServ
         }
 
         await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, embeds: embeds);
+
+        // Recorded after the message, so that a stop before it does not count as a notification.
+        AzuraCastChecksUpdate checksUpdate = new() { UpdateNotificationCounter = checks.UpdateNotificationCounter + 1, UpdateLastUpdateCheck = true };
+        await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate, CancellationToken.None);
     }
 }

@@ -17,7 +17,7 @@ public sealed class DbActionsTests
         RecordingDatabaseInterceptor database = new();
         DbActions dbActions = new(NullLogger<DbActions>.Instance, new FakeDbContextFactory(database), TimeProvider.System);
 
-        await dbActions.DeleteAzuraCastStationAsync(42, 7);
+        await dbActions.DeleteAzuraCastStationAsync(42, 7, TestContext.Current.CancellationToken);
 
         Assert.Equal([42m, 7], Assert.Single(database.Commands));
     }

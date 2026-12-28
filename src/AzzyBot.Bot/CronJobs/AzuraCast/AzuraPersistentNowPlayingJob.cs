@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,12 +29,11 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
         try
         {
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences | AzuraCastIncludes.Guild);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences | AzuraCastIncludes.Guild, token);
             if (azuraCasts.Count is 0)
                 return;
 
@@ -45,23 +43,23 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             foreach (AzuraCastStationEntity station in stationsToCheck)
             {
                 token.ThrowIfCancellationRequested();
-                await UpdateNowPlayingEmbedAsync(station);
+                await UpdateNowPlayingEmbedAsync(station, token);
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
     }
 
-    private Task UpdateNowPlayingEmbedAsync(AzuraCastStationEntity station)
+    private Task UpdateNowPlayingEmbedAsync(AzuraCastStationEntity station, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(station);
 
-        return UpdateNowPlayingEmbedCoreAsync(station);
+        return UpdateNowPlayingEmbedCoreAsync(station, token);
     }
 
-    private async Task UpdateNowPlayingEmbedCoreAsync(AzuraCastStationEntity station)
+    private async Task UpdateNowPlayingEmbedCoreAsync(AzuraCastStationEntity station, CancellationToken token)
     {
         if (station.Preferences.NowPlayingEmbedChannelId is <= 0)
             return;
@@ -75,7 +73,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
 
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
 
-        AzuraNowPlayingData? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId);
+        AzuraNowPlayingData? nowPlaying = await _apiService.GetNowPlayingAsync(baseUrl, apiKey, station.StationId, cancellationToken: token);
         if (nowPlaying?.IsOnline is not true)
         {
             // Fail-fast: If there's no message to delete, we can skip directly to the end.
@@ -95,7 +93,8 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
             if (messageToDelete is not null)
                 await messageToDelete.DeleteAsync();
 
-            await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: 0);
+            // The message is gone, so a stop does not come between that and the record.
+            await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: 0, cancellationToken: CancellationToken.None);
 
             return;
         }
@@ -122,6 +121,7 @@ public sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPlayi
 
         // This should only be reached if the message does not exist.
         DiscordMessage sentMessage = await channel.SendMessageAsync(embed: embed);
-        await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: sentMessage.Id);
+        // Without the record the message is posted a second time, so a stop does not come between the two.
+        await _dbActions.UpdateAzuraCastStationPreferencesAsync(station.AzuraCast.Guild.UniqueId, station.StationId, nowPlayingEmbedMessageId: sentMessage.Id, cancellationToken: CancellationToken.None);
     }
 }

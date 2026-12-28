@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Dameng.SepEx;
@@ -34,20 +35,20 @@ public static class FileSharedUtils
         return filePath;
     }
 
-    public static Task<string> CreateTemporaryFileAsync(string content, string? fileName = null)
+    public static Task<string> CreateTemporaryFileAsync(string content, string? fileName = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(content);
 
-        return CreateTemporaryFileCoreAsync(content, fileName);
+        return CreateTemporaryFileCoreAsync(content, fileName, cancellationToken);
     }
 
-    private static async Task<string> CreateTemporaryFileCoreAsync(string content, string? fileName)
+    private static async Task<string> CreateTemporaryFileCoreAsync(string content, string? fileName, CancellationToken cancellationToken)
     {
         string temporaryFilePath = (!string.IsNullOrEmpty(fileName))
             ? Path.Combine(Path.GetTempPath(), Path.GetFileName(fileName))
             : Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
-        await File.WriteAllTextAsync(temporaryFilePath, content);
+        await File.WriteAllTextAsync(temporaryFilePath, content, cancellationToken);
 
         return temporaryFilePath;
     }
@@ -80,15 +81,15 @@ public static class FileSharedUtils
         }
     }
 
-    public static Task<string> GetFileContentAsync(string path)
+    public static Task<string> GetFileContentAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        return GetFileContentCoreAsync(path);
+        return GetFileContentCoreAsync(path, cancellationToken);
     }
 
-    private static async Task<string> GetFileContentCoreAsync(string path)
-        => await File.ReadAllTextAsync(path);
+    private static async Task<string> GetFileContentCoreAsync(string path, CancellationToken cancellationToken)
+        => await File.ReadAllTextAsync(path, cancellationToken);
 
     public static IEnumerable<string> GetFilesInDirectory(string path, bool latest = false)
     {
@@ -99,14 +100,14 @@ public static class FileSharedUtils
             : Directory.EnumerateFiles(path).OrderDescending(StringComparer.Ordinal);
     }
 
-    public static Task WriteToFileAsync(string path, string content)
+    public static Task WriteToFileAsync(string path, string content, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(content);
 
-        return WriteToFileCoreAsync(path, content);
+        return WriteToFileCoreAsync(path, content, cancellationToken);
     }
 
-    private static async Task WriteToFileCoreAsync(string path, string content)
-        => await File.WriteAllTextAsync(path, content);
+    private static async Task WriteToFileCoreAsync(string path, string content, CancellationToken cancellationToken)
+        => await File.WriteAllTextAsync(path, content, cancellationToken);
 }

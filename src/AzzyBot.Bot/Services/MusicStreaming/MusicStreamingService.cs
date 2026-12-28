@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Constants;
@@ -38,16 +39,16 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         return (_audioService.Players.TryGetPlayer(guildId, out LavalinkPlayer? player)) ? player : null;
     }
 
-    private Task<LavalinkPlayer?> GetLavalinkPlayerAsync(SlashCommandContext context, bool useDefault = true, bool connectToVoice = false, bool suppressResponse = false, bool ignoreVoice = false)
+    private Task<LavalinkPlayer?> GetLavalinkPlayerAsync(SlashCommandContext context, bool useDefault = true, bool connectToVoice = false, bool suppressResponse = false, bool ignoreVoice = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
         ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
-        return GetLavalinkPlayerCoreAsync(context, context.Guild, context.Member, useDefault, connectToVoice, suppressResponse, ignoreVoice);
+        return GetLavalinkPlayerCoreAsync(context, context.Guild, context.Member, useDefault, connectToVoice, suppressResponse, ignoreVoice, cancellationToken);
     }
 
-    private async Task<LavalinkPlayer?> GetLavalinkPlayerCoreAsync(SlashCommandContext context, DiscordGuild guild, DiscordMember member, bool useDefault, bool connectToVoice, bool suppressResponse, bool ignoreVoice)
+    private async Task<LavalinkPlayer?> GetLavalinkPlayerCoreAsync(SlashCommandContext context, DiscordGuild guild, DiscordMember member, bool useDefault, bool connectToVoice, bool suppressResponse, bool ignoreVoice, CancellationToken cancellationToken)
     {
         if (member.VoiceState is null)
         {
@@ -116,7 +117,7 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
                 SelfDeaf = true
             };
 
-            defaultPlayer = await GetLavalinkDefaultPlayerAsync(guild.Id, channelId.Value, defaultPlayerOptions, in retrieveOptions);
+            defaultPlayer = await GetLavalinkDefaultPlayerAsync(guild.Id, channelId.Value, defaultPlayerOptions, in retrieveOptions, cancellationToken);
             if (defaultPlayer.IsSuccess)
                 return defaultPlayer.Player;
 
@@ -138,7 +139,7 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
                 SelfDeaf = true
             };
 
-            queuedPlayer = await GetLavalinkQueuedPlayerAsync(guild.Id, channelId.Value, queuedPlayerOptions, in retrieveOptions);
+            queuedPlayer = await GetLavalinkQueuedPlayerAsync(guild.Id, channelId.Value, queuedPlayerOptions, in retrieveOptions, cancellationToken);
             if (queuedPlayer.IsSuccess)
                 return queuedPlayer.Player;
 
@@ -151,25 +152,25 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         return null;
     }
 
-    private ValueTask<PlayerResult<LavalinkPlayer>> GetLavalinkDefaultPlayerAsync(ulong guildId, ulong channelId, LavalinkPlayerOptions playerOptions, in PlayerRetrieveOptions retrieveOptions)
+    private ValueTask<PlayerResult<LavalinkPlayer>> GetLavalinkDefaultPlayerAsync(ulong guildId, ulong channelId, LavalinkPlayerOptions playerOptions, in PlayerRetrieveOptions retrieveOptions, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(playerOptions);
 
-        return GetLavalinkDefaultPlayerCoreAsync(guildId, channelId, playerOptions, retrieveOptions);
+        return GetLavalinkDefaultPlayerCoreAsync(guildId, channelId, playerOptions, retrieveOptions, cancellationToken);
     }
 
-    private async ValueTask<PlayerResult<LavalinkPlayer>> GetLavalinkDefaultPlayerCoreAsync(ulong guildId, ulong channelId, LavalinkPlayerOptions playerOptions, PlayerRetrieveOptions retrieveOptions)
-        => await _audioService.Players.RetrieveAsync(guildId, channelId, PlayerFactory.Default, Options.Create(playerOptions), retrieveOptions);
+    private async ValueTask<PlayerResult<LavalinkPlayer>> GetLavalinkDefaultPlayerCoreAsync(ulong guildId, ulong channelId, LavalinkPlayerOptions playerOptions, PlayerRetrieveOptions retrieveOptions, CancellationToken cancellationToken)
+        => await _audioService.Players.RetrieveAsync(guildId, channelId, PlayerFactory.Default, Options.Create(playerOptions), retrieveOptions, cancellationToken);
 
-    private ValueTask<PlayerResult<QueuedLavalinkPlayer>> GetLavalinkQueuedPlayerAsync(ulong guildId, ulong channelId, QueuedLavalinkPlayerOptions playerOptions, in PlayerRetrieveOptions retrieveOptions)
+    private ValueTask<PlayerResult<QueuedLavalinkPlayer>> GetLavalinkQueuedPlayerAsync(ulong guildId, ulong channelId, QueuedLavalinkPlayerOptions playerOptions, in PlayerRetrieveOptions retrieveOptions, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(playerOptions);
 
-        return GetLavalinkQueuedPlayerCoreAsync(guildId, channelId, playerOptions, retrieveOptions);
+        return GetLavalinkQueuedPlayerCoreAsync(guildId, channelId, playerOptions, retrieveOptions, cancellationToken);
     }
 
-    private async ValueTask<PlayerResult<QueuedLavalinkPlayer>> GetLavalinkQueuedPlayerCoreAsync(ulong guildId, ulong channelId, QueuedLavalinkPlayerOptions playerOptions, PlayerRetrieveOptions retrieveOptions)
-        => await _audioService.Players.RetrieveAsync(guildId, channelId, PlayerFactory.Queued, Options.Create(playerOptions), retrieveOptions);
+    private async ValueTask<PlayerResult<QueuedLavalinkPlayer>> GetLavalinkQueuedPlayerCoreAsync(ulong guildId, ulong channelId, QueuedLavalinkPlayerOptions playerOptions, PlayerRetrieveOptions retrieveOptions, CancellationToken cancellationToken)
+        => await _audioService.Players.RetrieveAsync(guildId, channelId, PlayerFactory.Queued, Options.Create(playerOptions), retrieveOptions, cancellationToken);
 
     [SuppressMessage("Style", "IDE0072:Add missing cases", Justification = "Those are not needed.")]
     private static string PostPlayerRetrieveError(PlayerRetrieveStatus status, string? precondition)
@@ -185,17 +186,17 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         };
     }
 
-    public Task<bool> CheckIfPlayedMusicIsStationAsync(SlashCommandContext context, string station)
+    public Task<bool> CheckIfPlayedMusicIsStationAsync(SlashCommandContext context, string station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(station);
 
-        return CheckIfPlayedMusicIsStationCoreAsync(context, station);
+        return CheckIfPlayedMusicIsStationCoreAsync(context, station, cancellationToken);
     }
 
-    private async Task<bool> CheckIfPlayedMusicIsStationCoreAsync(SlashCommandContext context, string station)
+    private async Task<bool> CheckIfPlayedMusicIsStationCoreAsync(SlashCommandContext context, string station, CancellationToken cancellationToken)
     {
-        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, suppressResponse: true, ignoreVoice: true);
+        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, suppressResponse: true, ignoreVoice: true, cancellationToken: cancellationToken);
 
         if (player is null)
             return false;
@@ -226,42 +227,42 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         return (Uri.Compare(playedUri, stationUri, UriComponents.Host, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) is 0) && playedUri.AbsolutePath.StartsWith(stationPath, StringComparison.OrdinalIgnoreCase);
     }
 
-    public Task<bool> ClearQueueAsync(SlashCommandContext context, int position = -1)
+    public Task<bool> ClearQueueAsync(SlashCommandContext context, int position = -1, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return ClearQueueCoreAsync(context, position);
+        return ClearQueueCoreAsync(context, position, cancellationToken);
     }
 
-    private async Task<bool> ClearQueueCoreAsync(SlashCommandContext context, int position)
+    private async Task<bool> ClearQueueCoreAsync(SlashCommandContext context, int position, CancellationToken cancellationToken)
     {
-        if (await GetLavalinkPlayerAsync(context, useDefault: false) is not QueuedLavalinkPlayer player)
+        if (await GetLavalinkPlayerAsync(context, useDefault: false, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return false;
 
         if (position is -1)
         {
-            await player.Queue.ClearAsync();
+            await player.Queue.ClearAsync(cancellationToken);
         }
         else
         {
-            await player.Queue.RemoveAtAsync(position);
+            await player.Queue.RemoveAtAsync(position, cancellationToken);
         }
 
         return true;
     }
 
-    public Task<TimeSpan?> GetCurrentPositionAsync(SlashCommandContext context)
+    public Task<TimeSpan?> GetCurrentPositionAsync(SlashCommandContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return GetCurrentPositionCoreAsync(context);
+        return GetCurrentPositionCoreAsync(context, cancellationToken);
     }
 
-    private async Task<TimeSpan?> GetCurrentPositionCoreAsync(SlashCommandContext context)
+    private async Task<TimeSpan?> GetCurrentPositionCoreAsync(SlashCommandContext context, CancellationToken cancellationToken)
     {
         try
         {
-            return (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true, ignoreVoice: true) is QueuedLavalinkPlayer player)
+            return (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true, ignoreVoice: true, cancellationToken: cancellationToken) is QueuedLavalinkPlayer player)
                ? player.Position?.Position
                : null;
         }
@@ -291,48 +292,48 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         }
     }
 
-    public Task<IEnumerable<ITrackQueueItem>?> HistoryAsync(SlashCommandContext context, bool queue = false)
+    public Task<IEnumerable<ITrackQueueItem>?> HistoryAsync(SlashCommandContext context, bool queue = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return HistoryCoreAsync(context, queue);
+        return HistoryCoreAsync(context, queue, cancellationToken);
     }
 
     [SuppressMessage("Style", "IDE0046:Convert to conditional expression", Justification = "Code style")]
-    private async Task<IEnumerable<ITrackQueueItem>?> HistoryCoreAsync(SlashCommandContext context, bool queue)
+    private async Task<IEnumerable<ITrackQueueItem>?> HistoryCoreAsync(SlashCommandContext context, bool queue, CancellationToken cancellationToken)
     {
-        if (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true, ignoreVoice: true) is not QueuedLavalinkPlayer player)
+        if (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true, ignoreVoice: true, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return [];
 
         return (queue) ? player.Queue : player.Queue.History;
     }
 
-    public Task<bool> JoinChannelAsync(SlashCommandContext context)
+    public Task<bool> JoinChannelAsync(SlashCommandContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return JoinChannelCoreAsync(context);
+        return JoinChannelCoreAsync(context, cancellationToken);
     }
 
-    private async Task<bool> JoinChannelCoreAsync(SlashCommandContext context)
+    private async Task<bool> JoinChannelCoreAsync(SlashCommandContext context, CancellationToken cancellationToken)
     {
-        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, connectToVoice: true);
+        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, connectToVoice: true, cancellationToken: cancellationToken);
 
         return player is not null;
     }
 
-    public Task<LavalinkTrack?> NowPlayingAsync(SlashCommandContext context)
+    public Task<LavalinkTrack?> NowPlayingAsync(SlashCommandContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return NowPlayingCoreAsync(context);
+        return NowPlayingCoreAsync(context, cancellationToken);
     }
 
-    private async Task<LavalinkTrack?> NowPlayingCoreAsync(SlashCommandContext context)
+    private async Task<LavalinkTrack?> NowPlayingCoreAsync(SlashCommandContext context, CancellationToken cancellationToken)
     {
         try
         {
-            return (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true) is QueuedLavalinkPlayer player)
+            return (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true, cancellationToken: cancellationToken) is QueuedLavalinkPlayer player)
                 ? player.CurrentTrack
                 : null;
         }
@@ -359,34 +360,34 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         }
     }
 
-    public Task<bool> PauseAsync(SlashCommandContext context)
+    public Task<bool> PauseAsync(SlashCommandContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return PauseCoreAsync(context);
+        return PauseCoreAsync(context, cancellationToken);
     }
 
-    private async Task<bool> PauseCoreAsync(SlashCommandContext context)
+    private async Task<bool> PauseCoreAsync(SlashCommandContext context, CancellationToken cancellationToken)
     {
-        if (await GetLavalinkPlayerAsync(context, useDefault: false) is not QueuedLavalinkPlayer player)
+        if (await GetLavalinkPlayerAsync(context, useDefault: false, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return false;
 
-        await player.PauseAsync();
+        await player.PauseAsync(cancellationToken);
 
         return true;
     }
 
-    public Task<string?> PlayMusicAsync(SlashCommandContext context, string query, TrackSearchMode searchMode, float volume)
+    public Task<string?> PlayMusicAsync(SlashCommandContext context, string query, TrackSearchMode searchMode, float volume, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
 
-        return PlayMusicCoreAsync(context, query, searchMode, volume);
+        return PlayMusicCoreAsync(context, query, searchMode, volume, cancellationToken);
     }
 
-    private async Task<string?> PlayMusicCoreAsync(SlashCommandContext context, string query, TrackSearchMode searchMode, float volume)
+    private async Task<string?> PlayMusicCoreAsync(SlashCommandContext context, string query, TrackSearchMode searchMode, float volume, CancellationToken cancellationToken)
     {
-        if (await GetLavalinkPlayerAsync(context, useDefault: false, connectToVoice: true) is not QueuedLavalinkPlayer player)
+        if (await GetLavalinkPlayerAsync(context, useDefault: false, connectToVoice: true, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return null;
 
         TrackLoadOptions trackOptions = new()
@@ -396,7 +397,7 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             SearchMode = searchMode
         };
 
-        TrackLoadResult tracks = await _audioService.Tracks.LoadTracksAsync(query, trackOptions);
+        TrackLoadResult tracks = await _audioService.Tracks.LoadTracksAsync(query, trackOptions, cancellationToken: cancellationToken);
         if (!tracks.IsSuccess)
         {
             await context.EditResponseAsync("An error occurred while trying to load the track.\nPlease check if you used the correct url for your selected provider!");
@@ -404,11 +405,11 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         }
 
         if (player.CurrentTrack is null)
-            await player.SetVolumeAsync(volume / 100f);
+            await player.SetVolumeAsync(volume / 100f, cancellationToken);
 
         foreach (LavalinkTrack track in tracks.Tracks)
         {
-            await player.PlayAsync(track, enqueue: true);
+            await player.PlayAsync(track, enqueue: true, cancellationToken: cancellationToken);
         }
 
         return (tracks.Tracks.Length is > 2)
@@ -416,17 +417,17 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             : $"I queued **{tracks.Track.Title}** by **{tracks.Track.Author}**";
     }
 
-    public Task<bool> PlayMountMusicAsync(SlashCommandContext context, string mountPoint, float volume)
+    public Task<bool> PlayMountMusicAsync(SlashCommandContext context, string mountPoint, float volume, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrWhiteSpace(mountPoint);
 
-        return PlayMountMusicCoreAsync(context, mountPoint, volume);
+        return PlayMountMusicCoreAsync(context, mountPoint, volume, cancellationToken);
     }
 
-    private async Task<bool> PlayMountMusicCoreAsync(SlashCommandContext context, string mountPoint, float volume)
+    private async Task<bool> PlayMountMusicCoreAsync(SlashCommandContext context, string mountPoint, float volume, CancellationToken cancellationToken)
     {
-        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, connectToVoice: true);
+        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, connectToVoice: true, cancellationToken: cancellationToken);
         if (player is null)
             return false;
 
@@ -437,7 +438,7 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             SearchMode = TrackSearchMode.None
         };
 
-        LavalinkTrack? track = await _audioService.Tracks.LoadTrackAsync(mountPoint, trackOptions);
+        LavalinkTrack? track = await _audioService.Tracks.LoadTrackAsync(mountPoint, trackOptions, cancellationToken: cancellationToken);
         if (track is null)
         {
             await context.EditResponseAsync("An error occurred while trying to load the track.");
@@ -445,81 +446,81 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
         }
 
         if (player.CurrentTrack is null)
-            await player.SetVolumeAsync(volume / 100f);
+            await player.SetVolumeAsync(volume / 100f, cancellationToken);
 
-        await player.PlayAsync(track);
+        await player.PlayAsync(track, cancellationToken: cancellationToken);
 
         return true;
     }
 
-    public Task<bool> ResumeAsync(SlashCommandContext context)
+    public Task<bool> ResumeAsync(SlashCommandContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return ResumeCoreAsync(context);
+        return ResumeCoreAsync(context, cancellationToken);
     }
 
-    private async Task<bool> ResumeCoreAsync(SlashCommandContext context)
+    private async Task<bool> ResumeCoreAsync(SlashCommandContext context, CancellationToken cancellationToken)
     {
-        if (await GetLavalinkPlayerAsync(context, useDefault: false) is not QueuedLavalinkPlayer player)
+        if (await GetLavalinkPlayerAsync(context, useDefault: false, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return false;
 
-        await player.ResumeAsync();
+        await player.ResumeAsync(cancellationToken);
 
         return true;
     }
 
-    public Task<bool> SetVolumeAsync(SlashCommandContext context, float volume)
+    public Task<bool> SetVolumeAsync(SlashCommandContext context, float volume, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return SetVolumeCoreAsync(context, volume);
+        return SetVolumeCoreAsync(context, volume, cancellationToken);
     }
 
-    private async Task<bool> SetVolumeCoreAsync(SlashCommandContext context, float volume)
+    private async Task<bool> SetVolumeCoreAsync(SlashCommandContext context, float volume, CancellationToken cancellationToken)
     {
-        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context);
+        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, cancellationToken: cancellationToken);
         if (player is null)
             return false;
 
-        await player.SetVolumeAsync(volume / 100f);
+        await player.SetVolumeAsync(volume / 100f, cancellationToken);
 
         return true;
     }
 
-    public Task<bool> SkipSongAsync(SlashCommandContext context, int count = 1)
+    public Task<bool> SkipSongAsync(SlashCommandContext context, int count = 1, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return SkipSongCoreAsync(context, count);
+        return SkipSongCoreAsync(context, count, cancellationToken);
     }
 
-    private async Task<bool> SkipSongCoreAsync(SlashCommandContext context, int count)
+    private async Task<bool> SkipSongCoreAsync(SlashCommandContext context, int count, CancellationToken cancellationToken)
     {
-        if (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true) is not QueuedLavalinkPlayer player)
+        if (await GetLavalinkPlayerAsync(context, useDefault: false, suppressResponse: true, cancellationToken: cancellationToken) is not QueuedLavalinkPlayer player)
             return false;
 
-        await player.SkipAsync(count);
+        await player.SkipAsync(count, cancellationToken);
 
         return true;
     }
 
-    public Task<bool> StopMusicAsync(SlashCommandContext context, bool disconnect = false)
+    public Task<bool> StopMusicAsync(SlashCommandContext context, bool disconnect = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return StopMusicCoreAsync(context, disconnect);
+        return StopMusicCoreAsync(context, disconnect, cancellationToken);
     }
 
-    private async Task<bool> StopMusicCoreAsync(SlashCommandContext context, bool disconnect)
+    private async Task<bool> StopMusicCoreAsync(SlashCommandContext context, bool disconnect, CancellationToken cancellationToken)
     {
-        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context);
+        LavalinkPlayer? player = await GetLavalinkPlayerAsync(context, cancellationToken: cancellationToken);
         if (player is null)
             return false;
 
-        await player.StopAsync();
+        await player.StopAsync(cancellationToken);
         if (disconnect)
-            await player.DisconnectAsync();
+            await player.DisconnectAsync(cancellationToken);
 
         return true;
     }

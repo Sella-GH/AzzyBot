@@ -11,26 +11,30 @@ using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
 using DSharpPlus.Entities;
 
+using Microsoft.Extensions.Hosting;
+
 namespace AzzyBot.Bot.Autocompletes.General;
 
-public sealed class AzzyViewLogsAutocomplete : IAutoCompleteProvider
+public sealed class AzzyViewLogsAutocomplete(IHostEnvironment environment) : IAutoCompleteProvider
 {
+    private readonly string _logsDirectory = Path.GetFullPath("Logs", environment.ContentRootPath);
+
     public ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (string file in FileSharedUtils.GetFilesInDirectory("Logs").OrderDescending(StringComparer.Ordinal))
+        foreach (string file in FileSharedUtils.GetFilesInDirectory(_logsDirectory).OrderDescending(StringComparer.Ordinal))
         {
             if (results.Count is 25)
                 break;
 
-            if (!string.IsNullOrWhiteSpace(search) && !file.Contains(search, StringComparison.OrdinalIgnoreCase))
+            FileInfo fileInfo = new(file);
+            if (!string.IsNullOrWhiteSpace(search) && !fileInfo.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            FileInfo fileInfo = new(file);
-            results.Add(new(string.Create(CultureConstants.UserText, $"{fileInfo.Name} ({double.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), file));
+            results.Add(new(string.Create(CultureConstants.UserText, $"{fileInfo.Name} ({double.Round(fileInfo.Length / (1024.0 * 1024.0), 2, MidpointRounding.ToEven)} MB)"), fileInfo.Name));
         }
 
         return ValueTask.FromResult<IEnumerable<DiscordAutoCompleteChoice>>(results);

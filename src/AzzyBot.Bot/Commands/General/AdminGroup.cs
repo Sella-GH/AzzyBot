@@ -28,6 +28,7 @@ using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
 using DSharpPlus.Entities;
 
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -37,11 +38,12 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequireApplicationOwner]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
-public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider)
+public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, IDiscordBotService botService, IHostEnvironment environment, TimeProvider timeProvider)
 {
     private readonly ILogger<AdminGroup> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDbActions _dbActions = dbActions;
+    private readonly string _logsDirectory = Path.GetFullPath("Logs", environment.ContentRootPath);
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
 
@@ -276,11 +278,12 @@ public sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSetti
         if (!string.IsNullOrWhiteSpace(logfile))
         {
             fileDate = Path.GetFileNameWithoutExtension(logfile).Split("_")[1];
+            logfile = Path.Join(_logsDirectory, Path.GetFileName(logfile));
         }
         else
         {
             fileDate = _timeProvider.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            logfile = FileSharedUtils.GetFilesInDirectory("Logs", latest: true).First();
+            logfile = FileSharedUtils.GetFilesInDirectory(_logsDirectory, latest: true).First();
         }
 
         await using FileStream fileStream = new(logfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);

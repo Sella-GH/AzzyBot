@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -29,12 +28,11 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
     private readonly IMusicStreamingService _musicStreaming = musicStreaming;
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
     public async Task RunAsync(IJobExecutionContext context, CancellationToken token)
     {
         try
         {
-            IReadOnlyList<MusicStreamingEntity> musicStreams = await _dbActions.ReadMusicStreamingAsync(loadGuild: true);
+            IReadOnlyList<MusicStreamingEntity> musicStreams = await _dbActions.ReadMusicStreamingAsync(loadGuild: true, cancellationToken: token);
             if (musicStreams.Count is 0)
                 return;
 
@@ -44,7 +42,7 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
                 await UpdateNowPlayingEmbedAsync(stream);
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
@@ -90,7 +88,8 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
             if (messageToDelete is not null)
                 await messageToDelete.DeleteAsync();
 
-            await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: 0);
+            // The message is gone, so a stop does not come between that and the record.
+            await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: 0, cancellationToken: CancellationToken.None);
 
             return;
         }
@@ -117,6 +116,7 @@ public sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreaming
 
         // This should only be reached if the message does not exist.
         DiscordMessage? sentMessage = await channel.SendMessageAsync(embed: embed);
-        await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: sentMessage.Id);
+        // Without the record the message is posted a second time, so a stop does not come between the two.
+        await _dbActions.UpdateMusicStreamingAsync(stream.Guild.UniqueId, nowPlayingEmbedMessageId: sentMessage.Id, cancellationToken: CancellationToken.None);
     }
 }

@@ -11,6 +11,7 @@ using System.Net.Quic;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Logging.General;
@@ -47,15 +48,15 @@ public sealed class WebRequestService : IWebRequestService
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
 
-    public Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
+    public Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(urls);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(urls.Count, nameof(urls));
 
-        return CheckForApiPermissionsCoreAsync(urls, headers);
+        return CheckForApiPermissionsCoreAsync(urls, headers, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<bool>> CheckForApiPermissionsCoreAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
+    private async Task<IReadOnlyList<bool>> CheckForApiPermissionsCoreAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
     {
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
@@ -70,7 +71,7 @@ public sealed class WebRequestService : IWebRequestService
                 WebRequestOptions options = new() { AcceptJson = true };
                 PrepareRequests(request, headers, options);
 
-                using HttpResponseMessage? response = await client.SendAsync(request);
+                using HttpResponseMessage? response = await client.SendAsync(request, cancellationToken);
                 success = response.IsSuccessStatusCode;
             }
             catch (InvalidOperationException)
@@ -78,7 +79,7 @@ public sealed class WebRequestService : IWebRequestService
                 _logger.WebInvalidUri(url);
                 success = false;
             }
-            catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+            catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
             {
                 _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
                 success = false;
@@ -90,7 +91,7 @@ public sealed class WebRequestService : IWebRequestService
         return results;
     }
 
-    public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
+    public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new();
 
@@ -101,7 +102,7 @@ public sealed class WebRequestService : IWebRequestService
             using HttpRequestMessage request = new(HttpMethod.Delete, uri);
             PrepareRequests(request, headers, options);
 
-            using HttpResponseMessage response = await client.SendAsync(request);
+            using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
                 return;
 
@@ -112,21 +113,21 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Delete, exception.Message, uri);
             throw;
         }
     }
 
-    public async Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
+    public async Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new();
 
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, options);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, options, cancellationToken);
             HttpResponseMessage response = result.Response;
             response.EnsureSuccessStatusCode();
 
@@ -145,9 +146,9 @@ public sealed class WebRequestService : IWebRequestService
                 };
             }
 
-            await using Stream contentStream = await response.Content.ReadAsStreamAsync();
+            await using Stream contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
             await using FileStream fileStream = new(downloadPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            await contentStream.CopyToAsync(fileStream);
+            await contentStream.CopyToAsync(fileStream, cancellationToken);
 
             return downloadPath;
         }
@@ -156,37 +157,37 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
             throw;
         }
     }
 
-    public async Task<AzzyIpAddresses> GetIpAddressesAsync()
+    public async Task<AzzyIpAddresses> GetIpAddressesAsync(CancellationToken cancellationToken = default)
     {
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
-        string[] addresses = await Task.WhenAll(GetIpAddressAsync(client, UriStrings.GetIpv4Uri, "IPv4"), GetIpAddressAsync(client, UriStrings.GetIpv6Uri, "IPv6"));
+        string[] addresses = await Task.WhenAll(GetIpAddressAsync(client, UriStrings.GetIpv4Uri, "IPv4", cancellationToken), GetIpAddressAsync(client, UriStrings.GetIpv6Uri, "IPv6", cancellationToken));
 
         return new(addresses[0], addresses[1]);
     }
 
-    public Task<long> GetPingAsync(Uri uri)
+    public Task<long> GetPingAsync(Uri uri, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(uri);
 
-        return GetPingCoreAsync(uri);
+        return GetPingCoreAsync(uri, cancellationToken);
     }
 
-    private async Task<long> GetPingCoreAsync(Uri uri)
+    private async Task<long> GetPingCoreAsync(Uri uri, CancellationToken cancellationToken)
     {
         try
         {
-            IReadOnlyList<IPAddress> addresses = await _privateHostGuard.ResolveAsync(uri.IdnHost);
+            IReadOnlyList<IPAddress> addresses = await _privateHostGuard.ResolveAsync(uri.IdnHost, cancellationToken);
 
             using Ping ping = new();
-            PingReply reply = await ping.SendPingAsync(addresses[0], TimeSpan.FromMilliseconds(1000));
+            PingReply reply = await ping.SendPingAsync(addresses[0], TimeSpan.FromMilliseconds(1000), cancellationToken: cancellationToken);
 
             return reply.RoundtripTime;
         }
@@ -195,23 +196,23 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception exception) when (exception is PingException or SocketException or HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is PingException or SocketException or HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Get, exception.Message, uri);
             throw;
         }
     }
 
-    public async Task<string?> GetWebAsync(Uri url, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
+    public async Task<string?> GetWebAsync(Uri url, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new();
 
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, options);
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers, options, cancellationToken);
             HttpStatusCode status = result.Response.StatusCode;
-            string responseContent = await result.Response.Content.ReadAsStringAsync();
+            string responseContent = await result.Response.Content.ReadAsStringAsync(cancellationToken);
 
             int statusCode = Convert.ToInt32(status, CultureInfo.InvariantCulture);
             return statusCode switch
@@ -230,7 +231,7 @@ public sealed class WebRequestService : IWebRequestService
         }
         catch (Exception exception)
         {
-            if (options.LogFailure)
+            if (options.LogFailure && !cancellationToken.IsCancellationRequested)
                 _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
 
             throw;
@@ -238,14 +239,14 @@ public sealed class WebRequestService : IWebRequestService
     }
 
 #if DEBUG
-    public async Task<AzzyDebugWebRequest> DebugGetWebAsync(Uri url)
+    public async Task<AzzyDebugWebRequest> DebugGetWebAsync(Uri url, CancellationToken cancellationToken = default)
     {
         try
         {
             using HttpClient client = _factory.CreateClient(HttpClientName);
             WebRequestOptions options = new() { AcceptJson = true };
-            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, options);
-            string responseContent = await result.Response.Content.ReadAsStringAsync();
+            using AzzyRetriedResponse result = await SendGetWithRetryAsync(client, url, headers: null, options, cancellationToken);
+            string responseContent = await result.Response.Content.ReadAsStringAsync(cancellationToken);
 
             return new()
             {
@@ -266,13 +267,15 @@ public sealed class WebRequestService : IWebRequestService
         }
         catch (Exception exception)
         {
-            _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
+            if (!cancellationToken.IsCancellationRequested)
+                _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
+
             throw;
         }
     }
 #endif
 
-    public async Task PostWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
+    public async Task PostWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new();
 
@@ -287,7 +290,7 @@ public sealed class WebRequestService : IWebRequestService
 
             PrepareRequests(request, headers, options);
 
-            using HttpResponseMessage response = await client.SendAsync(request);
+            using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
                 return;
 
@@ -298,14 +301,14 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Post, exception.Message, url);
             throw;
         }
     }
 
-    public async Task PutWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
+    public async Task PutWebAsync(Uri url, string? content = null, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new();
 
@@ -320,7 +323,7 @@ public sealed class WebRequestService : IWebRequestService
 
             PrepareRequests(request, headers, options);
 
-            using HttpResponseMessage response = await client.SendAsync(request);
+            using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
                 return;
 
@@ -331,20 +334,20 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Put, exception.Message, url);
             throw;
         }
     }
 
-    public async Task<string?> UploadAsync(Uri url, string file, string fileName, string filePath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null)
+    public async Task<string?> UploadAsync(Uri url, string file, string fileName, string filePath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new();
 
         try
         {
-            byte[] fileBytes = await File.ReadAllBytesAsync(file);
+            byte[] fileBytes = await File.ReadAllBytesAsync(file, cancellationToken);
             string base64String = Convert.ToBase64String(fileBytes);
             string json = JsonSerializer.Serialize(new($"{filePath}/{fileName}", base64String), JsonSourceGen.Default.AzuraFileUpload);
 
@@ -357,9 +360,9 @@ public sealed class WebRequestService : IWebRequestService
 
             PrepareRequests(request, headers, options);
 
-            using HttpResponseMessage response = await client.SendAsync(request);
+            using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
-                return await response.Content.ReadAsStringAsync();
+                return await response.Content.ReadAsStringAsync(cancellationToken);
 
             _logger.WebRequestFailed(HttpMethod.Post, response.ReasonPhrase ?? string.Empty, url);
 
@@ -370,20 +373,20 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(url);
             throw;
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Post, exception.Message, url);
             throw;
         }
     }
 
-    private async Task<string> GetIpAddressAsync(HttpClient client, string uri, string family)
+    private async Task<string> GetIpAddressAsync(HttpClient client, string uri, string family, CancellationToken cancellationToken)
     {
         try
         {
-            return await client.GetStringAsync(new Uri(uri));
+            return await client.GetStringAsync(new Uri(uri), cancellationToken);
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.WebRequestFailed(HttpMethod.Get, $"Failed to get {family} address", new(uri));
 
@@ -391,7 +394,7 @@ public sealed class WebRequestService : IWebRequestService
         }
     }
 
-    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, WebRequestOptions options)
+    private async Task<AzzyRetriedResponse> SendGetWithRetryAsync(HttpClient client, Uri url, IReadOnlyDictionary<string, string>? headers, WebRequestOptions options, CancellationToken cancellationToken)
     {
         int retries = 0;
         while (true)
@@ -399,7 +402,7 @@ public sealed class WebRequestService : IWebRequestService
             using HttpRequestMessage request = new(HttpMethod.Get, url);
             PrepareRequests(request, headers, options);
 
-            HttpResponseMessage response = await client.SendAsync(request);
+            HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.StatusCode is not HttpStatusCode.TooManyRequests || retries is >= MaxRetries)
                 return new(response, request.Headers, retries);
 
@@ -410,7 +413,7 @@ public sealed class WebRequestService : IWebRequestService
                 _logger.BotRatelimited(url, delay.TotalSeconds);
             }
 
-            await Task.Delay(delay, _timeProvider);
+            await Task.Delay(delay, _timeProvider, cancellationToken);
             retries++;
         }
     }

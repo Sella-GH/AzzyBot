@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using AzzyBot.Bot.Extensions.General;
 using AzzyBot.Bot.Logging.General;
+using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Extensions.General;
 using AzzyBot.Core.Utilities.General;
@@ -44,7 +45,7 @@ public static class Program
 
         // Give the database time to start up.
         if (isRunningInContainer && !string.Equals(Environment.GetEnvironmentVariable("SKIP_WAITING"), "true", StringComparison.OrdinalIgnoreCase))
-            await Task.Delay(TimeSpan.FromSeconds(30), TimeProvider.System);
+            await Task.Delay(TimeSpan.FromSeconds(30), TimeProvider.System, CancellationToken.None);
 
         #endregion Parse arguments
 
@@ -52,7 +53,7 @@ public static class Program
 
         HostApplicationBuilderSettings appSettings = new()
         {
-            ContentRootPath = Directory.GetCurrentDirectory(),
+            ContentRootPath = AppContext.BaseDirectory,
 #if DEBUG
             EnvironmentName = Environments.Development
 #else
@@ -66,17 +67,19 @@ public static class Program
 
         #region Add logging
 
-        appBuilder.Logging.AzzyBotLogging(logLevel, TimeProvider.System);
+        appBuilder.Logging.AzzyBotLogging(appBuilder.Environment.ContentRootPath, logLevel, TimeProvider.System);
 
         #endregion Add logging
 
         #region Add configuration
 
+        // The re-encryption writes the settings file too, so its path is complete and not only the configuration finds it.
+        string settingsDirectory = Path.GetFullPath("Settings", appBuilder.Environment.ContentRootPath);
 #if DEBUG
-        string settingsFilePath = Path.Join("Settings", "AzzyBotSettings-Dev.json");
+        string settingsFilePath = Path.Join(settingsDirectory, "AzzyBotSettings-Dev.json");
 #else
         string settingsFile = (isRunningInContainer) ? "AzzyBotSettings-Docker.json" : "AzzyBotSettings.json";
-        string settingsFilePath = Path.Join("Settings", settingsFile);
+        string settingsFilePath = Path.Join(settingsDirectory, settingsFile);
 #endif
 
         appBuilder.Configuration.AddAppConfiguration(settingsFilePath);
@@ -90,8 +93,8 @@ public static class Program
 
         try
         {
-            appBuilder.Services.AddAppSettings(settingsFilePath, isRunningInContainer);
-            appBuilder.Services.AzzyBotServices(usesFastSchedule, logDays);
+            AzzyBotSettings botSettings = appBuilder.Services.AddAppSettings(appBuilder.Configuration, settingsFilePath, isRunningInContainer);
+            appBuilder.Services.AzzyBotServices(appBuilder.Configuration, appBuilder.Environment, botSettings, usesFastSchedule, logDays);
         }
         catch (OptionsValidationException exception)
         {
@@ -142,14 +145,19 @@ public static class Program
             return;
         }
 
-        await app.ApplyDbMigrationsAsync();
+        await app.ApplyDbMigrationsAsync(CancellationToken.None);
         await app.UseNCronJobAsync();
 
         // RunAsync disposes the host before the catch block could log.
         try
         {
-            await app.StartAsync();
-            await app.WaitForShutdownAsync();
+            await app.StartAsync(CancellationToken.None);
+            await app.WaitForShutdownAsync(CancellationToken.None);
+        }
+        catch (OperationCanceledException exception) when (app.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested)
+        {
+            // A service that the stop cuts off, such as a connection to Lavalink that is not ready yet, is no failure of the bot.
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostStoppedEarly(exception);
         }
         catch (Exception exception)
         {

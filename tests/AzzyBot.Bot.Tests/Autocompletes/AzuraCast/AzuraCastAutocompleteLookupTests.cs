@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Autocompletes.AzuraCast;
@@ -95,7 +96,7 @@ public sealed class AzuraCastAutocompleteLookupTests
         AzuraCastStationEntity? station = await AzuraCastAutocompleteLookup.ReadStationAsync(_dbActions, _logger, GuildId, 7);
 
         Assert.Same(stored, station);
-        Assert.Equal([GuildId, 7, AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences], Assert.Single(Database.Reads));
+        Assert.Equal([GuildId, 7, AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences, CancellationToken.None], Assert.Single(Database.Reads));
         Assert.Empty(_logger.Collector.GetSnapshot());
     }
 

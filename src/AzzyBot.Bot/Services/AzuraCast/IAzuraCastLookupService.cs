@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Data.Entities;
@@ -19,7 +20,7 @@ public interface IAzuraCastLookupService
     /// Reads the AzuraCast instance of the guild with its preferences, which name the channel for the notices.
     /// </summary>
     /// <returns><see langword="null"/> when the guild has none, and the command is then answered.</returns>
-    Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None);
+    Task<AzuraCastEntity?> ReadInstanceAsync(CommandContext context, ILogger logger, ulong guildId, AzuraCastIncludes includes = AzuraCastIncludes.None, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds a station among the loaded stations of the instance.

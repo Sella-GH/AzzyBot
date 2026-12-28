@@ -1,6 +1,7 @@
 ## Unreleased
 ### Breaking changes
 - The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it
+- A bot that you run without Docker reads its `Settings` and `Certificates` folders and writes its `Logs` folder next to the program, no longer in the folder from which you start it
 
 ### General
 - Upgraded to .NET 11
@@ -9,6 +10,7 @@
 
 ### Improvements
 - The startup wait for the database no longer blocks a thread
+- A shutdown stops the running work of the bot, while a message or song request that is under way is still finished and recorded
 - Invalid settings are now detected before the database is migrated or any startup job runs
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
 - Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well

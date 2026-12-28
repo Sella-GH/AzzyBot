@@ -37,6 +37,7 @@ using Lavalink4NET.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using NCronJob;
@@ -47,25 +48,66 @@ namespace AzzyBot.Bot.Extensions.General;
 [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "This is the list of everything that the bot registers (2026-12-28).")]
 public static class IServiceCollectionExtensions
 {
+    private static DatabaseSettings ReadDatabaseSettings(IConfiguration configuration)
+    {
+        DatabaseSettings settings = new() { EncryptionKey = string.Empty };
+        configuration.GetSection(nameof(DatabaseSettings)).Bind(settings);
+        ThrowIfInvalid(settings, new DatabaseSettingsValidator());
+
+        return settings;
+    }
+
+    private static AzzyBotSettings ReadBotSettings(IConfiguration configuration, bool isRunningInContainer)
+    {
+        AzzyBotSettings settings = new() { BotToken = string.Empty, ServerId = 0, ErrorChannelId = 0, NotificationChannelId = 0 };
+        configuration.GetSection(nameof(AzzyBotSettings)).Bind(settings);
+        settings.IsRunningInContainer = isRunningInContainer;
+        ThrowIfInvalid(settings, new AzzyBotSettingsValidator());
+
+        return settings;
+    }
+
+    private static MusicStreamingSettings ReadMusicStreamingSettings(IConfiguration configuration)
+    {
+        MusicStreamingSettings settings = new();
+        configuration.GetSection(nameof(MusicStreamingSettings)).Bind(settings);
+        ThrowIfInvalid(settings, new MusicStreamingSettingsValidator());
+
+        return settings;
+    }
+
+    /// <summary>
+    /// Fails like the options of the host do, so that the start shows the same message.
+    /// </summary>
+    /// <typeparam name="T">The settings class.</typeparam>
+    /// <exception cref="OptionsValidationException">The settings are not valid.</exception>
+    private static void ThrowIfInvalid<T>(T settings, IValidateOptions<T> validator)
+        where T : class
+    {
+        ValidateOptionsResult result = validator.Validate(Options.DefaultName, settings);
+        if (result.Failed)
+            throw new OptionsValidationException(Options.DefaultName, typeof(T), result.Failures);
+    }
+
     extension(IServiceCollection services)
     {
         [SuppressMessage("Minor Vulnerability", "S5332:Clear-text protocols should not be used", Justification = "Lavalink traffic works over HTTP")]
         [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "This is the list of everything that the bot registers (2026-12-28).")]
-        public void AzzyBotServices(bool usesFastSchedule, int logDays = 7)
+        public void AzzyBotServices(IConfiguration configuration, IHostEnvironment environment, AzzyBotSettings botSettings, bool usesFastSchedule, int logDays = 7)
         {
+            ArgumentNullException.ThrowIfNull(configuration);
+            ArgumentNullException.ThrowIfNull(environment);
+            ArgumentNullException.ThrowIfNull(botSettings);
+
             // What gets registered depends on the settings, which are read before the container exists (2026-12-28).
-#pragma warning disable RS0030 // Do not use banned APIs
-            IServiceProvider serviceProvider = services.BuildServiceProvider();
-#pragma warning restore RS0030 // Do not use banned APIs
-            DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
-            AzzyBotSettings botSettings = serviceProvider.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
-            MusicStreamingSettings musicSettings = serviceProvider.GetRequiredService<IOptions<MusicStreamingSettings>>().Value;
+            DatabaseSettings dbSettings = ReadDatabaseSettings(configuration);
+            MusicStreamingSettings musicSettings = ReadMusicStreamingSettings(configuration);
 
             // Need to register as Singleton first.
             // Otherwise DI doesn't work properly.
             services.AddSingleton<ICoreServiceHost, CoreServiceHost>().AddHostedService(static s => s.GetRequiredService<ICoreServiceHost>());
 
-            services.AzzyBotDataServices(dbSettings);
+            services.AzzyBotDataServices(dbSettings, environment.ContentRootPath);
 
             services.DiscordClient(botSettings.BotToken);
             services.DiscordClientCommands(botSettings);
@@ -160,8 +202,10 @@ public static class IServiceCollectionExtensions
             services.AddSingleton<IMusicStreamingService, MusicStreamingService>();
         }
 
-        public void AddAppSettings(string settingsFile, bool isRunningInContainer)
+        public AzzyBotSettings AddAppSettings(IConfiguration configuration, string settingsFile, bool isRunningInContainer)
         {
+            ArgumentNullException.ThrowIfNull(configuration);
+
             services.AddOptionsWithValidateOnStart<AzzyBotSettings>()
                 .Validate<AzzyBotSettingsValidator>()
                 // A single value binds to an empty list without a word, so the hosts that the operator names would be refused.
@@ -178,10 +222,7 @@ public static class IServiceCollectionExtensions
                 .BindConfiguration(nameof(DatabaseSettings));
 
             // A wrong key ends the start while the services are added, before the container exists (2026-12-28).
-#pragma warning disable RS0030 // Do not use banned APIs
-            IServiceProvider serviceProvider = services.BuildServiceProvider();
-#pragma warning restore RS0030 // Do not use banned APIs
-            DatabaseSettings dbSettings = serviceProvider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
+            DatabaseSettings dbSettings = ReadDatabaseSettings(configuration);
             if (!string.IsNullOrWhiteSpace(dbSettings.NewEncryptionKey) && dbSettings.NewEncryptionKey.Length is not 32)
                 throw new ArgumentException($"The {nameof(DatabaseSettings.NewEncryptionKey)} must contain exactly 32 characters!", nameof(settingsFile));
 
@@ -200,6 +241,9 @@ public static class IServiceCollectionExtensions
             services.AddOptionsWithValidateOnStart<AppStats>()
                 .Validate<AppStatsValidator>()
                 .BindConfiguration(nameof(AppStats));
+
+            // The services that get registered depend on these, so the caller hands them on.
+            return ReadBotSettings(configuration, isRunningInContainer);
         }
 
         private void DiscordClient(string token)

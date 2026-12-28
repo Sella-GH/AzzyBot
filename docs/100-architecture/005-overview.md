@@ -30,8 +30,9 @@ The bot reads the releases of its own repository on GitHub to announce a newer v
 1. It looks whether it runs in a container, which the images of .NET say with the variable `DOTNET_RUNNING_IN_CONTAINER`, and reads the log level.
    In a container the variables `LOG_LEVEL` and `LOG_RETENTION_DAYS` count, and elsewhere the argument `-LogLevel=<level>`.
 2. In a container it waits 30 seconds for the database, unless `SKIP_WAITING` is `true`.
-3. It builds an empty host and adds the logging to the console and to a file for each day in `Logs/`.
-4. It reads the settings file of the configuration from `Settings/` below the current folder ([the configurations](../200-development/015-build-and-test.md#the-configurations)).
+3. It builds an empty host whose content root is the folder of the program, and adds the logging to the console and to a file for each day in `Logs/`.
+4. It reads the settings file of the configuration from `Settings/` ([the configurations](../200-development/015-build-and-test.md#the-configurations)).
+   `Settings/`, `Logs/` and `Certificates/` lie below the content root, so the folder from which somebody starts the bot does not matter.
 5. It registers the services and validates every section of the settings.
    An invalid section ends the program with its message.
 6. It applies the pending migrations, and it waits for as long as the database does not answer.
@@ -45,6 +46,8 @@ The bot has one home server, the one of the setting `ServerId`, and it ends itse
 ## Services
 
 The services are singletons, registered in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs).
+A method that reaches the database, the network or a file takes a `CancellationToken` as its last parameter.
+Jobs pass theirs on, while commands, autocompletes, checks and event handlers call without one, because DSharpPlus gives them none.
 
 | Service | Job |
 |---|---|
@@ -117,6 +120,10 @@ When `NewEncryptionKey` is set, the bot encrypts the stored values again at its 
 
 [NCronJob](https://github.com/NCronJob-Dev/NCronJob) runs the jobs of [CronJobs/](../../src/AzzyBot.Bot/CronJobs).
 A `Debug` build runs them every few minutes, so their effect shows while you work on them.
+
+At a shutdown NCronJob cancels the token of the running jobs, and the host waits for them as long as its shutdown timeout allows.
+A step that must not be cut off from the one before it, such as the record of a message that was sent, gets `CancellationToken.None` and a comment that says why.
+A song request that still waits for its turn is held in memory only and ends with the process.
 
 | Job | Runs | Also at start or on demand |
 |---|---|---|

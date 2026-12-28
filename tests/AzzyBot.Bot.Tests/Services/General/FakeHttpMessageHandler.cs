@@ -24,6 +24,7 @@ public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
 
         LastRequest = request;
         RequestCount++;

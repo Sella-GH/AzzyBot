@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,11 +25,10 @@ public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileServ
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return RunCoreAsync(context);
+        return RunCoreAsync(context, token);
     }
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
-    private async Task RunCoreAsync(IJobExecutionContext<object?> context)
+    private async Task RunCoreAsync(IJobExecutionContext<object?> context, CancellationToken token)
     {
         try
         {
@@ -40,25 +38,26 @@ public sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileServ
             {
                 case AzuraCastEntity azuraCast:
                     stationsToCheck = azuraCast.Stations.Where(static s => s.Checks.FileChanges);
-                    await Task.WhenAll(stationsToCheck.Select(_azuraFileService.CheckForFileChangesAsync));
+                    await Task.WhenAll(stationsToCheck.Select(async station => await _azuraFileService.CheckForFileChangesAsync(station, token)));
                     return;
 
                 case AzuraCastStationEntity azuraCastStation:
-                    await _azuraFileService.CheckForFileChangesAsync(azuraCastStation);
+                    await _azuraFileService.CheckForFileChangesAsync(azuraCastStation, token);
                     return;
 
                 default:
                     break;
             }
 
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild, token);
             if (azuraCasts.Count is 0)
                 return;
 
-            stationsToCheck = azuraCasts.SelectMany(static azuraCast => azuraCast.Stations.Where(static s => s.Checks.FileChanges));
-            await Task.WhenAll(stationsToCheck.Select(_azuraFileService.CheckForFileChangesAsync));
+            // Without the status check nothing brings the mark of an offline instance up to date, so it does not count then.
+            stationsToCheck = azuraCasts.Where(static a => a.IsOnline || !a.Checks.ServerStatus).SelectMany(static azuraCast => azuraCast.Stations.Where(static s => s.Checks.FileChanges));
+            await Task.WhenAll(stationsToCheck.Select(async station => await _azuraFileService.CheckForFileChangesAsync(station, token)));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }

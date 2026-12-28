@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,11 +25,10 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return RunCoreAsync(context);
+        return RunCoreAsync(context, token);
     }
 
-    [SuppressMessage("Style", "RUL0013:A catch names the exceptions that it handles", Justification = "A job is the top of its operation, so nobody further up can still report the failure (2026-12-28).")]
-    private async Task RunCoreAsync(IJobExecutionContext<object?> context)
+    private async Task RunCoreAsync(IJobExecutionContext<object?> context, CancellationToken token)
     {
         try
         {
@@ -39,13 +37,13 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
                 // A job for one instance or station ends here, also when that instance is offline.
                 case AzuraCastEntity azuraCast:
                     if (azuraCast.IsOnline)
-                        await _apiService.CheckForApiPermissionsAsync(azuraCast);
+                        await _apiService.CheckForApiPermissionsAsync(azuraCast, token);
 
                     return;
 
                 case AzuraCastStationEntity station:
                     if (station.AzuraCast.IsOnline)
-                        await _apiService.CheckForApiPermissionsAsync(station);
+                        await _apiService.CheckForApiPermissionsAsync(station, token);
 
                     return;
 
@@ -55,14 +53,14 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
 
             // Preferences needed to send messages to the guilds channel.
             // Stations needed to check the api permissions.
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations, token);
             if (azuraCasts.Count is 0)
                 return;
 
             IEnumerable<AzuraCastEntity> azuraCastsToCheck = azuraCasts.Where(static a => a.IsOnline);
-            await Task.WhenAll(azuraCastsToCheck.Select(_apiService.CheckForApiPermissionsAsync));
+            await Task.WhenAll(azuraCastsToCheck.Select(async azuraCast => await _apiService.CheckForApiPermissionsAsync(azuraCast, token)));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {
             await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
         }
