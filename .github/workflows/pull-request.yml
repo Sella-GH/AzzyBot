@@ -1,0 +1,44 @@
+# Builds the bot of a pull request and proves the plan of its release.
+# It runs the code of the pull request, so it never gets a secret or a write permission and never starts on pull_request_target.
+# A rule of the repository requires the job by its name, so a new name goes into that rule at the same moment.
+name: Pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Pull request check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tags of the earlier versions
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build the bot
+        shell: bash
+        run: |
+          dotnet restore ./src/AzzyBot.Bot/AzzyBot.Bot.csproj --configfile ./Nuget.config --ucr
+          dotnet build ./src/AzzyBot.Bot/AzzyBot.Bot.csproj -c Docker --no-restore --no-self-contained --ucr
+
+      - name: Plan the release
+        shell: pwsh
+        run: |
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          ./scripts/New-ReleasePlan.ps1 -Ref refs/heads/release/2.11.x -Commit (git rev-parse HEAD) -NotesPath $notes
