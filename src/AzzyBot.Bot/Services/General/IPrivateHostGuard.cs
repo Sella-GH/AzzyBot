@@ -10,5 +10,5 @@ namespace AzzyBot.Bot.Services.General;
 internal interface IPrivateHostGuard
 {
     ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken);
-    Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, bool reportsRefusal = true, CancellationToken cancellationToken = default);
 }

@@ -90,5 +90,7 @@ internal static class GeneralTextConstants
     public const string VoiceStationStopped = "The station has been stopped, I'm stopping the music now.";
     public const string VoiceStop = "I'm stopping the music now.";
     public const string VoiceStopLeft = "I'm stopping the music and leave now.";
+    public const string VoiceTrackNotLoaded = "An error occurred while trying to load the track.\nPlease check if you used the correct url for your selected provider!";
+    public const string VoiceTrackPrivateHost = "I do not play this link, because its address is not public. The operator of the bot can allow it with `AllowedPrivateHosts` in the settings file.";
     public const string VolumeInvalid = "Please use a value between 0 and 100.";
 }

@@ -5,7 +5,7 @@
   1. Create the file `AzzyBot/Secrets/database-password.txt` next to `docker-compose.yml` with the password that your database has now, which is `thisIsAzzyB0!P@ssw0rd` if you never changed it. The database reads this file only while it holds no data, so another password there changes nothing
   2. Enter the same password as `Password` under `DatabaseSettings` in `AzzyBot/Settings/AzzyBotSettings-Docker.json`
   3. Write `CURRENT_UID=1000:1000` into a file `.env` next to `docker-compose.yml`, with the numbers that `id -u` and `id -g` print. If you never set `CURRENT_UID` before, also run `sudo chown -R "$(id -u):$(id -g)" AzzyBot`, because the bot ran as another user until now
-  4. Copy the new `docker-compose.yml` into the same folder and run `docker compose up -d`
+  4. Copy the new `docker-compose.yml` into the same folder, enter your own changes again, such as the addresses in `ALLOWED_PRIVATE_ADDRESSES`, and run `docker compose up -d`
 - Everybody can read the old default password, so change yours with `docker exec -it AzzyBot-Db psql -U azzybot -d azzybot -c '\password azzybot'`, which asks for the new one twice, then enter the new one in both files and run `docker compose restart AzzyBot`
 - The bot has no default password for the database, also without Docker, so it does not start until `Password` under `DatabaseSettings` holds yours
 - `docker-compose.dev.yml` holds only what differs from `docker-compose.yml`, so give Docker Compose both: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`
@@ -70,7 +70,6 @@
 - The files of a report or a notice that the bot sends to a channel stay within the size limit of Discord together
 - `music upload-files` accepts an extension in capitals, such as `.MP3`, and removes invisible characters from the file name
 - `player play` and `player play-mount` play at the volume that you choose, and at the saved one when you choose none
-- The log no longer shows an error when the bot connects to Lavalink 4.3.0
 - The suggestions of an option that depends on a station stay empty until you choose the station
 - `core force-channel-permissions-check` checks the server where you run it. Until now it checked the home server of the bot
 - `player streaming-nowplaying-embed` is only for administrators of the server, the instance admins, and the admins and DJs of a station of the server
@@ -82,7 +81,6 @@
 - A refused command also gets an answer while the bot reconnects to Discord and when the server has no AzuraCast instance anymore
 - A notice about an unused server goes to its owner when the bot cannot write to the admin channel, and the bot no longer leaves a server that no notice reached
 - The data of a server that the bot left is removed completely or not at all, also when the database fails in the middle
-- Outage notices, error reports and other messages of the bot also arrive after it has resumed its connection to Discord. Before, it sent none until the next restart or new connection
 - One of the roles that a command asks for is enough. Until now only the instance admins got through
   - The DJ role of a station opens the `dj` commands for that station
   - The admin role of a station opens the same commands and the `azuracast` and `config` commands for that station, if Discord shows them to the member. By default it shows them to administrators only
@@ -93,6 +91,23 @@
 - `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role
 - `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
 - The hardware statistics of the bot no longer count memory that the system can release as used
+
+## 2.11.3 - 2026-12-28
+### Before you update
+- Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file. Without it the bot works, but only the link itself is checked and not where it leads
+  - If your AzuraCast installation has a private address, add its IP address to `ALLOWED_PRIVATE_ADDRESSES` in this block, otherwise `player play-mount` finds no music
+  - If Lavalink finds no names after the update, add the IP address of your DNS server there too. This happens when that address is private, with Docker 27 or older or when you set the DNS server for the container yourself
+- `player play` and `player play-mount` play a link with a private address only if `AllowedPrivateHosts` lists the host. Every member who can use `player play` can then open that host
+
+### Fixes
+Please update. Up to 2.11.2:
+- Members who can use `player play` could lead Lavalink to addresses in the network of the bot
+- After the bot resumed its connection to Discord, it sent no outage notices, error reports or other messages until the next restart or new connection, and `admin change-bot-status` failed
+- With Lavalink 4.3.0 the bot logged the error "Timeout must be greater than 0" each time it connected to Lavalink
+
+### Improvements
+- `music upload-files` uses only the name of the attached file, without folders
+- `music now-playing` stores the cover of a song under a fixed name until it is sent
 
 ## 2.11.2 - 2026-12-28
 ### Before you update

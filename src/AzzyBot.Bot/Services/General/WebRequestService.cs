@@ -184,7 +184,7 @@ internal sealed class WebRequestService : IWebRequestService
     {
         try
         {
-            IReadOnlyList<IPAddress> addresses = await _privateHostGuard.ResolveAsync(uri.IdnHost, cancellationToken);
+            IReadOnlyList<IPAddress> addresses = await _privateHostGuard.ResolveAsync(uri.IdnHost, cancellationToken: cancellationToken);
 
             using Ping ping = new();
             PingReply reply = await ping.SendPingAsync(addresses[0], TimeSpan.FromMilliseconds(1000), cancellationToken: cancellationToken);

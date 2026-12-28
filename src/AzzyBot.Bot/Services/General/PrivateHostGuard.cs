@@ -78,18 +78,18 @@ internal sealed class PrivateHostGuard : IPrivateHostGuard
         return ConnectCoreAsync(context.DnsEndPoint, cancellationToken);
     }
 
-    public Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, bool reportsRefusal = true, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
 
-        return ResolveCoreAsync(host, cancellationToken);
+        return ResolveCoreAsync(host, reportsRefusal, cancellationToken);
     }
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned stream owns the socket (2026-12-28).")]
     private async ValueTask<Stream> ConnectCoreAsync(DnsEndPoint endPoint, CancellationToken cancellationToken)
     {
         // Connect to the checked addresses and never to the name again, because the next answer for it can be another one.
-        IReadOnlyList<IPAddress> addresses = await ResolveAsync(endPoint.Host, cancellationToken);
+        IReadOnlyList<IPAddress> addresses = await ResolveAsync(endPoint.Host, cancellationToken: cancellationToken);
 
         Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         bool isConnected = false;
@@ -107,7 +107,7 @@ internal sealed class PrivateHostGuard : IPrivateHostGuard
         }
     }
 
-    private async Task<IReadOnlyList<IPAddress>> ResolveCoreAsync(string host, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<IPAddress>> ResolveCoreAsync(string host, bool reportsRefusal, CancellationToken cancellationToken)
     {
         IPAddress[] addresses = (IPAddress.TryParse(host, out IPAddress? address))
             ? [address]
@@ -120,7 +120,8 @@ internal sealed class PrivateHostGuard : IPrivateHostGuard
         if (refused.Length is 0)
             return addresses;
 
-        await ReportRefusalAsync(host, refused);
+        if (reportsRefusal)
+            await ReportRefusalAsync(host, refused);
 
         throw PrivateHostException.ForHost(host);
     }
