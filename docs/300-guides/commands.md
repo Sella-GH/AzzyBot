@@ -53,8 +53,8 @@ A command asks for one of these:
 | Administrator | A member with the Discord permission Administrator on the server |
 | Owner | The owner of the bot's application in the Discord developer portal |
 
-From the first version after 2.11.2 on, one of the roles that a command asks for is enough.
-With version 2.11.2 and older, only instance admins pass the commands that ask for a role.
+From version 3.0.0 on, one of the roles that a command asks for is enough.
+With an older version, only instance admins pass the commands that ask for a role.
 The role of a station counts only for that station, so a command without a station is left to the instance admins.
 
 Discord shows the commands of `azuracast` and `config` to administrators only.

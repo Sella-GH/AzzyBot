@@ -43,8 +43,8 @@ Without it the bot takes the volume that `/player change-volume` has saved, or 5
 ```
 
 Choose the `provider`, for which SoundCloud is the one choice, and enter the link of the track as `track`.
-This needs the SoundCloud source of Lavalink, which the [application.yml](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) that comes with the bot leaves off.
-Whoever runs the bot switches it on with `soundcloud: true` in `AzzyBot/Modules/MusicStreaming/Files/application.yml` and restarts the container `AzzyBot-Ms`.
+This needs the SoundCloud source of Lavalink, which is on in the [application.yml](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) of version 3.0.0 and newer.
+With an older version, whoever runs the bot switches it on with `soundcloud: true` in `AzzyBot/Modules/MusicStreaming/Files/application.yml` and restarts the container `AzzyBot-Ms`.
 
 ## Check the result
 

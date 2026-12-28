@@ -66,8 +66,8 @@ Docker Compose reads this file with every command, so you do this once.
 
 ### Create the password of the database
 
-From the first version after 2.11.2 on, the password of the database stands in a file that you create.
-With version 2.11.2 and older, skip this step, because the password is already set.
+From version 3.0.0 on, the password of the database stands in a file that you create.
+With an older version, skip this step, because the password is already set.
 
 ```bash
 mkdir -p AzzyBot/Secrets
@@ -99,7 +99,7 @@ openssl rand -hex 16
 ```
 
 The section of the database then looks like this.
-With version 2.11.2 and older, the file has no line `Password`, and you add none:
+With a version before 3.0.0, the file has no line `Password`, and you add none:
 
 ```json
 "DatabaseSettings": {
@@ -178,7 +178,7 @@ Copy its `docker-compose.yml` over yours, and repeat the changes that you had ma
 
 ### Move the password of the database into its file
 
-Do this once when you come from version 2.11.2 or older to a newer one.
+Do this once when you come from a version before 3.0.0 to version 3.0.0 or a newer one.
 The new `docker-compose.yml` reads the password from a file, and your database keeps the password that it has.
 Take the value of `POSTGRES_PASSWORD` from your old `docker-compose.yml`:
 
@@ -201,7 +201,7 @@ docker compose logs -f AzzyBot
 Compose downloads the new images and starts the containers again.
 The log shows the new version.
 
-From the first version after 2.11.2 on, every release has version tags.
+From version 2.11.2 on, every release has version tags.
 To stay on one version, write its tag instead of `latest` behind the image of the bot, such as `sellagh/azzybot:<version>`.
 The images are then also on GitHub as `ghcr.io/sella-gh/azzybot`, and a tag that ends in `-alpine` names the smaller image.
 

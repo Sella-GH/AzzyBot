@@ -65,7 +65,7 @@ These settings are in the section `DatabaseSettings`.
 | `Host` | `AzzyBot-Db` | The host of the database |
 | `Port` | `5432` | The port of the database |
 | `User` | `azzybot` | The user of the database |
-| `Password` | none | The password of the database, the same as in `AzzyBot/Secrets/database-password.txt`. With version 2.11.2 and older, its default fits the Compose file |
+| `Password` | none | The password of the database, the same as in `AzzyBot/Secrets/database-password.txt`. With a version before 3.0.0, its default fits the Compose file |
 | `DatabaseName` | `azzybot` | The name of the database |
 | `DatabaseVersion` | empty | The version of your PostgreSQL, such as `"17.0"`, so that the bot writes its queries for it |
 | `UseSsl` | `false` | Whether the connection to the database is encrypted |
@@ -95,7 +95,7 @@ These settings are in the section `MusicStreamingSettings`.
 | `LavalinkHost` | `AzzyBot-Ms` | The host of Lavalink |
 | `LavalinkPort` | `2333` | The port of Lavalink |
 | `LavalinkPassword` | as in [application.yml](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) | The password of Lavalink. Change it in `AzzyBot/Modules/MusicStreaming/Files/application.yml` too |
-| `LavalinkUseTls` | `false` | From the first version after 2.11.2 on: whether the bot connects to Lavalink over HTTPS |
+| `LavalinkUseTls` | `false` | From version 3.0.0 on: whether the bot connects to Lavalink over HTTPS |
 
 ### Notices about updates
 
@@ -179,7 +179,7 @@ docker exec -it AzzyBot-Db psql -U azzybot -d azzybot -c '\password azzybot'
 ### Change it for the bot
 
 Write the new password into `AzzyBot/Secrets/database-password.txt` and into `Password` of your settings file.
-With version 2.11.2 and older, change `POSTGRES_PASSWORD` in `docker-compose.yml` instead of the file.
+With a version before 3.0.0, change `POSTGRES_PASSWORD` in `docker-compose.yml` instead of the file.
 Then start the containers with the new values:
 
 ```bash
