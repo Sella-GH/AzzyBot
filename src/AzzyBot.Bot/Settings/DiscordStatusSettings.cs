@@ -29,7 +29,7 @@ public sealed record class DiscordStatusSettings
     /// <summary>
     /// The stream url if the activity is set to streaming.
     /// </summary>
-    [Url(ErrorMessage = "Your SteamUrl is no real Url!")]
+    [Url(ErrorMessage = "Your StreamUrl is no real Url!")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public Uri? StreamUrl { get; set; }
 }
