@@ -4,9 +4,9 @@
 - The Docker Compose file holds no password for the database any more, so do this for an existing installation, in this order:
   1. Create the file `AzzyBot/Secrets/database-password.txt` next to `docker-compose.yml` with the password that your database has now, which is `thisIsAzzyB0!P@ssw0rd` if you never changed it. The database reads this file only while it holds no data, so another password there changes nothing
   2. Enter the same password as `Password` under `DatabaseSettings` in `AzzyBot/Settings/AzzyBotSettings-Docker.json`
-  3. Write `CURRENT_UID=1000:1000` into a file `.env` next to `docker-compose.yml`, with the numbers that `id -u` and `id -g` print
+  3. Write `CURRENT_UID=1000:1000` into a file `.env` next to `docker-compose.yml`, with the numbers that `id -u` and `id -g` print. If you never set `CURRENT_UID` before, also run `sudo chown -R "$(id -u):$(id -g)" AzzyBot`, because the bot ran as another user until now
   4. Copy the new `docker-compose.yml` into the same folder and run `docker compose up -d`
-- Everybody can read the old default password, so change yours with `docker exec AzzyBot-Db psql -U azzybot -d azzybot -c "ALTER ROLE azzybot PASSWORD '<new password>'"`, then enter the new one in both files and run `docker compose restart AzzyBot`
+- Everybody can read the old default password, so change yours with `docker exec -it AzzyBot-Db psql -U azzybot -d azzybot -c '\password azzybot'`, which asks for the new one twice, then enter the new one in both files and run `docker compose restart AzzyBot`
 - The bot has no default password for the database, also without Docker, so it does not start until `Password` under `DatabaseSettings` holds yours
 - `docker-compose.dev.yml` holds only what differs from `docker-compose.yml`, so give Docker Compose both: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`
 - The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it

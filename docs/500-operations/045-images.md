@@ -70,6 +70,9 @@ gh workflow run images-weekly.yml
 - A run waits for a run of [release.yml](../../.github/workflows/release.yml) and the other way round, because both are in the concurrency group `release`.
   [images.yml](../../.github/workflows/images.yml) moves only the tags of branches, so it needs no turn.
 
+Never repeat the jobs of a failed run after a newer one has passed, because they would move the tags back to the older images.
+Start a new run instead.
+
 A run that fails is red and GitHub sends its notification, as for every scheduled workflow.
 It keeps failing until somebody acts in these cases:
 
