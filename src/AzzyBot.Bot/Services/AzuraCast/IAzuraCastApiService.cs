@@ -17,7 +17,7 @@ public interface IAzuraCastApiService
     Task CheckForApiPermissionsAsync(AzuraCastEntity azuraCast);
     Task CheckForApiPermissionsAsync(AzuraCastStationEntity station);
     Task DeleteStationSongRequestAsync(Uri baseUrl, string apiKey, int stationId, int requestId = 0);
-    Task DownloadPlaylistAsync(Uri url, string apiKey, string downloadPath);
+    Task DownloadPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId, string format, string downloadPath);
     Task<string> DownloadSongArtworkAsync(Uri url, string apiKey, string downloadPath);
     Task<IEnumerable<AzuraFile>> GetFilesLocalAsync(int guildId, int azuraCastId, int databaseId, int stationId);
     Task<IEnumerable<AzuraFile>?> GetFilesOnlineBasicAsync(Uri baseUrl, string apiKey, int stationId);

@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 
 using AzzyBot.Bot.Checks.AzuraCast;
+using AzzyBot.Bot.Commands.AzuraCast;
 using AzzyBot.Bot.Commands.General;
 using AzzyBot.Bot.CronJobs.AzuraCast;
 using AzzyBot.Bot.CronJobs.General;
@@ -176,6 +177,9 @@ public static partial class LoggerActions
 
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
+
+    [LoggerMessage(LogLevel.Warning, "Could not delete the folder of a playlist export: {ExceptionMessage}")]
+    public static partial void UnableToDeleteExportFolder(this ILogger<AzuraCastGroup> logger, string exceptionMessage);
 
     [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialised")]
     public static partial void OnlineVersionUnserializable(this ILogger<UpdaterService> logger);

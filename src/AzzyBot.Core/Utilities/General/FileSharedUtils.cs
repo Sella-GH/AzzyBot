@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 using Dameng.SepEx;
@@ -52,30 +50,6 @@ public static class FileSharedUtils
         await File.WriteAllTextAsync(temporaryFilePath, content);
 
         return temporaryFilePath;
-    }
-
-    public static Task CreateZipFileAsync(string zipFileName, string zipFileDirectory, string filesDirectory)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(zipFileName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(zipFileDirectory);
-        ArgumentException.ThrowIfNullOrWhiteSpace(filesDirectory);
-
-        return CreateZipFileCoreAsync(zipFileName, zipFileDirectory, filesDirectory);
-    }
-
-    private static async Task CreateZipFileCoreAsync(string zipFileName, string zipFileDirectory, string filesDirectory)
-    {
-        string zipPath = Path.Combine(zipFileDirectory, zipFileName);
-        await using FileStream stream = new(zipPath, FileMode.Create);
-        await using ZipArchive zipFile = new(stream, ZipArchiveMode.Create, leaveOpen: false, Encoding.UTF8);
-        foreach (string file in Directory.EnumerateFiles(filesDirectory))
-        {
-            string fileName = Path.GetFileName(file);
-            await zipFile.CreateEntryFromFileAsync(file, fileName, CompressionLevel.SmallestSize);
-        }
-
-        if (!File.Exists(zipPath))
-            throw new FileNotFoundException($"The zip file {zipPath} was not created.");
     }
 
     public static void DeleteFile(string path)

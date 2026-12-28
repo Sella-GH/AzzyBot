@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -88,9 +89,6 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
 
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
-        string temporaryDirectory = Path.Combine(_azuraCastApi.FilePath, "Temp");
-        if (!Directory.Exists(temporaryDirectory))
-            Directory.CreateDirectory(temporaryDirectory);
 
         IEnumerable<AzuraPlaylist>? playlists = await _azuraCastApi.GetPlaylistsAsync(baseUrl, apiKey, station);
         if (playlists is null)
@@ -100,60 +98,79 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
         }
 
-        string fileNameStart = Path.Combine(temporaryDirectory, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-"));
-        List<string> filePaths = [];
-        if (userPlaylist is null)
+        // A folder of this call alone, so that the archive holds nothing but these playlists.
+        DirectoryInfo workFolder = Directory.CreateTempSubdirectory("azzybot-export-");
+        try
         {
-            foreach (AzuraPlaylist playlist in playlists)
+            // The archive lies beside this folder, because it must not pack itself.
+            string playlistFolder = workFolder.CreateSubdirectory("playlists").FullName;
+            string fileNameStart = Path.Join(playlistFolder, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-"));
+            List<string> filePaths = [];
+
+            // Discord offers these two formats, and no other text goes into an address or a file name.
+            string fileFormat = (string.Equals(format, "m3u", StringComparison.Ordinal)) ? "m3u" : "pls";
+            if (userPlaylist is null)
             {
-                await DownloadPlaylistAsync(playlist, format, apiKey, fileNameStart, filePaths);
+                foreach (AzuraPlaylist playlist in playlists)
+                {
+                    await DownloadPlaylistAsync(baseUrl, apiKey, station, playlist, fileFormat, fileNameStart, filePaths);
+                }
             }
-        }
-        else
-        {
-            AzuraPlaylist? playlist = playlists.FirstOrDefault(p => p.Id == userPlaylist);
-            if (playlist is null)
+            else
             {
-                await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
+                AzuraPlaylist? playlist = playlists.FirstOrDefault(p => p.Id == userPlaylist);
+                if (playlist is null)
+                {
+                    await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
+                    return;
+                }
+
+                await DownloadPlaylistAsync(baseUrl, apiKey, station, playlist, fileFormat, fileNameStart, filePaths);
+            }
+
+            AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
+            if (azuraStation is null)
+            {
+                await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
+                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
                 return;
             }
 
-            await DownloadPlaylistAsync(playlist, format, apiKey, fileNameStart, filePaths);
-        }
+            string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
+            string introduction = (filePaths.Count is > 1) ? "Here are the playlists" : "Here is your desired playlist";
+            string zipFileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{fileFormat}.zip");
+            string zipFilePath = Path.Join(workFolder.FullName, zipFileName);
+            await ZipFile.CreateFromDirectoryAsync(playlistFolder, zipFilePath, CompressionLevel.SmallestSize, includeBaseDirectory: false);
 
-        AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
-        if (azuraStation is null)
-        {
-            FileSharedUtils.DeleteFiles(filePaths);
-            await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
-            return;
-        }
-
-        string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
-        string introduction = (filePaths.Count is > 1) ? "Here are the playlists" : "Here is your desired playlist";
-        string zipFileName = string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss}_{playlistWord}_{format}.zip");
-        await FileSharedUtils.CreateZipFileAsync(zipFileName, _azuraCastApi.FilePath, temporaryDirectory);
-        string zipFilePath = Path.Join(_azuraCastApi.FilePath, zipFileName);
-        filePaths.Add(zipFilePath);
-
-        await using (FileStream fileStream = new(zipFilePath, FileMode.Open, FileAccess.Read, FileShare.None))
-        {
+            await using FileStream fileStream = new(zipFilePath, FileMode.Open, FileAccess.Read, FileShare.None);
             await SendZipFileAsync(context, $"{introduction} from station **{azuraStation.Name}**", zipFileName, fileStream);
         }
-
-        FileSharedUtils.DeleteFiles(filePaths);
+        finally
+        {
+            DeleteWorkFolder(workFolder);
+        }
     }
 
-    private async Task DownloadPlaylistAsync(AzuraPlaylist playlist, string format, string apiKey, string fileNameStart, List<string> filePaths)
+    /// <summary>
+    /// A folder that stays behind must not replace the result of the export or its exception.
+    /// </summary>
+    private void DeleteWorkFolder(DirectoryInfo workFolder)
     {
-        Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
-            ? playlist.Links.Export.M3U
-            : playlist.Links.Export.PLS;
+        try
+        {
+            workFolder.Delete(recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.UnableToDeleteExportFolder(exception.ToString());
+        }
+    }
 
-        string fileName = $"{fileNameStart}{playlist.ShortName}.{format}";
+    private async Task DownloadPlaylistAsync(Uri baseUrl, string apiKey, int stationId, AzuraPlaylist playlist, string format, string fileNameStart, List<string> filePaths)
+    {
+        string fileName = fileNameStart + AzuraCastPlaylistFile.BuildName(playlist, format);
         filePaths.Add(fileName);
-        await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
+        await _azuraCastApi.DownloadPlaylistAsync(baseUrl, apiKey, stationId, playlist.Id, format, fileName);
     }
 
     private static async Task SendZipFileAsync(SlashCommandContext context, string message, string fileName, FileStream fileStream)
