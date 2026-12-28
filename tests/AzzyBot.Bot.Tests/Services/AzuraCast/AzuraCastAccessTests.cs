@@ -50,4 +50,12 @@ public sealed class AzuraCastAccessTests
 
         Assert.Equal("admin-key", access.ApiKey);
     }
+
+    [Fact]
+    public void TheTextOfTheAccessShowsNeitherTheAddressNorTheKey()
+    {
+        AzuraCastAccess access = AzuraCastAccess.ForInstance(CreateInstance());
+
+        Assert.Equal("AzuraCastAccess { }", access.ToString());
+    }
 }

@@ -68,6 +68,7 @@ public sealed class IServiceCollectionExtensionsTests
             typeof(IUpdaterService),
             typeof(IAzuraCastApiService),
             typeof(IAzuraCastFileService),
+            typeof(IAzuraCastLookupService),
             typeof(IAzuraCastPingService),
             typeof(IAzuraCastUpdateService),
             typeof(ICronJobManager),
