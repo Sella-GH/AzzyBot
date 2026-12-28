@@ -129,8 +129,9 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
 
     private async Task<DiscordAutoCompleteChoice?> ReadHlsChoiceAsync(Uri baseUrl, string apiKey, int stationId, bool isDefault, string? playingMountPoint)
     {
-        IEnumerable<AzuraHlsMount>? hlsMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
-        if (hlsMounts is null)
+        IEnumerable<AzuraHlsMount>? readMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
+        List<AzuraHlsMount> hlsMounts = [.. readMounts ?? []];
+        if (hlsMounts.Count is 0)
             return null;
 
         int hlsMaxBitrate = hlsMounts.Max(static m => m.Bitrate);
@@ -138,7 +139,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
         int hlsListeners = hlsMounts.Sum(static m => m.Listeners);
 
         StringBuilder name = new();
-        if (!string.IsNullOrEmpty(playingMountPoint) && hlsMounts.Any(m => string.Equals($"HLS: {m.Name}", playingMountPoint, StringComparison.OrdinalIgnoreCase)))
+        if (!string.IsNullOrEmpty(playingMountPoint) && hlsMounts.Exists(m => string.Equals($"HLS: {m.Name}", playingMountPoint, StringComparison.OrdinalIgnoreCase)))
             name.Append("(Currently Playing) ");
 
         name.Append("HTTP Live Streaming ");
