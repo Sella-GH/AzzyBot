@@ -126,6 +126,17 @@ Enter no `http://` and no port:
 - List a name only when you control its DNS records, and list the IP address otherwise.
 - Every administrator of a Discord server with your bot can use a listed host.
 - When the container has a proxy in `HTTP_PROXY` or `HTTPS_PROXY` with a private address, add the proxy to the list too.
+- Every member who can use `/player play` can also open a listed host with it.
+
+From version 2.11.3 on, Lavalink has a list of its own in `docker-compose.yml`.
+To play the stations of an AzuraCast with a private address, also enter its IP address there, in the service `AzzyBot-Ms`:
+
+```yaml
+- ALLOWED_PRIVATE_ADDRESSES=<IP address>
+```
+
+Separate several addresses with spaces.
+Add the IP address of your DNS server when that address is private and Lavalink finds no names, which happens with Docker 27 and older or when you set the DNS server for the container.
 
 ## The Compose file
 
