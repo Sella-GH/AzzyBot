@@ -1,11 +1,10 @@
-using AzzyBot.Data;
 using AzzyBot.Data.Entities;
 
 using Microsoft.EntityFrameworkCore;
 
 using Xunit;
 
-namespace AzzyBot.Bot.Tests.Entities;
+namespace AzzyBot.Data.Tests.Entities;
 
 public sealed class NavigationCollectionTests
 {
