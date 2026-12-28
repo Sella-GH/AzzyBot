@@ -33,6 +33,7 @@
 - The names of downloaded AzuraCast logs use the 24-hour clock
 - The command `config modify-azuracast-station` also answers when somebody removes the instance or the station while it runs
 - The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
+- The now playing message of a live stream shows since when the stream is live instead of a wrong date
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

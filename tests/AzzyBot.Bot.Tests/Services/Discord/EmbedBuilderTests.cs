@@ -32,6 +32,15 @@ public sealed class EmbedBuilderTests
         return new() { RequestId = "r1", Song = song };
     }
 
+    private static AzuraNowPlayingData CreateLiveNowPlaying(long broadcastStart)
+    {
+        AzuraStation station = new() { Id = 1, Name = "Station", Shortcode = "station", IsPublic = true, Mounts = [], HlsEnabled = false, HlsIsDefault = false };
+        AzuraNowPlaying nowPlaying = new() { PlayedAt = broadcastStart, Duration = 0, IsRequest = false, Song = CreateRequest().Song, Elapsed = 0 };
+        AzuraNowPlayingLive live = new() { IsLive = true, StreamerName = "DJ", BroadcastStart = broadcastStart };
+
+        return new() { Station = station, NowPlaying = nowPlaying, Listeners = new(), Live = live, IsOnline = true };
+    }
+
     private static AzuraHardwareStats CreateHardwareStats(int interfaces)
     {
         AzuraTransmissionData transmission = new() { Speed = "1 KB" };
@@ -74,6 +83,17 @@ public sealed class EmbedBuilderTests
         DiscordEmbed embed = EmbedBuilder.BuildAzuraCastHardwareStatsEmbed(CreateHardwareStats(interfaces: 30));
 
         Assert.Equal(25, embed.Fields?.Count);
+    }
+
+    [Fact]
+    public void ALiveStreamNamesTheTimeSinceWhichItRuns()
+    {
+        DateTimeOffset now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+        AzuraNowPlayingData data = CreateLiveNowPlaying(broadcastStart: 1768474800);
+
+        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(data, in now);
+
+        Assert.Equal("<t:1768474800>", Field(embed, "Streaming live since"));
     }
 
     [Theory]

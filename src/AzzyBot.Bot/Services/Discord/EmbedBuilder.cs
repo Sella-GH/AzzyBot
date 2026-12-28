@@ -234,10 +234,8 @@ public static class EmbedBuilder
                 ? DateTimeOffset.FromUnixTimeSeconds(data.Live.BroadcastStart.Value)
                 : now;
 
-            DateTimeOffset streamingTime = now.AddTicks(-streamStart.Ticks);
-
             message = $"Currently served *live* by the one and only **{data.Live.StreamerName}**";
-            fields.Add("Streaming live since", new(string.Create(CultureInfo.InvariantCulture, $"<t:{streamingTime.ToUnixTimeSeconds()}>")));
+            fields.Add("Streaming live since", new(string.Create(CultureInfo.InvariantCulture, $"<t:{streamStart.ToUnixTimeSeconds()}>")));
         }
         else if (isIcecastLive)
         {
