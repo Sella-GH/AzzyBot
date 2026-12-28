@@ -19,6 +19,8 @@ using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Services.General;
 
+using Lavalink4NET;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -138,6 +140,23 @@ public sealed class IServiceCollectionExtensionsTests
         using HttpClient client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(SoftwareSharedUtils.GetAppName);
 
         Assert.Equal(FileSizeConstants.MaxAnswerSize, client.MaxResponseContentBufferSize);
+    }
+
+    [Theory]
+    [InlineData("", "0", "false", "http://localhost:2333/")]
+    [InlineData("lavalink.example.com", "8080", "false", "http://lavalink.example.com:8080/")]
+    [InlineData("lavalink.example.com", "443", "true", "https://lavalink.example.com/")]
+    public void TheAddressOfLavalinkComesFromItsSettings(string lavalinkHost, string port, string useTls, string expected)
+    {
+        Dictionary<string, string?> settings = ValidSettings();
+        settings["MusicStreamingSettings:LavalinkHost"] = lavalinkHost;
+        settings["MusicStreamingSettings:LavalinkPort"] = port;
+        settings["MusicStreamingSettings:LavalinkUseTls"] = useTls;
+        using NeverStartedHost host = CreateHost(settings);
+
+        AudioServiceOptions options = host.Services.GetRequiredService<IOptions<AudioServiceOptions>>().Value;
+
+        Assert.Equal(expected, options.BaseAddress.AbsoluteUri);
     }
 
     [Theory]

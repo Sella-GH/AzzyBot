@@ -171,32 +171,15 @@ public static class IServiceCollectionExtensions
             services.AddLavalink();
             services.ConfigureLavalink(config =>
             {
-                string defaultAddress = (botSettings.IsRunningInContainer)
-                    ? "http://AzzyBot-Ms:2333"
-                    : "http://localhost:2333";
+                string defaultHost = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
+                string host = (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost)) ? defaultHost : musicSettings.LavalinkHost;
+                int port = (musicSettings.LavalinkPort is 0) ? 2333 : musicSettings.LavalinkPort;
+                string scheme = (musicSettings.LavalinkUseTls) ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
 
-                Uri baseAddress = new(defaultAddress);
-                if (musicSettings is not null)
-                {
-                    if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
-                    {
-                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{musicSettings.LavalinkHost}:{musicSettings.LavalinkPort}"));
-                    }
-                    else if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is 0)
-                    {
-                        baseAddress = new($"http://{musicSettings.LavalinkHost}:2333");
-                    }
-                    else if (string.IsNullOrWhiteSpace(musicSettings.LavalinkHost) && musicSettings.LavalinkPort is not 0)
-                    {
-                        string host = (botSettings.IsRunningInContainer) ? "AzzyBot-Ms" : "localhost";
-                        baseAddress = new(string.Create(CultureInfo.InvariantCulture, $"http://{host}:{musicSettings.LavalinkPort}"));
-                    }
+                if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkPassword))
+                    config.Passphrase = musicSettings.LavalinkPassword;
 
-                    if (!string.IsNullOrWhiteSpace(musicSettings.LavalinkPassword))
-                        config.Passphrase = musicSettings.LavalinkPassword;
-                }
-
-                config.BaseAddress = baseAddress;
+                config.BaseAddress = new(string.Create(CultureInfo.InvariantCulture, $"{scheme}://{host}:{port}"));
                 config.Label = "AzzyBot";
                 config.ReadyTimeout = TimeSpan.FromSeconds(30);
                 config.ResumptionOptions = new(TimeSpan.Zero);

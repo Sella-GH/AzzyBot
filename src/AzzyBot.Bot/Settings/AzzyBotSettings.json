@@ -24,6 +24,7 @@
   "MusicStreamingSettings": {
     "LavalinkHost": "localhost",
     "LavalinkPort": 2333,
+    "LavalinkUseTls": false,
     "LavalinkPassword": "AzzyB0TMus1cStr3am!ng"
   },
   "CoreUpdaterSettings": {
