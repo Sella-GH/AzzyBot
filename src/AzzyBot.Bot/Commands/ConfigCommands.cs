@@ -261,7 +261,7 @@ public sealed class ConfigCommands
             }
 
             FileOperations.DeleteFile(Path.Combine(_azuraCastApi.FilePath, $"{acStation.AzuraCast.GuildId}-{acStation.AzuraCastId}-{acStation.Id}-{acStation.StationId}-files.json"));
-            await _dbActions.DeleteAzuraCastStationAsync(station);
+            await _dbActions.DeleteAzuraCastStationAsync(context.Guild.Id, station);
 
             await context.EditResponseAsync(GeneralStrings.ConfigStationDeleted);
         }
