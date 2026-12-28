@@ -125,4 +125,4 @@ On your server, typing `/` lists the commands of the bot.
 
 - [Build and test](015-build-and-test.md) explains the configurations and the checks.
 - [The architecture overview](../100-architecture/005-overview.md) says how the bot works.
-- [Add a command](../300-guides/015-add-a-command.md).
+- [Add a command](035-add-a-command.md).

@@ -110,6 +110,7 @@ A new group needs two entries by hand:
 ### Tell the users
 
 Add the command under `## Unreleased` in [CHANGELOG.md](../../CHANGELOG.md), and to the features in [README.md](../../README.md) when it adds one.
+Add it to [Use the commands](../300-guides/commands.md) too, which tells users what each command does and who may run it.
 
 ## Check the result
 
@@ -124,4 +125,4 @@ The command appears when you type `/`, `/core help` describes it, and a member w
 
 ## Related
 
-- [Change the database](005-change-the-database.md), when the command stores something.
+- [Change the database](025-change-the-database.md), when the command stores something.

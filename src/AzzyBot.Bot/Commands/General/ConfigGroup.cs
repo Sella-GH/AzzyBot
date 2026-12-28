@@ -903,7 +903,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
             catch (InvalidOperationException)
             {
                 // This can happen when the permissions are not sufficient to access the station.
-                string errorMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
+                string errorMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsGuide} Maybe also check if the API key is valid.");
                 await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, errorMessage);
                 continue;
             }
@@ -911,7 +911,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
             string stationName = azuraStation?.Name ?? "Station unaccessible.";
             if (azuraStation is null)
             {
-                string errorMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+                string errorMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsGuide}");
                 await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, errorMessage);
             }
 

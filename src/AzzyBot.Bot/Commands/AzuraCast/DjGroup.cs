@@ -82,7 +82,7 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         if (stationConfig is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **administrative station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **administrative station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsGuide}"));
             return;
         }
 
@@ -96,7 +96,7 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         if (songs is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsGuide}"));
             return;
         }
 
@@ -257,7 +257,7 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         if (azuraStation is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsGuide}"));
             return;
         }
 
@@ -265,7 +265,7 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         if (states is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **playlists** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}"));
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **playlists** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsGuide}"));
             return;
         }
 

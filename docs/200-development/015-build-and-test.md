@@ -46,7 +46,7 @@ The rules that the code does not follow yet are switched off at the end of [.edi
 What only the bot needs is in [Directory.Build.props](../../Directory.Build.props), whose values win.
 
 The [local check](../500-operations/030-local-check.md) restores and builds both configurations, fails on every warning and runs the tests.
-It also fails when the model of the database has a change without a [migration](../300-guides/005-change-the-database.md):
+It also fails when the model of the database has a change without a [migration](025-change-the-database.md):
 
 ```bash
 pwsh scripts/Invoke-LocalCheck.ps1 -Part build

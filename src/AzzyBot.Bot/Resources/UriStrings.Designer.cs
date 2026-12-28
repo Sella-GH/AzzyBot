@@ -196,7 +196,7 @@ namespace AzzyBot.Bot.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to https://github.com/Sella-GH/AzzyBot/wiki/Setup-instructions.
+        ///   Looks up a localized string similar to https://azzybot.github.sellara.dev/guides/set-up-your-server.html.
         /// </summary>
         internal static string SetupInstructions {
             get {

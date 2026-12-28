@@ -394,7 +394,7 @@ internal static class EmbedBuilder
 
         Dictionary<string, EmbedField> fields = new(1, StringComparer.Ordinal)
         {
-            ["Setup Instructions"] = new($"[GitHub Wiki]({SetupInstructions})")
+            ["Setup Instructions"] = new($"[Set-up guide]({SetupInstructions})")
         };
 
         return CreateBasicEmbed(Title, Description, DiscordColor.SpringGreen, fields: fields);
@@ -627,7 +627,7 @@ internal static class EmbedBuilder
     public static DiscordEmbed BuildAzzyHelpSetupEmbed()
     {
         const string Title = "Setup Help";
-        string description = $"If you need help on how to setup the bot on your server, please check out the following URL:\n\n[Setup description (GitHub)]({SetupInstructions})";
+        string description = $"If you need help on how to setup the bot on your server, please check out the following URL:\n\n[Set-up guide]({SetupInstructions})";
 
         return CreateBasicEmbed(Title, description, DiscordColor.Blurple);
     }
@@ -700,7 +700,7 @@ internal static class EmbedBuilder
     public static DiscordEmbed BuildAzzyUpdatesInstructionsEmbed()
     {
         const string Title = "Update Instructions";
-        const string Description = "Please follow the instructions inside the [wiki](https://github.com/Sella-GH/AzzyBot/wiki/Azzy-2.0.0-Updating).";
+        const string Description = "Please follow the instructions in the [update guide](https://azzybot.github.sellara.dev/guides/install.html#update-the-bot).";
 
         return CreateBasicEmbed(Title, Description, DiscordColor.White);
     }

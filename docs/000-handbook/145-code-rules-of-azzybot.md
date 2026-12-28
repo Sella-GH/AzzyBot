@@ -31,7 +31,7 @@ Where one of them differs from another page, it says which rule it changes and w
 ## Commands
 
 1. **A new command group is registered by hand** in [IServiceCollectionExtensions.cs](../../src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs), because nothing searches for it.
-   A group that is missing there never appears in Discord ([add a command](../300-guides/015-add-a-command.md)).
+   A group that is missing there never appears in Discord ([add a command](../200-development/035-add-a-command.md)).
 2. **A new or renamed command goes into every list that names commands.**
    The [context checks](../../src/AzzyBot.Bot/Checks) and the [help](../../src/AzzyBot.Bot/Services/General/AzzyHelp.cs) find a command by its name in text, so no build reports a missing one.
 3. **[DebugGroup.cs](../../src/AzzyBot.Bot/Commands/General/DebugGroup.cs) compiles only in `Debug`.**

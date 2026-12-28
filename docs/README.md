@@ -70,13 +70,19 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Set up a development machine](200-development/005-setup.md) | Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker. |
 | [Build the documentation site](200-development/010-documentation-site.md) | Build the DocFX site from docs/site/ and the guides on this machine, and view it in a browser before a change is merged. |
 | [Build and test](200-development/015-build-and-test.md) | The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails. |
+| [Change the database](200-development/025-change-the-database.md) | Change an entity of the bot, write its migration with the tool of Entity Framework Core and check that existing data survives. |
+| [Add a command](200-development/035-add-a-command.md) | Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date. |
 
 ## Guides
 
 | Document | Summary |
 |---|---|
-| [Change the database](300-guides/005-change-the-database.md) | Change an entity of the bot, write its migration with the tool of Entity Framework Core and check that existing data survives. |
-| [Add a command](300-guides/015-add-a-command.md) | Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date. |
+| [Change the settings of the bot](300-guides/settings.md) | Every setting of your own AzzyBot, in the settings file and in the Compose file, with its default, and how to change the encryption key and the database password. |
+| [Create the API keys of AzuraCast](300-guides/azuracast-api-keys.md) | Create the account and the API keys that AzzyBot uses on your AzuraCast instance, with the permissions that each key needs. |
+| [Install, update and remove the bot](300-guides/install.md) | Run your own AzzyBot with Docker, from the bot account on Discord to the first start, bring it to a new version and remove it again. |
+| [Play music in a voice channel](300-guides/play-music.md) | Let AzzyBot play your station or a track in a voice channel, manage the queue and the volume, and find the bot among the listeners of your station. |
+| [Set up the bot on your Discord server](300-guides/set-up-your-server.md) | Accept the legal terms, name the admin role and channel of the bot and add your AzuraCast instance and its stations. |
+| [Use the commands](300-guides/commands.md) | Every command of AzzyBot with what it does and who may run it, from now playing and song requests to the commands for DJs and admins. |
 
 ## Reference
 
@@ -120,4 +126,10 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Reference](900-templates/reference.md) | Template for a new reference page. |
 | [Rules](900-templates/rules.md) | Template for a new rules page. |
 | [Runbook](900-templates/runbook.md) | Template for a new runbook page. |
+
+## Site
+
+| Document | Summary |
+|---|---|
+| [AzzyBot](site/index.md) | The home page of the documentation site, which says what AzzyBot is and leads to the guides. |
 <!-- docs-index:end -->

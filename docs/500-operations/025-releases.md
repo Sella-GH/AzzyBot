@@ -14,7 +14,7 @@ Use this runbook to release AzzyBot and to carry a fix to a release branch.
 Follow it from the top and skip no check.
 The rules behind it are in the [working rules](../000-handbook/010-working-rules.md#releases).
 
-**Last run:** 2026-12-28, version 2.11.2 from `release/2.11.x`, every job passed at the first try.
+**Last run:** 2026-12-28, version 2.11.3 from `release/2.11.x`, every job passed at the first try.
 
 ## The version scheme
 
@@ -108,6 +108,10 @@ A fix lands on `main` first, and this carries it to a release branch.
 
    **Expect:** the local check passes and pushes the branch.
    **Otherwise:** resolve the conflicts and continue with `git cherry-pick --continue`, or write the fix anew for the branch when it does not fit.
+3. Merge the pull request when its checks are green.
+
+   **Expect:** another person has approved it, because the rules of the release branches ask for one approval and `main` asks for none.
+   **Otherwise:** when nobody else can approve it, the owner decides whether an administrator merges it past the rule with `gh pr merge <number> --squash --admin`.
 
 ## Afterwards
 

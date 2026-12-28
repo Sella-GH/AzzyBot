@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCodeQL.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckDocfx.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckDotnet.psm1')
 
 # What every .NET step takes
@@ -32,6 +33,7 @@ function Get-LocalCheckProject
 
         Part = @(
             @{ Name = 'build' }
+            @{ Name = 'site' }
             # CodeQL takes long, and the workflow codeql.yml runs it every week
             @{ Name = 'codeql'; OnRequest = $true }
         )
@@ -48,6 +50,10 @@ function Get-LocalCheckProject
                     '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'
                 )
                 Part = 'build'
+            }
+            @{
+                Pattern = @('.config/dotnet-tools.json', 'docs/300-guides/*', 'docs/site/*')
+                Part = 'site'
             }
             @{ Pattern = 'docker-compose*.yml' }
             @{ Pattern = 'LICENSE', 'legal/*' }
@@ -103,6 +109,22 @@ function Get-LocalCheckProject
                 }
             }
             @{
+                Name = 'Site tools'
+                Part = 'site'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DocfxRestoreStep $Context $Log
+                }
+            }
+            @{
+                Name = 'Site'
+                Part = 'site'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DocfxBuildStep $Context $Log
+                }
+            }
+            @{
                 Name = 'CodeQL'
                 Part = 'codeql'
                 Action = {
@@ -122,11 +144,15 @@ function Get-LocalCheckProject
             'links.yml' = 'schedule'
             'pull-request.yml' = 'pull_request'
             'pull-request-text.yml' = 'pull_request'
+            'site-on-merge.yml' = 'push'
             'sonarcloud.yml' = 'push', 'schedule'
         }
 
-        # The workflows that publish the images or a release, which may use no cache
-        Publish = @('images-build.yml', 'images-publish.yml', 'images-weekly.yml', 'images.yml', 'release.yml')
+        # The workflows that publish the images, a release or the site, which may use no cache
+        Publish = @(
+            'images-build.yml', 'images-publish.yml', 'images-weekly.yml', 'images.yml',
+            'release.yml', 'site.yml', 'site-on-merge.yml'
+        )
     }
 }
 

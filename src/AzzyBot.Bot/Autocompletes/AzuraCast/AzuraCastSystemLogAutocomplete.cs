@@ -53,7 +53,7 @@ internal sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogA
             systemLogs = await _azuraCastApi.GetSystemLogsAsync(baseUrl, apiKey);
             if (systemLogs is null)
             {
-                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the administrative **system logs** endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the administrative **system logs** endpoint.\n{_azuraCastApi.AzuraCastPermissionsGuide}");
                 return [];
             }
         }

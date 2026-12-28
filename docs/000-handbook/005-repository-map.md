@@ -24,6 +24,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests) | The tests of those analysers |
 | [tests/scripts/](../../tests/scripts) and [tests/githooks/](../../tests/githooks) | The tests of the scripts and of the Git hooks |
 | [docs/](../README.md) | The documentation |
+| [docs/site/](../site) | The settings, the menu and the home page of the [documentation site](../500-operations/180-documentation-site.md) |
 | [legal/](../../legal) | The privacy policy and the terms of service of the hosted bot |
 | [scripts/](../../scripts) | The [local check](../500-operations/030-local-check.md), the checks of the texts and the plan of a release |
 | [.github/](../../.github) | The workflows, their actions, the settings of Dependabot and the templates |
@@ -58,8 +59,8 @@ This page lists what the folders of this repository hold and where the facts of 
 | Understand how the bot works | [Architecture overview](../100-architecture/005-overview.md) |
 | Set up a machine, build and test | [Set up](../200-development/005-setup.md) and [build and test](../200-development/015-build-and-test.md) |
 | Change code of the bot | [Code rules of AzzyBot](145-code-rules-of-azzybot.md) |
-| Change the database | [Change the database](../300-guides/005-change-the-database.md) |
-| Add a command | [Add a command](../300-guides/015-add-a-command.md) |
+| Change the database | [Change the database](../200-development/025-change-the-database.md) |
+| Add a command | [Add a command](../200-development/035-add-a-command.md) |
 | Change a workflow, the local check or a release | [CI and the workflows](../500-operations/005-ci.md), [releases](../500-operations/025-releases.md) and [the images](../500-operations/045-images.md) |
 | Review a new version of a dependency | [Review a dependency bump](../500-operations/035-review-a-dependency-bump.md) |
 | Label an issue or a pull request | [Labels of AzzyBot](../500-operations/055-labels.md) |
@@ -74,4 +75,4 @@ This page lists what the folders of this repository hold and where the facts of 
 | Code style and severities | [.editorconfig](../../.editorconfig) |
 | Settings of the bot and their defaults | [AzzyBotSettings.cs](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.cs) and [DatabaseSettings.cs](../../src/AzzyBot.Data/Settings/DatabaseSettings.cs) |
 | Addresses that the bot shows | [UriStrings.resx](../../src/AzzyBot.Bot/Resources/UriStrings.resx) |
-| How a user installs the bot | The [wiki](https://github.com/Sella-GH/AzzyBot/wiki) |
+| How a user installs and uses the bot | The guides in [docs/300-guides](../300-guides), published at <https://azzybot.github.sellara.dev> |
