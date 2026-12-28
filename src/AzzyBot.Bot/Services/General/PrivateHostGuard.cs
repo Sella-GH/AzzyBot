@@ -31,8 +31,9 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
 {
     /// <summary>
     /// A foreign server can lead the bot to any number of names, and they must not flood the notification channel.
+    /// The log has no such limit, so that the operator finds every refused host there.
     /// </summary>
-    private const int MaxReportedHosts = 25;
+    private const int MaxNotifiedHosts = 25;
 
     /// <summary>
     /// A name can have any number of addresses, and a message to Discord has a limited length.
@@ -44,7 +45,8 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
     private readonly ulong _notificationChannelId;
     private readonly HashSet<IPAddress> _allowedAddresses = [];
     private readonly HashSet<string> _allowedNames = [with(StringComparer.OrdinalIgnoreCase)];
-    private readonly ConcurrentDictionary<string, bool> _reportedHosts = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly ConcurrentDictionary<string, bool> _loggedHosts = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly ConcurrentDictionary<string, bool> _notifiedHosts = [with(StringComparer.OrdinalIgnoreCase)];
 
     public PrivateHostGuard(ILogger<PrivateHostGuard> logger, IOptions<AzzyBotSettings> settings, IDiscordBotService botService)
     {
@@ -131,19 +133,17 @@ public sealed class PrivateHostGuard : IPrivateHostGuard
 
     private async Task ReportRefusalAsync(string host, IReadOnlyList<IPAddress> refused)
     {
-        if (_reportedHosts.Count is >= MaxReportedHosts || !_reportedHosts.TryAdd(host, value: true))
-            return;
-
         string addresses = string.Join(", ", refused.Take(MaxReportedAddresses).Select(Unmap));
-        _logger.PrivateHostRefused(host, addresses, nameof(AzzyBotSettings.AllowedPrivateHosts));
+        if (_loggedHosts.TryAdd(host, value: true))
+            _logger.PrivateHostRefused(host, addresses, nameof(AzzyBotSettings.AllowedPrivateHosts));
 
-        if (_notificationChannelId is 0)
+        if (_notificationChannelId is 0 || _notifiedHosts.Count is >= MaxNotifiedHosts || !_notifiedHosts.TryAdd(host, value: true))
             return;
 
         bool sent = await _botService.SendMessageAsync(_notificationChannelId, $"I did not connect to `{host}`, because it leads to an address that is not public: `{addresses}`. If an AzuraCast instance that I should use runs there, add the IP address to `{nameof(AzzyBotSettings.AllowedPrivateHosts)}` in the settings file and restart me. Add the name instead only if you control its DNS, because whoever does can point it at any address in my network.");
 
         // Without a connection to Discord nobody has read it, so the next refusal reports it again.
         if (!sent)
-            _reportedHosts.TryRemove(host, out _);
+            _notifiedHosts.TryRemove(host, out _);
     }
 }

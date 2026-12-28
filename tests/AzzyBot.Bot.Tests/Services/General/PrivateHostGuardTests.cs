@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -72,5 +74,17 @@ public sealed class PrivateHostGuardTests
 
         Assert.Equal(2, Sent.Messages.Count);
         Assert.Equal(2, _mockLogger.Collector.Count);
+    }
+
+    [Fact]
+    public async Task TheLimitOfReportedHostsCountsOnlyForTheChannelAsync()
+    {
+        PrivateHostGuard guard = CreateGuard([]);
+        IEnumerable<string> hosts = Enumerable.Range(1, 26).Select(static number => string.Create(CultureInfo.InvariantCulture, $"10.0.0.{number}"));
+
+        await Task.WhenAll(hosts.Select(async host => await Assert.ThrowsAsync<PrivateHostException>(async () => await guard.ResolveAsync(host, TestContext.Current.CancellationToken))));
+
+        Assert.Equal(25, Sent.Messages.Count);
+        Assert.Equal(26, _mockLogger.Collector.Count);
     }
 }
