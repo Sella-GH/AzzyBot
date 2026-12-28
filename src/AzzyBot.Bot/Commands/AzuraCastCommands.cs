@@ -86,9 +86,8 @@ public sealed class AzuraCastCommands
 
             string apiKey = (!string.IsNullOrEmpty(acStation.ApiKey)) ? Crypto.Decrypt(acStation.ApiKey) : Crypto.Decrypt(ac.AdminApiKey);
             Uri baseUrl = new(Crypto.Decrypt(ac.BaseUrl));
-            string tempDir = Path.Combine(_azuraCastApi.FilePath, "Temp");
-            if (!Directory.Exists(tempDir))
-                Directory.CreateDirectory(tempDir);
+            // A folder of its own, because the archive takes every file that is in it
+            string tempDir = Path.Combine(_azuraCastApi.FilePath, "Temp", Path.GetRandomFileName());
 
             IEnumerable<AzuraPlaylistModel>? playlists = await _azuraCastApi.GetPlaylistsAsync(baseUrl, apiKey, station);
             if (playlists is null)
@@ -99,36 +98,46 @@ public sealed class AzuraCastCommands
             }
 
             List<string> filePaths = [];
-            if (userPlaylist is null)
+            string zFileName;
+            Directory.CreateDirectory(tempDir);
+            try
             {
-                foreach (AzuraPlaylistModel playlist in playlists)
+                if (userPlaylist is null)
                 {
+                    foreach (AzuraPlaylistModel playlist in playlists)
+                    {
+                        Uri playlistUrl = (format is "m3u") ? playlist.Links.Export.M3U : playlist.Links.Export.PLS;
+                        string fileName = Path.Combine(tempDir, $"{ac.Id}-{acStation.Id}-{Path.GetFileName(playlist.ShortName)}.{format}");
+                        filePaths.Add(fileName);
+                        await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
+                    }
+                }
+                else
+                {
+                    AzuraPlaylistModel? playlist = playlists.FirstOrDefault(p => p.Id == userPlaylist);
+                    if (playlist is null)
+                    {
+                        await context.EditResponseAsync(GeneralStrings.PlaylistNotFound);
+                        return;
+                    }
+
                     Uri playlistUrl = (format is "m3u") ? playlist.Links.Export.M3U : playlist.Links.Export.PLS;
-                    string fileName = Path.Combine(tempDir, $"{ac.Id}-{acStation.Id}-{playlist.ShortName}.{format}");
+                    string fileName = Path.Combine(tempDir, $"{ac.Id}-{acStation.Id}-{Path.GetFileName(playlist.ShortName)}.{format}");
                     filePaths.Add(fileName);
                     await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
                 }
+
+                zFileName = $"{ac.Id}-{acStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{((filePaths.Count > 1) ? "Playlists" : "Playlist")}_{format}.zip";
+                await FileOperations.CreateZipFileAsync(zFileName, _azuraCastApi.FilePath, tempDir);
             }
-            else
+            finally
             {
-                AzuraPlaylistModel? playlist = playlists.FirstOrDefault(p => p.Id == userPlaylist);
-                if (playlist is null)
-                {
-                    await context.EditResponseAsync(GeneralStrings.PlaylistNotFound);
-                    return;
-                }
-
-                Uri playlistUrl = (format is "m3u") ? playlist.Links.Export.M3U : playlist.Links.Export.PLS;
-                string fileName = Path.Combine(tempDir, $"{ac.Id}-{acStation.Id}-{playlist.ShortName}.{format}");
-                filePaths.Add(fileName);
-                await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
+                Directory.Delete(tempDir, recursive: true);
             }
 
-            string zFileName = $"{ac.Id}-{acStation.Id}-{DateTimeOffset.Now:yyyy-MM-dd_HH-mm-ss}_{((filePaths.Count > 1) ? "Playlists" : "Playlist")}_{format}.zip";
-            await FileOperations.CreateZipFileAsync(zFileName, _azuraCastApi.FilePath, tempDir);
             filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zFileName));
 
-            await using FileStream fileStream = new(Path.Combine(_azuraCastApi.FilePath, zFileName), FileMode.Open, FileAccess.Read, FileShare.None);
+            await using FileStream fileStream = new(Path.Combine(_azuraCastApi.FilePath, zFileName), FileMode.Open, FileAccess.Read, FileShare.None, bufferSize: 4096, FileOptions.DeleteOnClose);
             DiscordMessageBuilder builder = new();
             AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
             if (azuraStation is null)
@@ -141,8 +150,6 @@ public sealed class AzuraCastCommands
             string message = ((filePaths.Count > 1) ? "Here are the playlists " : "Here is your desired playlist ") + $"from station **{azuraStation.Name}**";
             builder.WithContent(message).AddFile(zFileName, fileStream, AddFileOptions.CloseStream);
             await context.EditResponseAsync(builder);
-
-            FileOperations.DeleteFiles(filePaths);
         }
 
         [Command("force-api-permission-check"), Description("Force the bot to check if the entered api key has access to all required permissions."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
