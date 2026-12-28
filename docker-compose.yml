@@ -4,15 +4,23 @@ services:
     image: sellagh/azzybot:latest
     pull_policy: always
     restart: unless-stopped
-    user: ${CURRENT_UID}
+    user: "${CURRENT_UID:?Set CURRENT_UID in the file .env next to this one, such as CURRENT_UID=1000:1000 with the numbers that id -u and id -g print}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: local
+    # At a stop the bot waits up to 30 seconds for work that has to be finished, such as a song request that is under way
+    stop_grace_period: 40s
     environment:
       - LOG_LEVEL=Information
       - LOG_RETENTION_DAYS=7
       - SKIP_WAITING=false
       - TZ=Europe/Berlin
     depends_on:
-      - AzzyBot-Db
-      - AzzyBot-Ms
+      AzzyBot-Db:
+        condition: service_healthy
+      AzzyBot-Ms:
+        condition: service_started
     networks:
       - AzzyBot-Db-Nw
       - AzzyBot-Nw
@@ -22,18 +30,33 @@ services:
       - ./AzzyBot/Certificates:/app/Certificates
       - ./AzzyBot/Logs:/app/Logs
       - ./AzzyBot/Settings:/app/Settings
-      
-# If you use an external database, you can comment out the AzzyBot-Db service
+
+# If you use an external database, comment out the AzzyBot-Db service, its entry under depends_on and the secrets at the end
   AzzyBot-Db:
     container_name: AzzyBot-Db
     image: postgres:17-alpine
     pull_policy: always
     restart: unless-stopped
+    cap_drop: [ALL]
+    # The image starts as root, hands the data folder to the user postgres (CHOWN, DAC_OVERRIDE, FOWNER) and then runs as that user (SETGID, SETUID)
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: local
     environment:
       - POSTGRES_DB=azzybot
       - POSTGRES_USER=azzybot
-      - POSTGRES_PASSWORD=thisIsAzzyB0!P@ssw0rd
+      - POSTGRES_PASSWORD_FILE=/run/secrets/database-password
       - TZ=Europe/Berlin
+    secrets:
+      - database-password
+    healthcheck:
+      # Over the network, because the temporary server of the first start already answers without it
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - AzzyBot-Db-Nw
     hostname: AzzyBot-Db
@@ -45,11 +68,20 @@ services:
     image: ghcr.io/lavalink-devs/lavalink:4-alpine
     pull_policy: always
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: local
     networks:
       - AzzyBot-Nw
     hostname: AzzyBot-Ms
     volumes:
-      - ./AzzyBot/Modules/MusicStreaming/Files/application.yml:/opt/Lavalink/application.yml
+      - type: bind
+        source: ./AzzyBot/Modules/MusicStreaming/Files/application.yml
+        target: /opt/Lavalink/application.yml
+        read_only: true
+        bind:
+          create_host_path: false
 
 networks:
   AzzyBot-Db-Nw:
@@ -64,3 +96,8 @@ networks:
 volumes:
   azzybot_data:
     driver: local
+
+secrets:
+  # Create this file before the first start. It holds the password of the database, and the settings file of the bot holds the same one.
+  database-password:
+    file: ./AzzyBot/Secrets/database-password.txt

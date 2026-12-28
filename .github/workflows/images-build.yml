@@ -13,6 +13,18 @@ on:
         description: The version in the labels of the images
         type: string
         required: true
+      commit:
+        description: The full SHA of the commit to build, empty for the commit of the run
+        type: string
+        default: ''
+      ubuntu-context:
+        description: A build context that replaces the base image of the final stage of ubuntu.Dockerfile, empty for the image that the file pins
+        type: string
+        default: ''
+      alpine-context:
+        description: The same for alpine.Dockerfile
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -36,6 +48,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Get build metadata
@@ -47,7 +60,10 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/sella-gh/azzybot
-          labels: org.opencontainers.image.version=${{ inputs.version }}
+          # The action would name the commit of the run, which is not the built one when the input commit is set
+          labels: |
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.revision=${{ inputs.commit || github.sha }}
 
   build:
     name: Build ${{ matrix.variant }} for ${{ matrix.arch }}
@@ -66,6 +82,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Set up Docker Buildx
@@ -89,10 +106,14 @@ jobs:
         with:
           build-args: |
             CONFIG=${{ inputs.configuration }}
-            AZZYBOT_COMMIT=${{ github.sha }}
+            AZZYBOT_COMMIT=${{ inputs.commit || github.sha }}
             AZZYBOT_LOC_CS=${{ needs.metadata.outputs.loc_cs }}
             SOURCE_DATE_EPOCH=${{ needs.metadata.outputs.epoch }}
           context: .
+          # A context that the Dockerfile of a variant does not name is not used
+          build-contexts: |
+            ${{ inputs.ubuntu-context }}
+            ${{ inputs.alpine-context }}
           file: ${{ matrix.variant }}.Dockerfile
           labels: ${{ needs.metadata.outputs.labels }}
           platforms: linux/${{ matrix.arch }}

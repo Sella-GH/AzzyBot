@@ -118,6 +118,7 @@ function Get-LocalCheckProject
             'codeql.yml' = 'schedule'
             'hcl-appscan-codesweep.yml' = 'pull_request'
             'images.yml' = 'push'
+            'images-weekly.yml' = 'schedule'
             'links.yml' = 'schedule'
             'pull-request.yml' = 'pull_request'
             'pull-request-text.yml' = 'pull_request'
@@ -125,7 +126,7 @@ function Get-LocalCheckProject
         }
 
         # The workflows that publish the images or a release, which may use no cache
-        Publish = @('images-build.yml', 'images-publish.yml', 'images.yml', 'release.yml')
+        Publish = @('images-build.yml', 'images-publish.yml', 'images-weekly.yml', 'images.yml', 'release.yml')
     }
 }
 

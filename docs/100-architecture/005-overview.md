@@ -107,7 +107,7 @@ The bot sends no audio itself.
 The address and the password come from `MusicStreamingSettings`.
 Without an address the bot takes port 2333, in a container on the host `AzzyBot-Ms`, which is the name in the compose files, and elsewhere on `localhost`.
 The connection uses HTTP, and HTTPS when `LavalinkUseTls` is set.
-The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and leaves the other built-in sources off.
+The shipped [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) switches on the HTTP source, which plays the mount points of a station, and SoundCloud, which `player play` offers, and leaves the other built-in sources off.
 
 ## Encryption of stored values
 

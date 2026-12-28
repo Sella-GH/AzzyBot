@@ -1,0 +1,137 @@
+# Builds the newest stable release again every week, from its commit and on the newest base image of the tag of its final stage, and publishes it under the tags of that release.
+# An image never changes after its build, so only a new one holds the fixes that came since.
+# It builds nothing, and passes with a notice, while the newest release has no ubuntu.Dockerfile and alpine.Dockerfile whose final stage pins its base image.
+# A failed run is red like that of every scheduled workflow, and GitHub then sends its notification.
+name: Weekly images
+
+on:
+  schedule:
+    # Wednesday, away from the start of the hour, when GitHub delays or drops scheduled runs
+    - cron: '41 3 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nobody signs or checks a cache, and a changed one would end in the published images
+cache-mode: none
+
+# The group of release.yml, because both move the same image tags, so a run of one waits for a run of the other.
+# Every run that waits stays, so a release never loses its turn.
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    name: Newest release
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.newest.outputs.version }}
+      image-tags: ${{ steps.newest.outputs.image-tags }}
+      commit: ${{ steps.source.outputs.commit }}
+      ubuntu-context: ${{ steps.source.outputs.ubuntu-context }}
+      alpine-context: ${{ steps.source.outputs.alpine-context }}
+    steps:
+      - name: Find the newest stable release
+        id: newest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The release that GitHub marks as the latest one, which release.yml does for the highest stable version
+          tag="$(gh release view --json tagName --jq .tagName)"
+          if [[ ! "${tag}" =~ ^v([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+            printf '::error::The newest release has the tag %s and no version such as v1.2.3\n' "${tag}" >&2
+            exit 1
+          fi
+          major="${BASH_REMATCH[1]}"
+          minor="${BASH_REMATCH[2]}"
+          version="${tag#v}"
+          printf 'version=%s\n' "${version}" >> "${GITHUB_OUTPUT}"
+          printf 'image-tags=%s %s.%s %s latest\n' "${version}" "${major}" "${minor}" "${major}" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ steps.newest.outputs.version }}
+          persist-credentials: false
+
+      # The commit is an output only when both variants can be built, and the other jobs run only with it
+      - name: Read the commit and the base images of the release
+        id: source
+        shell: bash
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+        run: |
+          for variant in ubuntu alpine; do
+            reference=''
+            if [[ -f "${variant}.Dockerfile" ]]; then
+              reference="$(sed -n -E 's/^FROM ([^ ]+@sha256:[0-9a-f]{64}) AS runner$/\1/p' "${variant}.Dockerfile")"
+            fi
+            if [[ -z "${reference}" ]]; then
+              printf '::notice::The release %s has no %s.Dockerfile whose stage runner pins its base image, so nothing is built\n' "${VERSION}" "${variant}"
+              exit 0
+            fi
+            # The same tag without the digest is the newest image of that tag
+            printf '%s-context=%s=docker-image://%s\n' "${variant}" "${reference}" "${reference%@*}" >> "${GITHUB_OUTPUT}"
+          done
+          commit="$(git rev-parse HEAD)"
+          printf 'commit=%s\n' "${commit}" >> "${GITHUB_OUTPUT}"
+
+  images:
+    name: Images
+    needs: release
+    if: ${{ needs.release.outputs.commit != '' }}
+    permissions:
+      checks: write # the lines-of-code action records its count as a check run
+      contents: read
+      packages: write # the images on ghcr.io, without a tag
+    uses: $/.github/workflows/images-build.yml
+    with:
+      configuration: Release
+      version: ${{ needs.release.outputs.version }}
+      commit: ${{ needs.release.outputs.commit }}
+      ubuntu-context: ${{ needs.release.outputs.ubuntu-context }}
+      alpine-context: ${{ needs.release.outputs.alpine-context }}
+
+  publish-images:
+    name: Publish images
+    needs: [release, images]
+    permissions:
+      contents: read
+      packages: write # the tags of the images on ghcr.io
+    uses: $/.github/workflows/images-publish.yml
+    with:
+      tags: ${{ needs.release.outputs.image-tags }}
+      docker-hub: true
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+  # The images of a release carry a signed build provenance, so those that replace them do too
+  attest:
+    name: Attest
+    needs: publish-images
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      attestations: write # the build provenance of the images
+      id-token: write # the signature of the provenance
+    steps:
+      - name: Attest the Ubuntu image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/sella-gh/azzybot
+          subject-digest: ${{ needs.publish-images.outputs.ubuntu-digest }}
+
+      - name: Attest the Alpine image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/sella-gh/azzybot
+          subject-digest: ${{ needs.publish-images.outputs.alpine-digest }}

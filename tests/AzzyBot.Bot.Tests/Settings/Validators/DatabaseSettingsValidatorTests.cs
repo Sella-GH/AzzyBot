@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 using AzzyBot.Bot.Settings.Validators;
 using AzzyBot.Data.Settings;
@@ -13,6 +14,7 @@ public sealed class DatabaseSettingsValidatorTests
 {
     private readonly DatabaseSettingsValidator _validator = new();
 
+    [SuppressMessage("Design", "MA0191:Do not use the null-forgiving operator", Justification = "A null in the settings file reaches the property although its type has none (2026-12-28).")]
     private ValidateOptionsResult Validate(int key, int port, int user, int password, int databaseName)
     {
         DatabaseSettings settings = new()
@@ -20,7 +22,7 @@ public sealed class DatabaseSettingsValidatorTests
             EncryptionKey = new(c: 'k', count: key),
             Port = port,
             User = new(c: 'u', count: user),
-            Password = new(c: 'p', count: password),
+            Password = (password is < 0) ? null! : new(c: 'p', count: password),
             DatabaseName = new(c: 'd', count: databaseName)
         };
 
@@ -40,6 +42,7 @@ public sealed class DatabaseSettingsValidatorTests
     [InlineData(32, 65536, 1, 1, 1, nameof(DatabaseSettings.Port))]
     [InlineData(32, 1, 0, 1, 1, nameof(DatabaseSettings.User))]
     [InlineData(32, 1, 64, 1, 1, nameof(DatabaseSettings.User))]
+    [InlineData(32, 1, 1, -1, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 0, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 1001, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 1, 0, nameof(DatabaseSettings.DatabaseName))]

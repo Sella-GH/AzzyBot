@@ -4,7 +4,7 @@ type: reference
 summary: This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds.
 audience: [agent, human]
 covers: [Directory.Packages.props, Shared.Build.*, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml, .config/dotnet-tools.json]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -40,7 +40,7 @@ Read [AGENTS.md](../../AGENTS.md) first, then [the code rules of the bot](../000
 | Every other package | `Directory.Packages.props` | Nothing |
 | The .NET SDK | [global.json](../../global.json) | The tags of the base images, on a new major version |
 | The base images of .NET | [ubuntu.Dockerfile](../../ubuntu.Dockerfile) and [alpine.Dockerfile](../../alpine.Dockerfile), each with its digest | The major version of .NET, and the version of Alpine in both stages |
-| PostgreSQL and Lavalink images | [docker-compose.yml](../../docker-compose.yml), [docker-compose.dev.yml](../../docker-compose.dev.yml) | The same service in the other file |
+| PostgreSQL and Lavalink images | [docker-compose.yml](../../docker-compose.yml) | Nothing |
 | A tool of the checks | [scripts/tool-pins.json](../../scripts/tool-pins.json) and [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) | The hash of each platform, or of the package of a PowerShell module, which [Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) writes with the version |
 | An action | A full commit SHA in the workflow with its version in a comment | Nothing |
 | The query packs of CodeQL | [.github/codeql/codeql-config.yml](../../.github/codeql/codeql-config.yml) | Each other |

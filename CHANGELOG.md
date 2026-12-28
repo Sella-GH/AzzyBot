@@ -1,6 +1,14 @@
 ## Unreleased
 ### Breaking changes
 - The bot does not start while `ServerId`, `ErrorChannelId` or `NotificationChannelId` is 0, and names the setting. Until now a bot without a notification channel sent the notices about new versions to the system channel of your home server
+- The Docker Compose file holds no password for the database any more, so do this for an existing installation, in this order:
+  1. Create the file `AzzyBot/Secrets/database-password.txt` next to `docker-compose.yml` with the password that your database has now, which is `thisIsAzzyB0!P@ssw0rd` if you never changed it. The database reads this file only while it holds no data, so another password there changes nothing
+  2. Enter the same password as `Password` under `DatabaseSettings` in `AzzyBot/Settings/AzzyBotSettings-Docker.json`
+  3. Write `CURRENT_UID=1000:1000` into a file `.env` next to `docker-compose.yml`, with the numbers that `id -u` and `id -g` print. If you never set `CURRENT_UID` before, also run `sudo chown -R "$(id -u):$(id -g)" AzzyBot`, because the bot ran as another user until now
+  4. Copy the new `docker-compose.yml` into the same folder and run `docker compose up -d`
+- Everybody can read the old default password, so change yours with `docker exec -it AzzyBot-Db psql -U azzybot -d azzybot -c '\password azzybot'`, which asks for the new one twice, then enter the new one in both files and run `docker compose restart AzzyBot`
+- The bot has no default password for the database, also without Docker, so it does not start until `Password` under `DatabaseSettings` holds yours
+- `docker-compose.dev.yml` holds only what differs from `docker-compose.yml`, so give Docker Compose both: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`
 - The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it
 - A bot that you run without Docker reads its `Settings` and `Certificates` folders and writes its `Logs` folder next to the program, no longer in the folder from which you start it
 
@@ -8,6 +16,8 @@
 - Upgraded to .NET 11
 - The Docker images are also available on GitHub as `ghcr.io/sella-gh/azzybot`
 - Every release has version tags that you can pin, such as `X.Y.Z`, `X.Y` or `X`, each also with `-alpine`
+- The images of the newest release are built again every week, so its tags hold the latest fixes of their base images
+- The Docker Compose file gives each container only the rights that it needs, starts the bot once the database accepts connections and gives the bot 40 seconds to stop
 
 ### Improvements
 - The startup wait for the database no longer blocks a thread
@@ -54,6 +64,7 @@
 - The address of an AzuraCast instance is stored without a user name and password, only with its scheme, host and port
 - The option `remove-old` of `dj switch-playlist` says that it defaults to No
 - A request whose answer is larger than 256 MB fails like other failed requests
+- `player play` works with the shipped Lavalink settings, which had SoundCloud switched off. For an existing installation, set `soundcloud: true` in `AzzyBot/Modules/MusicStreaming/Files/application.yml` and run `docker compose restart AzzyBot-Ms`
 - The new setting `LavalinkUseTls` connects to a Lavalink server over HTTPS, and it is off unless you switch it on
 - Temporary files are also deleted when a command or a report fails
 - The files of a report or a notice that the bot sends to a channel stay within the size limit of Discord together

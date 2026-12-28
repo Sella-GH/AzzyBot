@@ -3,7 +3,7 @@ title: Set up a development machine
 type: guide
 summary: Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker.
 audience: [agent, human]
-covers: [global.json, Nuget.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, docker-compose.dev.yml, ubuntu.Dockerfile, .githooks/**]
+covers: [global.json, Nuget.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, docker-compose.yml, docker-compose.dev.yml, ubuntu.Dockerfile, .githooks/**]
 last_reviewed: 2026-12-28
 status: current
 ---
@@ -87,18 +87,21 @@ It ends itself when it is not on the home server, so invite it there with that a
 
 ## Run the bot in Docker
 
-[docker-compose.dev.yml](../../docker-compose.dev.yml) runs the image `sellagh/azzybot:dev`, which is built from `main`, together with its database and Lavalink.
+[docker-compose.yml](../../docker-compose.yml) runs the released bot with its database and Lavalink.
+[docker-compose.dev.yml](../../docker-compose.dev.yml) holds only what differs for the image `sellagh/azzybot:dev`, which is built from `main`, so Docker Compose gets both files, in this order.
 
-1. Make a folder outside the clone and copy `docker-compose.dev.yml` into it, because the folders that it mounts would otherwise appear in your checkout.
-2. Create the folders that the file mounts, below `AzzyBot/` in that folder, so that Docker does not create them as `root`.
-3. Copy [src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) to `AzzyBot/Settings/AzzyBotSettings-Dev.json` and set the values above.
-   Under `DatabaseSettings` add `User`, `DatabaseName` and `Password` with the values that the compose file gives its database, because the defaults of the bot differ.
-4. Copy [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) to `AzzyBot/Modules/MusicStreaming/Files/`.
-5. Start the containers from that folder and follow the log:
+1. Make a folder outside the clone and copy both files into it, because the folders that they mount would otherwise appear in your checkout.
+2. Create the folders that the files mount, below `AzzyBot/` in that folder, so that Docker does not create them as `root`.
+3. Write a password for the database into the new file `AzzyBot/Secrets/database-password.txt`.
+4. Copy [src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) to `AzzyBot/Settings/AzzyBotSettings-Dev.json` and set the values above, with the password of that file as `Password`.
+   Under `DatabaseSettings` add `User` and `DatabaseName` with the values that `docker-compose.dev.yml` gives its database, because the defaults of the bot differ.
+5. Copy [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) to `AzzyBot/Modules/MusicStreaming/Files/`.
+6. Write the user that the bot runs as into the file `.env`, start the containers from that folder and follow the log:
 
    ```bash
-   CURRENT_UID="$(id -u):$(id -g)" docker compose -f docker-compose.dev.yml up -d
-   CURRENT_UID="$(id -u):$(id -g)" docker compose -f docker-compose.dev.yml logs -f AzzyBot
+   printf 'CURRENT_UID=%s:%s\n' "$(id -u)" "$(id -g)" > .env
+   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+   docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f AzzyBot
    ```
 
 To run your checkout instead of the published image, build it in the clone:
@@ -107,7 +110,7 @@ To run your checkout instead of the published image, build it in the clone:
 docker build -f ubuntu.Dockerfile --build-arg CONFIG=Debug -t azzybot:local .
 ```
 
-Then set `image: azzybot:local` and `pull_policy: never` for the service `AzzyBot` in your copy of the compose file.
+Then set `image: azzybot:local` and add `pull_policy: never` for the service `AzzyBot` in your copy of `docker-compose.dev.yml`.
 
 ## Check the result
 
