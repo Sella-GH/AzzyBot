@@ -110,6 +110,11 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
         await _azuraCastApi.RequestInternalSongAsync(baseUrl, apiKey, station, songData.Path);
         await _dbActions.CreateAzuraCastStationRequestAsync(guild.Id, station, songData.SongId, isInternal: true);
 
+        await AnswerWithRequestedSongAsync(context, baseUrl, apiKey, station, songData);
+    }
+
+    private async Task AnswerWithRequestedSongAsync(SlashCommandContext context, Uri baseUrl, string apiKey, int station, AzuraFile songData)
+    {
         AzuraRequest? request = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
         if (request is not null)
         {

@@ -29,17 +29,6 @@ public static class Program
         CultureInfo.CurrentCulture = CultureConstants.UserText;
         CultureInfo.CurrentUICulture = CultureConstants.UserText;
 
-        #region Local Methods
-
-        static void ShowSettingsError(OptionsValidationException exception)
-        {
-            Console.WriteLine(exception.Message);
-            if (!HardwareSharedUtils.CheckIfLinuxOs && !Console.IsInputRedirected)
-                Console.ReadKey();
-        }
-
-        #endregion Local Methods
-
         #region Parse arguments
 
         // The .NET base images set this variable in every container.
@@ -51,24 +40,11 @@ public static class Program
         const string DefaultLogLevel = "Information";
 #endif
 
-        LogLevel logLevel;
-        int logDays;
-        if (isRunningInContainer)
-        {
-            bool skipWaiting = string.Equals(Environment.GetEnvironmentVariable("SKIP_WAITING"), "true", StringComparison.OrdinalIgnoreCase);
-            logLevel = Enum.Parse<LogLevel>(Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information", ignoreCase: true);
-            logDays = int.Parse(Environment.GetEnvironmentVariable("LOG_RETENTION_DAYS") ?? "7", NumberStyles.Integer, CultureInfo.InvariantCulture);
+        (LogLevel logLevel, int logDays) = ReadLogSettings(args, isRunningInContainer, DefaultLogLevel);
 
-            // Give the database time to start up.
-            if (!skipWaiting)
-                await Task.Delay(TimeSpan.FromSeconds(30), TimeProvider.System);
-        }
-        else
-        {
-            string? logLevelArgument = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
-            logLevel = Enum.Parse<LogLevel>(logLevelArgument ?? DefaultLogLevel, ignoreCase: true);
-            logDays = 7;
-        }
+        // Give the database time to start up.
+        if (isRunningInContainer && !string.Equals(Environment.GetEnvironmentVariable("SKIP_WAITING"), "true", StringComparison.OrdinalIgnoreCase))
+            await Task.Delay(TimeSpan.FromSeconds(30), TimeProvider.System);
 
         #endregion Parse arguments
 
@@ -130,6 +106,28 @@ public static class Program
 
         using IHost app = appBuilder.Build();
 
+        await RunHostAsync(app, settingsFilePath);
+
+        #endregion Run host
+    }
+
+    private static (LogLevel LogLevel, int LogDays) ReadLogSettings(string[]? args, bool isRunningInContainer, string defaultLogLevel)
+    {
+        if (isRunningInContainer)
+        {
+            LogLevel containerLevel = Enum.Parse<LogLevel>(Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information", ignoreCase: true);
+            int logDays = int.Parse(Environment.GetEnvironmentVariable("LOG_RETENTION_DAYS") ?? "7", NumberStyles.Integer, CultureInfo.InvariantCulture);
+
+            return (containerLevel, logDays);
+        }
+
+        string? logLevelArgument = args?.FirstOrDefault(static a => a.StartsWith("-LogLevel", StringComparison.OrdinalIgnoreCase))?.Split('=')[1];
+
+        return (Enum.Parse<LogLevel>(logLevelArgument ?? defaultLogLevel, ignoreCase: true), 7);
+    }
+
+    private static async Task RunHostAsync(IHost app, string settingsFilePath)
+    {
         app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).SettingsFileLoaded(Path.GetFileName(settingsFilePath));
 
         // Validate the settings before the database or any job is touched.
@@ -159,7 +157,12 @@ public static class Program
             app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!).HostTerminated(exception);
             throw;
         }
+    }
 
-        #endregion Run host
+    private static void ShowSettingsError(OptionsValidationException exception)
+    {
+        Console.WriteLine(exception.Message);
+        if (!HardwareSharedUtils.CheckIfLinuxOs && !Console.IsInputRedirected)
+            Console.ReadKey();
     }
 }

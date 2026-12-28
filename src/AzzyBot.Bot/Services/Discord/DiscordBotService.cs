@@ -33,7 +33,6 @@ using DSharpPlus.Commands.Trees;
 using DSharpPlus.Entities;
 using DSharpPlus.Exceptions;
 
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -232,7 +231,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 CommandOptions = commandOptions
             };
 
-            embed = CreateExceptionEmbed(values);
+            embed = EmbedBuilder.BuildAzzyExceptionEmbed(values, _client.CurrentUser);
         }
         else
         {
@@ -243,7 +242,7 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
                 JsonMessage = jsonMessage
             };
 
-            embed = CreateExceptionEmbed(values);
+            embed = EmbedBuilder.BuildAzzyExceptionEmbed(values, _client.CurrentUser);
         }
 
         try
@@ -637,68 +636,6 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
         DiscordMember owner = await guild.GetGuildOwnerAsync();
         await owner.SendMessageAsync(builder.ToString());
-    }
-
-    private DiscordEmbedBuilder CreateExceptionEmbed(AzzyExceptionEmbed values)
-    {
-        string os = HardwareSharedUtils.GetSystemOs;
-        string architecture = HardwareSharedUtils.GetSystemOsArchitecture;
-        string botName = SoftwareSharedUtils.GetAppName;
-        string botVersion = SoftwareSharedUtils.GetAppVersion;
-        string botIconUrl = _client.CurrentUser.AvatarUrl;
-
-        string description = (values.Exception.Message.Length is <= 4096)
-            ? values.Exception.Message
-            : "Description too big for embed.";
-
-        DiscordEmbedBuilder builder = new()
-        {
-            Title = values.Exception.GetType().Name,
-            Description = description,
-            Color = DiscordColor.Red
-        };
-
-        if (!string.IsNullOrEmpty(values.JsonMessage))
-            builder.AddField("Advanced Error", values.JsonMessage);
-
-        builder.AddField("Timestamp", values.Timestamp);
-
-        if (!string.IsNullOrEmpty(values.Exception.Source))
-            builder.AddField("Source", values.Exception.Source);
-
-        if (values.Guild is not null)
-            builder.AddField("Guild", values.Guild);
-
-        if (values.Message is not null)
-            builder.AddField("Message", values.Message);
-
-        if (values.UserMention is not null)
-            builder.AddField("User", values.UserMention);
-
-        if (!string.IsNullOrEmpty(values.CommandName))
-            builder.AddField("Command", values.CommandName);
-
-        if (values.CommandOptions?.Count is > 0)
-        {
-            StringBuilder stringBuilder = new();
-            foreach (KeyValuePair<string, string> pair in values.CommandOptions)
-            {
-                stringBuilder.AppendLine(CultureConstants.UserText, $"**{pair.Key}**: {pair.Value}");
-            }
-
-            builder.AddField("Options", stringBuilder.ToString());
-        }
-
-        builder.AddField("OS", os);
-        builder.AddField("Arch", architecture);
-        builder.WithAuthor(botName, UriStrings.BugReportUri, botIconUrl);
-#if DEBUG
-        builder.WithFooter($"Version: {botVersion} / {Environments.Development.ToUpperInvariant()}");
-#else
-        builder.WithFooter($"Version: {botVersion} / {Environments.Production.ToUpperInvariant()}");
-#endif
-
-        return builder;
     }
 
     private async Task<bool> SendMessageCoreAsync(Func<DiscordMessageBuilder, Task> sendAction, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null)

@@ -48,6 +48,7 @@ public static class IServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         [SuppressMessage("Minor Vulnerability", "S5332:Clear-text protocols should not be used", Justification = "Lavalink traffic works over HTTP")]
+        [SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "This is the list of everything that the bot registers (2026-12-28).")]
         public void AzzyBotServices(bool usesFastSchedule, int logDays = 7)
         {
             // What gets registered depends on the settings, which are read before the container exists (2026-12-28).

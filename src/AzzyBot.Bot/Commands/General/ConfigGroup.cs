@@ -244,22 +244,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationAdded);
 
-        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
-        if (azuraCast is null)
-        {
-            _logger.DatabaseAzuraCastNotFound(guildId);
-            return;
-        }
-
-        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-        if (azuraCastStation is null)
-        {
-            _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
-            return;
-        }
-
-        if (azuraCast.IsOnline)
-            _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
+        await RunFileChangesCheckAsync(guildId, station);
     }
 
     [Command("delete-azuracast")]
@@ -531,47 +516,53 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         if (adminGroup is not null || djGroup is not null || uploadChannel is not null || requestsChannel is not null || !string.IsNullOrWhiteSpace(uploadPath) || showPlaylistInEmbed is not null)
-        {
-            await _dbActions.UpdateAzuraCastStationPreferencesAsync(guild.Id, station, adminGroup?.Id, djGroup?.Id, uploadChannel?.Id, nowPlayingEmbedChannelId: null, nowPlayingEmbedMessageId: null, requestsChannel?.Id, uploadPath, showPlaylistInEmbed);
-
-            List<ulong> channels = [with(2)];
-            if (requestsChannel is not null)
-                channels.Add(requestsChannel.Id);
-
-            if (uploadChannel is not null)
-                channels.Add(uploadChannel.Id);
-
-            if (channels.Count is not 0)
-                _cronJobManager.RunAzzyBotCheckPermissionsJob(guild, [.. channels]);
-        }
+            await UpdateStationPreferencesAsync(guild, station, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylistInEmbed);
 
         if (stationId is not null || !string.IsNullOrWhiteSpace(apiKey))
         {
             AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
             await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
 
-            ulong guildId = guild.Id;
-
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
-            if (azuraCast is null)
-            {
-                _logger.DatabaseAzuraCastNotFound(guildId);
-                return;
-            }
-
-            AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-            if (azuraCastStation is null)
-            {
-                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
-                return;
-            }
-
-            if (azuraCast.IsOnline)
-                _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
+            await RunFileChangesCheckAsync(guild.Id, station);
         }
 
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationModified);
+    }
+
+    private async Task UpdateStationPreferencesAsync(DiscordGuild guild, int station, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, bool? showPlaylistInEmbed)
+    {
+        await _dbActions.UpdateAzuraCastStationPreferencesAsync(guild.Id, station, adminGroup?.Id, djGroup?.Id, uploadChannel?.Id, nowPlayingEmbedChannelId: null, nowPlayingEmbedMessageId: null, requestsChannel?.Id, uploadPath, showPlaylistInEmbed);
+
+        List<ulong> channels = [with(2)];
+        if (requestsChannel is not null)
+            channels.Add(requestsChannel.Id);
+
+        if (uploadChannel is not null)
+            channels.Add(uploadChannel.Id);
+
+        if (channels.Count is not 0)
+            _cronJobManager.RunAzzyBotCheckPermissionsJob(guild, [.. channels]);
+    }
+
+    private async Task RunFileChangesCheckAsync(ulong guildId, int station)
+    {
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
+        if (azuraCast is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(guildId);
+            return;
+        }
+
+        AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
+        if (azuraCastStation is null)
+        {
+            _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
+            return;
+        }
+
+        if (azuraCast.IsOnline)
+            _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
     }
 
     [Command("modify-azuracast-station-checks")]
@@ -617,25 +608,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await context.EditResponseAsync(GeneralTextConstants.ConfigStationModifiedChecks);
 
         if (fileChanges is 1)
-        {
-            ulong guildId = guild.Id;
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
-            if (azuraCast is null)
-            {
-                _logger.DatabaseAzuraCastNotFound(guildId);
-                return;
-            }
-
-            AzuraCastStationEntity? azuraCastStation = azuraCast.Stations.FirstOrDefault(s => s.StationId == station);
-            if (azuraCastStation is null)
-            {
-                _logger.DatabaseAzuraCastStationNotFound(guildId, azuraCast.Id, station);
-                return;
-            }
-
-            if (azuraCast.IsOnline)
-                _cronJobManager.RunAzuraCheckFileChangesJob(azuraCastStation);
-        }
+            await RunFileChangesCheckAsync(guild.Id, station);
     }
 
     [Command("modify-core")]
@@ -713,61 +686,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
             if (azuraCast.IsOnline)
             {
-                List<AzzyStationRole> stationRoles = [with(azuraCast.Stations.Count * 2)];
-                Dictionary<int, string> stationNames = [with(azuraCast.Stations.Count)];
-                Dictionary<int, int> stationRequests = [with(azuraCast.Stations.Count)];
-                foreach (AzuraCastStationEntity station in azuraCast.Stations)
-                {
-                    DiscordRole? stationAdminRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationAdminRoleId);
-                    DiscordRole? stationDjRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationDjRoleId);
-                    AzzyStationRole stationAdminRoleEntry = new()
-                    {
-                        Id = stationAdminRole?.Id ?? 0,
-                        Name = stationAdminRole?.Name ?? "Name not found"
-                    };
-                    stationRoles.Add(stationAdminRoleEntry);
-
-                    AzzyStationRole stationDjRoleEntry = new()
-                    {
-                        Id = stationDjRole?.Id ?? 0,
-                        Name = stationDjRole?.Name ?? "Name not found"
-                    };
-                    stationRoles.Add(stationDjRoleEntry);
-
-                    AzuraStation? azuraStation = null;
-                    try
-                    {
-                        (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, station);
-
-                        azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
-                    }
-                    catch (HttpRequestException)
-                    {
-                        _cronJobManager.RunAzuraStatusPingJob(azuraCast);
-                        break;
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        // This can happen when the permissions are not sufficient to access the station.
-                        string errorMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
-                        await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, errorMessage);
-                        continue;
-                    }
-
-                    string stationName = azuraStation?.Name ?? "Station unaccessible.";
-                    if (azuraStation is null)
-                    {
-                        string errorMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
-                        await _botService.SendMessageAsync(guild.AzuraCast.Preferences.NotificationChannelId, errorMessage);
-                    }
-
-                    stationNames.Add(station.Id, stationName);
-
-                    int stationBotRequests = await _dbActions.ReadAzuraCastStationRequestsCountAsync(guildId, station.StationId);
-                    stationRequests.Add(station.Id, stationBotRequests);
-                }
-
-                IEnumerable<DiscordEmbed> azuraCastStationsEmbed = EmbedBuilder.BuildGetSettingsAzuraStationsEmbed(azuraCast, stationRoles, stationNames, stationRequests);
+                IEnumerable<DiscordEmbed> azuraCastStationsEmbed = await BuildStationSettingsEmbedsAsync(azuraCast, roles, guildId);
 
                 messageBuilder.AddEmbeds(azuraCastStationsEmbed);
             }
@@ -776,6 +695,65 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await member.SendMessageAsync(messageBuilder);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigGet);
+    }
+
+    private async Task<IEnumerable<DiscordEmbed>> BuildStationSettingsEmbedsAsync(AzuraCastEntity azuraCast, IReadOnlyList<DiscordRole> roles, ulong guildId)
+    {
+        List<AzzyStationRole> stationRoles = [with(azuraCast.Stations.Count * 2)];
+        Dictionary<int, string> stationNames = [with(azuraCast.Stations.Count)];
+        Dictionary<int, int> stationRequests = [with(azuraCast.Stations.Count)];
+        foreach (AzuraCastStationEntity station in azuraCast.Stations)
+        {
+            DiscordRole? stationAdminRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationAdminRoleId);
+            DiscordRole? stationDjRole = roles.FirstOrDefault(r => r.Id == station.Preferences.StationDjRoleId);
+            AzzyStationRole stationAdminRoleEntry = new()
+            {
+                Id = stationAdminRole?.Id ?? 0,
+                Name = stationAdminRole?.Name ?? "Name not found"
+            };
+            stationRoles.Add(stationAdminRoleEntry);
+
+            AzzyStationRole stationDjRoleEntry = new()
+            {
+                Id = stationDjRole?.Id ?? 0,
+                Name = stationDjRole?.Name ?? "Name not found"
+            };
+            stationRoles.Add(stationDjRoleEntry);
+
+            AzuraStation? azuraStation = null;
+            try
+            {
+                (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, station);
+
+                azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
+            }
+            catch (HttpRequestException)
+            {
+                _cronJobManager.RunAzuraStatusPingJob(azuraCast);
+                break;
+            }
+            catch (InvalidOperationException)
+            {
+                // This can happen when the permissions are not sufficient to access the station.
+                string errorMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki} Maybe also check if the API key is valid.");
+                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, errorMessage);
+                continue;
+            }
+
+            string stationName = azuraStation?.Name ?? "Station unaccessible.";
+            if (azuraStation is null)
+            {
+                string errorMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, errorMessage);
+            }
+
+            stationNames.Add(station.Id, stationName);
+
+            int stationBotRequests = await _dbActions.ReadAzuraCastStationRequestsCountAsync(guildId, station.StationId);
+            stationRequests.Add(station.Id, stationBotRequests);
+        }
+
+        return EmbedBuilder.BuildGetSettingsAzuraStationsEmbed(azuraCast, stationRoles, stationNames, stationRequests);
     }
 
     [Command("reset-settings")]

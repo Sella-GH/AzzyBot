@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -44,6 +45,7 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A command group holds the commands of one name, and each of them brings the types of its answer (2026-12-28).")]
 public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, IMusicStreamingService musicStreaming, TimeProvider timeProvider, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<AzuraCastGroup> _logger = logger;
@@ -98,18 +100,13 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
             return;
         }
 
+        string fileNameStart = Path.Combine(temporaryDirectory, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-"));
         List<string> filePaths = [];
         if (userPlaylist is null)
         {
             foreach (AzuraPlaylist playlist in playlists)
             {
-                Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
-                    ? playlist.Links.Export.M3U
-                    : playlist.Links.Export.PLS;
-
-                string fileName = Path.Combine(temporaryDirectory, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{playlist.ShortName}.{format}"));
-                filePaths.Add(fileName);
-                await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
+                await DownloadPlaylistAsync(playlist, format, apiKey, fileNameStart, filePaths);
             }
         }
         else
@@ -121,13 +118,7 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
                 return;
             }
 
-            Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
-                ? playlist.Links.Export.M3U
-                : playlist.Links.Export.PLS;
-
-            string fileName = Path.Combine(temporaryDirectory, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-{azuraCastStation.Id}-{playlist.ShortName}.{format}"));
-            filePaths.Add(fileName);
-            await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
+            await DownloadPlaylistAsync(playlist, format, apiKey, fileNameStart, filePaths);
         }
 
         string playlistWord = (filePaths.Count is > 1) ? "Playlists" : "Playlist";
@@ -136,7 +127,6 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zipFileName));
 
         await using FileStream fileStream = new(Path.Combine(_azuraCastApi.FilePath, zipFileName), FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordMessageBuilder builder = new();
         AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
         if (azuraStation is null)
         {
@@ -146,11 +136,27 @@ public sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastApi
         }
 
         string introduction = (filePaths.Count is > 1) ? "Here are the playlists" : "Here is your desired playlist";
-        string message = $"{introduction} from station **{azuraStation.Name}**";
-        builder.WithContent(message).AddFile(zipFileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder);
+        await SendZipFileAsync(context, $"{introduction} from station **{azuraStation.Name}**", zipFileName, fileStream);
 
         FileSharedUtils.DeleteFiles(filePaths);
+    }
+
+    private async Task DownloadPlaylistAsync(AzuraPlaylist playlist, string format, string apiKey, string fileNameStart, List<string> filePaths)
+    {
+        Uri playlistUrl = (string.Equals(format, "m3u", StringComparison.Ordinal))
+            ? playlist.Links.Export.M3U
+            : playlist.Links.Export.PLS;
+
+        string fileName = $"{fileNameStart}{playlist.ShortName}.{format}";
+        filePaths.Add(fileName);
+        await _azuraCastApi.DownloadPlaylistAsync(playlistUrl, apiKey, fileName);
+    }
+
+    private static async Task SendZipFileAsync(SlashCommandContext context, string message, string fileName, FileStream fileStream)
+    {
+        DiscordMessageBuilder builder = new();
+        builder.WithContent(message).AddFile(fileName, fileStream, AddFileOptions.CloseStream);
+        await context.EditResponseAsync(builder);
     }
 
     [Command("force-api-permission-check")]

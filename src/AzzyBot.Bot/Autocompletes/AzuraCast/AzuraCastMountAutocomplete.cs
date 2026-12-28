@@ -54,7 +54,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
 
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
 
-        AzuraStation? azuraStation = null;
+        AzuraStation? azuraStation;
         try
         {
             azuraStation = await _azuraCast.GetStationAsync(baseUrl, apiKey, stationId);
@@ -70,10 +70,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             return [];
         }
 
-        // Try to detect if the bot is already listening to the station.
-        IEnumerable<AzuraStationListener>? listeners = await _azuraCast.GetStationListenersAsync(baseUrl, apiKey, stationId);
-        AzzyIpAddresses ipAddresses = await _webRequest.GetIpAddressesAsync();
-        string? playingMountPoint = listeners?.FirstOrDefault(l => string.Equals(l.Ip, ipAddresses.Ipv4, StringComparison.Ordinal) || string.Equals(l.Ip, ipAddresses.Ipv6, StringComparison.Ordinal))?.MountName;
+        string? playingMountPoint = await FindPlayingMountPointAsync(baseUrl, apiKey, stationId);
 
         string? search = context.UserInput;
         int maxMounts = (azuraStation.HlsEnabled) ? 24 : 25;
@@ -86,51 +83,71 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             if (!string.IsNullOrWhiteSpace(search) && !mount.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            StringBuilder name = new();
-            if (!string.IsNullOrEmpty(playingMountPoint) && string.Equals(playingMountPoint, mount.Name, StringComparison.OrdinalIgnoreCase))
-                name.Append("(Currently Playing) ");
-
-            if (!mount.Name.Contains("kbps", StringComparison.OrdinalIgnoreCase))
-            {
-                name.Append(CultureConstants.UserText, $"{mount.Name} ({mount.Bitrate} kbps - {mount.Format})");
-            }
-            else
-            {
-                name.Append(mount.Name);
-            }
-
-            string listenerWord = (mount.Listeners.Total is not 1) ? "Listeners" : "Listener";
-            name.Append(CultureConstants.UserText, $" - {mount.Listeners.Total} {listenerWord}");
-            if (mount.IsDefault && !azuraStation.HlsIsDefault)
-                name.Append(" (Default)");
-
-            results.Add(new(name.ToString(), mount.Id));
+            results.Add(new(DescribeMount(mount, azuraStation.HlsIsDefault, playingMountPoint), mount.Id));
         }
 
         if ((string.IsNullOrWhiteSpace(search) || search.Contains("hls", StringComparison.OrdinalIgnoreCase)) && azuraStation.HlsEnabled)
         {
-            IEnumerable<AzuraHlsMount>? hlsMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
-            if (hlsMounts is null)
-                return results;
-
-            int hlsMaxBitrate = hlsMounts.Max(static m => m.Bitrate);
-            int hlsMinBitrate = hlsMounts.Min(static m => m.Bitrate);
-            int hlsListeners = hlsMounts.Sum(static m => m.Listeners);
-
-            StringBuilder name = new();
-            if (!string.IsNullOrEmpty(playingMountPoint) && hlsMounts.Any(m => string.Equals($"HLS: {m.Name}", playingMountPoint, StringComparison.OrdinalIgnoreCase)))
-                name.Append("(Currently Playing) ");
-
-            name.Append("HTTP Live Streaming ");
-            name.Append(CultureConstants.UserText, $"({hlsMinBitrate} - {hlsMaxBitrate} kbps - AAC) ");
-            string listenerWord = (hlsListeners is not 1) ? "Listeners" : "Listener";
-            name.Append(CultureConstants.UserText, $"- {hlsListeners} {listenerWord}");
-            if (azuraStation.HlsIsDefault)
-                name.Append(" (Default)");
-
-            results.Add(new(name.ToString(), 0));
+            DiscordAutoCompleteChoice? hlsChoice = await ReadHlsChoiceAsync(baseUrl, apiKey, stationId, azuraStation.HlsIsDefault, playingMountPoint);
+            if (hlsChoice is not null)
+                results.Add(hlsChoice);
         }
 
         return results;
+    }
+
+    private async Task<string?> FindPlayingMountPointAsync(Uri baseUrl, string apiKey, int stationId)
+    {
+        // Try to detect if the bot is already listening to the station.
+        IEnumerable<AzuraStationListener>? listeners = await _azuraCast.GetStationListenersAsync(baseUrl, apiKey, stationId);
+        AzzyIpAddresses ipAddresses = await _webRequest.GetIpAddressesAsync();
+        return listeners?.FirstOrDefault(l => string.Equals(l.Ip, ipAddresses.Ipv4, StringComparison.Ordinal) || string.Equals(l.Ip, ipAddresses.Ipv6, StringComparison.Ordinal))?.MountName;
+    }
+
+    private static string DescribeMount(AzuraStationMount mount, bool hlsIsDefault, string? playingMountPoint)
+    {
+        StringBuilder name = new();
+        if (!string.IsNullOrEmpty(playingMountPoint) && string.Equals(playingMountPoint, mount.Name, StringComparison.OrdinalIgnoreCase))
+            name.Append("(Currently Playing) ");
+
+        if (!mount.Name.Contains("kbps", StringComparison.OrdinalIgnoreCase))
+        {
+            name.Append(CultureConstants.UserText, $"{mount.Name} ({mount.Bitrate} kbps - {mount.Format})");
+        }
+        else
+        {
+            name.Append(mount.Name);
+        }
+
+        string listenerWord = (mount.Listeners.Total is not 1) ? "Listeners" : "Listener";
+        name.Append(CultureConstants.UserText, $" - {mount.Listeners.Total} {listenerWord}");
+        if (mount.IsDefault && !hlsIsDefault)
+            name.Append(" (Default)");
+
+        return name.ToString();
+    }
+
+    private async Task<DiscordAutoCompleteChoice?> ReadHlsChoiceAsync(Uri baseUrl, string apiKey, int stationId, bool isDefault, string? playingMountPoint)
+    {
+        IEnumerable<AzuraHlsMount>? hlsMounts = await _azuraCast.GetStationHlsMountPointsAsync(baseUrl, apiKey, stationId);
+        if (hlsMounts is null)
+            return null;
+
+        int hlsMaxBitrate = hlsMounts.Max(static m => m.Bitrate);
+        int hlsMinBitrate = hlsMounts.Min(static m => m.Bitrate);
+        int hlsListeners = hlsMounts.Sum(static m => m.Listeners);
+
+        StringBuilder name = new();
+        if (!string.IsNullOrEmpty(playingMountPoint) && hlsMounts.Any(m => string.Equals($"HLS: {m.Name}", playingMountPoint, StringComparison.OrdinalIgnoreCase)))
+            name.Append("(Currently Playing) ");
+
+        name.Append("HTTP Live Streaming ");
+        name.Append(CultureConstants.UserText, $"({hlsMinBitrate} - {hlsMaxBitrate} kbps - AAC) ");
+        string listenerWord = (hlsListeners is not 1) ? "Listeners" : "Listener";
+        name.Append(CultureConstants.UserText, $"- {hlsListeners} {listenerWord}");
+        if (isDefault)
+            name.Append(" (Default)");
+
+        return new(name.ToString(), 0);
     }
 }
