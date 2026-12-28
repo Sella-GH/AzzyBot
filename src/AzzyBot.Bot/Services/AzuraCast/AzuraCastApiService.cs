@@ -36,7 +36,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     private readonly TimeProvider _timeProvider = timeProvider;
 
     public string AzuraCastPermissionsWiki { get; } = "Please review your [permissions](https://github.com/Sella-GH/AzzyBot/wiki/AzuraCast-API-Key-required-permissions) set.";
-    public string FilePath { get; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Modules", "AzuraCast", "Files");
+    public string FilePath { get; } = Path.Join(AppDomain.CurrentDomain.BaseDirectory, "Modules", "AzuraCast", "Files");
 
     private static Dictionary<string, string> CreateHeader(string apiKey)
         => new(1, StringComparer.Ordinal)

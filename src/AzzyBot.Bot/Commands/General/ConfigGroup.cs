@@ -356,7 +356,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        FileSharedUtils.DeleteFile(Path.Combine(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCastStation.AzuraCast.GuildId}-{azuraCastStation.AzuraCastId}-{azuraCastStation.Id}-{azuraCastStation.StationId}-files.json")));
+        FileSharedUtils.DeleteFile(Path.Join(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCastStation.AzuraCast.GuildId}-{azuraCastStation.AzuraCastId}-{azuraCastStation.Id}-{azuraCastStation.StationId}-files.json")));
         await _dbActions.DeleteAzuraCastStationAsync(guild.Id, station);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigStationDeleted);
