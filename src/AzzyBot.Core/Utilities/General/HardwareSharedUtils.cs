@@ -163,8 +163,19 @@ public static class HardwareSharedUtils
     public static async Task<AppMemoryUsage> GetSystemMemoryUsageAsync(CancellationToken cancellationToken = default)
     {
         string[] memoryInfoLines = await File.ReadAllLinesAsync(Path.Join(ProcDirectory, "meminfo"), cancellationToken);
+
+        return ParseMemoryUsage(memoryInfoLines);
+    }
+
+    /// <summary>
+    /// Reads the memory usage from the lines of <c>/proc/meminfo</c>.
+    /// </summary>
+    public static AppMemoryUsage ParseMemoryUsage(IEnumerable<string> memoryInfoLines)
+    {
+        ArgumentNullException.ThrowIfNull(memoryInfoLines);
+
         long totalMemoryKilobytes = 0;
-        long freeMemoryKilobytes = 0;
+        long availableMemoryKilobytes = 0;
 
         static long ParseValue(string line)
         {
@@ -183,18 +194,19 @@ public static class HardwareSharedUtils
             {
                 totalMemoryKilobytes = ParseValue(line);
             }
-            else if (line.StartsWith("MemFree:", StringComparison.OrdinalIgnoreCase))
+            // MemFree leaves out the caches, which the system releases as soon as a program asks for memory
+            else if (line.StartsWith("MemAvailable:", StringComparison.OrdinalIgnoreCase))
             {
-                freeMemoryKilobytes = ParseValue(line);
+                availableMemoryKilobytes = ParseValue(line);
             }
-            else if (totalMemoryKilobytes is > 0 && freeMemoryKilobytes is > 0)
+            else if (totalMemoryKilobytes is > 0 && availableMemoryKilobytes is > 0)
             {
                 break;
             }
         }
 
         double totalMemoryGigabytes = double.Round(totalMemoryKilobytes / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
-        double usedMemoryGigabytes = double.Round((totalMemoryKilobytes - freeMemoryKilobytes) / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
+        double usedMemoryGigabytes = double.Round((totalMemoryKilobytes - availableMemoryKilobytes) / (1024.0 * 1024.0), 2, MidpointRounding.ToEven);
 
         return new(totalMemoryGigabytes, usedMemoryGigabytes);
     }

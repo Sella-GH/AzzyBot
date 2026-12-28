@@ -92,6 +92,7 @@
 - A command whose check runs into an error says that an unexpected error occurred, and the bot reports the error
 - `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role
 - `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
+- The hardware statistics of the bot no longer count memory that the system can release as used
 
 ## 2.11.2 - 2026-12-28
 ### Before you update
