@@ -3,7 +3,7 @@ title: Add a command
 type: guide
 summary: Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date.
 audience: [agent, human]
-covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Choices/**, src/AzzyBot.Bot/Autocompletes/**, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs]
+covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Choices/**, src/AzzyBot.Bot/Autocompletes/**, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs, src/AzzyBot.Bot/Services/AzuraCast/*AzuraCastLookupService.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs]
 last_reviewed: 2026-12-27
 status: current
 ---
@@ -50,6 +50,27 @@ private async ValueTask PingCoreAsync(SlashCommandContext context)
 - Offer fixed values with a class in [Choices](../../src/AzzyBot.Bot/Choices) and values that depend on the server with one in [Autocompletes](../../src/AzzyBot.Bot/Autocompletes).
 - Put a text that several places use into [GeneralTextConstants](../../src/AzzyBot.Bot/Constants/GeneralTextConstants.cs).
 - Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
+
+### Read the station
+
+A command of a station takes the instance and the station from [IAzuraCastLookupService](../../src/AzzyBot.Bot/Services/AzuraCast/IAzuraCastLookupService.cs), so that every command logs and answers a missing one in the same way:
+
+```csharp
+AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guildId, AzuraCastIncludes.Stations);
+if (azuraCast is null)
+    return;
+
+AzuraCastStationEntity? azuraCastStation = await _lookup.FindStationAsync(context, _logger, guildId, azuraCast, station);
+if (azuraCastStation is null)
+    return;
+
+AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
+```
+
+- Name in the [includes](../../src/AzzyBot.Data/Enums/General/AzuraCastIncludes.cs) only what the command reads besides the instance.
+- Ask [AzuraCastAccess](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs) for the address and the key of a request: `ForStation` for a request about a station and `ForInstance` for one that needs the administrator key.
+  It decrypts them, so call it only where a request needs them.
+- An autocomplete cannot answer with a message, so it reads through [AzuraCastAutocompleteLookup](../../src/AzzyBot.Bot/Autocompletes/AzuraCast/AzuraCastAutocompleteLookup.cs), which only logs what is missing.
 
 ### Add the checks
 
