@@ -149,7 +149,10 @@ function Get-LocalCheckProject
         }
 
         # The workflows that publish the images, a release or the site, which may use no cache
-        Publish = @('images-build.yml', 'images-publish.yml', 'images-weekly.yml', 'images.yml', 'release.yml', 'site.yml', 'site-on-merge.yml')
+        Publish = @(
+            'images-build.yml', 'images-publish.yml', 'images-weekly.yml', 'images.yml',
+            'release.yml', 'site.yml', 'site-on-merge.yml'
+        )
     }
 }
 
