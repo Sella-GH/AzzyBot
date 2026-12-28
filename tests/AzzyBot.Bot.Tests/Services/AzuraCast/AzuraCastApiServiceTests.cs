@@ -74,7 +74,8 @@ public sealed class AzuraCastApiServiceTests
     [InlineData(nameof(AzuraCastApiService.UploadFileAsync))]
     public async Task AnAnswerThatCannotBeReadIsNotRepeatedInTheErrorAsync(string method)
     {
-        using FakeHttpMessageHandler stubHandler = new([new FakeResponse(HttpStatusCode.OK) { Content = Marker }]);
+        FakeResponse unreadable = new(HttpStatusCode.OK) { Content = Marker };
+        using FakeHttpMessageHandler stubHandler = new([unreadable]);
         AzuraCastApiService service = CreateService(stubHandler);
         using TemporaryFolder folder = new();
         string uploadedFile = Path.Join(folder.FullName, "song.mp3");

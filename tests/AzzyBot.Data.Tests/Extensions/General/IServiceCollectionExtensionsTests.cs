@@ -40,7 +40,7 @@ public sealed class IServiceCollectionExtensionsTests
 
         await using ServiceProvider provider = Assert.IsType<ServiceProvider>(new DefaultServiceProviderFactory().CreateServiceProvider(services));
         await using AzzyDbContext database = await provider.GetRequiredService<IDbContextFactory<AzzyDbContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
-        NpgsqlConnectionStringBuilder connection = new(database.Database.GetConnectionString());
+        NpgsqlConnectionStringBuilder connection = [with(database.Database.GetConnectionString())];
         Assert.Equal("certificate password", connection.SslPassword);
         Assert.Equal(Path.Join(contentRoot, "Certificates", "root.crt"), connection.RootCertificate);
         Assert.Equal(clientCertificate, connection.SslCertificate);
