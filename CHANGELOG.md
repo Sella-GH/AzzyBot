@@ -62,6 +62,7 @@
 - `azuracast get-station-logs` and `get-system-logs` say that a log does not exist when its name is not in the list
 - A command whose check runs into an error says that an unexpected error occurred, and the bot reports the error
 - `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role
+- `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
 
 ## 2.11.2 - 2026-12-28
 ### Before you update

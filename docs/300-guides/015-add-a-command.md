@@ -52,6 +52,7 @@ private async ValueTask PingCoreAsync(SlashCommandContext context)
 - Refuse `@everyone` where a command stores a role, because Discord does not list it among the roles of a member, so it opens nothing.
 - Give an option that holds a secret, such as a key or the address of an instance, `SecretOption`, so that the error report only says that it was set and the answer to a refused or failed command is private.
 - Name the parameter of an AzuraCast station `station`, because the checks read it by that name with `ReadStationOption` of [CommandContextExtensions](../../src/AzzyBot.Bot/Extensions/AzuraCast/CommandContextExtensions.cs).
+  It returns `null` when the command names no station.
 
 ### Read the station
 
@@ -73,7 +74,8 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
 - Ask [AzuraCastAccess](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs) for the address and the key of a request: `ForStation` for a request about a station and `ForInstance` for one that needs the administrator key.
   It decrypts them, so call it only where a request needs them.
 - An autocomplete cannot answer with a message, so it reads through [AzuraCastAutocompleteLookup](../../src/AzzyBot.Bot/Autocompletes/AzuraCast/AzuraCastAutocompleteLookup.cs), which only logs what is missing.
-- An autocomplete of a command with `AzuraCastDiscordPermissionCheck` asks `IsAllowedAsync` of that lookup before it reads anything, so that nobody else gets suggestions.
+- An autocomplete of a command with `AzuraCastDiscordPermissionCheck` suggests only to a member who may run the command, so it asks `IsAllowedAsync` of that lookup before it reads anything.
+  The one that offers the stations keeps only those of `FindAllowedStations` of the same lookup, before it asks AzuraCast.
 
 ### Add the checks
 
@@ -87,7 +89,7 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 | `DiscordAdministratorCheck` | A member without the Discord permission Administrator on the server | No |
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
-| `AzuraCastDiscordPermissionCheck` | A member with none of the roles that the attribute names. The role of a station counts only for the station in the option `station`, so without that option only the instance admins pass | No |
+| `AzuraCastDiscordPermissionCheck` | A member with none of the roles that the attribute names. The role of a station counts only for the station in the option `station`, so without that option only the instance admins pass. A station that is not stored is refused, except where only the instance admins may run the command | No |
 | `AzuraCastDiscordChannelCheck` | A command outside the channel of the station | The switch over the command names |
 | `AzuraCastFeatureCheck` | A feature that the station has not switched on | No |
 
