@@ -4,7 +4,7 @@ type: guide
 summary: Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker.
 audience: [agent, human]
 covers: [global.json, Nuget.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, docker-compose.dev.yml, ubuntu.Dockerfile, .githooks/**]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 

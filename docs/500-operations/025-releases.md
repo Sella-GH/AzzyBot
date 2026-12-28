@@ -4,7 +4,7 @@ type: runbook
 summary: The version scheme, and how a release of AzzyBot is published and checked, how a failed run is repeated and how a fix reaches a release branch.
 audience: [agent, human]
 covers: [.github/workflows/release.yml, scripts/New-ReleasePlan.ps1, Directory.Build.props, CHANGELOG.md]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -14,7 +14,7 @@ Use this runbook to release AzzyBot and to carry a fix to a release branch.
 Follow it from the top and skip no check.
 The rules behind it are in the [working rules](../000-handbook/010-working-rules.md#releases).
 
-**Last run:** Not tried yet (2026-12-27).
+**Last run:** 2026-12-28, version 2.11.2 from `release/2.11.x`, every job passed at the first try.
 
 ## The version scheme
 

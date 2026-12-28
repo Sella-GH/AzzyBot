@@ -4,7 +4,7 @@ type: rules
 summary: The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
 audience: [agent, human]
 covers: [Directory.Packages.props, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 

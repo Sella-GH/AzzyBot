@@ -4,7 +4,7 @@ type: guide
 summary: Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date.
 audience: [agent, human]
 covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Choices/**, src/AzzyBot.Bot/Autocompletes/**, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs, src/AzzyBot.Bot/Services/AzuraCast/*AzuraCastLookupService.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 

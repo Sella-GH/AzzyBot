@@ -4,7 +4,7 @@ type: architecture
 summary: The three projects of AzzyBot, how it starts, its services, commands, database, music through Lavalink, encrypted values, scheduled jobs and the reasons for runtime choices.
 audience: [agent, human]
 covers: [src/AzzyBot.Bot/Program.cs, src/AzzyBot.Bot/Extensions/**, src/AzzyBot.Bot/Services/**, src/AzzyBot.Bot/CronJobs/**, src/AzzyBot.Core/Services/General/Crypto.cs, src/AzzyBot.Data/Extensions/**, src/AzzyBot.Data/Services/**, src/AzzyBot.Data/AzzyDbContext.cs, Directory.Build.props, Shared.Build.*]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
