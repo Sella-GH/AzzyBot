@@ -25,6 +25,7 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
+using AzzyBot.Data.Extensions.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
@@ -57,6 +58,13 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly IAzuraCastLookupService _lookup = lookup;
+
+    private static string DescribeInstanceChange(int deletedStationKeys)
+    {
+        return (deletedStationKeys is 0)
+            ? GeneralTextConstants.ConfigInstanceModified
+            : $"{GeneralTextConstants.ConfigInstanceModified}\n{GeneralTextConstants.ConfigInstanceNewAddressStationKeysDeleted}";
+    }
 
     [Command("add-azuracast")]
     [DiscordAdministratorCheck]
@@ -340,19 +348,22 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         ulong guildId = guild.Id;
-        if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+        if (url is not null)
         {
-            if (url is not null)
-                url = FormattingSharedUtils.SanitizeUri(url);
-
-            await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
+            url = FormattingSharedUtils.SanitizeUri(url);
+            if (!await AcceptAddressAsync(context, guildId, url, apiKey))
+                return;
         }
+
+        int deletedStationKeys = 0;
+        if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+            deletedStationKeys = await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
 
         if (instanceAdminGroup is not null || notificationsChannel is not null || outagesChannel is not null)
             await _dbActions.UpdateAzuraCastPreferencesAsync(guildId, instanceAdminGroup?.Id, notificationsChannel?.Id, outagesChannel?.Id);
 
         await context.DeleteResponseAsync();
-        await context.FollowupAsync(GeneralTextConstants.ConfigInstanceModified);
+        await context.FollowupAsync(DescribeInstanceChange(deletedStationKeys));
 
         if (notificationsChannel is not null || outagesChannel is not null)
         {
@@ -384,6 +395,35 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             if (azuraCast.Checks.ServerStatus)
                 _cronJobManager.RunAzuraStatusPingJob(azuraCast);
         }
+    }
+
+    /// <summary>
+    /// Refuses a new address without a key before anything of the command is saved.
+    /// </summary>
+    /// <returns><see langword="false"/> when the command ends here, with its answer given.</returns>
+    private async Task<bool> AcceptAddressAsync(SlashCommandContext context, ulong guildId, Uri url, string? apiKey)
+    {
+        string refusal;
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId);
+        if (azuraCast is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(guildId);
+            refusal = GeneralTextConstants.InstanceNotFound;
+        }
+        else if (string.IsNullOrWhiteSpace(apiKey) && !azuraCast.HasAddress(url))
+        {
+            refusal = GeneralTextConstants.ConfigInstanceNewAddressNeedsKey;
+        }
+        else
+        {
+            return true;
+        }
+
+        // The response shows the options of the command, so it goes.
+        await context.DeleteResponseAsync();
+        await context.FollowupAsync(refusal, ephemeral: true);
+
+        return false;
     }
 
     [Command("modify-azuracast-checks")]

@@ -34,7 +34,7 @@ public interface IDbActions
     Task<GuildPreferencesEntity?> ReadGuildPreferencesAsync(ulong guildId);
     Task<MusicStreamingEntity?> ReadMusicStreamingAsync(ulong guildId, bool loadGuild = false);
     Task<IReadOnlyList<MusicStreamingEntity>> ReadMusicStreamingAsync(bool loadGuild = false);
-    Task UpdateAzuraCastAsync(ulong guildId, Uri? baseUrl = null, string? apiKey = null, bool? isOnline = null);
+    Task<int> UpdateAzuraCastAsync(ulong guildId, Uri? baseUrl = null, string? apiKey = null, bool? isOnline = null);
     Task UpdateAzuraCastChecksAsync(ulong guildId, AzuraCastChecksUpdate update);
     Task UpdateAzuraCastPreferencesAsync(ulong guildId, ulong? instanceAdminGroup = null, ulong? notificationId = null, ulong? outagesId = null);
     Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update);
