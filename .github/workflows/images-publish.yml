@@ -1,0 +1,165 @@
+# Joins the digests of images-build.yml into one image per variant, tags it on ghcr.io and copies it to Docker Hub.
+# The Alpine image gets every tag with -alpine behind it.
+# Only the job of Docker Hub reads the secrets of Docker Hub, which are stored in the environment docker-hub.
+name: Publish images
+
+on:
+  workflow_call:
+    inputs:
+      tags:
+        description: The tags without the suffix of a variant, separated by spaces
+        type: string
+        required: true
+      docker-hub:
+        description: Whether the images also go to Docker Hub
+        type: boolean
+        required: true
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: true
+      DOCKERHUB_PASSWORD:
+        required: true
+    outputs:
+      ubuntu-digest:
+        description: The digest of the Ubuntu image, the same on both registries
+        value: ${{ jobs.ghcr.outputs.ubuntu-digest }}
+      alpine-digest:
+        description: The digest of the Alpine image, the same on both registries
+        value: ${{ jobs.ghcr.outputs.alpine-digest }}
+
+permissions:
+  contents: read
+
+# Nobody signs or checks a cache, and a changed one would end in the published images
+cache-mode: none
+
+jobs:
+  ghcr:
+    name: Tag on ghcr.io
+    # Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # the Git tags of the releases
+      packages: write # the tags of the images on ghcr.io
+    outputs:
+      ubuntu-digest: ${{ steps.tag.outputs.ubuntu-digest }}
+      alpine-digest: ${{ steps.tag.outputs.alpine-digest }}
+    steps:
+      - name: Refuse an older release
+        uses: $/.github/actions/refuse-older-release
+        with:
+          tags: ${{ inputs.tags }}
+
+      - name: Download the digests of Ubuntu
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests/ubuntu
+          pattern: digests-ubuntu-*
+          merge-multiple: true
+
+      - name: Download the digests of Alpine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests/alpine
+          pattern: digests-alpine-*
+          merge-multiple: true
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Create and tag the images
+        id: tag
+        shell: bash
+        env:
+          TAGS: ${{ inputs.tags }}
+        run: |
+          image=ghcr.io/sella-gh/azzybot
+          read -r -a tags <<< "${TAGS}"
+          for variant in ubuntu alpine; do
+            suffix=''
+            if [[ "${variant}" == alpine ]]; then
+              suffix=-alpine
+            fi
+            options=()
+            for tag in "${tags[@]}"; do
+              options+=(--tag "${image}:${tag}${suffix}")
+            done
+            sources=()
+            for file in "${RUNNER_TEMP}/digests/${variant}"/*; do
+              sources+=("${image}@sha256:${file##*/}")
+            done
+            # An image with one architecture missing must not get the tags
+            if ((${#sources[@]} != 2)); then
+              printf '::error::%s has %s digests and not one for amd64 and one for arm64\n' "${variant}" "${#sources[@]}" >&2
+              exit 1
+            fi
+            docker buildx imagetools create --metadata-file "${RUNNER_TEMP}/${variant}.json" "${options[@]}" "${sources[@]}"
+            digest="$(jq --raw-output '."containerimage.descriptor".digest' "${RUNNER_TEMP}/${variant}.json")"
+            printf '%s-digest=%s\n' "${variant}" "${digest}" >> "${GITHUB_OUTPUT}"
+          done
+
+  docker-hub:
+    name: Copy to Docker Hub
+    needs: ghcr
+    if: ${{ inputs.docker-hub }}
+    # Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: docker-hub
+      deployment: false
+    permissions:
+      contents: read # the Git tags of the releases
+      packages: read
+    steps:
+      - name: Refuse an older release
+        uses: $/.github/actions/refuse-older-release
+        with:
+          tags: ${{ inputs.tags }}
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      # A single source with its own tags is copied as it is, so both registries hold the same digest
+      - name: Copy the images
+        shell: bash
+        env:
+          TAGS: ${{ inputs.tags }}
+          UBUNTU_DIGEST: ${{ needs.ghcr.outputs.ubuntu-digest }}
+          ALPINE_DIGEST: ${{ needs.ghcr.outputs.alpine-digest }}
+        run: |
+          read -r -a tags <<< "${TAGS}"
+          for variant in ubuntu alpine; do
+            suffix=''
+            digest="${UBUNTU_DIGEST}"
+            if [[ "${variant}" == alpine ]]; then
+              suffix=-alpine
+              digest="${ALPINE_DIGEST}"
+            fi
+            options=()
+            for tag in "${tags[@]}"; do
+              options+=(--tag "sellagh/azzybot:${tag}${suffix}")
+            done
+            docker buildx imagetools create "${options[@]}" "ghcr.io/sella-gh/azzybot@${digest}"
+            manifest="$(docker buildx imagetools inspect "sellagh/azzybot:${tags[0]}${suffix}" --format '{{json .Manifest}}')"
+            copied="$(jq --raw-output .digest <<< "${manifest}")"
+            if [[ "${copied}" != "${digest}" ]]; then
+              printf '::error::Docker Hub has %s and ghcr.io has %s\n' "${copied}" "${digest}" >&2
+              exit 1
+            fi
+          done

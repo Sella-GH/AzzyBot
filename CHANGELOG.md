@@ -1,3 +1,7 @@
+## 2.11.2 - 2026-12-28
+### Fixes
+- The command `config delete-azuracast-station` deletes only the station of the server where you use it. Up to 2.11.1 it also deleted stations with the same number on other servers. Please update, and check your stations if the bot is on more than one server
+
 ## 2.11.1 - 2026-06-18
 ### Fixes
 - The music streaming over `player play-mount` works again
