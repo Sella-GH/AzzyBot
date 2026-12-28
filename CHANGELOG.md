@@ -1,6 +1,9 @@
 ## 2.11.2 - 2026-12-28
 ### Fixes
 - The command `config delete-azuracast-station` deletes only the station of the server where you use it. Up to 2.11.1 it also deleted stations with the same number on other servers. Please update, and check your stations if the bot is on more than one server
+- Seven commands now check by themselves that you have the Discord permission Administrator: `config add-azuracast`, `config get-settings`, `config modify-core`, `config reset-settings`, `azuracast hardware-stats`, `legals accept-legals` and `core force-channel-permissions-check`
+  - Up to 2.11.1 the bot left this to Discord, which shows `config` and `azuracast` only to administrators unless you change it. If you opened one of them to others in the integration settings of your server, they could use these commands too, and `config get-settings` sent them the API keys of your AzuraCast instance and its stations
+  - Please update, and create new API keys if you opened `config` to somebody who should not know them
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

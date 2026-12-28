@@ -212,6 +212,7 @@ public static class IServiceCollectionExtensions
                 c.AddCommand(typeof(DebugCommands.DebugGroup), settings.ServerId);
 #endif
 
+                c.AddCheck<AdministratorCheck>();
                 c.AddCheck<AzuraCastDiscordChannelCheck>();
                 c.AddCheck<AzuraCastDiscordPermCheck>();
                 c.AddCheck<AzuraCastOnlineCheck>();

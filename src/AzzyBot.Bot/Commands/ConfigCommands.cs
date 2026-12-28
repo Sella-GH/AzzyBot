@@ -51,7 +51,7 @@ public sealed class ConfigCommands
         private readonly IDiscordBotService _botService = botService;
 
         [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "This is just a hard check.")]
-        [Command("add-azuracast"), Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
+        [Command("add-azuracast"), Description("Add an AzuraCast instance to your server. This is a requirement to use the features."), AdministratorCheck]
         public async ValueTask AddAzuraCastAsync
         (
             SlashCommandContext context,
@@ -542,7 +542,7 @@ public sealed class ConfigCommands
             }
         }
 
-        [Command("modify-core"), Description("Modify the core settings of the bot.")]
+        [Command("modify-core"), Description("Modify the core settings of the bot."), AdministratorCheck]
         public async ValueTask UpdateCoreAsync
         (
             SlashCommandContext context,
@@ -569,7 +569,7 @@ public sealed class ConfigCommands
                 _cronJobManager.RunAzzyBotCheckPermissionsJob(context.Guild, [adminChannel.Id]);
         }
 
-        [Command("get-settings"), Description("Get all configured settings in a direct message.")]
+        [Command("get-settings"), Description("Get all configured settings in a direct message."), AdministratorCheck]
         public async ValueTask GetSettingsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -668,7 +668,7 @@ public sealed class ConfigCommands
             await context.EditResponseAsync(GeneralStrings.ConfigGet);
         }
 
-        [Command("reset-settings"), Description("Reset all of your settings, you have to reconfigure everything again.")]
+        [Command("reset-settings"), Description("Reset all of your settings, you have to reconfigure everything again."), AdministratorCheck]
         public async ValueTask ResetSettingsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -702,15 +702,13 @@ public sealed class ConfigCommands
         private readonly ILogger<LegalsGroup> _logger = logger;
         private readonly IDbActions _dbActions = dbActions;
 
-        [Command("accept-legals"), Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
+        [Command("accept-legals"), Description("Provides you the links and guides you through the steps how to accept the legal conditions."), AdministratorCheck]
         public async ValueTask AcceptLegalsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentNullException.ThrowIfNull(context.Guild);
 
             _logger.CommandRequested(nameof(AcceptLegalsAsync), context.User.Username);
-
-            await context.DeferResponseAsync();
 
             GuildEntity? guild = await _dbActions.ReadGuildAsync(context.Guild.Id);
             if (guild is null)

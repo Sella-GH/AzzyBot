@@ -360,7 +360,7 @@ public sealed class AzuraCastCommands
             FileOperations.DeleteFile(filePath);
         }
 
-        [Command("hardware-stats"), Description("Get the hardware stats of the running server."), AzuraCastOnlineCheck]
+        [Command("hardware-stats"), Description("Get the hardware stats of the running server."), AdministratorCheck, AzuraCastOnlineCheck]
         public async ValueTask GetHardwareStatsAsync(SlashCommandContext context)
         {
             ArgumentNullException.ThrowIfNull(context);

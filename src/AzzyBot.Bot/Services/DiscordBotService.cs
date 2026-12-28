@@ -299,6 +299,14 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
+        ContextCheckFailedData? administratorCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AdministratorCheckAttribute);
+        if (administratorCheck is not null)
+        {
+            builder.WithContent(administratorCheck.ErrorMessage);
+            await context.EditResponseAsync(builder);
+            return;
+        }
+
         AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPrefs: true, loadStations: true, loadStationPrefs: true);
         if (azuraCast is null)
         {
