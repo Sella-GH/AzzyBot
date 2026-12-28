@@ -213,20 +213,21 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
-        IEnumerable<GuildEntity> existingGuilds = dbContext.Guilds;
-        IEnumerable<GuildEntity> newGuilds = [.. guilds.Keys
-            .Where(guild => !existingGuilds.Select(static g => g.UniqueId).Contains(guild))
+        HashSet<ulong> existingGuildIds = await dbContext.Guilds
+            .Select(static g => g.UniqueId)
+            .ToHashSetAsync();
+
+        List<GuildEntity> newGuilds = [.. guilds.Keys
+            .Where(guild => !existingGuildIds.Contains(guild))
             .Select(static guild => new GuildEntity() { UniqueId = guild })];
 
-        if (!newGuilds.Any())
+        if (newGuilds.Count is 0)
             return [];
 
         await dbContext.Guilds.AddRangeAsync(newGuilds);
         await dbContext.SaveChangesAsync();
 
-        return newGuilds
-            .Where(guild => guilds.ContainsKey(guild.UniqueId))
-            .Select(guild => guilds[guild.UniqueId]);
+        return newGuilds.Select(guild => guilds[guild.UniqueId]);
     }
 
     public async Task CreateMusicStreamingAsync(ulong guildId, ulong nowPlayingEmbedChannelId = 0, ulong nowPlayingEmbedMessageId = 0, int volume = 50)
