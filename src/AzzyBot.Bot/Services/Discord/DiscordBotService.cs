@@ -673,47 +673,17 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         if (mentions is not null)
             builder.WithAllowedMentions([.. mentions.Value.Span]);
 
-        List<FileStream> streams = [with(10)];
-        if (filePaths?.Count > 0)
-        {
-            const int MaxFileSize = FileSizeConstants.DiscordFileSize;
-            long allFileSize = 0;
-
-            foreach (string path in filePaths)
-            {
-                FileInfo fileInfo = new(path);
-                if (fileInfo.Length is > MaxFileSize || allFileSize is > MaxFileSize)
-                    break;
-
-                allFileSize += fileInfo.Length;
-
-                FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.None);
-                streams.Add(stream);
-                builder.AddFile(Path.GetFileName(path), stream);
-            }
-        }
-
         bool success = false;
-        try
+        await using (MessageAttachments attachments = new(filePaths ?? []))
         {
-            success = await sendAction(builder);
-        }
-        catch (Exception exception) when (exception is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
-        {
-            _logger.UnableToSendMessage(exception.Message);
-        }
-
-        // If filePaths are provided, the streams are automatically there too.
-        if (filePaths is { Count: > 0 })
-        {
-            foreach (FileStream stream in streams)
+            try
             {
-                await stream.DisposeAsync();
+                attachments.AttachTo(builder, FileSizeConstants.DiscordFileSize);
+                success = await sendAction(builder);
             }
-
-            foreach (string path in filePaths)
+            catch (Exception exception) when (exception is UnauthorizedException or NotFoundException or BadRequestException or ServerErrorException)
             {
-                FileSharedUtils.DeleteFile(path);
+                _logger.UnableToSendMessage(exception.Message);
             }
         }
 

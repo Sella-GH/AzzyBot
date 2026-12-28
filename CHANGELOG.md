@@ -56,6 +56,7 @@
 - A request whose answer is larger than 256 MB fails like other failed requests
 - The new setting `LavalinkUseTls` connects to a Lavalink server over HTTPS, and it is off unless you switch it on
 - Temporary files are also deleted when a command or a report fails
+- The files that the bot attaches to one message stay within the size limit of Discord together
 - The suggestions of an option that depends on a station stay empty until you choose the station
 - With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
