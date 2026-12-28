@@ -196,15 +196,6 @@ namespace AzzyBot.Bot.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to https://github.com.
-        /// </summary>
-        internal static string GitHubUri {
-            get {
-                return ResourceManager.GetString("GitHubUri", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to https://github.com/Sella-GH/AzzyBot/wiki/Setup-instructions.
         /// </summary>
         internal static string SetupInstructions {

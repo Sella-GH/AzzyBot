@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Checks.General;
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Resources;
@@ -33,6 +34,7 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
     private readonly TimeProvider _timeProvider = timeProvider;
 
     [Command("accept-legals")]
+    [DiscordAdministratorCheck]
     [Description("Provides you the links and guides you through the steps how to accept the legal conditions.")]
     public ValueTask AcceptLegalsAsync(SlashCommandContext context)
     {
@@ -45,8 +47,6 @@ public sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbAction
     private async ValueTask AcceptLegalsCoreAsync(SlashCommandContext context, DiscordGuild discordGuild)
     {
         _logger.CommandRequested(nameof(AcceptLegalsAsync), context.User.Username);
-
-        await context.DeferResponseAsync();
 
         GuildEntity? guild = await _dbActions.ReadGuildAsync(discordGuild.Id);
         if (guild is null)

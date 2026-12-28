@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 
 using AzzyBot.Bot.Checks.AzuraCast;
+using AzzyBot.Bot.Commands.AzuraCast;
 using AzzyBot.Bot.Commands.General;
 using AzzyBot.Bot.CronJobs.AzuraCast;
 using AzzyBot.Bot.CronJobs.General;
@@ -65,6 +66,9 @@ public static partial class LoggerActions
 
     [LoggerMessage(LogLevel.Debug, "Setting channelId to 0 because user is not connected to a voice channel")]
     public static partial void UserNotConnectedSetChannelId(this ILogger<MusicStreamingService> logger);
+
+    [LoggerMessage(LogLevel.Debug, "The status request to a new AzuraCast instance failed with {ExceptionName}")]
+    public static partial void NewInstanceStatusFailed(this ILogger<ConfigGroup> logger, string exceptionName);
 
     [LoggerMessage(LogLevel.Debug, "Expected failure of a {Type} request to {Uri} with exception name {ExceptionMessage}")]
     public static partial void WebRequestExpectedFailure(this ILogger logger, HttpMethod type, Uri uri, string exceptionMessage);
@@ -174,8 +178,14 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Could not fetch local file content for station {Station} (db: {DatabaseId}) in instance {Instance} in guild {Guild}")]
     public static partial void LocalFileContentNotFound(this ILogger<AzuraCastApiService> logger, int station, int databaseId, int instance, int guild);
 
+    [LoggerMessage(LogLevel.Warning, "Refused to connect to the host {Host}, because it leads to an address that is not public: {Addresses}. If the bot should connect to it, add the IP address to {Setting} in the settings file, or the name if you control its DNS.")]
+    public static partial void PrivateHostRefused(this ILogger<PrivateHostGuard> logger, string host, string addresses, string setting);
+
     [LoggerMessage(LogLevel.Warning, "Latest online version of the bot is empty")]
     public static partial void OnlineVersionEmpty(this ILogger<UpdaterService> logger);
+
+    [LoggerMessage(LogLevel.Warning, "Could not delete the folder of a playlist export: {ExceptionMessage}")]
+    public static partial void UnableToDeleteExportFolder(this ILogger<AzuraCastGroup> logger, string exceptionMessage);
 
     [LoggerMessage(LogLevel.Warning, "Body of online version could not be deserialised")]
     public static partial void OnlineVersionUnserializable(this ILogger<UpdaterService> logger);

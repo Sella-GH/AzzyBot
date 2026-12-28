@@ -4,7 +4,7 @@ type: reference
 summary: The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
 audience: [agent, human]
 covers: [AzzyBot.slnx, tests/AzzyBot.*/**, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 

@@ -13,11 +13,21 @@ public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) 
 {
     private readonly Queue<FakeResponse> _responses = new(responses);
 
+    public HttpRequestMessage? LastRequest { get; private set; }
     public int RequestCount { get; private set; }
+
+    /// <summary>
+    /// Gets the address of each request in the order of the calls.
+    /// </summary>
+    public IList<string> Addresses { get; } = [];
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+
+        LastRequest = request;
         RequestCount++;
+        Addresses.Add($"{request.RequestUri?.AbsoluteUri}");
         if (!_responses.TryDequeue(out FakeResponse? next))
             throw new InvalidOperationException("No response is left.");
 

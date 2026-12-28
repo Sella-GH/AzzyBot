@@ -77,8 +77,7 @@ public sealed class JsonSourceGenTests
           "is_enabled": true,
           "include_in_requests": true,
           "id": 1,
-          "short_name": "default",
-          "links": { "export": { "pls": "https://example.com/export.pls", "m3u": "https://example.com/export.m3u" } }
+          "short_name": "default"
         }
         """)]
     [InlineData(typeof(AzuraRequest), $$"""

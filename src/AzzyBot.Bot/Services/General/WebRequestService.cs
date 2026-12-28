@@ -8,6 +8,7 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Net.NetworkInformation;
 using System.Net.Quic;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -30,16 +31,18 @@ public sealed class WebRequestService : IWebRequestService
     private readonly IHttpClientFactory _factory;
     private readonly ILogger<WebRequestService> _logger;
     private readonly TimeProvider _timeProvider;
+    private readonly IPrivateHostGuard _privateHostGuard;
     private const string MediaTypeJson = MediaTypeNames.Application.Json;
     private const int MaxRetries = 7;
     private const double MaxRetryDelaySeconds = 60;
     private static readonly string HttpClientName = SoftwareSharedUtils.GetAppName;
 
-    public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger, TimeProvider timeProvider)
+    public WebRequestService(IHttpClientFactory factory, ILogger<WebRequestService> logger, TimeProvider timeProvider, IPrivateHostGuard privateHostGuard)
     {
         _factory = factory;
         _logger = logger;
         _timeProvider = timeProvider;
+        _privateHostGuard = privateHostGuard;
 
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
@@ -180,8 +183,10 @@ public sealed class WebRequestService : IWebRequestService
     {
         try
         {
+            IReadOnlyList<IPAddress> addresses = await _privateHostGuard.ResolveAsync(uri.IdnHost);
+
             using Ping ping = new();
-            PingReply reply = await ping.SendPingAsync(uri.Host, TimeSpan.FromMilliseconds(1000));
+            PingReply reply = await ping.SendPingAsync(addresses[0], TimeSpan.FromMilliseconds(1000));
 
             return reply.RoundtripTime;
         }
@@ -190,7 +195,7 @@ public sealed class WebRequestService : IWebRequestService
             _logger.WebInvalidUri(uri);
             throw;
         }
-        catch (Exception exception) when (exception is PingException or OperationCanceledException)
+        catch (Exception exception) when (exception is PingException or SocketException or HttpRequestException or OperationCanceledException)
         {
             _logger.WebRequestFailed(HttpMethod.Get, exception.Message, uri);
             throw;
@@ -421,7 +426,9 @@ public sealed class WebRequestService : IWebRequestService
 
     private static void PrepareRequests(HttpRequestMessage request, IReadOnlyDictionary<string, string>? headers, WebRequestOptions options)
     {
-        request.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
+        // HTTP/3 opens its connections without the check of the address, so no request may change to it.
+        request.Version = HttpVersion.Version20;
+        request.VersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
 
         if (options.AcceptImage && options.AcceptJson)
             throw new ArgumentException("Cannot accept both image and JSON content types.", nameof(options));

@@ -7,6 +7,7 @@ public static class AzuraCastEndpointConstants
     public const string Backend = "backend";
     public const string Batch = "batch";
     public const string Clear = "clear";
+    public const string Export = "export";
     public const string Files = "files";
     public const string History = "history";
     public const string HlsStreams = "hls_streams";

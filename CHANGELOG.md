@@ -12,7 +12,6 @@
 - Invalid settings are now detected before the database is migrated or any startup job runs
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
 - Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well
-- HTTP/3 is enabled again
 - The bot shows dates in British English, such as 16/12/2026
 - The song history command reads a date with the day first, so 03/04/2026 is 3 April, and a date such as 2026-12-16 still works
 - The log files and the console write their times in ISO 8601 with the offset of the time zone
@@ -34,7 +33,6 @@
 - The command `config modify-azuracast-station` also answers when you change the number of a station, and then checks the files under the new number
 - The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
 - The now playing message of a live stream shows since when the stream is live instead of a wrong date
-- A long changelog of an AzzyBot update is replaced by a link instead of failing to be sent
 - The AzuraCast hardware stats also work on servers with many processor cores, and say how many cores they leave out
 - An address that you enter without `http://` or `https://` gets `https://`, also when it holds another address, and an address with another scheme such as `ftp://` is refused
 - The command `azuracast export-playlists` speaks of one playlist when you export one
@@ -42,8 +40,40 @@
 - The `azuracast`, `dj` and `music` commands now say that the AzuraCast module is not activated on a server that has not added AzuraCast
 - When AzzyBot lacks a permission on AzuraCast, commands such as `azuracast start-station`, `dj switch-playlist` and `music search-song` send the notice about it to your notification channel instead of failing
 - The mount suggestions also work for a station that has HLS switched on but no HLS mount
-- When the bot joins several servers at once, each server gets the welcome message
 - The message about a wrong stream address in the settings names the setting `StreamUrl`
+- The address of an instance is treated like an API key when a command is refused or fails: only you see the answer, and the error report says only that it was set
+- With the status check switched on, `config modify-azuracast` with a new address pings the instance right away
+- The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
+- The outage message of an instance says when the bot does not connect to it because its address is not public
+- The bot does not start when `AllowedPrivateHosts` is a single name without square brackets, instead of ignoring it
+- A refused command also gets an answer while the bot reconnects to Discord and when the server has no AzuraCast instance anymore
+- A notice about an unused server goes to its owner when the bot cannot write to the admin channel, and the bot no longer leaves a server that no notice reached
+
+## 2.11.2 - 2026-12-28
+### Before you update
+- The bot connects only to AzuraCast instances with a public address, unless the new setting `AllowedPrivateHosts` lists the host. Without that it treats the instance as offline, and the log and your notification channel name the host and its address
+  - Nothing to do if the name of your instance resolves to a public address, also when it runs on the same machine as the bot. `docker exec AzzyBot getent ahosts azuracast.example.com` shows the addresses
+  - If you use a private address, `localhost`, a container name or a name with a private address, add this as the first line of `AzzyBotSettings` in your settings file and restart the bot. Enter no `http://` and no port:
+    ```json
+    "AllowedPrivateHosts": ["azuracast.lan", "192.168.1.10"],
+    ```
+  - List a name only if you control its DNS, otherwise list the IP address. Whoever controls the DNS can point a listed name at any address in your network
+  - Every administrator of a server with your bot can use a listed host. With a proxy from `HTTP_PROXY` or `HTTPS_PROXY`, the bot checks only the address of the proxy, so list a private one
+- A new address in `config modify-azuracast` needs the administrator API key in the same command, and the bot deletes the API keys of the stations. They use the administrator API key until you enter new ones
+
+### Fixes
+Please update. Up to 2.11.1:
+- Administrators of a server could lead the bot to addresses in its own network and read what it found there
+- `config modify-azuracast` sent the stored API keys to a new address
+- Seven commands left the check for the permission Administrator to Discord: `config add-azuracast`, `config get-settings`, `config modify-core`, `config reset-settings`, `azuracast hardware-stats`, `legals accept-legals` and `core force-channel-permissions-check`. If you opened `config` to others in the integration settings of your server, `config get-settings` showed them your API keys, so create new ones
+- An API key stayed in the channel when the bot refused the command, for example `config add-azuracast` before the legal terms were accepted, when the command failed, or together with a new station number. If you see such a message, delete it and create a new key
+- The error reports in the error channel showed the API keys of failed commands. If others can read it, delete old reports of `config` commands and create new keys
+- `config delete-azuracast-station` also deleted stations with the same number on other servers. Check your stations if the bot is on more than one server
+- The daily clean-up read only the first 200 servers and deleted the settings of all others. If your bot is on more, set it up again there or restore a backup
+- `config delete-azuracast` could delete the stored song lists of another server. The bot creates them again
+- `azuracast export-playlists` could add playlists of another server to the archive
+- When the bot found several new servers at its start, only the first one got its own welcome message
+- The bot did not announce a new version when the changelog had between 4096 and 6000 characters
 
 ## 2.11.1 - 2026-06-18
 ### Fixes

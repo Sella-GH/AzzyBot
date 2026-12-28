@@ -72,10 +72,10 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
 
     private async Task<int> DeleteUnusedGuildsCoreAsync(IReadOnlyDictionary<GuildEntity, AzzyInactiveGuild> guilds)
     {
-        StringBuilder builder = new();
         int count = 0;
         foreach (KeyValuePair<GuildEntity, AzzyInactiveGuild> guild in guilds)
         {
+            StringBuilder builder = new();
             builder.AppendLine(GeneralTextConstants.ReminderForceLeaveAnnouncement);
             if (!guild.Value.HasAcceptedLegals)
                 builder.AppendLine(GeneralTextConstants.ReminderLegals);
@@ -105,7 +105,6 @@ public sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotSet
             }
 
             await guild.Value.Guild.LeaveAsync();
-            builder.Clear();
             count++;
         }
 

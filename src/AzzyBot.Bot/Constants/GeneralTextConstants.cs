@@ -2,7 +2,9 @@ namespace AzzyBot.Bot.Constants;
 
 public static class GeneralTextConstants
 {
+    public const string AdministratorRequired = "You don't have the required permissions to execute this command!\nYou need the Discord permission Administrator.";
     public const string AdminBotWideMessageEmpty = "You have to provide a message first!";
+    public const string AzuraCastNotActivated = "The AzuraCast module is not activated, you are unable to use commands from it.";
     public const string BotStatusChanged = "The bot status has been updated.";
     public const string BotStatusReset = "The bot status has been reset.";
     public const string CanNotLeaveServer = "You can't make me leave my own home server!";
@@ -16,8 +18,11 @@ public static class GeneralTextConstants
     public const string ConfigInstanceDeleted = "Your AzuraCast installation was deleted successfully.";
     public const string ConfigInstanceModified = "Your AzuraCast installation was modified successfully and private data has been encrypted.";
     public const string ConfigInstanceModifiedChecks = "Your AzuraCast installation was modified successfully.";
+    public const string ConfigInstanceNewAddressNeedsKey = "This is a new address for your AzuraCast installation, so nothing was saved. Use the command again and also enter the administrator api key for the new address in `api-key`. The stored api keys are never sent to a new address.";
+    public const string ConfigInstanceNewAddressStationKeysDeleted = "The address is new, so I deleted the api keys of your stations. The stations use the administrator api key until you enter new ones with `config modify-azuracast-station`.";
     public const string ConfigInstanceNotificationChannelMissing = "You have to select a notification channel first!";
     public const string ConfigInstanceOutageChannelMissing = "You have to select an outage channel first!";
+    public const string ConfigInstancePrivateHost = "The address of `{HOST}` is not public, so I do not connect to it and nothing was saved. If your AzuraCast installation runs in the same network as the bot, the operator of the bot has to allow it with `AllowedPrivateHosts` in the settings file and restart the bot.";
     public const string ConfigInstanceUnreachable = "The provided AzuraCast instance is unreachable. Please check that the API Endpoint `/api/status` does exist and is reachable.\nCheck for this URL as its that what I am trying to reach: {URL}api/status";
     public const string ConfigInstanceUrlMissing = "You have to provide an url to the instance first!";
     public const string ConfigParameterMissing = "You have to provide at least one parameter first!";

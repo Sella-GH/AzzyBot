@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.CronJobs.AzuraCast;
@@ -10,6 +13,8 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Services.MusicStreaming;
+using AzzyBot.Bot.Settings;
+using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Services.General;
 
 using Microsoft.Extensions.Configuration;
@@ -41,9 +46,19 @@ public sealed class IServiceCollectionExtensionsTests
         return builder;
     }
 
-    private static NeverStartedHost CreateHost()
+    private static IHost CreateHostWithAllowedPrivateHosts(string json)
     {
         HostApplicationBuilder builder = CreateBuilder(ValidSettings());
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes($$$"""{"AzzyBotSettings":{"AllowedPrivateHosts":{{{json}}}}}"""));
+        builder.Configuration.AddJsonStream(stream);
+        builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false);
+
+        return builder.Build();
+    }
+
+    private static NeverStartedHost CreateHost(Dictionary<string, string?> settings)
+    {
+        HostApplicationBuilder builder = CreateBuilder(settings);
         builder.Services.AddAppSettings("AzzyBotSettings.json", isRunningInContainer: false);
         builder.Services.AzzyBotServices(usesFastSchedule: false);
 
@@ -88,10 +103,49 @@ public sealed class IServiceCollectionExtensionsTests
             typeof(LogfileCleaningJob),
             typeof(MusicStreamingPersistentNowPlayingJob)
         ];
-        using NeverStartedHost host = CreateHost();
+        using NeverStartedHost host = CreateHost(ValidSettings());
         await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
 
         Assert.All(services, service => Assert.NotNull(scope.ServiceProvider.GetService(service)));
+    }
+
+    [Fact]
+    public async Task TheHttpClientRefusesAPrivateAddressAsync()
+    {
+        // Without a notification channel the refusal is only logged, so nothing is sent to Discord.
+        Dictionary<string, string?> settings = ValidSettings();
+        settings["AzzyBotSettings:NotificationChannelId"] = "0";
+        using NeverStartedHost host = CreateHost(settings);
+        using HttpClient client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(SoftwareSharedUtils.GetAppName);
+
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(async () => await client.GetAsync(new Uri("http://127.0.0.1:9/"), TestContext.Current.CancellationToken));
+
+        Assert.NotNull(PrivateHostException.Find(exception));
+        Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, client.DefaultVersionPolicy);
+    }
+
+    [Theory]
+    [InlineData("[]", 0)]
+    [InlineData("""["azuracast.lan", "192.168.1.10"]""", 2)]
+    public void TheAllowedPrivateHostsAreReadFromAList(string json, int expected)
+    {
+        using IHost host = CreateHostWithAllowedPrivateHosts(json);
+
+        AzzyBotSettings settings = host.Services.GetRequiredService<IOptions<AzzyBotSettings>>().Value;
+
+        Assert.Equal(expected, settings.AllowedPrivateHosts.Count);
+    }
+
+    [Fact]
+    public void AnAllowedPrivateHostWithoutBracketsIsRefused()
+    {
+        using IHost host = CreateHostWithAllowedPrivateHosts("""
+            "azuracast.lan"
+            """);
+
+        OptionsValidationException exception = Assert.Throws<OptionsValidationException>(() => host.Services.GetRequiredService<IOptions<AzzyBotSettings>>().Value);
+
+        Assert.Equal("""AllowedPrivateHosts is a list, so put its entries in square brackets, like ["azuracast.lan"].""", Assert.Single(exception.Failures));
     }
 
     [Fact]

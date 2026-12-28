@@ -5,12 +5,17 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
+using AzzyBot.Bot.Settings;
+using AzzyBot.Bot.Tests.Services.AzuraCast;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Options;
 
 using Xunit;
 
@@ -35,11 +40,11 @@ public sealed class WebRequestServiceTests
     private static async Task<string?> WithLimitAsync(Task<string?> request)
         => await request.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, TestContext.Current.CancellationToken);
 
-    private WebRequestService CreateService(FakeHttpMessageHandler handler)
+    private WebRequestService CreateService(FakeHttpMessageHandler handler, IPrivateHostGuard? guard = null)
     {
         FakeHttpClientFactory stubFactory = new(handler);
 
-        return new(stubFactory, _mockLogger, _mockTime);
+        return new(stubFactory, _mockLogger, _mockTime, guard ?? DispatchProxy.Create<IPrivateHostGuard, FakeUnusedService>());
     }
 
     private async Task<IReadOnlyList<double>> AdvanceThroughWaitsAsync(int count)
@@ -53,6 +58,28 @@ public sealed class WebRequestServiceTests
         }
 
         return seconds;
+    }
+
+    [Fact]
+    public async Task NoRequestMayChangeToHttp3Async()
+    {
+        using FakeHttpMessageHandler mockHandler = new([Ok()]);
+
+        await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url));
+
+        Assert.Equal(HttpVersion.Version20, mockHandler.LastRequest?.Version);
+        Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, mockHandler.LastRequest?.VersionPolicy);
+    }
+
+    [Fact]
+    public async Task ThePingAsksTheGuardAboutItsHostAsync()
+    {
+        using FakeHttpMessageHandler stubHandler = new([]);
+        AzzyBotSettings settings = new() { BotToken = "token", ServerId = 1, ErrorChannelId = 2, NotificationChannelId = 0 };
+        PrivateHostGuard guard = new(new FakeLogger<PrivateHostGuard>(), Options.Create(settings), DispatchProxy.Create<IDiscordBotService, FakeUnusedService>());
+        WebRequestService service = CreateService(stubHandler, guard);
+
+        await Assert.ThrowsAsync<PrivateHostException>(async () => await service.GetPingAsync(new("http://127.0.0.1/")));
     }
 
     [Fact]

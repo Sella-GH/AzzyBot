@@ -398,18 +398,22 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
     }
 
-    public Task DownloadPlaylistAsync(Uri url, string apiKey, string downloadPath)
+    public Task DownloadPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId, string format, string downloadPath)
     {
+        ArgumentNullException.ThrowIfNull(baseUrl);
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(format);
         ArgumentException.ThrowIfNullOrWhiteSpace(downloadPath);
 
-        return DownloadPlaylistCoreAsync(url, apiKey, downloadPath);
+        return DownloadPlaylistCoreAsync(baseUrl, apiKey, stationId, playlistId, format, downloadPath);
     }
 
-    private async Task DownloadPlaylistCoreAsync(Uri url, string apiKey, string downloadPath)
+    private async Task DownloadPlaylistCoreAsync(Uri baseUrl, string apiKey, int stationId, int playlistId, string format, string downloadPath)
     {
+        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Playlist}/{playlistId}/{AzuraCastEndpointConstants.Export}/{format}");
+        Uri uri = new($"{baseUrl}api/{endpoint}");
         WebRequestOptions options = new() { AcceptJson = true };
-        await _webService.DownloadAsync(url, downloadPath, CreateHeader(apiKey), options);
+        await _webService.DownloadAsync(uri, downloadPath, CreateHeader(apiKey), options);
     }
 
     public Task<string> DownloadSongArtworkAsync(Uri url, string apiKey, string downloadPath)

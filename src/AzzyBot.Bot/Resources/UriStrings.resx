@@ -117,9 +117,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="GitHubUri" xml:space="preserve">
-    <value>https://github.com</value>
-  </data>
   <data name="BugReportUri" xml:space="preserve">
     <value>https://github.com/Sella-GH/AzzyBot/issues/new?template=10-bug-report.yml</value>
   </data>

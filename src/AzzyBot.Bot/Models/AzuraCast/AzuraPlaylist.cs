@@ -32,9 +32,4 @@ public sealed record class AzuraPlaylist
     /// The short name of the playlist.
     /// </summary>
     public string ShortName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// A collection of links for the playlist.
-    /// </summary>
-    public AzuraPlaylistLink Links { get; init; } = new();
 }

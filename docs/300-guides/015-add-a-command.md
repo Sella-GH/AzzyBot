@@ -4,7 +4,7 @@ type: guide
 summary: Add a slash command to a group of the bot with its checks and texts, register a new group and bring the lists that name commands up to date.
 audience: [agent, human]
 covers: [src/AzzyBot.Bot/Commands/**, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Choices/**, src/AzzyBot.Bot/Autocompletes/**, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs, src/AzzyBot.Bot/Services/AzuraCast/*AzuraCastLookupService.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotService.cs]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -49,6 +49,7 @@ private async ValueTask PingCoreAsync(SlashCommandContext context)
   Without such a check, call `context.DeferResponseAsync()` first.
 - Offer fixed values with a class in [Choices](../../src/AzzyBot.Bot/Choices) and values that depend on the server with one in [Autocompletes](../../src/AzzyBot.Bot/Autocompletes).
 - Put a text that several places use into [GeneralTextConstants](../../src/AzzyBot.Bot/Constants/GeneralTextConstants.cs).
+- Give an option that holds a secret, such as a key or the address of an instance, `SecretOption`, so that the error report only says that it was set and the answer to a refused or failed command is private.
 - Name the parameter of an AzuraCast station `station`, because the checks find the station by that name.
 
 ### Read the station
@@ -75,10 +76,13 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
 ### Add the checks
 
 A check is an attribute on the method or on the group.
+The user permissions of `RequirePermissions` only set who sees a slash command at first, so a command for administrators also needs a check that looks at the user when it runs: `DiscordAdministratorCheck`, `AzuraCastDiscordPermissionCheck` or `RequireApplicationOwner`.
+A command of `config` or `azuracast` needs one of them, because these groups are for administrators.
 The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|
+| `DiscordAdministratorCheck` | A member without the Discord permission Administrator on the server | No |
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline | No |
 | `AzuraCastDiscordPermissionCheck` | A member without the role for the instance or the station | Two switches: one for the commands that need a station, one for the role of the station |

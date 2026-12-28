@@ -44,6 +44,7 @@ public sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetting
     [Command("force-channel-permissions-check")]
     [Description("Forces a check of the permissions for the bot in the necessary channel.")]
     [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+    [DiscordAdministratorCheck]
     public ValueTask ForceChannelPermissionsCheckAsync(SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Autocompletes.AzuraCast;
@@ -25,6 +26,7 @@ using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
+using AzzyBot.Data.Extensions.General;
 using AzzyBot.Data.Logging.General;
 using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
@@ -47,7 +49,8 @@ namespace AzzyBot.Bot.Commands.General;
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
 [ModuleActivatedCheck([AzzyModules.LegalTerms])]
-public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup)
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A command group holds the commands of one name, and each of them brings the types of its answer (2026-12-28).")]
+public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup, IPrivateHostGuard privateHostGuard)
 {
     private readonly ILogger<ConfigGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
@@ -56,14 +59,23 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     private readonly IDiscordBotService _botService = botService;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly IAzuraCastLookupService _lookup = lookup;
+    private readonly IPrivateHostGuard _privateHostGuard = privateHostGuard;
+
+    private static string DescribeInstanceChange(int deletedStationKeys)
+    {
+        return (deletedStationKeys is 0)
+            ? GeneralTextConstants.ConfigInstanceModified
+            : $"{GeneralTextConstants.ConfigInstanceModified}\n{GeneralTextConstants.ConfigInstanceNewAddressStationKeysDeleted}";
+    }
 
     [Command("add-azuracast")]
+    [DiscordAdministratorCheck]
     [Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
     public ValueTask AddAzuraCastAsync
     (
         SlashCommandContext context,
-        [Description("Set the base Url, an example: https://demo.azuracast.com/")] Uri url,
-        [Description("Add an administrator api key. It's enough when it has the permission to access system information.")] string apiKey,
+        [Description("Set the base Url, an example: https://demo.azuracast.com/")][SecretOption] Uri url,
+        [Description("Add an administrator api key. It's enough when it has the permission to access system information.")][SecretOption] string apiKey,
         [Description("Select the group that has the admin permissions on this instance.")] DiscordRole instanceAdminGroup,
         [Description("Select a channel to get general notifications about your azuracast installation.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel notificationChannel,
         [Description("Select a channel to get notifications when your azuracast installation is down.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel outagesChannel,
@@ -78,7 +90,6 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         return AddAzuraCastCoreAsync(context, context.Guild, url, apiKey, instanceAdminGroup, notificationChannel, outagesChannel, serverStatus, updates, updatesChangelog);
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "This is just a hard check.")]
     private async ValueTask AddAzuraCastCoreAsync(SlashCommandContext context, DiscordGuild discordGuild, Uri url, string apiKey, DiscordRole instanceAdminGroup, DiscordChannel notificationChannel, DiscordChannel outagesChannel, int serverStatus, int updates, int updatesChangelog)
     {
         _logger.CommandRequested(nameof(AddAzuraCastAsync), context.User.Username);
@@ -137,21 +148,11 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         Uri sanitizedUri = FormattingSharedUtils.SanitizeUri(url);
-        AzuraStatus? status = null;
-        try
-        {
-            status = await _azuraCastApi.GetInstanceStatusAsync(sanitizedUri);
-        }
-        catch (Exception exception)
-        {
-            // Only log the exceptions here, we want to check if the instance is reachable.
-            _logger.WebRequestExpectedFailure(HttpMethod.Get, sanitizedUri, exception.Message);
-        }
-
-        if (status is null)
+        string? refusal = await CheckNewInstanceAsync(sanitizedUri);
+        if (refusal is not null)
         {
             await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigInstanceUnreachable.Replace("{URL}", sanitizedUri.OriginalString, StringComparison.OrdinalIgnoreCase), ephemeral: true);
+            await context.FollowupAsync(refusal, ephemeral: true);
             return;
         }
 
@@ -183,6 +184,37 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             _cronJobManager.RunAzuraStatusPingJob(azuraCast);
     }
 
+    /// <summary>
+    /// Asks the status of an instance that is about to be stored.
+    /// </summary>
+    /// <returns>Why the instance is refused, or <see langword="null"/> when it answers.</returns>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "This is just a hard check.")]
+    private async Task<string?> CheckNewInstanceAsync(Uri url)
+    {
+        AzuraStatus? status = null;
+        PrivateHostException? privateHost = null;
+        try
+        {
+            status = await _azuraCastApi.GetInstanceStatusAsync(url);
+        }
+        catch (Exception exception)
+        {
+            // Only log the exceptions here, we want to check if the instance is reachable.
+            _logger.NewInstanceStatusFailed(exception.GetType().Name);
+            privateHost = PrivateHostException.Find(exception);
+        }
+
+        if (privateHost is not null)
+            return DescribePrivateHost(privateHost);
+
+        return (status is null)
+            ? GeneralTextConstants.ConfigInstanceUnreachable.Replace("{URL}", url.OriginalString, StringComparison.OrdinalIgnoreCase)
+            : null;
+    }
+
+    private static string DescribePrivateHost(PrivateHostException refusal)
+        => GeneralTextConstants.ConfigInstancePrivateHost.Replace("{HOST}", refusal.Host, StringComparison.OrdinalIgnoreCase);
+
     [Command("add-azuracast-station")]
     [Description("Add an AzuraCast station to your instance.")]
     [ModuleActivatedCheck([AzzyModules.AzuraCast])]
@@ -197,7 +229,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         [Description("Enable or disable the check if server files have been changed. This also enables local file caching.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int fileChanges,
         [Description("Select a channel where users are able to upload their own songs to your station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
         [Description("Enter a custom path where the user uploaded songs are stored. Like /Requests")] string? uploadPath = null,
-        [Description("Enter the api key of the new station. This is optional if the admin one has the permission.")] string? apiKey = null,
+        [Description("Enter the api key of the new station. This is optional if the admin one has the permission.")][SecretOption] string? apiKey = null,
         [Description("Select the group that has the dj permissions on this station.")] DiscordRole? djGroup = null
     )
     {
@@ -267,7 +299,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (azuraCast is null)
             return;
 
-        FileSharedUtils.DeleteFiles(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.Id}-"));
+        FileSharedUtils.DeleteFiles(_azuraCastApi.FilePath, string.Create(CultureInfo.InvariantCulture, $"{azuraCast.GuildId}-{azuraCast.Id}-"));
         await _dbActions.DeleteAzuraCastAsync(guild.Id);
 
         await context.EditResponseAsync(GeneralTextConstants.ConfigInstanceDeleted);
@@ -314,8 +346,8 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     public ValueTask UpdateAzuraCastAsync
     (
         SlashCommandContext context,
-        [Description("Update the base Url, an example: https://demo.azuracast.com/")] Uri? url = null,
-        [Description("Update the administrator api key. It's enough when it has the permission to access system info.")] string? apiKey = null,
+        [Description("Update the base Url, an example: https://demo.azuracast.com/")][SecretOption] Uri? url = null,
+        [Description("Update the administrator api key. It's enough when it has the permission to access system info.")][SecretOption] string? apiKey = null,
         [Description("Update the group that has the admin permissions on this instance.")] DiscordRole? instanceAdminGroup = null,
         [Description("Update the channel to get general notifications about your azuracast instance.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? notificationsChannel = null,
         [Description("Update the channel to get notifications when your azuracast instance is down.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? outagesChannel = null
@@ -338,19 +370,22 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         }
 
         ulong guildId = guild.Id;
-        if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+        if (url is not null)
         {
-            if (url is not null)
-                url = FormattingSharedUtils.SanitizeUri(url);
-
-            await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
+            url = FormattingSharedUtils.SanitizeUri(url);
+            if (!await AcceptAddressAsync(context, guildId, url, apiKey))
+                return;
         }
+
+        int deletedStationKeys = 0;
+        if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+            deletedStationKeys = await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
 
         if (instanceAdminGroup is not null || notificationsChannel is not null || outagesChannel is not null)
             await _dbActions.UpdateAzuraCastPreferencesAsync(guildId, instanceAdminGroup?.Id, notificationsChannel?.Id, outagesChannel?.Id);
 
         await context.DeleteResponseAsync();
-        await context.FollowupAsync(GeneralTextConstants.ConfigInstanceModified);
+        await context.FollowupAsync(DescribeInstanceChange(deletedStationKeys));
 
         if (notificationsChannel is not null || outagesChannel is not null)
         {
@@ -372,7 +407,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (url is not null)
         {
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
             if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
@@ -382,6 +417,57 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             if (azuraCast.Checks.ServerStatus)
                 _cronJobManager.RunAzuraStatusPingJob(azuraCast);
         }
+    }
+
+    /// <summary>
+    /// Refuses a new address without a key and an address that the bot does not connect to, before anything of the command is saved.
+    /// </summary>
+    /// <returns><see langword="false"/> when the command ends here, with its answer given.</returns>
+    private async Task<bool> AcceptAddressAsync(SlashCommandContext context, ulong guildId, Uri url, string? apiKey)
+    {
+        string? refusal = await FindAddressRefusalAsync(guildId, url, apiKey);
+        if (refusal is null)
+            return true;
+
+        // The response shows the options of the command, so it goes.
+        await context.DeleteResponseAsync();
+        await context.FollowupAsync(refusal, ephemeral: true);
+
+        return false;
+    }
+
+    private async Task<string?> FindAddressRefusalAsync(ulong guildId, Uri url, string? apiKey)
+    {
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId);
+        if (azuraCast is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(guildId);
+            return GeneralTextConstants.InstanceNotFound;
+        }
+
+        if (string.IsNullOrWhiteSpace(apiKey) && !azuraCast.HasAddress(url))
+            return GeneralTextConstants.ConfigInstanceNewAddressNeedsKey;
+
+        return await FindPrivateHostAsync(url);
+    }
+
+    private async Task<string?> FindPrivateHostAsync(Uri url)
+    {
+        try
+        {
+            await _privateHostGuard.ResolveAsync(url.IdnHost);
+        }
+        catch (PrivateHostException exception)
+        {
+            return DescribePrivateHost(exception);
+        }
+        catch (SocketException exception)
+        {
+            // The name has no address at the moment, and the check of the status reports an instance that is down.
+            _logger.WebRequestExpectedFailure(HttpMethod.Get, url, exception.Message);
+        }
+
+        return null;
     }
 
     [Command("modify-azuracast-checks")]
@@ -480,7 +566,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         SlashCommandContext context,
         [Description("Choose the station you want to modify.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
         [Description("Modify the station id.")] int? stationId = null,
-        [Description("Modify the api key.")] string? apiKey = null,
+        [Description("Modify the api key.")][SecretOption] string? apiKey = null,
         [Description("Modify the group that has the admin permissions on this station.")] DiscordRole? adminGroup = null,
         [Description("Modify the group that has the dj permissions on this station.")] DiscordRole? djGroup = null,
         [Description("Modify the channel where users are able to upload their own songs to your station.")][ChannelTypes(DiscordChannelType.Text)] DiscordChannel? uploadChannel = null,
@@ -518,16 +604,19 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (adminGroup is not null || djGroup is not null || uploadChannel is not null || requestsChannel is not null || !string.IsNullOrWhiteSpace(uploadPath) || showPlaylistInEmbed is not null)
             await UpdateStationPreferencesAsync(guild, station, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylistInEmbed);
 
-        if (stationId is not null || !string.IsNullOrWhiteSpace(apiKey))
+        bool isStationChanged = stationId is not null || !string.IsNullOrWhiteSpace(apiKey);
+        if (isStationChanged)
         {
             AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
             await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
-
-            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
         }
 
+        // The response shows the options of the command, so it goes before anything else can end the command.
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationModified);
+
+        if (isStationChanged)
+            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
     }
 
     private async Task UpdateStationPreferencesAsync(DiscordGuild guild, int station, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, bool? showPlaylistInEmbed)
@@ -612,6 +701,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     }
 
     [Command("modify-core")]
+    [DiscordAdministratorCheck]
     [Description("Modify the core settings of the bot.")]
     public ValueTask UpdateCoreAsync
     (
@@ -645,6 +735,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     }
 
     [Command("get-settings")]
+    [DiscordAdministratorCheck]
     [Description("Get all configured settings in a direct message.")]
     public ValueTask GetSettingsAsync(SlashCommandContext context)
     {
@@ -757,6 +848,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     }
 
     [Command("reset-settings")]
+    [DiscordAdministratorCheck]
     [Description("Reset all of your settings, you have to reconfigure everything again.")]
     public ValueTask ResetSettingsAsync(SlashCommandContext context)
     {

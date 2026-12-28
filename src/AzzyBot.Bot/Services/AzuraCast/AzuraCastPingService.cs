@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Models.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
+using AzzyBot.Bot.Services.General;
+using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Services.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Models.General;
@@ -40,7 +42,14 @@ public sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger, I
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
             string message = $"AzuraCast instance **{uri}** is **down**!";
-            if (exception.InnerException is AuthenticationException)
+            PrivateHostException? refusal = PrivateHostException.Find(exception);
+            if (refusal is not null)
+            {
+                // The guard has logged the refused address for the operator, and the members of the server must not learn it.
+                _logger.BackgroundServiceInstanceStatus(azuraCast.GuildId, azuraCast.Id, "offline, because the address of its host is not public");
+                message = $"AzuraCast instance **{uri}** counts as **down**, because the address of `{refusal.Host}` is not public and I do not connect to it. If your AzuraCast installation runs in the same network as the bot, the operator of the bot has to allow it with `{nameof(AzzyBotSettings.AllowedPrivateHosts)}` in the settings file and restart the bot.";
+            }
+            else if (exception.InnerException is AuthenticationException)
             {
                 _logger.BackgroundServiceInstanceStatus(azuraCast.GuildId, azuraCast.Id, "invalid because of a self-signed certificate");
                 message = $"The certificate for AzuraCast instance **{uri}** is self-signed and therefore not valid!\nYou need a valid HTTPS certificate for your AzuraCast instance so I can safely connect to it.";
