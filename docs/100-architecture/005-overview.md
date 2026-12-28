@@ -95,6 +95,9 @@ PostgreSQL holds what each server has set up.
 | `AzzyBotEntity` | When the bot last cleaned up, reminded and looked for updates |
 
 The connection settings are in the section `DatabaseSettings`, with an optional TLS connection and an optional server version.
+`UseSsl` switches the TLS settings on, and `SslMode` is `Prefer` by default.
+This mode connects without encryption when the server offers none and never checks the certificate, so it fits a database on the same machine.
+`Require` or `VerifyFull` fit every other one.
 [Change the database](../300-guides/005-change-the-database.md) says how the schema changes.
 
 ## Music through Lavalink

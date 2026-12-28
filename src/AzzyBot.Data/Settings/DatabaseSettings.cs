@@ -67,8 +67,12 @@ public sealed record class DatabaseSettings
     public bool UseSsl { get; set; }
 
     /// <summary>
-    /// The SSL mode to use when connecting to the database.
+    /// The SSL mode to use when connecting to the database, read when <see cref="UseSsl"/> is set.
     /// </summary>
+    /// <remarks>
+    /// The default <see cref="SslMode.Prefer"/> connects without encryption when the server offers none and never checks the certificate, so it fits a database on the same machine.
+    /// <see cref="SslMode.Require"/> or <see cref="SslMode.VerifyFull"/> fit every other one.
+    /// </remarks>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public SslMode SslMode { get; set; } = SslMode.Prefer;
 
