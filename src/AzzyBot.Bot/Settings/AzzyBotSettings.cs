@@ -47,6 +47,7 @@ public sealed record AzzyBotSettings
     /// An instance with a public address needs no entry, also when it runs on the same machine as the bot.
     /// An entry is needed for a private address, the name of a container and a name that resolves to a private address.
     /// A listed name counts only for this name and not for its address, and a listed address counts for every name that resolves to it.
+    /// List a name only if you control its DNS, otherwise list the IP address: whoever controls the DNS can point the name at any address in the network of the bot.
     /// Every administrator of a server with the bot can then enter this host as an AzuraCast instance, with every port.
     /// When the environment sets a proxy, the bot connects only to the proxy, so it checks the address of the proxy and not the one of the instance.
     /// The proxy then has to refuse private addresses itself.

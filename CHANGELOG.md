@@ -1,11 +1,12 @@
 ## 2.11.2 - 2026-12-28
 ### Before you update
-- The bot connects only to AzuraCast instances with a public address, unless the new setting `AllowedPrivateHosts` lists the host. Without that it treats the instance as offline, and the log and your notification channel name the host
+- The bot connects only to AzuraCast instances with a public address, unless the new setting `AllowedPrivateHosts` lists the host. Without that it treats the instance as offline, and the log and your notification channel name the host and its address
   - Nothing to do if the name of your instance resolves to a public address, also when it runs on the same machine as the bot. `docker exec AzzyBot getent ahosts azuracast.example.com` shows the addresses
   - If you use a private address, `localhost`, a container name or a name with a private address, add this as the first line of `AzzyBotSettings` in your settings file and restart the bot. Enter no `http://` and no port:
     ```json
     "AllowedPrivateHosts": ["azuracast.lan", "192.168.1.10"],
     ```
+  - List a name only if you control its DNS, otherwise list the IP address. Whoever controls the DNS can point a listed name at any address in your network
   - Every administrator of a server with your bot can use a listed host. With a proxy from `HTTP_PROXY` or `HTTPS_PROXY`, the bot checks only the address of the proxy, so list a private one
 - A new address in `config modify-azuracast` needs the administrator API key in the same command, and the bot deletes the API keys of the stations. They use the administrator API key until you enter new ones
 

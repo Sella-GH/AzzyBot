@@ -207,7 +207,17 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         DiscordEmbed embed;
         if (ctx is not null)
         {
-            DiscordMessage? discordMessage = await AcknowledgeExceptionAsync(ctx);
+            DiscordMessage? discordMessage = null;
+            try
+            {
+                discordMessage = await AcknowledgeExceptionAsync(ctx);
+            }
+            catch (Exception answerEx) when (answerEx is DiscordException or HttpRequestException or TaskCanceledException)
+            {
+                // The report goes to the error channel even when the user gets no answer
+                _logger.UnableToAnswerFailure(answerEx.Message);
+            }
+
             string? message = discordMessage?.JumpLink.ToString();
             string guild = $"{ctx.Guild?.Name} ({ctx.Guild?.Id})";
             string userMention = $"{ctx.User.GlobalName} ({ctx.User.Id})";
