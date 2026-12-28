@@ -1153,7 +1153,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         }
         catch (JsonException exception)
         {
-            throw new InvalidOperationException($"Failed to deserialise result: {result}.", exception);
+            throw new InvalidOperationException($"Failed to deserialise the answer of the endpoint {endpoint} as {jsonType.Type.Name}.", exception);
         }
     }
 }
