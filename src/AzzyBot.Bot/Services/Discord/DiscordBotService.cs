@@ -38,12 +38,13 @@ using Microsoft.Extensions.Options;
 
 namespace AzzyBot.Bot.Services.Discord;
 
-public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, DiscordClient client) : IDiscordBotService
+public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOptions<AzzyBotSettings> settings, IDbActions dbActions, DiscordClient client, TimeProvider timeProvider) : IDiscordBotService
 {
     private readonly ILogger<DiscordBotService> _logger = logger;
     private readonly AzzyBotSettings _settings = settings.Value;
     private readonly IDbActions _dbActions = dbActions;
     private readonly DiscordClient _client = client;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     private bool CheckIfClientIsConnected
         => _client.AllShardsConnected;
@@ -303,6 +304,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     private async Task RespondToChecksExceptionCoreAsync(ChecksFailedException exception, SlashCommandContext context, DiscordGuild guild)
     {
+        // A check that threw has refused nothing, so its text is no answer for the user.
+        Exception? thrown = exception.Errors.Select(static e => e.Exception).FirstOrDefault(static e => e is not null);
+        if (thrown is not null)
+        {
+            // It also answers with AcknowledgeExceptionAsync.
+            await LogExceptionAsync(thrown, _timeProvider.GetLocalNow(), context, (thrown as DiscordException)?.JsonMessage);
+            return;
+        }
+
         DiscordMessageBuilder builder = new();
         builder.WithAllowedMention(RoleMention.All);
 

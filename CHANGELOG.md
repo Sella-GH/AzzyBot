@@ -19,6 +19,9 @@
 - The bot shows its name as `AzzyBot` instead of the name of one of its parts
 
 ### Fixes
+- The files of a playlist export are named after the id and the short name of each playlist
+- Commands for admins and DJs suggest values only to members who may run them
+- The command `azuracast stop-station` stops the music only when it plays that station, not one whose name starts the same
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
 - The file change check and the file upload work again for AzuraCast files without an album, genre or ISRC
 - Errors while reading AzuraCast responses now log the actual cause instead of a misleading error message
@@ -51,6 +54,15 @@
 - A notice about an unused server goes to its owner when the bot cannot write to the admin channel, and the bot no longer leaves a server that no notice reached
 - The data of a server that the bot left is removed completely or not at all, also when the database fails in the middle
 - Outage notices, error reports and other messages of the bot also arrive after it has resumed its connection to Discord. Before, it sent none until the next restart or new connection
+- One of the roles that a command asks for is enough. Until now only the instance admins got through
+  - The DJ role of a station opens the `dj` commands for that station
+  - The admin role of a station opens the same commands and the `azuracast` and `config` commands for that station, if Discord shows them to the member. By default it shows them to administrators only
+  - The number of a station can only be changed by the instance admins
+- `config add-azuracast-station` and `config modify-azuracast-station` refuse a station number that is already taken or below 1
+- `azuracast get-station-logs` and `get-system-logs` say that a log does not exist when its name is not in the list
+- A command whose check runs into an error says that an unexpected error occurred, and the bot reports the error
+- `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role
+- `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
 
 ## 2.11.2 - 2026-12-28
 ### Before you update

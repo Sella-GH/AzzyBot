@@ -40,6 +40,9 @@ public sealed class AzuraCastStationLogAutocomplete(ILogger<AzuraCastStationLogA
         if (stationId is 0)
             return [];
 
+        if (!await AzuraCastAutocompleteLookup.IsAllowedAsync(context, stationId))
+            return [];
+
         AzuraCastStationEntity? station = await AzuraCastAutocompleteLookup.ReadStationAsync(_dbActions, _logger, guild.Id, stationId);
         if (station is null)
             return [];

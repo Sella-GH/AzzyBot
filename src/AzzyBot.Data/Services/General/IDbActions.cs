@@ -13,7 +13,7 @@ namespace AzzyBot.Data.Services.General;
 public interface IDbActions
 {
     Task CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup);
-    Task CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup);
+    Task<bool> CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup);
     Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false);
     Task CreateGuildAsync(ulong guildId);
     Task<IEnumerable<DiscordGuild>> CreateGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds);
@@ -37,9 +37,9 @@ public interface IDbActions
     Task<int> UpdateAzuraCastAsync(ulong guildId, Uri? baseUrl = null, string? apiKey = null, bool? isOnline = null);
     Task UpdateAzuraCastChecksAsync(ulong guildId, AzuraCastChecksUpdate update);
     Task UpdateAzuraCastPreferencesAsync(ulong guildId, ulong? instanceAdminGroup = null, ulong? notificationId = null, ulong? outagesId = null);
-    Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update);
+    Task<bool> UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update);
     Task UpdateAzuraCastStationChecksAsync(ulong guildId, int stationId, AzuraCastStationChecksUpdate update);
-    Task UpdateAzuraCastStationPreferencesAsync(ulong guildId, int stationId, ulong? stationAdminGroup = null, ulong? stationDjGroup = null, ulong? fileUploadId = null, ulong? nowPlayingEmbedChannelId = null, ulong? nowPlayingEmbedMessageId = null, ulong? requestId = null, string? fileUploadPath = null, bool? playlist = null);
+    Task UpdateAzuraCastStationPreferencesAsync(ulong guildId, int stationId, ulong? nowPlayingEmbedChannelId = null, ulong? nowPlayingEmbedMessageId = null);
     Task UpdateAzzyBotLastDatabaseCleanupAsync();
     Task UpdateAzzyBotLastGuildReminderCheckAsync();
     Task UpdateAzzyBotLastUpdateCheckAsync();

@@ -68,6 +68,12 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             : $"{GeneralTextConstants.ConfigInstanceModified}\n{GeneralTextConstants.ConfigInstanceNewAddressStationKeysDeleted}";
     }
 
+    /// <summary>
+    /// The id of @everyone is the id of its server, and Discord does not list it among the roles of a member.
+    /// </summary>
+    private static bool IsEveryone(DiscordRole? role, DiscordGuild guild)
+        => role?.Id == guild.Id;
+
     [Command("add-azuracast")]
     [DiscordAdministratorCheck]
     [Description("Add an AzuraCast instance to your server. This is a requirement to use the features.")]
@@ -96,29 +102,31 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (url is null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigInstanceUrlMissing, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.ConfigInstanceUrlMissing);
             return;
         }
 
         if (instanceAdminGroup is null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAdminMissing, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.ConfigInstanceAdminMissing);
+            return;
+        }
+
+        if (IsEveryone(instanceAdminGroup, discordGuild))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigRoleEveryone);
             return;
         }
 
         if (notificationChannel is null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigInstanceNotificationChannelMissing, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.ConfigInstanceNotificationChannelMissing);
             return;
         }
 
         if (outagesChannel is null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigInstanceOutageChannelMissing, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.ConfigInstanceOutageChannelMissing);
             return;
         }
 
@@ -127,23 +135,20 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (guild is null)
         {
             _logger.DatabaseGuildNotFound(guildId);
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.GuildNotFound, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.GuildNotFound);
             return;
         }
 
         if (!guild.ConfigSet)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.CoreSettingsMissing, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.CoreSettingsMissing);
             return;
         }
 
         AzuraCastEntity? azuraCast = guild.AzuraCast;
         if (azuraCast is not null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAlreadyExists, ephemeral: true);
+            await RefuseAsync(context, GeneralTextConstants.ConfigInstanceAlreadyExists);
             return;
         }
 
@@ -151,8 +156,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         string? refusal = await CheckNewInstanceAsync(sanitizedUri);
         if (refusal is not null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(refusal, ephemeral: true);
+            await RefuseAsync(context, refusal);
             return;
         }
 
@@ -245,19 +249,33 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
 
         if (adminGroup is null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigStationAdminMissing);
+            await RefuseAsync(context, GeneralTextConstants.ConfigStationAdminMissing);
+            return;
+        }
+
+        if (IsEveryone(adminGroup, guild) || IsEveryone(djGroup, guild))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigRoleEveryone);
             return;
         }
 
         if (requestsChannel is null)
         {
-            await context.DeleteResponseAsync();
-            await context.FollowupAsync(GeneralTextConstants.ConfigStationRequestChannelMissing);
+            await RefuseAsync(context, GeneralTextConstants.ConfigStationRequestChannelMissing);
             return;
         }
 
         ulong guildId = guild.Id;
+        AzuraCastEntity? azuraCast = await ReadInstanceOrRefuseAsync(context, guildId);
+        if (azuraCast is null)
+            return;
+
+        string? refusal = AzuraCastStationNumberChange.FindNumberRefusal(azuraCast, station);
+        if (refusal is not null)
+        {
+            await RefuseAsync(context, refusal);
+            return;
+        }
 
         AzuraCastStationSetup stationSetup = new()
         {
@@ -271,7 +289,11 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             ApiKey = apiKey,
             StationDjGroup = djGroup?.Id
         };
-        await _dbActions.CreateAzuraCastStationAsync(guild.Id, stationSetup);
+        if (!await _dbActions.CreateAzuraCastStationAsync(guild.Id, stationSetup))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigStationNotAdded);
+            return;
+        }
 
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationAdded);
@@ -369,6 +391,12 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             return;
         }
 
+        if (IsEveryone(instanceAdminGroup, guild))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigRoleEveryone);
+            return;
+        }
+
         ulong guildId = guild.Id;
         if (url is not null)
         {
@@ -387,23 +415,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         await context.DeleteResponseAsync();
         await context.FollowupAsync(DescribeInstanceChange(deletedStationKeys));
 
-        if (notificationsChannel is not null || outagesChannel is not null)
-        {
-            ulong[] channels = new ulong[2];
-            if (notificationsChannel is not null)
-                channels[0] = notificationsChannel.Id;
-
-            if (outagesChannel is not null && channels.Length is > 1)
-            {
-                channels[1] = outagesChannel.Id;
-            }
-            else if (outagesChannel is not null)
-            {
-                channels[0] = outagesChannel.Id;
-            }
-
-            _cronJobManager.RunAzzyBotCheckPermissionsJob(guild, [.. channels]);
-        }
+        CheckNewChannels(guild, [notificationsChannel, outagesChannel]);
 
         if (url is not null)
         {
@@ -429,11 +441,34 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (refusal is null)
             return true;
 
-        // The response shows the options of the command, so it goes.
-        await context.DeleteResponseAsync();
-        await context.FollowupAsync(refusal, ephemeral: true);
+        await RefuseAsync(context, refusal);
 
         return false;
+    }
+
+    /// <summary>
+    /// Reads the instance with its stations, or refuses the command when it is gone.
+    /// The lookup of the other commands answers in the response, which shows the options here.
+    /// </summary>
+    private async Task<AzuraCastEntity?> ReadInstanceOrRefuseAsync(SlashCommandContext context, ulong guildId)
+    {
+        AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations);
+        if (azuraCast is null)
+        {
+            _logger.DatabaseAzuraCastNotFound(guildId);
+            await RefuseAsync(context, GeneralTextConstants.InstanceNotFound);
+        }
+
+        return azuraCast;
+    }
+
+    /// <summary>
+    /// Answers only the user. The response shows the options of the command to everybody, so it goes.
+    /// </summary>
+    private static async Task RefuseAsync(SlashCommandContext context, string refusal)
+    {
+        await context.DeleteResponseAsync();
+        await context.FollowupAsync(refusal, ephemeral: true);
     }
 
     private async Task<string?> FindAddressRefusalAsync(ulong guildId, Uri url, string? apiKey)
@@ -565,7 +600,7 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     (
         SlashCommandContext context,
         [Description("Choose the station you want to modify.")][SlashAutoCompleteProvider<AzuraCastStationsInDbAutocomplete>] int station,
-        [Description("Modify the station id.")] int? stationId = null,
+        [Description("Modify the station id. Only for the admins of the instance.")] int? stationId = null,
         [Description("Modify the api key.")][SecretOption] string? apiKey = null,
         [Description("Modify the group that has the admin permissions on this station.")] DiscordRole? adminGroup = null,
         [Description("Modify the group that has the dj permissions on this station.")] DiscordRole? djGroup = null,
@@ -577,19 +612,32 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
-        return UpdateAzuraCastStationCoreAsync(context, context.Guild, station, stationId, apiKey, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylist);
+        return UpdateAzuraCastStationCoreAsync(context, context.Guild, context.Member, station, stationId, apiKey, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylist);
     }
 
-    private async ValueTask UpdateAzuraCastStationCoreAsync(SlashCommandContext context, DiscordGuild guild, int station, int? stationId, string? apiKey, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, int showPlaylist)
+    private async ValueTask UpdateAzuraCastStationCoreAsync(SlashCommandContext context, DiscordGuild guild, DiscordMember member, int station, int? stationId, string? apiKey, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, int showPlaylist)
     {
         _logger.CommandRequested(nameof(UpdateAzuraCastStationAsync), context.User.Username);
 
-        if (stationId is null && apiKey is null && adminGroup is null && djGroup is null && uploadChannel is null && string.IsNullOrWhiteSpace(uploadPath) && requestsChannel is null && showPlaylist is 0)
+        // The number that the station has already is no change.
+        int? newNumber = (stationId == station) ? null : stationId;
+        if (newNumber is null && apiKey is null && adminGroup is null && djGroup is null && uploadChannel is null && string.IsNullOrWhiteSpace(uploadPath) && requestsChannel is null && showPlaylist is 0)
         {
             await context.EditResponseAsync(GeneralTextConstants.ConfigParameterMissing);
             return;
         }
+
+        if (IsEveryone(adminGroup, guild) || IsEveryone(djGroup, guild))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigRoleEveryone);
+            return;
+        }
+
+        // Before every change, so that a refused number leaves the whole station as it was.
+        if (newNumber is not null && await RefuseStationNumberAsync(context, guild.Id, member, newNumber.Value))
+            return;
 
         bool? showPlaylistInEmbed = null;
         if (showPlaylist is 1)
@@ -601,37 +649,59 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
             showPlaylistInEmbed = false;
         }
 
-        if (adminGroup is not null || djGroup is not null || uploadChannel is not null || requestsChannel is not null || !string.IsNullOrWhiteSpace(uploadPath) || showPlaylistInEmbed is not null)
-            await UpdateStationPreferencesAsync(guild, station, adminGroup, djGroup, uploadChannel, requestsChannel, uploadPath, showPlaylistInEmbed);
-
-        bool isStationChanged = stationId is not null || !string.IsNullOrWhiteSpace(apiKey);
-        if (isStationChanged)
+        AzuraCastStationUpdate stationUpdate = new()
         {
-            AzuraCastStationUpdate stationUpdate = new() { NewStationId = stationId, ApiKey = apiKey };
-            await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
+            NewStationId = newNumber,
+            ApiKey = apiKey,
+            StationAdminRoleId = adminGroup?.Id,
+            StationDjRoleId = djGroup?.Id,
+            FileUploadChannelId = uploadChannel?.Id,
+            FileUploadPath = uploadPath,
+            RequestsChannelId = requestsChannel?.Id,
+            ShowPlaylistInNowPlaying = showPlaylistInEmbed
+        };
+
+        if (!await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigStationNotModified);
+            return;
         }
+
+        CheckNewChannels(guild, [requestsChannel, uploadChannel]);
+
+        bool isStationChanged = newNumber is not null || !string.IsNullOrWhiteSpace(apiKey);
 
         // The response shows the options of the command, so it goes before anything else can end the command.
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigStationModified);
 
         if (isStationChanged)
-            await RunFileChangesCheckAsync(guild.Id, stationId ?? station);
+            await RunFileChangesCheckAsync(guild.Id, newNumber ?? station);
     }
 
-    private async Task UpdateStationPreferencesAsync(DiscordGuild guild, int station, DiscordRole? adminGroup, DiscordRole? djGroup, DiscordChannel? uploadChannel, DiscordChannel? requestsChannel, string? uploadPath, bool? showPlaylistInEmbed)
+    private async Task<bool> RefuseStationNumberAsync(SlashCommandContext context, ulong guildId, DiscordMember member, int newNumber)
     {
-        await _dbActions.UpdateAzuraCastStationPreferencesAsync(guild.Id, station, adminGroup?.Id, djGroup?.Id, uploadChannel?.Id, nowPlayingEmbedChannelId: null, nowPlayingEmbedMessageId: null, requestsChannel?.Id, uploadPath, showPlaylistInEmbed);
+        AzuraCastEntity? azuraCast = await ReadInstanceOrRefuseAsync(context, guildId);
+        if (azuraCast is null)
+            return true;
 
-        List<ulong> channels = [with(2)];
-        if (requestsChannel is not null)
-            channels.Add(requestsChannel.Id);
+        string? refusal = AzuraCastStationNumberChange.FindRefusal(azuraCast, newNumber, member.Roles.Select(static r => r.Id).ToHashSet());
+        if (refusal is null)
+            return false;
 
-        if (uploadChannel is not null)
-            channels.Add(uploadChannel.Id);
+        await RefuseAsync(context, refusal);
 
-        if (channels.Count is not 0)
-            _cronJobManager.RunAzzyBotCheckPermissionsJob(guild, [.. channels]);
+        return true;
+    }
+
+    /// <summary>
+    /// Checks that the bot can write to the channels that the command names. An option that the user left out is null.
+    /// </summary>
+    private void CheckNewChannels(DiscordGuild guild, IEnumerable<DiscordChannel?> channels)
+    {
+        ulong[] channelIds = [.. channels.OfType<DiscordChannel>().Select(static c => c.Id)];
+        if (channelIds.Length is not 0)
+            _cronJobManager.RunAzzyBotCheckPermissionsJob(guild, channelIds);
     }
 
     private async Task RunFileChangesCheckAsync(ulong guildId, int station)
@@ -723,6 +793,12 @@ public sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServic
         if (adminRole is null && adminChannel is null)
         {
             await context.EditResponseAsync(GeneralTextConstants.ConfigParameterMissing);
+            return;
+        }
+
+        if (IsEveryone(adminRole, guild))
+        {
+            await context.EditResponseAsync(GeneralTextConstants.ConfigRoleEveryone);
             return;
         }
 

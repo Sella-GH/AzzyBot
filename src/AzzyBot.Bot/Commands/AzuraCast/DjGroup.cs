@@ -269,6 +269,12 @@ public sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraC
             return;
         }
 
+        if (states.Count is 0)
+        {
+            await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
+            return;
+        }
+
         StringBuilder message = new();
         string playlistWord = (states.Count is 1) ? "playlist" : "playlists";
         message.AppendLine(CultureConstants.UserText, $"I switched the {playlistWord} for **{azuraStation.Name}**.");

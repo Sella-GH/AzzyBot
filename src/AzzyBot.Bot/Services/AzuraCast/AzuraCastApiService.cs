@@ -626,7 +626,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
     private async Task<IEnumerable<AzuraSongBasicData>?> GetSongsInPlaylistCoreAsync(Uri baseUrl, string apiKey, int stationId, AzuraPlaylist playlist)
     {
-        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}/{AzuraCastFilterConstants.List}?{AzuraCastFilterConstants.SearchPhrase}={AzuraCastFilterConstants.Playlist}:{playlist.ShortName}");
+        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}/{AzuraCastFilterConstants.List}?{AzuraCastFilterConstants.SearchPhrase}={AzuraCastFilterConstants.Playlist}:{Uri.EscapeDataString(playlist.ShortName)}");
 
         IEnumerable<AzuraMediaItem>? songs = await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraMediaItem, CreateHeader(apiKey));
 
@@ -759,7 +759,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
     private async Task<AzuraSystemLog?> GetStationLogCoreAsync(Uri baseUrl, string apiKey, int stationId, string logName)
     {
-        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Log}/{logName}");
+        string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Log}/{Uri.EscapeDataString(logName)}");
 
         try
         {
@@ -844,7 +844,7 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
 
     private async Task<AzuraSystemLog?> GetSystemLogCoreAsync(Uri baseUrl, string apiKey, string logName)
     {
-        string endpoint = $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Log}/{logName}";
+        string endpoint = $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Log}/{Uri.EscapeDataString(logName)}";
 
         try
         {
@@ -1040,7 +1040,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(playlistId);
 
         return SwitchPlaylistsCoreAsync(baseUrl, apiKey, stationId, playlistId, removeOld);
     }
@@ -1050,6 +1049,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         IEnumerable<AzuraPlaylist>? playlists = await GetPlaylistsAsync(baseUrl, apiKey, stationId);
         if (playlists is null)
             return null;
+
+        // Before every change, so that a wrong id leaves all playlists as they are.
+        AzuraPlaylist? current = playlists.FirstOrDefault(p => p.Id == playlistId);
+        if (current is null)
+            return [];
 
         List<AzuraPlaylistState> states = [with(1)];
 
@@ -1062,7 +1066,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             }
         }
 
-        AzuraPlaylist current = playlists.FirstOrDefault(p => p.Id == playlistId) ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Playlist with id {playlistId} not found."));
         await TogglePlaylistAsync(baseUrl, apiKey, stationId, current.Id);
         states.Add(new(current.Name, !current.IsEnabled));
 

@@ -209,9 +209,21 @@ public sealed class MusicStreamingService(IAudioService audioService, ILogger<Mu
             ? station.Replace("/listen/", "/hls/", StringComparison.OrdinalIgnoreCase)
             : station;
 
-        Uri stationUri = new(address);
+        return IsStreamOfStation(playedUri, new(address));
+    }
 
-        return (Uri.Compare(playedUri, stationUri, UriComponents.Host, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) is 0) && playedUri.AbsolutePath.StartsWith(stationUri.AbsolutePath, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Says whether a stream is on the host of the station and below its path.
+    /// </summary>
+    public static bool IsStreamOfStation(Uri playedUri, Uri stationUri)
+    {
+        ArgumentNullException.ThrowIfNull(playedUri);
+        ArgumentNullException.ThrowIfNull(stationUri);
+
+        // The slash at the end keeps the station rock apart from the station rock2.
+        string stationPath = $"{stationUri.AbsolutePath.TrimEnd('/')}/";
+
+        return (Uri.Compare(playedUri, stationUri, UriComponents.Host, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) is 0) && playedUri.AbsolutePath.StartsWith(stationPath, StringComparison.OrdinalIgnoreCase);
     }
 
     public Task<bool> ClearQueueAsync(SlashCommandContext context, int position = -1)

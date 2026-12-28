@@ -145,9 +145,6 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Could not find discord item {Item} for guild {Guild}")]
     public static partial void DiscordItemNotFound(this ILogger logger, string item, ulong guild);
 
-    [LoggerMessage(LogLevel.Warning, "Could not find referenced command {Command}")]
-    public static partial void CommandNotFound(this ILogger<AzuraCastDiscordPermissionCheck> logger, string command);
-
     [LoggerMessage(LogLevel.Warning, "Bot status activity type {Type} is not defined, falling back to ListeningTo")]
     public static partial void BotStatusActivityTypeNotDefined(this ILogger<DiscordBotService> logger, int type);
 

@@ -104,14 +104,17 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         await dbContext.SaveChangesAsync();
     }
 
-    public Task CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup)
+    /// <summary>
+    /// Stores a new station and returns whether it did. It stores nothing for a number that is taken or a server without an instance.
+    /// </summary>
+    public Task<bool> CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup)
     {
         ArgumentNullException.ThrowIfNull(setup);
 
         return CreateAzuraCastStationCoreAsync(guildId, setup);
     }
 
-    private async Task CreateAzuraCastStationCoreAsync(ulong guildId, AzuraCastStationSetup setup)
+    private async Task<bool> CreateAzuraCastStationCoreAsync(ulong guildId, AzuraCastStationSetup setup)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -119,11 +122,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
-            return;
+            return false;
         }
 
         if (await dbContext.AzuraCastStations.AnyAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == setup.StationId))
-            return;
+            return false;
 
         AzuraCastStationEntity station = new()
         {
@@ -153,6 +156,8 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
 
         await dbContext.AzuraCastStations.AddAsync(station);
         await dbContext.SaveChangesAsync();
+
+        return true;
     }
 
     public Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false)
@@ -597,31 +602,40 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public Task UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
+    /// <summary>
+    /// Stores the change of a station and its preferences in one save and returns whether it did. It stores nothing for a station that does not exist or a number that is taken.
+    /// </summary>
+    public Task<bool> UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
         return UpdateAzuraCastStationCoreAsync(guildId, currentStationId, update);
     }
 
-    private async Task UpdateAzuraCastStationCoreAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
+    private async Task<bool> UpdateAzuraCastStationCoreAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
         AzuraCastStationEntity? azuraStation = await dbContext.AzuraCastStations
             .Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == currentStationId)
+            .Include(static s => s.Preferences)
             .SingleOrDefaultAsync();
 
         if (azuraStation is null)
         {
             _logger.DatabaseAzuraCastStationNotFound(guildId, 0, currentStationId);
-            return;
+            return false;
         }
 
         if (update.NewStationId is not null)
-            azuraStation.StationId = update.NewStationId.Value;
+        {
+            if (await dbContext.AzuraCastStations.AnyAsync(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == update.NewStationId))
+                return false;
 
-        if (!string.IsNullOrEmpty(update.ApiKey))
+            azuraStation.StationId = update.NewStationId.Value;
+        }
+
+        if (!string.IsNullOrWhiteSpace(update.ApiKey))
             azuraStation.ApiKey = Crypto.Encrypt(update.ApiKey);
 
         if (update.UpdateLastSkipTime)
@@ -630,6 +644,9 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (update.UpdateLastRequestTime)
             azuraStation.LastRequestTime = _timeProvider.GetUtcNow().AddSeconds(16);
 
+        ApplyPreferences(azuraStation.Preferences, update);
+
+        // Marks only the station. The context sees by itself which preferences changed.
         dbContext.AzuraCastStations.Update(azuraStation);
 
         try
@@ -641,10 +658,35 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzuraCastStationAsync(guildId, currentStationId, update);
+            bool isStored = await UpdateAzuraCastStationAsync(guildId, currentStationId, update);
 
             _logger.DatabaseConcurrencyResolved();
+
+            return isStored;
         }
+
+        return true;
+    }
+
+    private static void ApplyPreferences(AzuraCastStationPreferencesEntity preferences, AzuraCastStationUpdate update)
+    {
+        if (update.StationAdminRoleId is not null)
+            preferences.StationAdminRoleId = update.StationAdminRoleId.Value;
+
+        if (update.StationDjRoleId is not null)
+            preferences.StationDjRoleId = update.StationDjRoleId.Value;
+
+        if (update.FileUploadChannelId is not null)
+            preferences.FileUploadChannelId = update.FileUploadChannelId.Value;
+
+        if (!string.IsNullOrWhiteSpace(update.FileUploadPath))
+            preferences.FileUploadPath = update.FileUploadPath;
+
+        if (update.RequestsChannelId is not null)
+            preferences.RequestsChannelId = update.RequestsChannelId.Value;
+
+        if (update.ShowPlaylistInNowPlaying is not null)
+            preferences.ShowPlaylistInNowPlaying = update.ShowPlaylistInNowPlaying.Value;
     }
 
     public Task UpdateAzuraCastStationChecksAsync(ulong guildId, int stationId, AzuraCastStationChecksUpdate update)
@@ -691,7 +733,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         }
     }
 
-    public async Task UpdateAzuraCastStationPreferencesAsync(ulong guildId, int stationId, ulong? stationAdminGroup = null, ulong? stationDjGroup = null, ulong? fileUploadId = null, ulong? nowPlayingEmbedChannelId = null, ulong? nowPlayingEmbedMessageId = null, ulong? requestId = null, string? fileUploadPath = null, bool? playlist = null)
+    public async Task UpdateAzuraCastStationPreferencesAsync(ulong guildId, int stationId, ulong? nowPlayingEmbedChannelId = null, ulong? nowPlayingEmbedMessageId = null)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -705,29 +747,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return;
         }
 
-        if (stationAdminGroup is not null)
-            preferences.StationAdminRoleId = stationAdminGroup.Value;
-
-        if (stationDjGroup is not null)
-            preferences.StationDjRoleId = stationDjGroup.Value;
-
-        if (fileUploadId is not null)
-            preferences.FileUploadChannelId = fileUploadId.Value;
-
         if (nowPlayingEmbedChannelId is not null)
             preferences.NowPlayingEmbedChannelId = nowPlayingEmbedChannelId.Value;
 
         if (nowPlayingEmbedMessageId is not null)
             preferences.NowPlayingEmbedMessageId = nowPlayingEmbedMessageId.Value;
-
-        if (requestId is not null)
-            preferences.RequestsChannelId = requestId.Value;
-
-        if (!string.IsNullOrEmpty(fileUploadPath))
-            preferences.FileUploadPath = fileUploadPath;
-
-        if (playlist is not null)
-            preferences.ShowPlaylistInNowPlaying = playlist.Value;
 
         dbContext.AzuraCastStationPreferences.Update(preferences);
 
@@ -740,7 +764,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyException(exception);
 
             await HandleConcurrencyExceptionAsync(exception.Entries);
-            await UpdateAzuraCastStationPreferencesAsync(guildId, stationId, stationAdminGroup, stationDjGroup, fileUploadId, nowPlayingEmbedChannelId, nowPlayingEmbedMessageId, requestId, fileUploadPath, playlist);
+            await UpdateAzuraCastStationPreferencesAsync(guildId, stationId, nowPlayingEmbedChannelId, nowPlayingEmbedMessageId);
 
             _logger.DatabaseConcurrencyResolved();
         }

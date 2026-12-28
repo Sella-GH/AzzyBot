@@ -41,14 +41,15 @@ public sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStationsI
 
     private async ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteCoreAsync(AutoCompleteContext context, DiscordGuild guild)
     {
-        AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.Guild);
+        AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationPreferences | AzuraCastIncludes.Guild);
         if (azuraCast is null)
             return [];
 
         if (!azuraCast.IsOnline)
             return [];
 
-        IReadOnlyCollection<AzuraCastStationEntity> stationsInDb = azuraCast.Stations;
+        // Before every request to AzuraCast, which only a member who may run the command causes.
+        IReadOnlyList<AzuraCastStationEntity> stationsInDb = AzuraCastAutocompleteLookup.FindAllowedStations(context, azuraCast);
         if (stationsInDb.Count is 0)
             return [];
 
