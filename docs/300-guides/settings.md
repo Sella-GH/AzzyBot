@@ -153,6 +153,9 @@ These variables are under `environment` of the service `AzzyBot` in `docker-comp
 The service `AzzyBot-Db` has `POSTGRES_DB` and `POSTGRES_USER`, which must match `DatabaseName` and `User`.
 The database reads them only at its first start.
 
+When other containers run on the same server, publish a port as `127.0.0.1:<port>:<port>` if only programs on the server itself use it, and no other machine or container.
+A port that is published as `<port>:<port>` also answers at the public address of the server.
+
 ## Use your own database or Lavalink
 
 Set `Host`, `Port`, `User`, `Password` and `DatabaseName` for your own database, or `LavalinkHost`, `LavalinkPort` and `LavalinkPassword` for your own Lavalink.
