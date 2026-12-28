@@ -115,7 +115,8 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
             return results;
         }
 
-        if (!station.Checks.FileChanges)
+        // The cached files have no request id, which is what delete-song-request asks for.
+        if (!station.Checks.FileChanges || string.Equals(context.Command.Name, "delete-song-request", StringComparison.Ordinal))
             return results;
 
         IEnumerable<AzuraFile> filesLocal = await _azuraCast.GetFilesLocalAsync(station.AzuraCast.GuildId, station.AzuraCast.Id, station.Id, station.StationId);
