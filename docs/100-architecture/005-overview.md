@@ -98,6 +98,7 @@ The connection settings are in the section `DatabaseSettings`, with an optional 
 `UseSsl` switches the TLS settings on, and `SslMode` is `Prefer` by default.
 This mode connects without encryption when the server offers none and never checks the certificate, so it fits a database on the same machine.
 `Require` or `VerifyFull` fit every other one.
+The bot switches off the other encryption that the driver knows, the one of Kerberos (GSSAPI), because no setting offers Kerberos and its library in the Alpine image crashes when two connections open at the same time.
 [Change the database](../200-development/025-change-the-database.md) says how the schema changes.
 
 ## Music through Lavalink

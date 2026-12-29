@@ -43,6 +43,7 @@
 - The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
 - Errors that stop the bot are logged again instead of being hidden behind a follow-up error
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
+- The bot in the Alpine image no longer crashes with exit code 139 when it opens two connections to the database at the same time
 - The IPv6 address lookup is no longer skipped when the IPv4 lookup fails
 - The release archive now holds the empty folders for backups, certificates, logs and AzuraCast files
 - The Docker images start without a mounted `Logs` folder

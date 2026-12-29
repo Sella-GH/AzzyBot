@@ -21,6 +21,17 @@ namespace AzzyBot.Data.Tests.Extensions.General;
 [Collection(nameof(Crypto))]
 public sealed class IServiceCollectionExtensionsTests
 {
+    private static async Task<NpgsqlConnectionStringBuilder> ReadConnectionAsync(DatabaseSettings settings, string contentRoot)
+    {
+        ServiceCollection services = [];
+        services.AzzyBotDataServices(settings, contentRoot);
+
+        await using ServiceProvider provider = Assert.IsType<ServiceProvider>(new DefaultServiceProviderFactory().CreateServiceProvider(services));
+        await using AzzyDbContext database = await provider.GetRequiredService<IDbContextFactory<AzzyDbContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
+
+        return [with(database.Database.GetConnectionString())];
+    }
+
     [Fact]
     public async Task TheConnectionTakesThePasswordAsItIsAndTheCertificatesFromTheirFolderAsync()
     {
@@ -34,15 +45,21 @@ public sealed class IServiceCollectionExtensionsTests
             SslCert = clientCertificate,
             SslPassword = "certificate password"
         };
-        ServiceCollection services = [];
 
-        services.AzzyBotDataServices(settings, contentRoot);
+        NpgsqlConnectionStringBuilder connection = await ReadConnectionAsync(settings, contentRoot);
 
-        await using ServiceProvider provider = Assert.IsType<ServiceProvider>(new DefaultServiceProviderFactory().CreateServiceProvider(services));
-        await using AzzyDbContext database = await provider.GetRequiredService<IDbContextFactory<AzzyDbContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
-        NpgsqlConnectionStringBuilder connection = [with(database.Database.GetConnectionString())];
         Assert.Equal("certificate password", connection.SslPassword);
         Assert.Equal(Path.Join(contentRoot, "Certificates", "root.crt"), connection.RootCertificate);
         Assert.Equal(clientCertificate, connection.SslCertificate);
+    }
+
+    [Fact]
+    public async Task TheConnectionNeverTriesKerberosAsync()
+    {
+        DatabaseSettings settings = new() { EncryptionKey = new('k', 32) };
+
+        NpgsqlConnectionStringBuilder connection = await ReadConnectionAsync(settings, AppContext.BaseDirectory);
+
+        Assert.Equal(GssEncryptionMode.Disable, connection.GssEncryptionMode);
     }
 }
