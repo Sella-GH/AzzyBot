@@ -148,13 +148,13 @@ Follow it from the top and skip no check.
 
 ## Validation
 
-1. Run the [local check](030-local-check.md), which checks the committed state:
+1. Push the branch, open its pull request and wait for [the checks](005-ci.md#the-gate-of-main), which run the [local check](030-local-check.md) on GitHub:
 
    ```bash
-   pwsh scripts/Invoke-LocalCheck.ps1
+   gh pr checks <number> --watch
    ```
 
-   **Expect:** `Local check OK.`
+   **Expect:** both checks pass.
    **Otherwise:** fix the finding that the failed step names.
 2. Check what the local check does not:
    - The publish output of the base branch and of the branch, with `dotnet publish src/AzzyBot.Bot -c Release -o <folder>`: the files that went out and came in, and the size.

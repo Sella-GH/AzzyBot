@@ -102,11 +102,11 @@ A fix lands on `main` first, and this carries it to a release branch.
    git pull
    git switch -c backport/<number of the pull request>-to-<version>
    git cherry-pick -x <commit of the fix on main>
-   pwsh scripts/Invoke-LocalCheck.ps1 -Base release/<version> -Push
+   git push -u origin HEAD
    gh pr create --base release/<version>
    ```
 
-   **Expect:** the local check passes and pushes the branch.
+   **Expect:** the pull request opens against the release branch and its checks start.
    **Otherwise:** resolve the conflicts and continue with `git cherry-pick --continue`, or write the fix anew for the branch when it does not fit.
 3. Merge the pull request when its checks are green.
 

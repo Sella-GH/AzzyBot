@@ -74,14 +74,14 @@ To run the bot itself, follow [the setup of a development machine](docs/200-deve
 
 ## Check and push
 
-Run the local check before you push, so that you find a failure before the reviewer does.
-It runs the parts that your change needs and pushes your branch when everything passes:
+Push your branch with `git push`.
+GitHub Actions runs the parts of the local check that your change needs on your pull request, and its result decides ([the gate](docs/500-operations/005-ci.md#the-gate-of-main)).
 
-```bash
-pwsh scripts/Invoke-LocalCheck.ps1 -Push
-```
+You find a mistake sooner when you run what is quick before the push:
 
-The checks that GitHub Actions runs on your pull request decide whether it passes ([the gate](docs/000-handbook/010-working-rules.md#the-gate-and-the-push)).
+- The Git hooks, which check every commit once they are switched on
+- The [tests](docs/200-development/015-build-and-test.md#test) of the code that you changed
+- `pwsh scripts/Test-Documentation.ps1` and `pwsh scripts/Test-BritishSpelling.ps1` for a change of the documents
 
 ## Open the pull request
 
