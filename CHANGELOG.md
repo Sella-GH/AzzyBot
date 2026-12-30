@@ -81,6 +81,7 @@
 - With the status check switched off, an installation that counts as offline is asked every 15 minutes whether it is back, and also when somebody uses a command that needs it. Your outages channel gets one message when it is back. The new options `server-status-while-offline` and `server-status-on-command` of `config modify-azuracast-checks` switch each of the two off
 - `config get-settings` lists the stations also while the instance is offline, and says that it is offline. A station whose name the bot cannot read is listed with its number
 - The suggestions for mounts, playlists and logs notice when the instance is offline
+- The check of the API keys also covers the endpoint for AzuraCast updates while the update check is switched on, and the files of a station while its file change check is switched on
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
 - The outage message of an instance says when the bot does not connect to it because its address is not public
 - The bot does not start when `AllowedPrivateHosts` is a single name without square brackets, instead of ignoring it
