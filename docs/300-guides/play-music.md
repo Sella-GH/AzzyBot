@@ -1,60 +1,50 @@
 ---
-title: Play music in a voice channel
+title: Play music
 type: guide
-summary: Let AzzyBot play your station or a track in a voice channel, manage the queue and the volume, and find the bot among the listeners of your station.
+summary: Let AzzyBot play your station or a track in a voice channel, control the player, keep a message with the current song and find the bot among the listeners of your station.
 audience: [human]
 covers: [src/AzzyBot.Bot/Commands/MusicStreaming/PlayerGroup.cs, src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml]
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-30
 status: current
 ---
 
-# Play music in a voice channel
+# Play music
 
-This guide lets the bot play your station or a single track in a voice channel.
-The music comes through [Lavalink](https://github.com/lavalink-devs/Lavalink), which your own bot [starts with it](install.md), so there is nothing more to set up.
+AzzyBot plays your station or a single track in a voice channel.
+An administrator first [accepts the legal terms](set-up-your-server.md#accept-the-legal-terms), and the bot needs the permissions Connect and Speak in the channel.
 
-## Before you start
+## Play your station
 
-- An administrator of the server has [accepted the legal terms](set-up-your-server.md#accept-the-legal-terms).
-- You have the permission Connect in the voice channel, and the bot has Connect and Speak.
-- To play a station, the server has [added its AzuraCast](set-up-your-server.md#add-your-azuracast-instance) and the instance is online.
-
-## Steps
-
-### Join a voice channel
-
-Join a voice channel yourself.
-
-### Play your station
+Join a voice channel and run:
 
 ```text
 /player play-mount
 ```
 
-Choose the `station` and the `mount-point`.
-The list of mount points shows the bitrate and the listeners, and marks the one that the bot plays with "(Currently Playing)".
-`volume` is optional and counts only when no music plays yet.
-Without it the bot takes the volume that `/player change-volume` has saved, or 50.
+Choose the `station` and one of its mount points.
+The list shows the bitrate and the listeners of each one, and marks the one that the bot plays with "(Currently Playing)".
+Your server needs [its AzuraCast](set-up-your-server.md#add-your-azuracast) for this command.
 
-### Or play a track
+## Play a track
 
 ```text
 /player play
 ```
 
-Choose the `provider`, for which SoundCloud is the one choice, and enter the link of the track as `track`.
-This needs the SoundCloud source of Lavalink, which is on in the [application.yml](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) of version 3.0.0 and newer.
-With an older version, whoever runs the bot switches it on with `soundcloud: true` in `AzzyBot/Modules/MusicStreaming/Files/application.yml` and restarts the container `AzzyBot-Ms`.
+Choose SoundCloud as the `provider`, which is the only one, and enter the link of the track.
+You need no AzuraCast for it.
 
-## Check the result
+On your own bot, switch SoundCloud on first: set `soundcloud: true` in `AzzyBot/Modules/MusicStreaming/Files/application.yml`, and then restart Lavalink:
 
-The bot is in your voice channel and you hear the music.
-`/player now-playing` shows what plays.
+```bash
+docker compose restart AzzyBot-Ms
+```
 
 ## Control the player
 
 | Command | What it does |
 |---|---|
+| `/player now-playing` | Shows what plays |
 | `/player pause` | Pauses the music |
 | `/player resume` | Plays on |
 | `/player skip` | Skips one song, or as many as `count` says |
@@ -66,7 +56,7 @@ The bot is in your voice channel and you hear the music.
 | `/player join` | Brings the bot into your voice channel |
 | `/player leave` | Lets the bot leave the voice channel |
 
-## Keep a message with the current song
+## Show the current song
 
 ```text
 /player streaming-nowplaying-embed
@@ -74,14 +64,10 @@ The bot is in your voice channel and you hear the music.
 
 Choose a channel, and the bot keeps a message there up to date with what it plays.
 Run the command without a channel to remove the message.
-The DJs and admins of the stations, the instance admins and the administrators of the server may run it.
+It is for DJs, station admins, instance admins and administrators of the server.
 
-## Find the bot among the listeners
+## Find the bot in AzuraCast
 
-While it plays a station, the bot is a listener like any other.
-In the report of the listeners in AzuraCast, find it by the public IP address of the server that the bot runs on.
-The requests that the bot sends to the API of AzuraCast carry the user agent `AzzyBot/<version>`, for the logs of your web server.
-
-## Related
-
-- [Use the commands](commands.md).
+While it plays a station, the bot counts as a listener.
+In the report of the listeners, look for the public IP address of the server that the bot runs on.
+In the logs of your web server, its requests to the API carry the user agent `AzzyBot/<version>`.

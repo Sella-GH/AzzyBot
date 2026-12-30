@@ -1,28 +1,21 @@
 ---
-title: Create the API keys of AzuraCast
+title: API keys
 type: guide
 summary: Create the account and the API keys that AzzyBot uses on your AzuraCast instance, with the permissions that each key needs.
 audience: [human]
 covers: [src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs, src/AzzyBot.Bot/Services/AzuraCast/AzuraCastApiService.cs]
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-30
 status: current
 ---
 
-# Create the API keys of AzuraCast
+# API keys
 
-AzzyBot talks to your [AzuraCast](https://www.azuracast.com/) with one administrator API key for the instance, and with one more key for a station if you want.
-An API key has the permissions of the user who creates it, so you decide them with a role.
-This guide is for whoever administers the AzuraCast instance.
+AzzyBot needs one administrator API key of your [AzuraCast](https://www.azuracast.com/), and each station can have a key of its own.
+A key may do what its user may do, so give the bot a user with a role that holds only what it needs.
 
-## Before you start
+## Create a role
 
-- Administrator access to your AzuraCast instance.
-
-## Steps
-
-### Create a role for the bot
-
-In the administration of AzuraCast, create a role for the bot and give it these global permissions:
+In the administration of AzuraCast, create a role for the bot with these global permissions:
 
 | Global permission | What the bot needs it for | Addresses of the API |
 |---|---|---|
@@ -32,22 +25,22 @@ In the administration of AzuraCast, create a role for the bot and give it these 
 | All Permissions | Only to look for updates of AzuraCast and to install them | `/api/admin/updates` |
 
 Give the role All Permissions only if you want the notices about updates and `/azuracast update-instance`.
-A role with All Permissions needs no other permission.
+It then needs no other permission.
 
-### Create a user and its API key
+## Create the administrator key
 
-Create a user for the bot with this role, so that AzuraCast shows apart what the bot does.
-Sign in as that user, open the page of your account and add an API key.
-AzuraCast shows the key only once, so copy it now.
-This is the administrator API key, which you enter with `/config add-azuracast`.
+1. Create a user for the bot and give it the role.
+2. Sign in as that user, open the page of your account and add an API key.
+3. Copy the key at once, because AzuraCast shows it only this time.
+4. Enter it in Discord with [`/config add-azuracast`](set-up-your-server.md#add-your-azuracast).
 
 > [!WARNING]
-> An API key gives everything that its user may do to whoever has it.
+> Whoever has an API key can do everything that its user may do.
 > Enter it only into the commands of the bot, and delete it in AzuraCast if somebody else has seen it.
 
-### Create a key for a station
+## Create a station key
 
-This step is optional: without a key of its own, the bot uses the administrator key for the station.
+You can skip this step, because the bot uses the administrator key for every station without a key of its own.
 For a station key, create a second role and a second user in the same way, and give the role these permissions on the station:
 
 | Station permission | What the bot needs it for | Addresses of the API, each below `/api/station/<id>` |
@@ -59,24 +52,22 @@ For a station key, create a second role and a second user in the same way, and g
 | Manage Station Media | Files, uploads and playlists | `/files`, `/playlists`, `/playlist/<id>` |
 | Manage Station Mount Points | The HLS streams that `/player play-mount` offers | `/hls_streams` |
 
-Some commands also read or change the station in the administration of AzuraCast, for which the user of the key needs the global permission Administer Stations:
-`/azuracast start-station`, `/azuracast stop-station`, `/azuracast toggle-song-requests`, `/music search-song` and `/dj add-internal-song-request`.
-That permission covers every station, so a station without a key of its own is the simpler choice when you use these commands.
+Enter the key with `/config add-azuracast-station`, or with `/config modify-azuracast-station` for a station that you have already added.
 
-Enter a station key with `/config add-azuracast-station` or `/config modify-azuracast-station`.
+These commands also need the global permission Administer Stations for the user of the station key:
 
-## Check the result
+- `/azuracast start-station`, `/azuracast stop-station` and `/azuracast toggle-song-requests`
+- `/music search-song`
+- `/dj add-internal-song-request`
 
-After you have [set up your server](set-up-your-server.md), run:
+That permission covers every station, so the administrator key alone is the simpler choice when you use them.
+
+## Check the keys
 
 ```text
 /azuracast force-api-permission-check
 ```
 
-The bot writes which addresses a key cannot reach into the channel that you named as `notification-channel`, and nothing when every key has what it needs.
-The bot also checks this by itself every 12 hours.
-
-## Related
-
-- [Set up the bot on your Discord server](set-up-your-server.md).
-- [Use the commands](commands.md).
+The bot writes the addresses that a key cannot reach into your `notification-channel`, and nothing when all is well.
+Look them up in the tables above to find the missing permission.
+The bot repeats this check every 12 hours by itself.

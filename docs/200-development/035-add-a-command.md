@@ -110,7 +110,7 @@ A new group needs two entries by hand:
 ### Tell the users
 
 Add the command under `## Unreleased` in [CHANGELOG.md](../../CHANGELOG.md), and to the features in [README.md](../../README.md) when it adds one.
-Add it to [Use the commands](../300-guides/commands.md) too, which tells users what each command does and who may run it.
+Add it to [Commands](../300-guides/commands.md) too, which tells users what each command does and who may run it.
 
 ## Check the result
 

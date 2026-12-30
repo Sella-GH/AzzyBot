@@ -1,45 +1,28 @@
 ---
-title: Change the settings of the bot
+title: Settings
 type: guide
 summary: Every setting of your own AzzyBot, in the settings file and in the Compose file, with its default, and how to change the encryption key and the database password.
 audience: [human]
 covers: [docker-compose.yml, src/AzzyBot.Bot/Settings/AzzyBotSettings.cs, src/AzzyBot.Bot/Settings/CoreUpdaterSettings.cs, src/AzzyBot.Bot/Settings/DiscordStatusSettings.cs, src/AzzyBot.Bot/Settings/MusicStreamingSettings.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs]
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-30
 status: current
 ---
 
-# Change the settings of the bot
+# Settings
 
-This guide changes the settings of your own AzzyBot, which you have [installed](install.md).
-The settings of one Discord server are [commands](set-up-your-server.md) and not part of this guide.
-
-## Before you start
-
-- A bot that runs, and a terminal in the folder that holds [docker-compose.yml](https://github.com/Sella-GH/AzzyBot/blob/main/docker-compose.yml).
-
-## Steps
-
-### Edit the settings file
-
-Open [AzzyBot/Settings/AzzyBotSettings-Docker.json](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) in your folder and change a value.
-Your file lists only the settings that most people need.
-Add any other setting from the tables below into its section, with a comma between two lines.
-
-### Restart the bot
+The settings of your own AzzyBot are in `AzzyBot/Settings/AzzyBotSettings-Docker.json`, in the folder that you made when you [installed the bot](install.md).
+Change a value there and restart the bot:
 
 ```bash
 docker compose restart AzzyBot
 docker compose logs -f AzzyBot
 ```
 
-After a change of `docker-compose.yml` or `.env`, run `docker compose up -d` instead.
-When a value is wrong, the log says which one, and the bot stops.
+When a value is wrong, the log names it and the bot stops.
+Your file lists only the settings that most people need, and you can add every other one from the tables below to its section.
+The settings of a Discord server are [commands](set-up-your-server.md).
 
-## Check the result
-
-The log shows a line with `Starting AzzyBot` and no error after it.
-
-## The settings file
+## All settings
 
 ### The bot
 
@@ -65,7 +48,7 @@ These settings are in the section `DatabaseSettings`.
 | `Host` | `AzzyBot-Db` | The host of the database |
 | `Port` | `5432` | The port of the database |
 | `User` | `azzybot` | The user of the database |
-| `Password` | none | The password of the database, the same as in `AzzyBot/Secrets/database-password.txt`. With a version before 3.0.0, its default fits the Compose file |
+| `Password` | as in `docker-compose.yml` | The password of the database, the same as `POSTGRES_PASSWORD` there |
 | `DatabaseName` | `azzybot` | The name of the database |
 | `DatabaseVersion` | empty | The version of your PostgreSQL, such as `"17.0"`, so that the bot writes its queries for it |
 | `UseSsl` | `false` | Whether the connection to the database is encrypted |
@@ -75,7 +58,7 @@ These settings are in the section `DatabaseSettings`.
 | `SslCert` | empty | Your client certificate, a file in `AzzyBot/Certificates` |
 | `SslPassword` | empty | The password of the client certificate |
 
-### The status of the bot on Discord
+### The status on Discord
 
 These settings are in the section `DiscordStatusSettings`.
 
@@ -95,9 +78,8 @@ These settings are in the section `MusicStreamingSettings`.
 | `LavalinkHost` | `AzzyBot-Ms` | The host of Lavalink |
 | `LavalinkPort` | `2333` | The port of Lavalink |
 | `LavalinkPassword` | as in [application.yml](https://github.com/Sella-GH/AzzyBot/blob/main/src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) | The password of Lavalink. Change it in `AzzyBot/Modules/MusicStreaming/Files/application.yml` too |
-| `LavalinkUseTls` | `false` | From version 3.0.0 on: whether the bot connects to Lavalink over HTTPS |
 
-### Notices about updates
+### Update notices
 
 These settings are in the section `CoreUpdaterSettings`, and both are required.
 
@@ -106,7 +88,7 @@ These settings are in the section `CoreUpdaterSettings`, and both are required.
 | `DisplayChangelog` | `true` | The notice about a new version shows what has changed |
 | `DisplayInstructions` | `true` | The notice about a new version says how to update |
 
-### Allow an address that is not public
+## Allow a private address
 
 Since version 2.11.2 the bot connects only to AzuraCast instances with a public address and to the hosts in `AllowedPrivateHosts`.
 Leave the list empty when the name of your AzuraCast resolves to a public address, also when it runs on the same machine as the bot.
@@ -138,9 +120,9 @@ To play the stations of an AzuraCast with a private address, also enter its IP a
 Separate several addresses with spaces.
 Add the IP address of your DNS server when that address is private and Lavalink finds no names, which happens with Docker 27 and older or when you set the DNS server for the container.
 
-## The Compose file
+## Change the Compose file
 
-These variables are under `environment` of the service `AzzyBot` in `docker-compose.yml`.
+These variables are under `environment` of the service `AzzyBot` in `docker-compose.yml`:
 
 | Variable | Value in the file | What it does |
 |---|---|---|
@@ -149,21 +131,22 @@ These variables are under `environment` of the service `AzzyBot` in `docker-comp
 | `SKIP_WAITING` | `false` | `true` starts the bot without waiting for the database and Lavalink, which can fail |
 | `TZ` | `Europe/Berlin` | The time zone of the bot |
 
-`CURRENT_UID` in the file `.env` is the user and group that the bot runs as.
-The service `AzzyBot-Db` has `POSTGRES_DB` and `POSTGRES_USER`, which must match `DatabaseName` and `User`.
-The database reads them only at its first start.
+After a change of this file or of `.env`, run `docker compose up -d` instead of the restart.
 
 When other containers run on the same server, publish a port as `127.0.0.1:<port>:<port>` if only programs on the server itself use it, and no other machine or container.
 A port that is published as `<port>:<port>` also answers at the public address of the server.
 
-## Use your own database or Lavalink
+## Use your own services
 
-Set `Host`, `Port`, `User`, `Password` and `DatabaseName` for your own database, or `LavalinkHost`, `LavalinkPort` and `LavalinkPassword` for your own Lavalink.
-Then remove the service that you replace from `docker-compose.yml`, and also its line under `depends_on` of the service `AzzyBot`.
+You can replace the database or Lavalink with one of your own:
+
+1. Set `Host`, `Port`, `User`, `Password` and `DatabaseName` for the database, or `LavalinkHost`, `LavalinkPort` and `LavalinkPassword` for Lavalink.
+2. Remove the service that you replace from `docker-compose.yml`, and its line under `depends_on` of the service `AzzyBot`.
+
+If you keep the database of the Compose file, its `POSTGRES_DB` and `POSTGRES_USER` must match `DatabaseName` and `User`.
+The database reads them only at its first start.
 
 ## Change the encryption key
-
-### Enter the new key
 
 Add the new key of exactly 32 characters as `NewEncryptionKey` in the section `DatabaseSettings`, and leave `EncryptionKey` as it is.
 
@@ -171,18 +154,14 @@ Add the new key of exactly 32 characters as `NewEncryptionKey` in the section `D
 > A wrong `EncryptionKey` makes the stored AzuraCast data unreadable.
 > Keep a copy of both keys until the bot runs with the new one.
 
-### Let the bot encrypt the data again
-
 ```bash
 docker compose restart AzzyBot
 docker compose logs -f AzzyBot
 ```
 
-The bot encrypts the stored data with the new key and writes its settings file again, with the new key as `EncryptionKey`.
+The bot encrypts the stored data with the new key, and enters it as `EncryptionKey` in your settings file by itself.
 
-## Change the password of the database
-
-### Change it in the database
+## Change the database password
 
 This asks you for the new password twice:
 
@@ -190,17 +169,9 @@ This asks you for the new password twice:
 docker exec -it AzzyBot-Db psql -U azzybot -d azzybot -c '\password azzybot'
 ```
 
-### Change it for the bot
-
-Write the new password into `AzzyBot/Secrets/database-password.txt` and into `Password` of your settings file.
-With a version before 3.0.0, change `POSTGRES_PASSWORD` in `docker-compose.yml` instead of the file.
+Enter the new password as `POSTGRES_PASSWORD` in `docker-compose.yml`, and as `Password` in the section `DatabaseSettings` of your settings file.
 Then start the containers with the new values:
 
 ```bash
 docker compose up -d --force-recreate
 ```
-
-## Related
-
-- [Install, update and remove the bot](install.md).
-- [Set up the bot on your Discord server](set-up-your-server.md).

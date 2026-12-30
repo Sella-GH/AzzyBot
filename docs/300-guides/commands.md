@@ -1,73 +1,32 @@
 ---
-title: Use the commands
+title: Commands
 type: guide
 summary: Every command of AzzyBot with what it does and who may run it, from now playing and song requests to the commands for DJs and admins.
 audience: [human]
 covers: [src/AzzyBot.Bot/Commands/AzuraCast/*Group.cs, src/AzzyBot.Bot/Commands/General/AdminGroup.cs, src/AzzyBot.Bot/Commands/General/ConfigGroup.cs, src/AzzyBot.Bot/Commands/General/CoreGroup.cs, src/AzzyBot.Bot/Commands/General/LegalsGroup.cs]
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-30
 status: current
 ---
 
-# Use the commands
+# Commands
 
-AzzyBot is used with slash commands in Discord.
-This guide lists them and says who may run each one.
-
-## Before you start
-
-- An administrator of the server has [accepted the legal terms](set-up-your-server.md#accept-the-legal-terms).
-- For the commands of `azuracast`, `dj` and `music`, an AzuraCast instance [is added](set-up-your-server.md#add-your-azuracast-instance).
-
-## Steps
-
-### Find a command
-
-Type `/` in a channel and choose AzzyBot, or run:
+You use AzzyBot with slash commands.
+Type `/` in a channel and choose AzzyBot, or let the bot list its commands:
 
 ```text
 /core help
 ```
 
-The help lists the commands by group, and shows the groups `azuracast` and `config` to administrators only.
+With the option `command`, the help explains a single one.
+An administrator first [accepts the legal terms](set-up-your-server.md#accept-the-legal-terms), and the commands of `azuracast`, `dj` and `music` need [your AzuraCast](set-up-your-server.md#add-your-azuracast).
 
-### Choose the options
-
-Discord shows the options of a command while you type it.
-For options such as a station, a song or a playlist, choose from the list that appears.
-
-## Check the result
-
-The bot answers in the channel or with a message that only you see.
-When you may not run a command, the answer names the role to contact.
-
-## Who may run what
-
-A command asks for one of these:
-
-| Who | What it means |
-|---|---|
-| Everyone | Every member who can use the command in the channel |
-| DJ | A member with the DJ role of the station that the command names |
-| Station admin | A member with the admin role of the station that the command names |
-| Instance admin | A member with the admin role of the AzuraCast instance |
-| Administrator | A member with the Discord permission Administrator on the server |
-| Owner | The owner of the bot's application in the Discord developer portal |
-
-From version 3.0.0 on, one of the roles that a command asks for is enough.
-With an older version, only instance admins pass the commands that ask for a role.
-The role of a station counts only for that station, so a command without a station is left to the instance admins.
-
-Discord shows the commands of `azuracast` and `config` to administrators only.
-To let other members use them, an administrator opens the server settings, then Integrations, then AzzyBot, and allows their role for these commands.
-The bot still asks for the role in the tables below.
-
-## Commands for everyone
+## For everyone
 
 | Command | What it does |
 |---|---|
 | `/music now-playing` | Shows the song that plays on a station |
 | `/music search-song` | Searches a song in the requests channel of the station and offers to request it, when the station takes requests |
-| `/music get-song-history` | Sends the songs of one day as a CSV file. The `date` is written as day/month/year, and it is today if you leave it out |
+| `/music get-song-history` | Sends the songs of one day as a CSV file. Write the `date` as year-month-day, such as `2026-12-28`, or leave it out for today |
 | `/music get-songs-in-playlist` | Sends the songs of a playlist as a CSV file |
 | `/music upload-files` | Uploads a song to the station, in its upload channel only. You need the Discord permission Attach Files |
 | `/core help` | Lists the commands |
@@ -75,14 +34,13 @@ The bot still asks for the role in the tables below.
 | `/core stats hardware` | Shows the hardware of the bot's server |
 | `/core stats ping` | Shows how fast the bot answers |
 
-The commands of `/player` play music in a voice channel, as [Play music in a voice channel](play-music.md) shows.
-One of them, `/player streaming-nowplaying-embed`, is for DJs, admins of a station or of the instance, and administrators.
+The commands of `/player` [play music](play-music.md) in a voice channel.
 
-A file for `/music upload-files` has at most 50 MB, is of the type AAC, FLAC, M4A, MP3, OGG, OPUS or WAV and has tags for performer and title.
+An uploaded file has at most 50 MB, is of the type AAC, FLAC, M4A, MP3, OGG, OPUS or WAV and has tags for performer and title.
 
-## Commands for DJs
+## For DJs
 
-DJs, station admins and instance admins run these commands.
+These commands are for DJs, station admins and instance admins, as [Who may run what](#who-may-run-what) says.
 
 | Command | What it does |
 |---|---|
@@ -91,7 +49,7 @@ DJs, station admins and instance admins run these commands.
 | `/dj skip-song` | Skips the current song, at most once every 30 seconds for each station |
 | `/dj switch-playlist` | Switches to another playlist. `remove-old` says whether the other playlists are switched off |
 
-## Commands for station and instance admins
+## For admins
 
 | Command | Who | What it does |
 |---|---|---|
@@ -109,9 +67,9 @@ DJs, station admins and instance admins run these commands.
 | `/azuracast update-instance` | Instance admin | Updates AzuraCast |
 | `/azuracast hardware-stats` | Administrator | Shows the hardware of the AzuraCast server |
 
-## Commands to set up the server
+## For the setup
 
-[Set up the bot on your Discord server](set-up-your-server.md) shows how to use them.
+[Set up your server](set-up-your-server.md) shows what these commands do.
 
 | Command | Who |
 |---|---|
@@ -123,9 +81,9 @@ DJs, station admins and instance admins run these commands.
 
 Only instance admins can change the number of a station with `/config modify-azuracast-station`.
 
-## Commands for the owner of the bot
+## For the bot owner
 
-These commands exist only on the home server of the bot, and the owner also needs the permission Administrator there.
+These commands exist only on the home server of your own bot, and you also need the permission Administrator there.
 
 | Command | What it does |
 |---|---|
@@ -136,7 +94,19 @@ These commands exist only on the home server of the bot, and the owner also need
 | `/admin send-bot-wide-message` | Sends a message to the servers of the bot |
 | `/admin view-logs` | Sends the log files of the bot |
 
-## Related
+## Who may run what
 
-- [Play music in a voice channel](play-music.md).
-- [Create the API keys of AzuraCast](azuracast-api-keys.md).
+| Who | What it means |
+|---|---|
+| DJ | A member with the DJ role of the station that the command names |
+| Station admin | A member with the admin role of the station that the command names |
+| Instance admin | A member with the admin role of the AzuraCast instance |
+| Administrator | A member with the Discord permission Administrator on the server |
+| Bot owner | The owner of the bot's application in the Discord developer portal |
+
+At the moment, only instance admins can run the commands that ask for a role, also those for DJs and station admins.
+When you lack the role, the bot names the one to contact.
+
+Discord shows the commands of `azuracast` and `config` to administrators only, and so does the help of the bot.
+To let other members use them, open the server settings, then Integrations, then AzzyBot, and allow their role for these commands.
+The bot still asks for the role in the tables above.
