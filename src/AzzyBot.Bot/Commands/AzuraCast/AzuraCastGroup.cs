@@ -200,7 +200,7 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
     {
         _logger.CommandRequested(nameof(ForceApiPermissionCheckAsync), context.User.Username);
 
-        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks);
+        AzuraCastEntity? azuraCast = await _lookup.ReadInstanceAsync(context, _logger, guild.Id, AzuraCastIncludes.Checks | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks);
         if (azuraCast is null)
             return;
 
