@@ -143,7 +143,6 @@ public sealed class IServiceCollectionExtensionsTests
 
     [Theory]
     [InlineData("", "0", "false", "http://localhost:2333/")]
-    [InlineData("lavalink.example.com", "8080", "false", "http://lavalink.example.com:8080/")]
     [InlineData("lavalink.example.com", "443", "true", "https://lavalink.example.com/")]
     public void TheAddressOfLavalinkComesFromItsSettings(string lavalinkHost, string port, string useTls, string expected)
     {

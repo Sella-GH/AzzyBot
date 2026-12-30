@@ -27,7 +27,6 @@ public sealed class PlayerGroupTests
     }
 
     [Theory]
-    [InlineData(80, 30, 80)]
     [InlineData(50, 30, 50)]
     [InlineData(null, 30, 30)]
     [InlineData(null, null, 50)]

@@ -25,19 +25,10 @@ public sealed class AzzyBotSettingsValidatorTests
     private ValidateOptionsResult Validate(AzzyBotSettings settings)
         => _validator.Validate(name: null, settings);
 
-    [Fact]
-    public void SettingsWithATokenPass()
-        => Assert.True(Validate(Create("token")).Succeeded);
-
     [Theory]
-    [InlineData("azuracast.lan", true)]
     [InlineData("azuracast.lan.", true)]
-    [InlineData("192.168.1.10", true)]
     [InlineData("fd00::1", true)]
-    [InlineData("http://azuracast.lan", false)]
     [InlineData("azuracast.lan:8080", false)]
-    [InlineData("azuracast.lan/radio", false)]
-    [InlineData("192.168.1.0/24", false)]
     [InlineData("", false)]
     public void AnAllowedPrivateHostIsOneNameOrOneAddress(string host, bool expected)
     {

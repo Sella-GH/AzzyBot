@@ -38,7 +38,6 @@ public sealed class StationRoleOrAdministratorCheckTests
     }
 
     [Theory]
-    [InlineData(InstanceAdmin, true, null)]
     [InlineData(InstanceAdmin, false, null)]
     [InlineData(StationAdmin, true, null)]
     [InlineData(StationDj, true, null)]

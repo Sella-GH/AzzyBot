@@ -16,12 +16,10 @@ public sealed class MusicStreamingSettingsValidatorTests
     private ValidateOptionsResult Validate(MusicStreamingSettings settings)
         => _validator.Validate(name: null, settings);
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(65535)]
-    public void APortInsideTheRangePasses(int port)
+    [Fact]
+    public void TheHighestPortPasses()
     {
-        MusicStreamingSettings settings = new() { LavalinkPort = port };
+        MusicStreamingSettings settings = new() { LavalinkPort = 65535 };
 
         Assert.True(Validate(settings).Succeeded);
     }

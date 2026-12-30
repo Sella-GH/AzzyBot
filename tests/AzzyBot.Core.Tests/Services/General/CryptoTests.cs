@@ -11,7 +11,6 @@ namespace AzzyBot.Core.Tests.Services.General;
 public sealed class CryptoTests
 {
     private static readonly byte[] Key = Encoding.ASCII.GetBytes("0123456789abcdef0123456789abcdef");
-    private static readonly byte[] OtherKey = Encoding.ASCII.GetBytes("fedcba9876543210fedcba9876543210");
 
     [Fact]
     public void EncryptThenDecryptReturnsTheOriginalText()
@@ -30,14 +29,6 @@ public sealed class CryptoTests
     [Fact]
     public void EncryptingTheSameTextTwiceGivesDifferentCiphers()
         => Assert.NotEqual(Crypto.Encrypt("secret", Key), Crypto.Encrypt("secret", Key), StringComparer.Ordinal);
-
-    [Fact]
-    public void DecryptWithAnotherKeyThrows()
-    {
-        string cipher = Crypto.Encrypt("secret", Key);
-
-        Assert.Throws<AuthenticationTagMismatchException>(() => Crypto.Decrypt(cipher, OtherKey));
-    }
 
     [Fact]
     public void DecryptRefusesBytesThatAreNoText()

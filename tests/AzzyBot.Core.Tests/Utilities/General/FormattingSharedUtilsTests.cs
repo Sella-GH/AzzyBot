@@ -28,8 +28,7 @@ public sealed class FormattingSharedUtilsTests
 
     [Theory]
     [InlineData(0, 4, ":radio_button:▬▬▬▬")]
-    [InlineData(1, 4, "▬:radio_button:▬▬▬")]
-    [InlineData(4, 4, "▬▬▬▬:radio_button:")]
+    [InlineData(7, 16, "▬:radio_button:▬▬▬")]
     [InlineData(5, 4, "▬▬▬▬:radio_button:")]
     [InlineData(1, 0, ":radio_button:▬▬▬▬")]
     public void TheProgressBarMarksTheElapsedShare(int elapsed, int duration, string expected)

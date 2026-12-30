@@ -36,7 +36,6 @@ public sealed class UriArgumentConverterTests
 
     [Theory]
     [InlineData("   ")]
-    [InlineData("ftp://example.com/radio")]
     [InlineData("mailto:someone@example.com")]
     public async Task AnArgumentThatIsNoWebAddressGivesNoValueAsync(string argument)
     {

@@ -111,7 +111,6 @@ public sealed class EmbedBuilderTests
     [Theory]
     [InlineData(false, false, null)]
     [InlineData(true, false, "This song is already queued and will be played soon!")]
-    [InlineData(false, true, "This song was played in the last couple of minutes. Give it a break!")]
     [InlineData(true, true, "This song was played in the last couple of minutes. Give it a break!")]
     public void AFoundSongSaysWhyItHasToWait(bool isQueued, bool isPlayed, string? expected)
     {

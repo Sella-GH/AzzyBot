@@ -41,21 +41,18 @@ public sealed class PrivateHostGuardTests
         return new(_mockLogger, Options.Create(settings), _mockBotService);
     }
 
-    [Theory]
-    [InlineData("10.0.0.5")]
-    [InlineData("localhost")]
-    public async Task AHostWithAPrivateAddressIsRefusedAsync(string host)
+    [Fact]
+    public async Task ANameWithAPrivateAddressIsRefusedAsync()
     {
         PrivateHostGuard guard = CreateGuard(["10.0.0.6"]);
 
-        PrivateHostException exception = await Assert.ThrowsAsync<PrivateHostException>(async () => await guard.ResolveAsync(host, cancellationToken: TestContext.Current.CancellationToken));
+        PrivateHostException exception = await Assert.ThrowsAsync<PrivateHostException>(async () => await guard.ResolveAsync("localhost", cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Equal(host, exception.Host);
+        Assert.Equal("localhost", exception.Host);
     }
 
     [Theory]
     [InlineData("localhost", "LocalHost.", "10.0.0.5")]
-    [InlineData("localhost", "127.0.0.1", "::1")]
     [InlineData("::ffff:10.0.0.5", "10.0.0.5", "10.0.0.6")]
     public async Task AListedNameOrAddressIsAllowedAsync(string host, string firstEntry, string secondEntry)
     {

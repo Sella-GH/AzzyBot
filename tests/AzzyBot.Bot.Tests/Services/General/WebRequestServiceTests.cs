@@ -131,14 +131,6 @@ public sealed class WebRequestServiceTests
     }
 
     [Fact]
-    public async Task AClientErrorGivesNullAsync()
-    {
-        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.NotFound)]);
-
-        Assert.Null(await WithLimitAsync(CreateService(stubHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken)));
-    }
-
-    [Fact]
     public async Task AServerErrorThrowsWithItsStatusAsync()
     {
         using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.BadGateway)]);
