@@ -89,15 +89,9 @@ internal sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServ
         string message = string.Create(CultureConstants.UserText, $"I set the volume to {volume}%.");
         if (saveState is 1)
         {
-            MusicStreamingEntity? musicStreaming = await _dbActions.ReadMusicStreamingAsync(guild.Id);
-            if (musicStreaming is null)
-            {
-                await _dbActions.CreateMusicStreamingAsync(guild.Id, volume: volume);
-            }
-            else
-            {
+            // The settings can exist already, and then only the volume changes.
+            if (!await _dbActions.CreateMusicStreamingAsync(guild.Id, volume: volume))
                 await _dbActions.UpdateMusicStreamingAsync(guild.Id, volume: volume);
-            }
 
             message += " I also saved this volume level for future use.";
         }
@@ -551,14 +545,9 @@ internal sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServ
             }
         }
 
-        if (musicStreaming is null)
-        {
-            await _dbActions.CreateMusicStreamingAsync(guild.Id, nowPlayingEmbedChannelId: channel?.Id ?? 0, nowPlayingEmbedMessageId: 0);
-        }
-        else
-        {
+        // The settings can exist already, and then only the channel and the message change.
+        if (!await _dbActions.CreateMusicStreamingAsync(guild.Id, nowPlayingEmbedChannelId: channel?.Id ?? 0, nowPlayingEmbedMessageId: 0))
             await _dbActions.UpdateMusicStreamingAsync(guild.Id, nowPlayingEmbedChannelId: channel?.Id ?? 0, nowPlayingEmbedMessageId: 0);
-        }
 
         if (string.IsNullOrEmpty(response))
         {

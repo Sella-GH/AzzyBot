@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace AzzyBot.Data.Entities;
 
 /// <summary>
 /// Represents a station of an AzuraCast instance.
 /// </summary>
+[Index(nameof(AzuraCastId), nameof(StationId), IsUnique = true)]
 public sealed class AzuraCastStationEntity
 {
     /// <summary>
@@ -20,7 +23,7 @@ public sealed class AzuraCastStationEntity
     public int Id { get; set; }
 
     /// <summary>
-    /// The AzuraCast internal station id.
+    /// The AzuraCast internal station id, which is unique within the instance.
     /// </summary>
     public int StationId { get; set; }
 

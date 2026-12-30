@@ -94,6 +94,9 @@ PostgreSQL holds what each server has set up.
 | `MusicStreamingEntity` | The volume and the now playing message of the player |
 | `AzzyBotEntity` | When the bot last cleaned up, reminded and looked for updates |
 
+Unique indexes keep one row for each server and one for each station number within an instance.
+A method that creates such a row treats the refusal of the database as a row that exists already.
+
 The connection settings are in the section `DatabaseSettings`, with an optional TLS connection and an optional server version.
 `UseSsl` switches the TLS settings on, and `SslMode` is `Prefer` by default.
 This mode connects without encryption when the server offers none and never checks the certificate, so it fits a database on the same machine.

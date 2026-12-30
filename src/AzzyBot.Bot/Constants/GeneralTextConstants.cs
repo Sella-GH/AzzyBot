@@ -20,6 +20,7 @@ internal static class GeneralTextConstants
     public const string ConfigInstanceModifiedChecks = "Your AzuraCast installation was modified successfully.";
     public const string ConfigInstanceNewAddressNeedsKey = "This is a new address for your AzuraCast installation, so nothing was saved. Use the command again and also enter the administrator api key for the new address in `api-key`. The stored api keys are never sent to a new address.";
     public const string ConfigInstanceNewAddressStationKeysDeleted = "The address is new, so I deleted the api keys of your stations. The stations use the administrator api key until you enter new ones with `config modify-azuracast-station`.";
+    public const string ConfigInstanceNotAdded = "I did not add the AzuraCast installation, because this server already has one or its settings no longer exist.";
     public const string ConfigInstanceNotificationChannelMissing = "You have to select a notification channel first!";
     public const string ConfigInstanceOutageChannelMissing = "You have to select an outage channel first!";
     public const string ConfigInstancePrivateHost = "The address of `{HOST}` is not public, so I do not connect to it and nothing was saved. If your AzuraCast installation runs in the same network as the bot, the operator of the bot has to allow it with `AllowedPrivateHosts` in the settings file and restart the bot.";
