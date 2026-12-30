@@ -18,7 +18,7 @@ AzzyBot brings your [AzuraCast](https://github.com/AzuraCast/AzuraCast) web radi
 AzzyBot is a Discord bot for communities with a web radio.
 Listeners hear the station in a voice channel and request songs, DJs change what plays, and admins hear about it in Discord when something is wrong with the server.
 Each station has its own roles, so everyone gets the commands that fit.
-Until version 3.0.0 is out, only the admins of the AzuraCast instance can run the commands for the admins and DJs of a station.
+At the moment, only the admins of the AzuraCast instance can run the commands for the admins and DJs of a station.
 
 The commands for a station need an AzuraCast instance.
 Without one, AzzyBot still plays tracks from SoundCloud in a voice channel, with a queue, a history and a volume for each server.
@@ -61,16 +61,14 @@ The maintainer also hosts the bot, so you can use it without a server of your ow
 ### Use the hosted bot
 
 1. [Invite AzzyBot](https://discord.com/discovery/applications/1270502179936931840) to your Discord server.
-2. Run `/legals accept-legals` there as an administrator.
-3. [Set up your server](https://azzybot.github.sellara.dev/guides/set-up-your-server.html), which adds your AzuraCast instance and its stations.
+2. [Set up your server](https://azzybot.github.sellara.dev/guides/set-up-your-server.html): accept the legal terms and add your AzuraCast.
 
 `/core help` lists the commands.
 
 ### Run your own bot
 
-You need [Docker with Docker Compose](https://docs.docker.com/compose/) and a Discord application with a bot token.
-Download the archive of the [latest release](https://github.com/Sella-GH/AzzyBot/releases/latest), and follow the guide to [install the bot](https://azzybot.github.sellara.dev/guides/install.html).
-It takes you from the bot account on Discord to the first start, and it also says how to update and remove the bot.
+You need a Linux server with [Docker and Docker Compose](https://docs.docker.com/compose/).
+The guide to [install the bot](https://azzybot.github.sellara.dev/guides/install.html) takes you from the bot account on Discord to the first start, and also covers updates.
 
 ## Contribute
 

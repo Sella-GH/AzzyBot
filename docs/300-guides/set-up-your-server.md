@@ -1,57 +1,49 @@
 ---
-title: Set up the bot on your Discord server
+title: Set up your server
 type: guide
-summary: Accept the legal terms, name the admin role and channel of the bot and add your AzuraCast instance and its stations.
+summary: Accept the legal terms, name the admin role and channel of the bot, add your AzuraCast instance and its stations, and change or remove these settings later.
 audience: [human]
 covers: [src/AzzyBot.Bot/Commands/General/ConfigGroup.cs, src/AzzyBot.Bot/Commands/General/LegalsGroup.cs]
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-30
 status: current
 ---
 
-# Set up the bot on your Discord server
+# Set up your server
 
-This guide connects a Discord server with your AzuraCast, after the bot has joined the server.
-It is the same for your own bot and for the bot of the maintainer, which you can [invite](https://discord.com/discovery/applications/1270502179936931840).
+Four commands connect your Discord server with your AzuraCast.
+[Invite the hosted bot](https://discord.com/discovery/applications/1270502179936931840) or [install your own](install.md) first, and run the commands as an administrator of the Discord server.
 
-## Before you start
-
-- The bot is on your server, and you have the permission Administrator there.
-- You have a role for the admins of the bot, one for the admins of your AzuraCast instance and one for the admins of each station.
-  A role for the DJs of a station is optional, and `@everyone` cannot be used for any of them.
-- You have text channels for the admins of the bot, for notices, for outages and for song requests.
-  The bot needs View Channel, Send Messages, Embed Links and Attach Files in them.
-- You have the [API keys of AzuraCast](azuracast-api-keys.md).
-- Your AzuraCast has a public address.
-  With your own bot you can [allow another one](settings.md#allow-an-address-that-is-not-public).
-
-## Steps
-
-### Accept the legal terms
+## Accept the legal terms
 
 ```text
 /legals accept-legals
 ```
 
 Read the terms and select Accept Legals within 30 minutes.
-Until then the bot refuses its other commands, and it leaves a server 3 days after it has reminded it of the terms.
+Until you accept them, the bot refuses its other commands.
+It reminds you of the terms and leaves the server 3 days later.
 
-### Name the admin role and channel of the bot
+## Name the bot admins
 
 ```text
 /config modify-core
 ```
 
-Choose both `admin-role` and `admin-channel`.
-A server without them gets a reminder, and the bot leaves it 7 days later.
-The home server of your own bot is never left.
+Choose a role as `admin-role` and a text channel as `admin-channel`.
+Without both of them the bot sends you a reminder, and it leaves the server 7 days later.
+It never leaves the home server of your own bot.
 
-### Add your AzuraCast instance
+In this channel and in every other one that you choose below, the bot needs the permissions View Channel, Send Messages, Embed Links and Attach Files.
+Do not choose `@everyone` for any of the roles.
+
+## Add your AzuraCast
+
+You need an [administrator API key](azuracast-api-keys.md) for this step.
+Your AzuraCast needs a public address, unless your own bot [allows another one](settings.md#allow-a-private-address).
 
 ```text
 /config add-azuracast
 ```
-
-Fill in the options:
 
 | Option | What to enter |
 |---|---|
@@ -64,16 +56,13 @@ Fill in the options:
 | `updates` | Whether the bot looks for updates of AzuraCast every 6 hours, which needs All Permissions |
 | `updates-changelog` | Whether the notice about an update shows what has changed |
 
-Discord shows the answer only to you.
+## Add a station
 
-### Add each station
+Give yourself the role of the instance admins, and run this command once for each station:
 
 ```text
 /config add-azuracast-station
 ```
-
-The members of the instance admin role run this command.
-Fill in the options, and leave the optional ones away if you do not need them:
 
 | Option | What to enter |
 |---|---|
@@ -84,49 +73,38 @@ Fill in the options, and leave the optional ones away if you do not need them:
 | `file-changes` | Whether the bot looks every hour for new and removed files and reports them |
 | `upload-channel` | Optional: the channel in which members upload files, which switches the upload on |
 | `upload-path` | Optional: the folder of the station for these files, such as `/Requests` |
-| `api-key` | Optional: the [API key of the station](azuracast-api-keys.md#create-a-key-for-a-station) |
+| `api-key` | Optional: the [API key of the station](azuracast-api-keys.md#create-a-station-key) |
 | `dj-group` | Optional: the role of the DJs of this station |
 
-## Check the result
+Your server is ready now.
+Try it with `/music now-playing`, and see [all commands](commands.md) for the rest.
 
-```text
-/music now-playing
-```
-
-Choose your station.
-The bot answers with the song that plays on it.
-
-## Change or remove the configuration
+## Change the settings
 
 | Command | What it does |
 |---|---|
+| `/config get-settings` | Sends you the settings of your server in a direct message |
 | `/config modify-core` | Changes the admin role or channel of the bot |
 | `/config modify-azuracast` | Changes the address, the key, the role or the channels of the instance |
 | `/config modify-azuracast-checks` | Switches the checks of the status and of updates on or off |
 | `/config modify-azuracast-station` | Changes a station |
 | `/config modify-azuracast-station-checks` | Switches the check of the files of a station on or off |
-| `/config get-settings` | Sends you the settings of your server in a direct message |
-| `/config delete-azuracast-station` | Removes a station |
-| `/config delete-azuracast` | Removes the instance and its stations |
-| `/config reset-settings` | Deletes all settings of your server, after you have confirmed within a minute |
-
-A new `url` in `/config modify-azuracast` needs the administrator API key in the same command.
-The bot then deletes the keys of the stations, which use the administrator key until you enter new ones.
 
 > [!WARNING]
 > The message of `/config get-settings` holds your API keys.
 > Delete it when you have read it, and do not forward it.
 
+When you change the `url` of the instance, enter its administrator API key in the same command.
+The bot then deletes the keys of the stations, which use the administrator key until you enter new ones.
+
+## Remove the settings
+
+| Command | What it does |
+|---|---|
+| `/config delete-azuracast-station` | Removes a station |
+| `/config delete-azuracast` | Removes the instance and its stations |
+| `/config reset-settings` | Removes all settings of your server |
+
 > [!WARNING]
-> `/config delete-azuracast`, `/config delete-azuracast-station` and `/config reset-settings` delete settings that cannot be restored.
-> Only `reset-settings` asks you to confirm first.
-
-## What the bot does by itself
-
-The bot also checks every 12 hours that its API keys reach what they need, and that it may still write into its channels.
-When the instance is offline, the commands of a station say so and name the role to contact.
-
-## Related
-
-- [Use the commands](commands.md).
-- [Play music in a voice channel](play-music.md).
+> These commands delete settings that cannot be restored.
+> Only `/config reset-settings` asks you to confirm first.

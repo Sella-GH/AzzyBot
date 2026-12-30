@@ -1,19 +1,19 @@
 # The menu of the site. The local check fails when a guide of docs/300-guides/ is missing here.
 - name: Run your own bot
   items:
-  - name: Install, update and remove the bot
+  - name: Install
     href: ../300-guides/install.md
-  - name: Change the settings of the bot
+  - name: Settings
     href: ../300-guides/settings.md
-- name: Set up a server
+- name: Get started
   items:
-  - name: Create the API keys of AzuraCast
-    href: ../300-guides/azuracast-api-keys.md
-  - name: Set up the bot on your Discord server
+  - name: Set up your server
     href: ../300-guides/set-up-your-server.md
+  - name: API keys
+    href: ../300-guides/azuracast-api-keys.md
 - name: Use the bot
   items:
-  - name: Use the commands
+  - name: Commands
     href: ../300-guides/commands.md
-  - name: Play music in a voice channel
+  - name: Play music
     href: ../300-guides/play-music.md
