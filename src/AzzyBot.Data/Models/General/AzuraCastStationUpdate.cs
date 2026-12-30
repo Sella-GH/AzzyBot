@@ -14,6 +14,5 @@ public sealed class AzuraCastStationUpdate
     public string? FileUploadPath { get; init; }
     public ulong? RequestsChannelId { get; init; }
     public bool? ShowPlaylistInNowPlaying { get; init; }
-    public bool UpdateLastSkipTime { get; init; }
     public bool UpdateLastRequestTime { get; init; }
 }

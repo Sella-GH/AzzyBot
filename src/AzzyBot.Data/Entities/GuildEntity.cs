@@ -3,11 +3,14 @@ using System.ComponentModel.DataAnnotations;
 
 using DSharpPlus.Entities;
 
+using Microsoft.EntityFrameworkCore;
+
 namespace AzzyBot.Data.Entities;
 
 /// <summary>
 /// The guild database entity.
 /// </summary>
+[Index(nameof(UniqueId), IsUnique = true)]
 public sealed class GuildEntity
 {
     /// <summary>

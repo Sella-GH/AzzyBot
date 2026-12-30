@@ -11,6 +11,7 @@
 - `docker-compose.dev.yml` holds only what differs from `docker-compose.yml`, so give Docker Compose both: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d`
 - The program in the Docker images is called `AzzyBot` instead of `AzzyBot-Docker`, so change your own `entrypoint` or `docker exec` commands that name it
 - A bot that you run without Docker reads its `Settings` and `Certificates` folders and writes its `Logs` folder next to the program, no longer in the folder from which you start it
+- A server and a station number of an instance are stored once. If your database holds a second entry, the first start keeps one and deletes the other with its settings, so make a backup of the database before the update. Of two stations with the same number it keeps the one that had it first, as far as the database shows, and you can add the other one again
 
 ### General
 - Upgraded to .NET 11
@@ -88,6 +89,8 @@
   - The admin role of a station opens the same commands and the `azuracast` and `config` commands for that station, if Discord shows them to the member. By default it shows them to administrators only
   - The number of a station can only be changed by the instance admins
 - `config add-azuracast-station` and `config modify-azuracast-station` refuse a station number that is already taken or below 1
+- `config add-azuracast` says when it added nothing, because the server already has an AzuraCast installation
+- `dj skip-song` skips one song when several DJs use it at the same moment. When a skip fails, the 30 seconds until the next one count too
 - `azuracast get-station-logs` and `get-system-logs` say that a log does not exist when its name is not in the list
 - A command whose check runs into an error says that an unexpected error occurred, and the bot reports the error
 - `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role

@@ -55,7 +55,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         _logger.DatabaseConcurrencyHandlerExit();
     }
 
-    public Task CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Stores the instance of a server and returns whether it did. It stores nothing for a server that has an instance or does not exist.
+    /// </summary>
+    public Task<bool> CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(setup.BaseUrl, nameof(setup));
@@ -63,7 +66,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         return CreateAzuraCastCoreAsync(guildId, setup, cancellationToken);
     }
 
-    private async Task CreateAzuraCastCoreAsync(ulong guildId, AzuraCastSetup setup, CancellationToken cancellationToken)
+    private async Task<bool> CreateAzuraCastCoreAsync(ulong guildId, AzuraCastSetup setup, CancellationToken cancellationToken)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -71,11 +74,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (guild is null)
         {
             _logger.DatabaseGuildNotFound(guildId);
-            return;
+            return false;
         }
 
         if (await dbContext.AzuraCast.AnyAsync(a => a.Guild.UniqueId == guildId, cancellationToken))
-            return;
+            return false;
 
         AzuraCastEntity azuraCast = new()
         {
@@ -101,7 +104,17 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         };
 
         await dbContext.AzuraCast.AddAsync(azuraCast, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -155,7 +168,15 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         };
 
         await dbContext.AzuraCastStations.AddAsync(station, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation)
+        {
+            return false;
+        }
 
         return true;
     }
@@ -199,7 +220,15 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
 
         GuildEntity guild = new() { UniqueId = guildId };
         await dbContext.Guilds.AddAsync(guild, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation)
+        {
+            // Somebody else stored the server in the meantime, which is all that the caller asks for.
+        }
     }
 
     /// <summary>
@@ -231,12 +260,24 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             return [];
 
         await dbContext.Guilds.AddRangeAsync(newGuilds, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation)
+        {
+            // Somebody else stored one of the servers in the meantime, so none was stored here. The new run leaves that one out.
+            return await CreateGuildsAsync(guilds, cancellationToken);
+        }
 
         return newGuilds.Select(guild => guilds[guild.UniqueId]);
     }
 
-    public async Task CreateMusicStreamingAsync(ulong guildId, ulong nowPlayingEmbedChannelId = 0, ulong nowPlayingEmbedMessageId = 0, int volume = 50, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Stores the music settings of a server and returns whether it did. It stores nothing for a server that has some or does not exist.
+    /// </summary>
+    public async Task<bool> CreateMusicStreamingAsync(ulong guildId, ulong nowPlayingEmbedChannelId = 0, ulong nowPlayingEmbedMessageId = 0, int volume = 50, CancellationToken cancellationToken = default)
     {
         await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
 
@@ -244,11 +285,11 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (guild is null)
         {
             _logger.DatabaseGuildNotFound(guildId);
-            return;
+            return false;
         }
 
         if (await dbContext.MusicStreaming.AnyAsync(m => m.Guild.UniqueId == guildId, cancellationToken))
-            return;
+            return false;
 
         MusicStreamingEntity musicStreaming = new()
         {
@@ -259,7 +300,17 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         };
 
         await dbContext.MusicStreaming.AddAsync(musicStreaming, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     public async Task DeleteAzuraCastAsync(ulong guildId, CancellationToken cancellationToken = default)
@@ -607,6 +658,24 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
     }
 
     /// <summary>
+    /// Records a skip of the song now and returns whether it did. It records nothing while the last skip is younger than <paramref name="pause"/>.
+    /// </summary>
+    public async Task<bool> TryClaimAzuraCastStationSkipAsync(ulong guildId, int stationId, TimeSpan pause, CancellationToken cancellationToken = default)
+    {
+        await using AzzyDbContext dbContext = _dbContextFactory.CreateDbContext();
+
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        DateTimeOffset latestSkip = now - pause;
+
+        // One statement checks and writes, so only one of several callers gets the skip.
+        int claimed = await dbContext.AzuraCastStations
+            .Where(s => s.AzuraCast.Guild.UniqueId == guildId && s.StationId == stationId && s.LastSkipTime <= latestSkip)
+            .ExecuteUpdateAsync(s => s.SetProperty(static p => p.LastSkipTime, now), cancellationToken);
+
+        return claimed is not 0;
+    }
+
+    /// <summary>
     /// Stores the change of a station and its preferences in one save and returns whether it did. It stores nothing for a station that does not exist or a number that is taken.
     /// </summary>
     public Task<bool> UpdateAzuraCastStationAsync(ulong guildId, int currentStationId, AzuraCastStationUpdate update, CancellationToken cancellationToken = default)
@@ -642,9 +711,6 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
         if (!string.IsNullOrWhiteSpace(update.ApiKey))
             azuraStation.ApiKey = Crypto.Encrypt(update.ApiKey);
 
-        if (update.UpdateLastSkipTime)
-            azuraStation.LastSkipTime = _timeProvider.GetUtcNow();
-
         if (update.UpdateLastRequestTime)
             azuraStation.LastRequestTime = _timeProvider.GetUtcNow().AddSeconds(16);
 
@@ -667,6 +733,10 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             _logger.DatabaseConcurrencyResolved();
 
             return isStored;
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation)
+        {
+            return false;
         }
 
         return true;

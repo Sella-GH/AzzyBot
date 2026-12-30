@@ -13,12 +13,12 @@ namespace AzzyBot.Data.Services.General;
 
 public interface IDbActions
 {
-    Task CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup, CancellationToken cancellationToken = default);
+    Task<bool> CreateAzuraCastAsync(ulong guildId, AzuraCastSetup setup, CancellationToken cancellationToken = default);
     Task<bool> CreateAzuraCastStationAsync(ulong guildId, AzuraCastStationSetup setup, CancellationToken cancellationToken = default);
     Task CreateAzuraCastStationRequestAsync(ulong guildId, int stationId, string songId, bool isInternal = false, CancellationToken cancellationToken = default);
     Task CreateGuildAsync(ulong guildId, CancellationToken cancellationToken = default);
     Task<IEnumerable<DiscordGuild>> CreateGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, CancellationToken cancellationToken = default);
-    Task CreateMusicStreamingAsync(ulong guildId, ulong nowPlayingEmbedChannelId = 0, ulong nowPlayingEmbedMessageId = 0, int volume = 50, CancellationToken cancellationToken = default);
+    Task<bool> CreateMusicStreamingAsync(ulong guildId, ulong nowPlayingEmbedChannelId = 0, ulong nowPlayingEmbedMessageId = 0, int volume = 50, CancellationToken cancellationToken = default);
     Task DeleteAzuraCastAsync(ulong guildId, CancellationToken cancellationToken = default);
     Task DeleteAzuraCastStationAsync(ulong guildId, int stationId, CancellationToken cancellationToken = default);
     Task DeleteGuildAsync(ulong guildId, CancellationToken cancellationToken = default);
@@ -35,6 +35,7 @@ public interface IDbActions
     Task<GuildPreferencesEntity?> ReadGuildPreferencesAsync(ulong guildId, CancellationToken cancellationToken = default);
     Task<MusicStreamingEntity?> ReadMusicStreamingAsync(ulong guildId, bool loadGuild = false, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MusicStreamingEntity>> ReadMusicStreamingAsync(bool loadGuild = false, CancellationToken cancellationToken = default);
+    Task<bool> TryClaimAzuraCastStationSkipAsync(ulong guildId, int stationId, TimeSpan pause, CancellationToken cancellationToken = default);
     Task<int> UpdateAzuraCastAsync(ulong guildId, Uri? baseUrl = null, string? apiKey = null, bool? isOnline = null, CancellationToken cancellationToken = default);
     Task UpdateAzuraCastChecksAsync(ulong guildId, AzuraCastChecksUpdate update, CancellationToken cancellationToken = default);
     Task UpdateAzuraCastPreferencesAsync(ulong guildId, ulong? instanceAdminGroup = null, ulong? notificationId = null, ulong? outagesId = null, CancellationToken cancellationToken = default);

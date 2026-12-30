@@ -22,7 +22,6 @@ using AzzyBot.Core.Enums.General;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
-using AzzyBot.Data.Models.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands;
@@ -39,13 +38,12 @@ namespace AzzyBot.Bot.Commands.AzuraCast;
 [RequireGuild]
 [ModuleActivatedCheck([AzzyModules.LegalTerms, AzzyModules.AzuraCast])]
 [AzuraCastOnlineCheck]
-internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IDiscordBotService botService, TimeProvider timeProvider, IAzuraCastLookupService lookup)
+internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azuraCastApi, IDbActions dbActions, IDiscordBotService botService, IAzuraCastLookupService lookup)
 {
     private readonly ILogger<DjGroup> _logger = logger;
     private readonly IAzuraCastApiService _azuraCastApi = azuraCastApi;
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = botService;
-    private readonly TimeProvider _timeProvider = timeProvider;
     private readonly IAzuraCastLookupService _lookup = lookup;
 
     [Command("add-internal-song-request")]
@@ -195,12 +193,6 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         if (azuraCastStation is null)
             return;
 
-        if (azuraCastStation.LastSkipTime.AddSeconds(30) > _timeProvider.GetUtcNow())
-        {
-            await context.EditResponseAsync(GeneralTextConstants.SkipToFast);
-            return;
-        }
-
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, azuraCastStation);
 
         AzuraNowPlayingData? nowPlaying;
@@ -215,10 +207,14 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
             return;
         }
 
-        await _azuraCastApi.SkipSongAsync(baseUrl, apiKey, station);
+        // The pause stays when the skip fails, because an error does not say that AzuraCast did not skip.
+        if (!await _dbActions.TryClaimAzuraCastStationSkipAsync(guild.Id, station, TimeSpan.FromSeconds(30)))
+        {
+            await context.EditResponseAsync(GeneralTextConstants.SkipToFast);
+            return;
+        }
 
-        AzuraCastStationUpdate stationUpdate = new() { UpdateLastSkipTime = true };
-        await _dbActions.UpdateAzuraCastStationAsync(guild.Id, station, stationUpdate);
+        await _azuraCastApi.SkipSongAsync(baseUrl, apiKey, station);
 
         await context.EditResponseAsync($"I skipped **{nowPlaying.NowPlaying.Song.Title}** by **{nowPlaying.NowPlaying.Song.Artist}**.");
     }

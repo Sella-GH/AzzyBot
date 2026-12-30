@@ -172,7 +172,11 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
             Updates = updates is 1,
             Changelog = updatesChangelog is 1
         };
-        await _dbActions.CreateAzuraCastAsync(guildId, instanceSetup);
+        if (!await _dbActions.CreateAzuraCastAsync(guildId, instanceSetup))
+        {
+            await RefuseAsync(context, GeneralTextConstants.ConfigInstanceNotAdded);
+            return;
+        }
 
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAdded);
