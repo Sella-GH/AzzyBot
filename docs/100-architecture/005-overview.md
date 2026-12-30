@@ -79,6 +79,8 @@ The bot has slash commands only, made with DSharpPlus.Commands, and their names 
 | `debug` | [DebugGroup](../../src/AzzyBot.Bot/Commands/General/DebugGroup.cs) | The home server, in `Debug` |
 
 Before a command runs, its [context checks](../../src/AzzyBot.Bot/Checks) decide whether it may, for example whether the legal terms are accepted, the AzuraCast instance is online, the user has the role and the channel is the right one.
+The bot stores whether an instance is online, and [AzuraStatusPingJob](../../src/AzzyBot.Bot/CronJobs/AzuraCast/AzuraStatusPingJob.cs) brings that up to date every 15 minutes.
+When the status check of an instance is off, the job and the context check ask the instance only while it counts as offline, and a switch for each of the two turns that off.
 A failed check or an exception goes to [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/Discord/DiscordCommandsErrorHandler.cs), which answers the user or reports the error.
 
 ## Database

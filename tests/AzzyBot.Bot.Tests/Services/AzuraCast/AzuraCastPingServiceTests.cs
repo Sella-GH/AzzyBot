@@ -50,7 +50,7 @@ public sealed class AzuraCastPingServiceTests
         Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetInstanceStatusAsync), StopAsync);
         AzuraCastEntity instance = InstanceWithOutagesChannel("https://example.com/");
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await CreateService().PingInstanceAsync(instance, stop.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await CreateService().PingInstanceAsync(instance, cancellationToken: stop.Token));
 
         Assert.Empty(Fake(_mockDbActions).Calls);
         Assert.Empty(Fake(_mockBot).Calls);
@@ -74,7 +74,7 @@ public sealed class AzuraCastPingServiceTests
         Fake(_mockBot).Answer(nameof(IDiscordBotService.SendMessageAsync), static _ => Task.FromResult(true));
         AzuraCastEntity instance = InstanceWithOutagesChannel("https://example.com/");
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await CreateService().PingInstanceAsync(instance, stop.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await CreateService().PingInstanceAsync(instance, cancellationToken: stop.Token));
 
         Assert.Equal([nameof(IDiscordBotService.SendMessageAsync)], Fake(_mockBot).Calls);
     }
@@ -99,8 +99,33 @@ public sealed class AzuraCastPingServiceTests
         AzuraCastEntity instance = InstanceWithOutagesChannel("http://azuracast.lan/");
         instance.IsOnline = true;
 
-        await CreateService().PingInstanceAsync(instance, TestContext.Current.CancellationToken);
+        await CreateService().PingInstanceAsync(instance, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("AzuraCast instance **http://azuracast.lan/** counts as **down**, because the address of `azuracast.lan` is not public and I do not connect to it. If your AzuraCast installation runs in the same network as the bot, the operator of the bot has to allow it with `AllowedPrivateHosts` in the settings file and restart the bot.", message);
+    }
+
+    [Fact]
+    public async Task AQuietPingSendsNothingWhenTheInstanceIsStillDownAsync()
+    {
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetInstanceStatusAsync), static _ => Task.FromException<AzuraStatus?>(new HttpRequestException("The connection failed.")));
+        Fake(_mockDbActions).Answer(nameof(IDbActions.UpdateAzuraCastAsync), static args => FakeStoppedWork.ReturnAsync(args, 0));
+        Fake(_mockDbActions).Answer(nameof(IDbActions.UpdateAzuraCastChecksAsync), FakeStoppedWork.DoneAsync);
+
+        bool isOnline = await CreateService().PingInstanceAsync(InstanceWithOutagesChannel("https://example.com/"), announcesOutage: false, TestContext.Current.CancellationToken);
+
+        Assert.False(isOnline);
+        Assert.Empty(Fake(_mockBot).Calls);
+    }
+
+    [Fact]
+    public async Task AQuietPingTakesAnUnreadableAnswerForAnInstanceThatIsNotBackAsync()
+    {
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetInstanceStatusAsync), static _ => Task.FromException<AzuraStatus?>(new InvalidOperationException("The answer is no status.")));
+        Fake(_mockDbActions).Answer(nameof(IDbActions.UpdateAzuraCastChecksAsync), FakeStoppedWork.DoneAsync);
+
+        bool isOnline = await CreateService().PingInstanceAsync(InstanceWithOutagesChannel("https://example.com/"), announcesOutage: false, TestContext.Current.CancellationToken);
+
+        Assert.False(isOnline);
+        Assert.Empty(Fake(_mockBot).Calls);
     }
 }

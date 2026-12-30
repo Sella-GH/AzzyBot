@@ -22,7 +22,6 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Structs.AzuraCast;
-using AzzyBot.Core.Constants;
 using AzzyBot.Core.Utilities.General;
 using AzzyBot.Data.Entities;
 using AzzyBot.Data.Enums.General;
@@ -74,6 +73,19 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
     /// </summary>
     private static bool IsEveryone(DiscordRole? role, DiscordGuild guild)
         => role?.Id == guild.Id;
+
+    /// <summary>
+    /// Reads a choice of <see cref="BooleanEnableDisableStateProvider"/>, or <see langword="null"/> when the user left the option out.
+    /// </summary>
+    private static bool? ReadSwitch(int choice)
+    {
+        return choice switch
+        {
+            1 => true,
+            2 => false,
+            _ => null
+        };
+    }
 
     [Command("add-azuracast")]
     [DiscordAdministratorCheck]
@@ -181,7 +193,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
         await context.DeleteResponseAsync();
         await context.FollowupAsync(GeneralTextConstants.ConfigInstanceAdded);
 
-        azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
+        azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
         if (azuraCast is null)
         {
             _logger.DatabaseAzuraCastNotFound(guildId);
@@ -189,8 +201,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
         }
 
         _cronJobManager.RunAzzyBotCheckPermissionsJob(discordGuild, [notificationChannel.Id, outagesChannel.Id]);
-        if (azuraCast.Checks.ServerStatus)
-            _cronJobManager.RunAzuraStatusPingJob(azuraCast);
+        _cronJobManager.RunAzuraStatusPingJob(azuraCast);
     }
 
     /// <summary>
@@ -411,7 +422,8 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
         }
 
         int deletedStationKeys = 0;
-        if (url is not null || !string.IsNullOrWhiteSpace(apiKey))
+        bool hasNewAccess = url is not null || !string.IsNullOrWhiteSpace(apiKey);
+        if (hasNewAccess)
             deletedStationKeys = await _dbActions.UpdateAzuraCastAsync(guildId, url, apiKey);
 
         if (instanceAdminGroup is not null || notificationsChannel is not null || outagesChannel is not null)
@@ -422,17 +434,16 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
 
         CheckNewChannels(guild, [notificationsChannel, outagesChannel]);
 
-        if (url is not null)
+        if (hasNewAccess)
         {
-            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
+            AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guildId, AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
             if (azuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(guildId);
                 return;
             }
 
-            if (azuraCast.Checks.ServerStatus)
-                _cronJobManager.RunAzuraStatusPingJob(azuraCast);
+            _cronJobManager.RunAzuraStatusPingJob(azuraCast);
         }
     }
 
@@ -518,6 +529,8 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
     (
         SlashCommandContext context,
         [Description("Enable or disable the automatic check if the AzuraCast instance of your server is down.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatus = 0,
+        [Description("Without the server status check: ask an offline instance every 15 minutes if it is back.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatusWhileOffline = 0,
+        [Description("Without the server status check: let a command ask an offline instance if it is back.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int serverStatusOnCommand = 0,
         [Description("Enable or disable the automatic check for AzuraCast updates.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updates = 0,
         [Description("Enable or disable the addition of the changelog to the posted AzuraCast updates.")][SlashChoiceProvider<BooleanEnableDisableStateProvider>] int updatesChangelog = 0
     )
@@ -525,56 +538,27 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Guild, nameof(context));
 
-        return UpdateAzuraCastChecksCoreAsync(context, context.Guild, serverStatus, updates, updatesChangelog);
+        return UpdateAzuraCastChecksCoreAsync(context, context.Guild, serverStatus, serverStatusWhileOffline, serverStatusOnCommand, updates, updatesChangelog);
     }
 
-    private async ValueTask UpdateAzuraCastChecksCoreAsync(SlashCommandContext context, DiscordGuild guild, int serverStatus, int updates, int updatesChangelog)
+    private async ValueTask UpdateAzuraCastChecksCoreAsync(SlashCommandContext context, DiscordGuild guild, int serverStatus, int serverStatusWhileOffline, int serverStatusOnCommand, int updates, int updatesChangelog)
     {
         _logger.CommandRequested(nameof(UpdateAzuraCastChecksAsync), context.User.Username);
 
-        if (serverStatus is 0 && updates is 0 && updatesChangelog is 0)
+        if (serverStatus is 0 && serverStatusWhileOffline is 0 && serverStatusOnCommand is 0 && updates is 0 && updatesChangelog is 0)
         {
             await context.EditResponseAsync(GeneralTextConstants.ConfigParameterMissing);
             return;
         }
 
-        bool? enableServerStatus = null;
-        bool? enableUpdates = null;
-        bool? enableUpdatesChangelog = null;
-
-        if (serverStatus is 1)
-        {
-            enableServerStatus = true;
-        }
-        else if (serverStatus is 2)
-        {
-            enableServerStatus = false;
-        }
-
-        if (updates is 1)
-        {
-            enableUpdates = true;
-        }
-        else if (updates is 2)
-        {
-            enableUpdates = false;
-        }
-
-        if (updatesChangelog is 1)
-        {
-            enableUpdatesChangelog = true;
-        }
-        else if (updatesChangelog is 2)
-        {
-            enableUpdatesChangelog = false;
-        }
-
         ulong guildId = guild.Id;
         AzuraCastChecksUpdate checksUpdate = new()
         {
-            ServerStatus = enableServerStatus,
-            Updates = enableUpdates,
-            Changelog = enableUpdatesChangelog
+            ServerStatus = ReadSwitch(serverStatus),
+            ServerStatusWhileOffline = ReadSwitch(serverStatusWhileOffline),
+            ServerStatusOnCommand = ReadSwitch(serverStatusOnCommand),
+            Updates = ReadSwitch(updates),
+            Changelog = ReadSwitch(updatesChangelog)
         };
         await _dbActions.UpdateAzuraCastChecksAsync(guildId, checksUpdate);
 
@@ -856,12 +840,9 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
 
             messageBuilder.AddEmbed(azuraCastEmbed);
 
-            if (azuraCast.IsOnline)
-            {
-                IEnumerable<DiscordEmbed> azuraCastStationsEmbed = await BuildStationSettingsEmbedsAsync(azuraCast, roles, guildId);
+            IEnumerable<DiscordEmbed> azuraCastStationsEmbed = await BuildStationSettingsEmbedsAsync(azuraCast, roles, guildId);
 
-                messageBuilder.AddEmbeds(azuraCastStationsEmbed);
-            }
+            messageBuilder.AddEmbeds(azuraCastStationsEmbed);
         }
 
         await member.SendMessageAsync(messageBuilder);
@@ -872,7 +853,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
     private async Task<IEnumerable<DiscordEmbed>> BuildStationSettingsEmbedsAsync(AzuraCastEntity azuraCast, IReadOnlyList<DiscordRole> roles, ulong guildId)
     {
         List<AzzyStationRole> stationRoles = [with(azuraCast.Stations.Count * 2)];
-        Dictionary<int, string> stationNames = [with(azuraCast.Stations.Count)];
+        IReadOnlyDictionary<int, string> stationNames = await AzuraCastStationNames.ReadAsync(azuraCast, _azuraCastApi, _cronJobManager, _botService);
         Dictionary<int, int> stationRequests = [with(azuraCast.Stations.Count)];
         foreach (AzuraCastStationEntity station in azuraCast.Stations)
         {
@@ -891,35 +872,6 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
                 Name = stationDjRole?.Name ?? "Name not found"
             };
             stationRoles.Add(stationDjRoleEntry);
-
-            AzuraStation? azuraStation = null;
-            try
-            {
-                (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, station);
-
-                azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId);
-            }
-            catch (HttpRequestException)
-            {
-                _cronJobManager.RunAzuraStatusPingJob(azuraCast);
-                break;
-            }
-            catch (InvalidOperationException)
-            {
-                // This can happen when the permissions are not sufficient to access the station.
-                string errorMessage = string.Create(CultureConstants.UserText, $"I can't access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsGuide} Maybe also check if the API key is valid.");
-                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, errorMessage);
-                continue;
-            }
-
-            string stationName = azuraStation?.Name ?? "Station unaccessible.";
-            if (azuraStation is null)
-            {
-                string errorMessage = string.Create(CultureConstants.UserText, $"I don't have the permission to access the **station** ({station.StationId}) endpoint.\n{_azuraCastApi.AzuraCastPermissionsGuide}");
-                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, errorMessage);
-            }
-
-            stationNames.Add(station.Id, stationName);
 
             int stationBotRequests = await _dbActions.ReadAzuraCastStationRequestsCountAsync(guildId, station.StationId);
             stationRequests.Add(station.Id, stationBotRequests);

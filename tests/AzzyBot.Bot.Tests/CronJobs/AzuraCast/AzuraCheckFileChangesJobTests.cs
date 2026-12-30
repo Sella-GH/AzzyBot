@@ -25,12 +25,11 @@ public sealed class AzuraCheckFileChangesJobTests
         => Assert.IsType<FakeCalls>(proxy, exactMatch: false);
 
     [Theory]
-    [InlineData(true, true, 1)]
-    [InlineData(false, true, 0)]
-    [InlineData(false, false, 1)]
-    public async Task AnInstanceIsLeftOutOnlyWhenTheStatusCheckFoundItOfflineAsync(bool isOnline, bool serverStatus, int expected)
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task AnOfflineInstanceIsLeftOutAsync(bool isOnline, int expected)
     {
-        AzuraCastChecksEntity instanceChecks = new() { Id = 1, ServerStatus = serverStatus };
+        AzuraCastChecksEntity instanceChecks = new() { Id = 1 };
         AzuraCastEntity azuraCast = new() { Id = 1, IsOnline = isOnline, Checks = instanceChecks };
         AzuraCastStationChecksEntity stationChecks = new() { Id = 1, FileChanges = true };
         AzuraCastStationEntity station = new() { Id = 1, StationId = 7, AzuraCast = azuraCast, Checks = stationChecks };

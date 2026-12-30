@@ -8,6 +8,7 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Data.Entities;
+using AzzyBot.Data.Enums.General;
 using AzzyBot.Data.Services.General;
 
 using DSharpPlus.Commands.Processors.SlashCommands;
@@ -39,7 +40,7 @@ internal sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogA
         if (!await AzuraCastAutocompleteLookup.IsAllowedAsync(context, stationId: null))
             return [];
 
-        AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id);
+        AzuraCastEntity? azuraCast = await AzuraCastAutocompleteLookup.ReadInstanceAsync(_dbActions, _logger, guild.Id, AzuraCastIncludes.Preferences | AzuraCastIncludes.Guild);
         if (azuraCast is null)
             return [];
 

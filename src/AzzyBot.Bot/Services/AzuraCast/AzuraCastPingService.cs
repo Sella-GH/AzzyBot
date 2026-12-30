@@ -25,20 +25,24 @@ internal sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger,
     private readonly IDbActions _dbActions = dbActions;
     private readonly IDiscordBotService _botService = discordBotService;
 
-    public Task PingInstanceAsync(AzuraCastEntity azuraCast, CancellationToken cancellationToken = default)
+    public Task<bool> PingInstanceAsync(AzuraCastEntity azuraCast, bool announcesOutage = true, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(azuraCast);
 
-        return PingInstanceCoreAsync(azuraCast, cancellationToken);
+        return PingInstanceCoreAsync(azuraCast, announcesOutage, cancellationToken);
     }
 
-    private async Task PingInstanceCoreAsync(AzuraCastEntity azuraCast, CancellationToken cancellationToken)
+    private async Task<bool> PingInstanceCoreAsync(AzuraCastEntity azuraCast, bool announcesOutage, CancellationToken cancellationToken)
     {
         Uri uri = new(Crypto.Decrypt(azuraCast.BaseUrl));
         AzuraStatus? status = null;
         try
         {
             status = await _azuraCast.GetInstanceStatusAsync(uri, cancellationToken);
+        }
+        catch (InvalidOperationException) when (!announcesOutage)
+        {
+            // Something else than AzuraCast answers at this address, so the instance is not back.
         }
         catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
@@ -67,7 +71,8 @@ internal sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger,
             }
 
             await _dbActions.UpdateAzuraCastAsync(azuraCast.Guild.UniqueId, isOnline: false, cancellationToken: cancellationToken);
-            await _botService.SendMessageAsync(azuraCast.Preferences.OutagesChannelId, message);
+            if (announcesOutage)
+                await _botService.SendMessageAsync(azuraCast.Preferences.OutagesChannelId, message);
         }
 
         if (status is not null)
@@ -88,5 +93,7 @@ internal sealed class AzuraCastPingService(ILogger<AzuraCastPingService> logger,
 
         AzuraCastChecksUpdate checksUpdate = new() { UpdateLastServerStatusCheck = true };
         await _dbActions.UpdateAzuraCastChecksAsync(azuraCast.Guild.UniqueId, checksUpdate, cancellationToken);
+
+        return status is not null;
     }
 }

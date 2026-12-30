@@ -13,5 +13,6 @@ public enum AzuraCastStationIncludes
     Preferences = 2,
     Requests = 4,
     Instance = 8,
-    InstancePreferences = 16
+    InstancePreferences = 16,
+    InstanceGuild = 32
 }

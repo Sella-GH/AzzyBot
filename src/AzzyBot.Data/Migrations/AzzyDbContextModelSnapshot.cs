@@ -16,7 +16,7 @@ partial class AzzyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230184459_UniqueGuildsAndStations";
+    public override string LastMigrationId => "20261230194436_ServerStatusChecksWithoutTheAutomaticOne";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,6 +45,12 @@ partial class AzzyDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("ServerStatus")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("ServerStatusOnCommand")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("ServerStatusWhileOffline")
                     .HasColumnType("boolean");
 
                 b.Property<int>("UpdateNotificationCounter")
