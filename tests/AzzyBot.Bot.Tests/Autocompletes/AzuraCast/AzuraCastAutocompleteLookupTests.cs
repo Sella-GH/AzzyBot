@@ -111,7 +111,7 @@ public sealed class AzuraCastAutocompleteLookupTests
     }
 
     [Fact]
-    public async Task AStationIsReadWithItsInstanceAndThePreferencesOfTheInstanceAsync()
+    public async Task AStationIsReadWithWhatAPingOfItsInstanceNeedsAsync()
     {
         AzuraCastStationEntity stored = new();
         Database.Station = stored;
@@ -119,7 +119,7 @@ public sealed class AzuraCastAutocompleteLookupTests
         AzuraCastStationEntity? station = await AzuraCastAutocompleteLookup.ReadStationAsync(_dbActions, _logger, GuildId, 7);
 
         Assert.Same(stored, station);
-        Assert.Equal([GuildId, 7, AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences, CancellationToken.None], Assert.Single(Database.Reads));
+        Assert.Equal([GuildId, 7, AzuraCastStationIncludes.Instance | AzuraCastStationIncludes.InstancePreferences | AzuraCastStationIncludes.InstanceGuild, CancellationToken.None], Assert.Single(Database.Reads));
         Assert.Empty(_logger.Collector.GetSnapshot());
     }
 

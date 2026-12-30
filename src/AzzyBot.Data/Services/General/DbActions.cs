@@ -425,6 +425,7 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
             .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.Requests), static q => q.Include(static s => s.Requests))
             .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.Instance), static q => q.Include(static s => s.AzuraCast))
             .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.InstancePreferences), static q => q.Include(static s => s.AzuraCast.Preferences))
+            .IncludeIf(includes.HasFlag(AzuraCastStationIncludes.InstanceGuild), static q => q.Include(static s => s.AzuraCast.Guild))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -584,6 +585,12 @@ public sealed class DbActions(ILogger<DbActions> logger, IDbContextFactory<AzzyD
 
         if (update.ServerStatus is not null)
             checks.ServerStatus = update.ServerStatus.Value;
+
+        if (update.ServerStatusWhileOffline is not null)
+            checks.ServerStatusWhileOffline = update.ServerStatusWhileOffline.Value;
+
+        if (update.ServerStatusOnCommand is not null)
+            checks.ServerStatusOnCommand = update.ServerStatusOnCommand.Value;
 
         if (update.Updates is not null)
             checks.Updates = update.Updates.Value;

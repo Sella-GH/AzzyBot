@@ -34,7 +34,7 @@ internal sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbA
         {
             if (context.Parameter is AzuraCastEntity azuraCast)
             {
-                await _pingService.PingInstanceAsync(azuraCast, token);
+                await _pingService.PingInstanceAsync(azuraCast, cancellationToken: token);
                 return;
             }
 
@@ -42,8 +42,9 @@ internal sealed class AzuraStatusPingJob(IAzuraCastPingService pingService, IDbA
             if (azuraCasts.Count is 0)
                 return;
 
-            IEnumerable<AzuraCastEntity> azuraCastsToPing = azuraCasts.Where(static a => a.Checks.ServerStatus);
-            await Task.WhenAll(azuraCastsToPing.Select(async azuraCast => await _pingService.PingInstanceAsync(azuraCast, token)));
+            // Without the status check an instance is only asked whether it is back, so nobody hears again that it is down.
+            IEnumerable<AzuraCastEntity> azuraCastsToPing = azuraCasts.Where(static a => a.Checks.ServerStatus || (!a.IsOnline && a.Checks.ServerStatusWhileOffline));
+            await Task.WhenAll(azuraCastsToPing.Select(async azuraCast => await _pingService.PingInstanceAsync(azuraCast, azuraCast.Checks.ServerStatus, token)));
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {

@@ -49,12 +49,11 @@ internal sealed class AzuraCheckFileChangesJob(IAzuraCastFileService azuraFileSe
                     break;
             }
 
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Checks | AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild, token);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(AzuraCastIncludes.Preferences | AzuraCastIncludes.Stations | AzuraCastIncludes.StationChecks | AzuraCastIncludes.Guild, token);
             if (azuraCasts.Count is 0)
                 return;
 
-            // Without the status check nothing brings the mark of an offline instance up to date, so it does not count then.
-            stationsToCheck = azuraCasts.Where(static a => a.IsOnline || !a.Checks.ServerStatus).SelectMany(static azuraCast => azuraCast.Stations.Where(static s => s.Checks.FileChanges));
+            stationsToCheck = azuraCasts.Where(static a => a.IsOnline).SelectMany(static azuraCast => azuraCast.Stations.Where(static s => s.Checks.FileChanges));
             await Task.WhenAll(stationsToCheck.Select(async station => await _azuraFileService.CheckForFileChangesAsync(station, token)));
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)

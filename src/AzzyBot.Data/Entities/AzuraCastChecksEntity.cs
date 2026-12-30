@@ -19,6 +19,16 @@ public sealed class AzuraCastChecksEntity
     public bool ServerStatus { get; set; }
 
     /// <summary>
+    /// The state if an offline instance without the check of <see cref="ServerStatus"/> is asked regularly whether it is back.
+    /// </summary>
+    public bool ServerStatusWhileOffline { get; set; } = true;
+
+    /// <summary>
+    /// The state if a command asks an offline instance without the check of <see cref="ServerStatus"/> whether it is back.
+    /// </summary>
+    public bool ServerStatusOnCommand { get; set; } = true;
+
+    /// <summary>
     /// The state of the check for instance updates.
     /// </summary>
     public bool Updates { get; set; }

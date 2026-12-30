@@ -755,15 +755,19 @@ internal static class EmbedBuilder
             ? $"<#{azuraCast.Preferences.OutagesChannelId}>"
             : NotSetString;
 
+        string instanceOnline = (azuraCast.IsOnline)
+            ? "Yes"
+            : "No. The stations are listed with their numbers instead of their names.";
+
         Dictionary<string, EmbedField> fields = new(7, StringComparer.Ordinal)
         {
             ["Base Url"] = new($"||{baseUrl}||"),
             ["Admin Api Key"] = new($"||{adminApiKey}||"),
-            ["Instance Online"] = new(FormattingSharedUtils.GetReadableBool(azuraCast.IsOnline, ReadableBools.EnabledDisabled)),
+            ["Instance Online"] = new(instanceOnline),
             ["Instance Admin Role"] = new(instanceRoleName),
             ["Notification Channel"] = new(notificationChannel),
             ["Outages Channel"] = new(outagesChannel),
-            ["Automatic Checks"] = new($"- Server Status: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.ServerStatus, ReadableBools.EnabledDisabled)}\n- Updates: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.Updates, ReadableBools.EnabledDisabled)}\n- Updates Changelog: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.UpdatesShowChangelog, ReadableBools.EnabledDisabled)}")
+            ["Automatic Checks"] = new($"- Server Status: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.ServerStatus, ReadableBools.EnabledDisabled)}\n- Server Status While Offline: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.ServerStatusWhileOffline, ReadableBools.EnabledDisabled)}\n- Server Status On Command: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.ServerStatusOnCommand, ReadableBools.EnabledDisabled)}\n- Updates: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.Updates, ReadableBools.EnabledDisabled)}\n- Updates Changelog: {FormattingSharedUtils.GetReadableBool(azuraCast.Checks.UpdatesShowChangelog, ReadableBools.EnabledDisabled)}")
         };
 
         return CreateBasicEmbed(Title, color: DiscordColor.White, fields: fields);
