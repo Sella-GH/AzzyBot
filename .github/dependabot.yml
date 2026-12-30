@@ -13,6 +13,7 @@ updates:
       - ".github/workflows/backports.yml"
       - ".github/workflows/links.yml"
       - ".github/workflows/pull-request-text.yml"
+      - ".github/workflows/site.yml"
     schedule:
       interval: "weekly"
       day: "wednesday"
