@@ -42,9 +42,10 @@ public sealed class PrivateHostGuardTests
     }
 
     [Fact]
-    public async Task ANameWithAPrivateAddressIsRefusedAsync()
+    public async Task ANameWithOnlyOneAllowedAddressIsRefusedAsync()
     {
-        PrivateHostGuard guard = CreateGuard(["10.0.0.6"]);
+        // The name has the address 127.0.0.1 too.
+        PrivateHostGuard guard = CreateGuard(["::1"]);
 
         PrivateHostException exception = await Assert.ThrowsAsync<PrivateHostException>(async () => await guard.ResolveAsync("localhost", cancellationToken: TestContext.Current.CancellationToken));
 
