@@ -13,6 +13,8 @@ status: current
 These rules cover the language version and the features of the C# code of every project of the repository.
 Layout, braces, patterns and logging are in the [C# coding rules](110-csharp-coding.md), and JSON, Native AOT and warnings in the [C# rules for JSON, Native AOT and analysers](120-csharp-json-aot-and-analysers.md).
 A project on an engine with an older compiler uses the features that this compiler supports, and the page of the engine says which.
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
+An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and where a project does not have them, the review checks these rules.
 
 ## Language version
 
@@ -35,7 +37,7 @@ A project on an engine with an older compiler uses the features that this compil
 4. **A collection expression for every collection it compiles for** (IDE0300 to IDE0305), so there is one way to create a collection.
 5. **`required` and `init` for a property that must be set at creation and then stays fixed,** because the compiler then rejects an incomplete object.
 6. **Arithmetic is checked** (`CheckForOverflowUnderflow`), so an overflow throws instead of wrapping to a wrong number.
-7. **An extension method sits in an `extension` block,** because the receiver is declared once and the callers stay the same.
+7. **An extension method sits in an `extension` block** (RUL0029), because the receiver is declared once and the callers stay the same.
    A `[LoggerMessage]` method stays a `this` method, because its generator reads only that form.
    No extension is for `object`, because it would appear on every value.
 8. **A setter that validates its value uses the `field` keyword,** so an invalid value fails where it is assigned.

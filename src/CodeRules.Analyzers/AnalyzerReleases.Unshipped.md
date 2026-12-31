@@ -32,3 +32,5 @@ RUL0024 | Style | Warning | RawStringAnalyzer
 RUL0025 | Style | Warning | BooleanParametersAnalyzer
 RUL0026 | Style | Warning | ProcessStateAnalyzer
 RUL0027 | Style | Warning | TestLogicAnalyzer
+RUL0028 | Style | Warning | RegionAnalyzer
+RUL0029 | Style | Warning | ExtensionMethodAnalyzer
