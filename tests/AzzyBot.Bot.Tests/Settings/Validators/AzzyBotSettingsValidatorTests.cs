@@ -25,6 +25,10 @@ public sealed class AzzyBotSettingsValidatorTests
     private ValidateOptionsResult Validate(AzzyBotSettings settings)
         => _validator.Validate(name: null, settings);
 
+    [Fact]
+    public void TheNormalCaseWorksAndSettingsWithATokenPass()
+        => Assert.True(Validate(Create("token")).Succeeded);
+
     [Theory]
     [InlineData("azuracast.lan.", true)]
     [InlineData("fd00::1", true)]

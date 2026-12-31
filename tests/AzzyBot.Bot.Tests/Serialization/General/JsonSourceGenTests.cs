@@ -141,4 +141,8 @@ public sealed class JsonSourceGenTests
     [Fact]
     public void ANullForAPropertyThatAllowsNoneIsRefused()
         => Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("""{ "contents": null }""", JsonSourceGen.Default.AzuraSystemLog));
+
+    [Fact]
+    public void AStatusWithoutAValueIsRefused()
+        => Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("""{ "online": null }""", JsonSourceGen.Default.AzuraStatus));
 }

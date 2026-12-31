@@ -24,7 +24,7 @@ public sealed class AzuraRequestJobTests
         => Assert.IsType<FakeCalls>(proxy, exactMatch: false);
 
     [Fact]
-    public async Task ASongRequestThatIsUnderWayIsFinishedAndRecordedWhenTheBotStopsAsync()
+    public async Task TheNormalCaseWorksAndASongRequestIsFinishedAndRecordedAlsoWhenTheBotStopsAsync()
     {
         using CancellationTokenSource stop = new();
         AzuraCustomQueueItem item = new(42, new("https://example.com/"), 7, "request", "song", DateTimeOffset.UnixEpoch);
