@@ -29,6 +29,10 @@ Each entry names what goes wrong and what to do instead.
 - **An argument that starts with `/` is rewritten into a Windows path.**
   Write an option with a hyphen (`-p:<name>=<value>`, not `/p:`), and leave out the leading slash of a `gh api` path.
   `MSYS_NO_PATHCONV=1` turns the rewriting off for one command, such as `docker run` with a mounted folder.
+- **An argument that starts with a relative path and holds a path with a drive later is taken for a list of paths.**
+  In `pwsh -Command "./scripts/a.ps1 S:/a.md"` the colon becomes a semicolon, as in `S;\a.md`.
+  PowerShell ends the command there and runs the rest as one of its own, so the script gets a wrong path, and Windows can open the file in Notepad.
+  Start a script with `pwsh -File`, and give each path as an argument of its own.
 - **`/tmp` is not `C:\tmp`.**
   A path inside a script is not rewritten, so pass paths as arguments.
 - **An inline script can lose its backslashes** on the way to another program.

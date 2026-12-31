@@ -4,7 +4,7 @@ type: reference
 summary: What each of the analysers RUL0001 to RUL0027 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off.
 audience: [agent, human]
 covers: [src/CodeRules.Analyzers/**, Shared.Build.targets]
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -128,6 +128,8 @@ It skips the whole function in these cases:
 RUL0022 accepts a comparison with a constant above zero, a throw helper such as `ThrowIfGreaterThan`, and `Min` or `Clamp` with a constant, all of them before the `stackalloc` in the same member.
 `Min` or `Clamp` with a constant counts wherever it stands in the length, so `Math.Min(length, 256) + 1` has a limit.
 An element such as `sizes[index]` is a number of its own: the comparison of the element counts, and that of its index does not.
+Any other call is judged by the numbers that it takes, because the rule cannot see what the call does: `Math.Max(length, 16)` has a limit when `length` has one, and the review looks at a call that makes its number larger.
+A call without such a number, such as `GetLength()`, has none: put its result into a variable and compare that, because the next call can give another result.
 It checks neither the direction of the comparison nor the height of the limit, so the review looks at both.
 
 ## Errors and resources
