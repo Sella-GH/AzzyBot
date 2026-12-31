@@ -24,14 +24,11 @@ public sealed class AzuraCheckFileChangesJobTests
     private static FakeCalls Fake<T>(T proxy)
         => Assert.IsType<FakeCalls>(proxy, exactMatch: false);
 
-    [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
-    public async Task AnOfflineInstanceIsLeftOutAsync(bool isOnline, int expected)
+    private static async Task<int> RunAndCountChecksAsync(bool isOnline, bool fileChanges, bool isScheduled)
     {
         AzuraCastChecksEntity instanceChecks = new() { Id = 1 };
         AzuraCastEntity azuraCast = new() { Id = 1, IsOnline = isOnline, Checks = instanceChecks };
-        AzuraCastStationChecksEntity stationChecks = new() { Id = 1, FileChanges = true };
+        AzuraCastStationChecksEntity stationChecks = new() { Id = 1, FileChanges = fileChanges };
         AzuraCastStationEntity station = new() { Id = 1, StationId = 7, AzuraCast = azuraCast, Checks = stationChecks };
 
         // Entity Framework Core puts the station into the collection of its instance, as a read does.
@@ -43,10 +40,24 @@ public sealed class AzuraCheckFileChangesJobTests
         IAzuraCastFileService mockFileService = DispatchProxy.Create<IAzuraCastFileService, FakeCalls>();
         Fake(mockFileService).Answer(nameof(IAzuraCastFileService.CheckForFileChangesAsync), static _ => Task.CompletedTask);
         IJobExecutionContext<object?> stubContext = DispatchProxy.Create<IJobExecutionContext<object?>, FakeJobContext>();
+        Assert.IsType<FakeJobContext>(stubContext, exactMatch: false).Parameter = (isScheduled) ? null : azuraCast;
         AzuraCheckFileChangesJob job = new(mockFileService, stubDbActions, DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), TimeProvider.System);
 
         await job.RunAsync(stubContext, TestContext.Current.CancellationToken);
 
-        Assert.Equal(expected, Fake(mockFileService).Calls.Count);
+        return Fake(mockFileService).Calls.Count;
     }
+
+    [Theory]
+    [InlineData(true, true, 1)]
+    [InlineData(false, true, 0)]
+    [InlineData(true, false, 0)]
+    public async Task TheScheduledJobChecksOnlyAnOnlineInstanceWithTheCheckSwitchedOnAsync(bool isOnline, bool fileChanges, int expected)
+        => Assert.Equal(expected, await RunAndCountChecksAsync(isOnline, fileChanges, isScheduled: true));
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task AJobForOneInstanceChecksOnlyAStationWithTheCheckSwitchedOnAsync(bool fileChanges, int expected)
+        => Assert.Equal(expected, await RunAndCountChecksAsync(isOnline: true, fileChanges, isScheduled: false));
 }

@@ -101,10 +101,16 @@ public sealed class AzuraCastStationNamesTests
         Assert.Equal([nameof(IDiscordBotService.SendMessageAsync)], Fake(_mockBot).Calls);
     }
 
-    [Fact]
-    public async Task AnInstanceThatDoesNotAnswerIsAskedOnlyOnceAsync()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnInstanceThatDoesNotAnswerIsAskedOnlyOnceAsync(bool isTimeout)
     {
-        AnswerStations(Task.FromException<AzuraStation?>(new HttpRequestException("The connection failed.")));
+        Exception failure = (isTimeout)
+            ? new TaskCanceledException()
+            : new HttpRequestException("The connection failed.");
+
+        AnswerStations(Task.FromException<AzuraStation?>(failure));
 
         IReadOnlyDictionary<int, string> names = await ReadAsync(isOnline: true);
 
