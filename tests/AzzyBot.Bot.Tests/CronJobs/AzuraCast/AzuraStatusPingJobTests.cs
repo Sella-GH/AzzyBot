@@ -49,7 +49,7 @@ public sealed class AzuraStatusPingJobTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task TheStatusCheckPingsEveryInstanceAndAnnouncesAnOutageAsync(bool isOnline)
+    public async Task TheNormalCaseWorksAndTheStatusCheckPingsEveryInstanceAndAnnouncesAnOutageAsync(bool isOnline)
         => Assert.Equal([true], await RunAndReadAnnouncementsAsync(isOnline, serverStatus: true, whileOffline: false));
 
     [Fact]

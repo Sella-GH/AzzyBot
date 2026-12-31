@@ -27,7 +27,7 @@ public sealed class AzuraCastLookupServiceTests
         => Assert.IsType<FakeLookupDbActions>(_dbActions, exactMatch: false);
 
     [Fact]
-    public async Task AnInstanceThatIsThereIsReturnedWithItsPreferencesAndWithoutAWordAsync()
+    public async Task TheNormalCaseWorksAndAnInstanceIsReturnedWithItsPreferencesAndWithoutAWordAsync()
     {
         AzuraCastEntity stored = new();
         Database.AzuraCast = stored;

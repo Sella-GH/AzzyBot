@@ -80,7 +80,7 @@ public sealed class IServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public async Task EveryServiceAndJobOfTheBotResolvesAsync()
+    public async Task TheNormalCaseWorksAndEveryServiceAndJobOfTheBotResolvesAsync()
     {
         Type[] services =
         [

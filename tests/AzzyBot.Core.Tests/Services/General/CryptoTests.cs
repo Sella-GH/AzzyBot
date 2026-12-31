@@ -13,7 +13,7 @@ public sealed class CryptoTests
     private static readonly byte[] Key = Encoding.ASCII.GetBytes("0123456789abcdef0123456789abcdef");
 
     [Fact]
-    public void EncryptThenDecryptReturnsTheOriginalText()
+    public void TheNormalCaseWorksAndDecryptReturnsTheEncryptedText()
     {
         const string Plain = "Grüße 日本語 🎵";
 
