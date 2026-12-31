@@ -82,7 +82,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: local
-    # The commands below block networks of IPv4, so the container has no IPv6. Remove these two lines if the kernel of your server runs without IPv6.
+    # The commands of the entrypoint block networks of IPv4, so the container has no IPv6. Remove these two lines if the kernel of your server runs without IPv6.
     sysctls:
       - net.ipv6.conf.all.disable_ipv6=1
     entrypoint:

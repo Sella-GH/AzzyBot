@@ -109,4 +109,4 @@ When you lack the role, the bot names the one to contact.
 
 Discord shows the commands of `azuracast` and `config` to administrators only, and so does the help of the bot.
 To let other members use them, open the server settings, then Integrations, then AzzyBot, and allow their role for these commands.
-The bot still asks for the role in the tables above.
+The bot still asks for the role that the tables of [For admins](#for-admins) and [For the setup](#for-the-setup) name.

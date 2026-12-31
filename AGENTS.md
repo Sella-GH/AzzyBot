@@ -2,7 +2,7 @@
 
 AzzyBot is a public Discord bot that manages [AzuraCast](https://github.com/AzuraCast/AzuraCast) stations and plays music in voice channels.
 It is written in C# on .NET 11 with DSharpPlus, Lavalink4NET and Entity Framework Core on PostgreSQL, and released as container images.
-The bot is in `src/`, its scripts and their tests are in `scripts/` and `tests/`, and [the repository map](docs/000-handbook/005-repository-map.md) says where the rest lies.
+The bot is in [src/](src), its scripts and their tests are in [scripts/](scripts) and [tests/](tests), and [the repository map](docs/000-handbook/005-repository-map.md) says where the rest lies.
 
 ## Source of truth
 
@@ -21,7 +21,7 @@ Run every command from the root of the repository.
 - Build one configuration: `dotnet build AzzyBot.slnx -c Debug`
 - [Test](docs/200-development/015-build-and-test.md#test) the bot and the analysers, after a build of the same configuration: `dotnet test --solution AzzyBot.slnx -c Debug`
 - Test the scripts: `pwsh scripts/Invoke-ScriptTest.ps1`
-- Run: `dotnet run` inside `src/AzzyBot.Bot`, after [the setup](docs/200-development/005-setup.md)
+- Run: `dotnet run` inside [src/AzzyBot.Bot](src/AzzyBot.Bot), after [the setup](docs/200-development/005-setup.md)
 - Check the documents: `pwsh scripts/Test-Documentation.ps1`, with `-WriteIndex` to generate the index ([rules](docs/000-handbook/030-documentation.md)).
 
 ## Hard rules
@@ -31,7 +31,7 @@ Run every command from the root of the repository.
 - `StopAsync` of the Discord host never disconnects the client, because disposing it does ([start and stop](docs/000-handbook/145-code-rules-of-azzybot.md#start-and-stop)).
 - A new command group is registered by hand, and a new or renamed command goes into every list that names commands ([commands](docs/000-handbook/145-code-rules-of-azzybot.md#commands)).
 - The names of the settings and entity classes stay, because settings files of users and the database depend on them ([names](docs/000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on)).
-- `legal/`, `LICENSE` and the issue forms keep their names, because released bots link them ([names](docs/000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on)).
+- [legal/](legal), [LICENSE](LICENSE) and the issue forms keep their names, because released bots link them ([names](docs/000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on)).
 - A type that is written as or read from JSON is listed in the source generator, and AzuraCast addresses and keys are stored encrypted ([data](docs/000-handbook/145-code-rules-of-azzybot.md#data)).
 - A branch named `dev/...` publishes images, so other work gets another name ([branches](docs/000-handbook/145-code-rules-of-azzybot.md#branches)).
 - No secret, key, host name or personal data in code, tests, logs or documents ([security](docs/000-handbook/080-security.md#secrets-and-identifiers)).
@@ -47,7 +47,7 @@ No check enforces these, so every reviewer reports a breach ([code review](docs/
 - No code rebuilds what the framework, a package in use or this repository already offers ([framework first](docs/000-handbook/010-working-rules.md#framework-first)).
 - A test finds a mistake that no other test finds ([only the tests that are needed](docs/000-handbook/070-code-layout.md#only-the-tests-that-are-needed)).
 - A change keeps the settings files and the stored data of users working ([names](docs/000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on)).
-- A change that a user notices has a line in `CHANGELOG.md` ([projects and files](docs/000-handbook/145-code-rules-of-azzybot.md#projects-and-files)).
+- A change that a user notices has a line in [CHANGELOG.md](CHANGELOG.md) ([projects and files](docs/000-handbook/145-code-rules-of-azzybot.md#projects-and-files)).
 
 ## Documentation map
 

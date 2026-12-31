@@ -63,7 +63,7 @@ To run the bot itself, follow [the setup of a development machine](docs/200-deve
    - Write British English without em dashes, also in comments ([writing style](docs/000-handbook/050-writing-style.md)).
    - Put no key, password or real host name into code, tests, logs or documents ([security](docs/000-handbook/080-security.md#secrets-and-identifiers)).
    - A new or renamed command goes into every list that names commands ([commands](docs/000-handbook/145-code-rules-of-azzybot.md#commands)).
-   - A change that a user notices gets a line in `CHANGELOG.md` ([projects and files](docs/000-handbook/145-code-rules-of-azzybot.md#projects-and-files)).
+   - A change that a user notices gets a line in [CHANGELOG.md](CHANGELOG.md) ([projects and files](docs/000-handbook/145-code-rules-of-azzybot.md#projects-and-files)).
 
 3. Prove your change.
    Add or change the [tests](docs/200-development/015-build-and-test.md#test) of the code or the script that you change.

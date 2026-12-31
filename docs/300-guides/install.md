@@ -37,7 +37,7 @@ echo "CURRENT_UID=$(id -u):$(id -g)" > .env
 ```
 
 The last line lets the bot run as your user, so that it can write into its folders.
-Run every later command in this folder, which holds `docker-compose.yml`.
+Run every later command in this folder, which holds [`docker-compose.yml`](settings.md#change-the-compose-file).
 
 ## Fill in the settings
 

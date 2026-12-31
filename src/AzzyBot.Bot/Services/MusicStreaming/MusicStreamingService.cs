@@ -394,7 +394,7 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
         {
             try
             {
-                // The user gets the answer below, so the operator needs no report of what a user tries.
+                // This method answers the user, so the operator needs no report of what a user tries.
                 await _privateHostGuard.ResolveAsync(link.IdnHost, reportsRefusal: false, cancellationToken);
 
                 return link.AbsoluteUri;

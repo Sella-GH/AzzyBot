@@ -19,7 +19,7 @@ docker compose logs -f AzzyBot
 ```
 
 When a value is wrong, the log names it and the bot stops.
-Your file lists only the settings that most people need, and you can add every other one from the tables below to its section.
+Your file lists only the settings that most people need, and you can add every other one from the tables under [All settings](#all-settings) to its section.
 The settings of a Discord server are [commands](set-up-your-server.md).
 
 ## All settings
@@ -48,7 +48,7 @@ These settings are in the section `DatabaseSettings`.
 | `Host` | `AzzyBot-Db` | The host of the database |
 | `Port` | `5432` | The port of the database |
 | `User` | `azzybot` | The user of the database |
-| `Password` | as in `docker-compose.yml` | The password of the database, the same as `POSTGRES_PASSWORD` there |
+| `Password` | as in [`docker-compose.yml`](#change-the-compose-file) | The password of the database, the same as `POSTGRES_PASSWORD` there |
 | `DatabaseName` | `azzybot` | The name of the database |
 | `DatabaseVersion` | empty | The version of your PostgreSQL, such as `"17.0"`, so that the bot writes its queries for it |
 | `UseSsl` | `false` | Whether the connection to the database is encrypted |

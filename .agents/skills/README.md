@@ -1,7 +1,7 @@
 # Agent skills
 
 The skills of this repository for coding agents, one folder for each with its `SKILL.md`.
-Claude Code finds each one through a file of the same name in `.claude/skills/`, which only points here.
+Claude Code finds each one through a file of the same name in [.claude/skills/](../../.claude/skills), which only points here.
 A new skill adds its line to this list ([skills](../../docs/000-handbook/030-documentation.md#skills)).
 
 | Skill | What it does |
