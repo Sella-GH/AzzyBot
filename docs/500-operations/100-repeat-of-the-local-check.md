@@ -52,7 +52,7 @@ The parts `docs`, `pester` and `linux` run [folders of tests](090-choice-of-the-
   When a step cannot say which folder failed, all of its folders run again.
 - A folder that passed on this system has not passed on Linux, so the two results are separate.
   After a skip of *Script tests on Linux*, its folders are still open and run with the next run.
-- A folder whose tests read the repository runs again after every change of `scripts/` or `tests/scripts/`, because [the test graph](090-choice-of-the-script-tests.md#the-test-graph) does not know what they depend on.
+- A folder whose tests read the repository runs again after every change of [scripts/](../../scripts/) or [tests/scripts/](../../tests/scripts/), because [the test graph](090-choice-of-the-script-tests.md#the-test-graph) does not know what they depend on.
 - A folder that only a changed document asks for runs again on this system alone.
 - With a test file directly in `tests/scripts/`, the folders of a run that takes all of them are not told apart, and all of them run again.
 
@@ -66,7 +66,7 @@ Nothing is kept in these cases, and the run says which one it is:
 | The branch has no results, or the file cannot be read | Nobody knows what passed |
 | Another `-Base` | The change is another one |
 | A changed path without a rule | Nobody has said yet what reads it |
-| A change of `scripts/LocalCheck*`, `scripts/Invoke-LocalCheck.ps1` or a module that it uses, `scripts/Invoke-ScriptTest.ps1` or `scripts/tool-pins*.json` | The check itself or its tools can change every result |
+| A change of `scripts/LocalCheck*`, [scripts/Invoke-LocalCheck.ps1](../../scripts/Invoke-LocalCheck.ps1) or a module that it uses, [scripts/Invoke-ScriptTest.ps1](../../scripts/Invoke-ScriptTest.ps1) or `scripts/tool-pins*.json` | The check itself or its tools can change every result |
 | Another version of PowerShell, the system or a program that [LocalCheckResult.psm1](../../scripts/LocalCheckResult.psm1) asks for its version | A step may give another result |
 | Uncommitted changes | No comparison of commits shows them |
 | A detached `HEAD` | The results belong to a branch |

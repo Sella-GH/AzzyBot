@@ -49,6 +49,18 @@ The others bind every project.
    The banned-symbol list for Native AOT holds it.
    Tests may use it.
 3. **Trimming and AOT warnings are errors** (IL2xxx, IL3xxx), so the plain build fails and not only the publish.
+   The Native AOT compiler takes over the list of errors, so a warning inside a package stops the publish too.
+   When the program never runs that code, a target lets this one code stay a warning for the compiler alone, and its comment names the package, the place and the date.
+   As a property of the project the setting would also let such a warning in our own code pass:
+
+   ```xml
+   <Target Name="KeepPackageTrimWarning" BeforeTargets="ComputeIlcCompileInputs">
+     <PropertyGroup>
+       <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2070</WarningsNotAsErrors>
+     </PropertyGroup>
+   </Target>
+   ```
+
 4. **`PublishAot`, `PublishTrimmed` and `PublishSingleFile` are set in a project or props file, never only on the command line of a publish,** because [the build otherwise analyses nothing](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/) and runs with features that the published program lacks.
 5. **A library that such an application references sets `IsAotCompatible`,** because its warnings otherwise appear only in the publish of the application, and the list of banned symbols for Native AOT does not apply to it.
 6. **A new package, a new package version and a change of the serialisation come with a publish that shows no new warning,** because some warnings appear only there.
@@ -56,7 +68,7 @@ The others bind every project.
 7. **A regular expression is a `[GeneratedRegex]` partial member with a timeout** (MA0110, MA0009).
    Only a pattern that is built at run time cannot be generated, and it has a timeout too.
    The generated code needs no start-up work, and a pattern without a timeout can hang on hostile input.
-   MA0009 reports only a pattern that it cannot prove to run in linear time (since Meziantou.Analyzer 3.0.361), so the review looks for the timeout of the others.
+   MA0009 reports only a pattern that it cannot prove to run in linear time, so the review looks for the timeout of the others.
 8. **Format invariant data with the invariant culture:** `string.Create(CultureInfo.InvariantCulture, $"...")` when the text holds a number, a date or a time.
    Invariant data is what a program reads again, such as a stored value, an address, a hash or a file name, and its text otherwise changes with the culture of the machine.
    A text that a user reads follows the region of the user, `CultureInfo.CurrentCulture`, and not the language of the interface.
@@ -65,6 +77,7 @@ The others bind every project.
 
 ## Analysers and warnings
 
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 1. **The analysers run in every build,** with `AnalysisLevel` `latest-all` and `EnforceCodeStyleInBuild`: the analysers of the .NET SDK, Roslynator, Meziantou, Sonar, the banned-symbol analyser and, where the project has them, those in `src/CodeRules.Analyzers`.
    A rule that only the editor reports is seen by one person.
 2. **A build ends with 0 warnings, in every configuration,** because a new warning is invisible among old ones.
@@ -90,6 +103,7 @@ The others bind every project.
 6. **Nullable annotations are correct, and nullable warnings are errors,** because a wrong annotation is a bug that somebody meets as a `NullReferenceException`.
    Do not silence one with `!` where a check or another type states the truth.
 7. **The banned-symbol list holds what the code must not use,** one symbol for each line with the reason after it (RS0030), so the reader of the finding learns what to use instead.
+   <!-- conventions-check: allow link-first-mention - The file can be missing -->
    `BannedSymbols.txt` binds every project except tests, and `BannedSymbols.Aot.txt` only one that is compatible with Native AOT, because LINQ and a lookup by reflection do no harm elsewhere.
    The build stops when the package with the analyser of the lists is missing, because they do nothing without it.
 8. **The audit of the packages covers all of them, the indirect ones included** (`NuGetAuditMode` `all`), and its warnings are errors ([dependencies](080-security.md#dependencies)).

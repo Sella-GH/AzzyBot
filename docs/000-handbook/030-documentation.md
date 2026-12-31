@@ -25,7 +25,7 @@ They exist so that a fact has one obvious home, a reader can decide from a few l
 3. **One type per document.**
    A document that starts to need a second type is split and the parts are linked ([document types](#document-types)), because a reader who looks something up does not want to read a story.
 4. **Entry points are routers.**
-   [AGENTS.md](../../AGENTS.md) and [README.md](../../README.md) are short and point into `docs/`, and they repeat no detail kept elsewhere.
+   [AGENTS.md](../../AGENTS.md) and [README.md](../../README.md) are short and point into [docs/](../), and they repeat no detail kept elsewhere.
 5. **Mark what is not true yet.**
    A plan or a feature in progress is a document with `status: draft`, or a section that opens with `Not in force yet (<what makes it true>)`.
    A reader otherwise takes it for current behaviour.
@@ -61,7 +61,7 @@ Only `docs/site/`, the pages and settings of a published site, has no number, an
    A rule or an exception of the project goes into a page of its own, so a reader sees at once what is particular here.
 3. **A page in `300-guides/`, `800-plans/` or `900-templates/` needs no number,** because nobody reads these pages in order.
    A guide that is published on a site has none: it is `300-guides/<name>.md`, and the menu of the site sets the order, because a released package links its address and cannot be edited afterwards.
-4. **File names are lower case with hyphens,** except the fixed names that tools expect: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md` and `SKILL.md`.
+4. **File names are lower case with hyphens,** except the fixed names that tools expect: `README.md`, `AGENTS.md`, [CLAUDE.md](../../CLAUDE.md), `CHANGELOG.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md` and `SKILL.md`.
 5. **`100-architecture/` begins with an overview, `005-overview.md`, and then has one page for each subsystem,** so a new reader finds the start at once.
    The subject of the first page counts, so one that gives the overview under another name keeps it.
 6. **A plan is deleted when it is done.**
@@ -72,7 +72,7 @@ Only `docs/site/`, the pages and settings of a published site, has no number, an
 | File | Public repository | Private repository |
 |---|---|---|
 | `README.md`, `AGENTS.md` and `CLAUDE.md` | yes | yes |
-| On GitHub, `.github/copilot-instructions.md` and the pull request template | yes | yes |
+| On GitHub, `.github/copilot-instructions.md` and the pull request template | yes | yes <!-- conventions-check: allow link-first-mention - The file can be missing --> |
 | `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTORS.md` where people are credited and, on GitHub, the issue forms | yes | no, because nobody outside can use them |
 | `CHANGELOG.md` | with the first release | with the first release |
 | `LICENSE` | the owner chooses | the owner chooses |
@@ -104,7 +104,7 @@ Start a new document from the template of its type in [docs/900-templates/](../9
 ## Front matter
 
 Every Markdown file under `docs/` starts with YAML front matter, and so does one in a [further folder of documents](../500-operations/160-documentation-check.md#further-folders-of-documents).
-The files in the root and under `.github/` carry none, because the tools that read them expect plain Markdown.
+The files in the root and under [.github/](../../.github/) carry none, because the tools that read them expect plain Markdown.
 
 ```yaml
 ---
@@ -121,7 +121,7 @@ status: current
 | Key | Required | Value |
 |---|---|---|
 | `title` | yes | The name of the document, the same as its `#` heading |
-| `type` | yes | One of the types above |
+| `type` | yes | One of the [document types](#document-types) |
 | `summary` | yes | One sentence of at most 200 characters that lets a reader decide whether to open the file |
 | `audience` | yes | `[agent]`, `[human]` or `[agent, human]` |
 | `covers` | no | Paths or globs, relative to the root, of the files whose change makes the document stale |
@@ -210,7 +210,7 @@ A document of the type `history` has no size limit, because it stays as it was w
 2. **A hard rule is one line with a link to the page that owns it.**
    The reason and the detail stay on the page, so the rule is never stated twice.
    Which rules qualify is a [working rule](010-working-rules.md#scope-and-decisions), and a thirteenth means that one of the twelve moves into its page or becomes a check.
-3. **The skills are listed in `.agents/skills/README.md`, and `AGENTS.md` links only that index,** so a new skill does not make `AGENTS.md` longer.
+3. **The skills are listed in [.agents/skills/README.md](../../.agents/skills/README.md), and `AGENTS.md` links only that index,** so a new skill does not make `AGENTS.md` longer.
 4. **`README.md` is for people:** what the project is, how to start in a few commands, and links into `docs/`.
    In a project that makes releases, it also links the page that says how one is made, because that page is needed rarely and nobody remembers where it is.
 5. **`CLAUDE.md` holds the line `@AGENTS.md` and no guidance of its own,** because that line loads the guide into the session and a link loads nothing.

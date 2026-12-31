@@ -4,7 +4,7 @@ type: reference
 summary: What the Git hooks pre-commit and commit-msg and the hook of a coding agent refuse, what a computer needs for them, how they are switched on, and where the checks of a project go.
 audience: [agent, human]
 covers: [.githooks/pre-commit, .githooks/commit-msg, .claude/hooks/refuse-check-bypass.sh, scripts/Test-CommitMessage.ps1, scripts/CommitMessageCheck.psm1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -48,7 +48,7 @@ The `Path` of the user is not enough, because Windows reads it after the one of 
 
 [.githooks/pre-commit](../../.githooks/pre-commit) runs the [conventions check](010-text-checks.md#the-conventions-check) over the staged lines, and the [documentation check](160-documentation-check.md) when a Markdown file is staged.
 It refuses the commit while one of them has findings.
-A file that `.gitignore` covers and that somebody adds with `git add --force` is staged like every other one, so both checks read it too.
+A file that [.gitignore](../../.gitignore) covers and that somebody adds with `git add --force` is staged like every other one, so both checks read it too.
 A merge, a cherry-pick and a revert are not checked, because their lines were checked before.
 
 ## The commit-msg hook
@@ -80,14 +80,15 @@ Each is a [Bash script](../000-handbook/330-shell.md) that runs last and refuses
 It reads each shell command that the agent wants to run and refuses these forms:
 
 - `--no-verify` of `git commit`, `merge`, `push`, `rebase`, `am`, `pull`, `cherry-pick` and `revert`, and `-n` of `git commit` and `git am`
-- `git config` that removes `core.hooksPath` or points it to another folder than `.githooks`
+- `git config` that removes `core.hooksPath` or points it to another folder than [.githooks](../../.githooks/)
 - `git -c core.hooksPath=<value>` and the same setting through the environment variables `GIT_CONFIG*`
 
-It also reads the command inside `bash -c`, `pwsh -Command` and `eval`, and the one after a program such as `env`, `nice`, `sudo`, `timeout` or `xargs`.
+It also reads the command inside `bash -c`, `pwsh -Command` and `eval`, the one in a command substitution such as `$(...)`, and the one after a program such as `env`, `nice`, `sudo`, `timeout` or `xargs`.
 The value of an option such as `-m`, comments and here-documents do not count, so a commit message can name the options.
 An option in quotes counts like one without them, because Git gets the same word.
 The hook stops a shortcut and no attack, because it does not see a command that a script or a variable builds, or one that another program starts, such as `find -exec`.
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 It runs in [Claude Code](https://code.claude.com/docs/en/hooks) after the project has registered it in `.claude/settings.json`:
 
 ```json

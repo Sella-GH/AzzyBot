@@ -17,7 +17,7 @@ status: current
 
 | File | Content |
 |---|---|
-| `.config/dotnet-tools.json` | The pinned version of DocFX |
+| `.config/dotnet-tools.json` | The pinned version of DocFX <!-- conventions-check: allow link-first-mention - The file can be missing --> |
 | `docs/site/docfx.json` | The [settings](#the-settings) |
 | `docs/site/toc.yml` | The menu, with every guide in the order of reading |
 | `docs/site/index.md` | The home page. The one of a library includes the readme of its package |
@@ -64,7 +64,7 @@ They run in this order, and only a library has the second one.
 
 ### The project module for the site
 
-Add this to `scripts/LocalCheckProject.psm1`:
+Add this to [scripts/LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1):
 
 ```powershell
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckDocfx.psm1')
@@ -111,7 +111,7 @@ It also has a second rule for the guides, with the part that runs the .NET tests
 
 ## The workflow
 
-`.github/workflows/site.yml` runs the part `site` of the local check, so a site that the check refuses is never published.
+[.github/workflows/site.yml](../../.github/workflows/site.yml) runs the part `site` of the local check, so a site that the check refuses is never published.
 Then it publishes `docs/site/_site/` to GitHub Pages in the environment `github-pages`.
 It starts by hand or from another workflow, and who calls it depends on the project:
 
@@ -144,6 +144,6 @@ A library compiles the C# blocks of its guides and of its readme, and the page *
 
 | Files | Job |
 |---|---|
-| `tests/CodeRules.GuideBlocks/` | Finds the blocks of a Markdown file and compiles each one. It knows nothing of the library |
-| `tests/CodeRules.GuideBlocks.Tests/` | The tests of that code |
+| `tests/CodeRules.GuideBlocks/` | Finds the blocks of a Markdown file and compiles each one. It knows nothing of the library <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
+| `tests/CodeRules.GuideBlocks.Tests/` | The tests of that code <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
 | `tests/Documentation.Tests/` | Belongs to the project: the files to read, the frameworks with the ids of their tabs, and the placeholders |

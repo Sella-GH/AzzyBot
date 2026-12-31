@@ -21,7 +21,7 @@ These rules apply to code, tests, logs, documents, commit messages, issues and p
    Between the functions of a PowerShell script it may be a text, and a user name with its password is a `[pscredential]`.
    How the build of an image gets one is on the page *Containers*, in a project with a Dockerfile.
 3. **Settings of one machine are never committed:** user settings, files with credentials, build output, local databases and logs.
-   The project lists them in its `.gitignore`, so that none is staged by accident.
+   The project lists them in its [.gitignore](../../.gitignore), so that none is staged by accident.
 4. **Test data is anonymised.**
    A recorded answer keeps no real host, name, address or key, and a test of the project must fail when a committed file holds one, because a person overlooks one value in a long file.
 5. **A secret scan reads the whole history, not only the diff,** because a secret in an earlier commit is just as public.
@@ -114,6 +114,10 @@ These rules apply to code, tests, logs, documents, commit messages, issues and p
    One that does not come from GitHub itself also needs the owner's yes before the installation.
    Remove one that was only tried, and look first whether `gh` has the command itself by now.
    The page [Commits and pull requests](040-commits-and-prs.md#reports) names the one that a report needs.
+5. **An extension of `gh` gets a new version only after a look at what changed since the installed one,** because the new code runs with the same sign-in.
+   Remove it with `gh extension remove <extension>`, install the new version with `--pin` as before, and change the version in the page that names it.
+   Never use `gh extension upgrade --force`, because it takes the newest version in spite of the pin, and so one that nobody has read.
+   Without `--force`, `gh` refuses to upgrade a pinned extension.
 
 ## Telemetry
 

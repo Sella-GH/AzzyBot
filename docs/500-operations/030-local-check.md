@@ -85,18 +85,18 @@ With `auto` each path that differs between the merge base with [the base](#the-b
 
 | Path | Parts | Reason |
 |---|---|---|
-| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1` except `scripts/LocalCheckProject.psm1`, `.gitattributes` | All, with every test folder | They can change the result of any step and any test |
-| `scripts/LocalCheckProject.psm1`, `.gitignore` | All, with the test folders of [the test graph](090-choice-of-the-script-tests.md#the-test-graph) | They can change the result of any step, but only the tests that use the module or read the repository |
+| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1` except `scripts/LocalCheckProject.psm1`, [.gitattributes](../../.gitattributes) | All, with every test folder | They can change the result of any step and any test |
+| `scripts/LocalCheckProject.psm1`, [.gitignore](../../.gitignore) | All, with the test folders of [the test graph](090-choice-of-the-script-tests.md#the-test-graph) | They can change the result of any step, but only the tests that use the module or read the repository |
 | `*.ps1`, `*.psm1`, `*.psd1` | `powershell` | PSScriptAnalyzer reads them |
 | `*.sh`, `.githooks/*` | `shell` | ShellCheck and shfmt read them |
-| `scripts/Test-Shell.ps1`, `scripts/ShellScriptRule.psm1` | `shell` | The step Shell form runs them |
+| [scripts/Test-Shell.ps1](../../scripts/Test-Shell.ps1), [scripts/ShellScriptRule.psm1](../../scripts/ShellScriptRule.psm1) | `shell` | The step Shell form runs them |
 | `Dockerfile` and `*.Dockerfile` in any folder, `.dockerignore`, `*.dockerignore` | `dockerfiles` | Docker reads them |
-| `scripts/*`, `tests/scripts/*`, `PSScriptAnalyzerSettings.psd1` | `docs` or `pester`, for the folders of [the test graph](#the-test-graph) | Only a test that names the file reads it |
+| `scripts/*`, `tests/scripts/*`, [PSScriptAnalyzerSettings.psd1](../../PSScriptAnalyzerSettings.psd1) | `docs` or `pester`, for the folders of [the test graph](#the-test-graph) | Only a test that names the file reads it |
 | `.githooks/*`, `.claude/hooks/*`, `tests/githooks/*`, and a script that a hook depends on | `hooks` | The hook runs it |
 | [scripts/tool-pins.json](../../scripts/tool-pins.json), `scripts/tool-pins-*.json` | `workflows`, `powershell`, `shell`, with every test folder | They name the versions of the tools |
-| `.github/workflows/*`, `.github/actions/*`, `.github/actionlint.*`, `.github/dependabot.yml`, `.github/zizmor.yml` | `workflows` | The steps of the part read them |
-| Other files of `.github/`, `docs/*`, `*.md`, `.gitleaks.toml`, `.gitleaksignore`, `.vscode/*`, `.devcontainer/*`, `.claude/*`, `.agents/*` | None | Only steps that always run read them, or a step whose part waits for its name |
-| A path that a rule of the project matches | Those of that rule | It adds to the rules above |
+| `.github/workflows/*`, `.github/actions/*`, `.github/actionlint.*`, `.github/dependabot.yml`, [.github/zizmor.yml](../../.github/zizmor.yml) | `workflows` | The steps of the part read them <!-- conventions-check: allow link-first-mention - The file can be missing --> |
+| Other files of [.github/](../../.github/), `docs/*`, `*.md`, `.gitleaks.toml`, `.gitleaksignore`, `.vscode/*`, `.devcontainer/*`, `.claude/*`, `.agents/*` | None | Only steps that always run read them, or a step whose part waits for its name |
+| A path that a rule of the project matches | Those of that rule | It adds to the other rules of this table |
 | A path without a rule | All, with every test folder | Nobody has said yet what reads it |
 
 Every set of test folders that the change needs brings the part `linux` too, so a run without it does not cover the change.
@@ -107,7 +107,7 @@ A pattern is matched with `-like`, which ignores the case and lets `*` span a `/
 
 ### The test graph
 
-The steps Pester and Documentation check tests run only the folders of `tests/scripts/` that the change can reach.
+The steps Pester and Documentation check tests run only the folders of [tests/scripts/](../../tests/scripts/) that the change can reach.
 [The choice of the script tests](090-choice-of-the-script-tests.md) says how the local check finds them and how they run.
 
 ## The general steps
@@ -127,7 +127,7 @@ The steps Pester and Documentation check tests run only the folders of `tests/sc
 | Conventions check | A changed line breaks a rule of the [conventions check](010-text-checks.md#the-conventions-check) |
 | British spelling | A changed file holds an American word that the [spelling check](010-text-checks.md#the-spelling-check) reports |
 | PSScriptAnalyzer | The [check of the PowerShell scripts](020-powershell-check.md) finds something in a changed script, or in any when it cannot tell what changed |
-| ShellCheck | [ShellCheck](https://www.shellcheck.net/) finds something in a `*.sh` file or a file of `.githooks/`, with [all its optional checks](../000-handbook/330-shell.md#shellcheck). Settings of the machine do not count |
+| ShellCheck | [ShellCheck](https://www.shellcheck.net/) finds something in a `*.sh` file or a file of [.githooks/](../../.githooks/), with [all its optional checks](../000-handbook/330-shell.md#shellcheck). Settings of the machine do not count |
 | Shell form | [shfmt](https://github.com/mvdan/sh) would format one of those files differently, or `scripts/Test-Shell.ps1` finds an `echo` or [a line that is too long](../000-handbook/330-shell.md#form). `scripts/Test-Shell.ps1 -Fix` corrects the form. The step leaves out the files of `shell.exclude` in the [configuration](010-text-checks.md#the-configuration) |
 | Executable bits | One of those files is not executable in the index of Git, so it would not start on Linux, or a file whose name ends with `-common.sh` is, although other scripts only source it |
 | Dockerfile check | [`docker build --check`](https://docs.docker.com/build/checks/) reports a warning or an error for a tracked `Dockerfile` or `<name>.Dockerfile`. It builds nothing, and the root of the repository is its context. It asks the registry for the syntax and the base images that the file names, so it needs Docker and a network. Without a Dockerfile it passes |

@@ -4,7 +4,7 @@ type: reference
 summary: The rules, parameters and exit codes of the conventions and spelling checks and of the pull request text, and the configuration of a project.
 audience: [agent, human]
 covers: [scripts/DocsCoverageCheck.psm1, scripts/Test-Conventions.ps1, scripts/Convention*.psm1, scripts/*Rule.psm1, scripts/JavaScriptLexeme.psm1, scripts/LanguageFile.psm1, scripts/SiteLabel.psm1, scripts/SiteMarkup.psm1, scripts/SiteScript.psm1, scripts/SiteText.psm1, scripts/CommentText.psm1, scripts/CSharpCodeView.psm1, scripts/CheckConfiguration.psm1, scripts/PathGlob.psm1, scripts/Test-BritishSpelling.ps1, scripts/BritishSpelling*.psm1, scripts/british-spelling.json, scripts/PullRequestCheck.psm1, scripts/AttributionCheck.psm1, scripts/FrameworkFirstCheck.psm1, scripts/TitleLengthCheck.psm1, scripts/Test-Attribution.ps1, scripts/Test-FrameworkFirst.ps1, scripts/Test-TitleLength.ps1, scripts/Test-DocumentationCoverage.ps1]
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -26,10 +26,10 @@ The scripts of these checks and their tests hold nothing particular to the proje
 That stands in its [configuration](#the-configuration).
 
 The tests are in [tests/scripts/](../../tests/scripts/), one folder for each script or module, and [the hooks](050-hooks.md) have tests of their own.
-They need [Pester](https://pester.dev/) 6:
+[scripts/Invoke-ScriptTest.ps1](../../scripts/Invoke-ScriptTest.ps1) installs the pinned [Pester](https://pester.dev/) and runs each test file in a process of its own, because the files disturb each other in one process:
 
 ```bash
-pwsh -NoProfile -NonInteractive -Command "Invoke-Pester tests/scripts"
+pwsh scripts/Invoke-ScriptTest.ps1
 bash tests/githooks/test.sh
 ```
 
@@ -49,8 +49,9 @@ Older lines are left alone, so a repository can switch the check on before it ha
 | Rule | Finds | In |
 |---|---|---|
 | `plan-rationale` | A comment that names a step of a plan as its reason | The files in the list at the top of [CommentText.psm1](../../scripts/CommentText.psm1): code, scripts, styles, the files of a build and the settings files of Git and the editors |
-| `user-text-semicolon` | A semicolon in a text that a person reads: the message of an exception, of a log method or of an analyser, the [messages of a script or a hook](#the-messages-that-the-semicolon-rule-reads), a text of an [English language file](#the-language-files-that-the-semicolon-rule-reads), and the [unreleased section](#the-unreleased-section-of-the-changelog) of the changelog outside code blocks, code spans and entities | The code that [UserTextSemicolonRule.psm1](../../scripts/UserTextSemicolonRule.psm1) reads, scripts, `.githooks/`, the English `.resw`, `.resx` and `.json` files with texts, `CHANGELOG.md` |
+| `user-text-semicolon` | A semicolon in a text that a person reads: the message of an exception, of a log method or of an analyser, the [messages of a script or a hook](#the-messages-that-the-semicolon-rule-reads), a text of an [English language file](#the-language-files-that-the-semicolon-rule-reads), and the [unreleased section](#the-unreleased-section-of-the-changelog) of the changelog outside code blocks, code spans and entities | The code that [UserTextSemicolonRule.psm1](../../scripts/UserTextSemicolonRule.psm1) reads, scripts, [.githooks/](../../.githooks/), the English `.resw`, `.resx` and `.json` files with texts, `CHANGELOG.md` |
 | `comment-semicolon` | A semicolon in a comment and code that is commented out, except inside backticks, entities, code tags and examples. The reason in the attribute of a suppression, in a `.cs` file and a PowerShell script, counts as a comment | The files that `plan-rationale` reads |
+| `editorconfig-override` | A section `[*]` that follows the shared settings and changes the line endings or the indent of shell scripts, hooks, Dockerfiles and files of the command prompt, unless a later section with their pattern, such as `[*.sh]`, sets the value again | [.editorconfig](../../.editorconfig) |
 | `editorconfig-reason` | A diagnostic or a category of diagnostics with the severity `none` without a comment that gives the reason, and a reason that calls the rule doubled without naming the rule that stays on | `.editorconfig` |
 | `dash` | An em dash or an en dash, except in licence texts and in the Russian, Ukrainian and Chinese [message files](#the-message-files-that-may-hold-dashes) | Every text file except Markdown, which the documentation check covers |
 | `waiver-reason` | A waiver without a reason or for an unknown rule | Every text file |
@@ -184,7 +185,7 @@ An identifier keeps its spelling, so these are left out too:
 A string of code can hold a name that another program reads: `"Authorization"` is a header of HTTP, `"center"` is a tag of HTML, and others name a folder or a key, alone or in a longer text such as an expected log line.
 With another spelling the request, the page or the path fails, and no compiler reports it.
 The check cannot tell such a name from a text for people, so its finding warns for every string of code in place of a plain suggestion.
-Such a name keeps its spelling and gets one of the exceptions below, with its reason.
+Such a name keeps its spelling and gets one of [the exceptions](#exceptions-of-the-spelling-check), with its reason.
 
 ### Exceptions of the spelling check
 
@@ -209,6 +210,7 @@ Only a repository on GitHub has `Test-FrameworkFirst.ps1` and `Test-TitleLength.
 | `Test-TitleLength.ps1` | A title that is longer than 72 characters once GitHub has added the number |
 | `Test-DocumentationCoverage.ps1` | A change of a file in the `covers` of a document without a review of that document, and a changed document with its old `last_reviewed`, also when it was renamed as well. Of the two lines of the [documentation standard](../000-handbook/030-documentation.md#after-every-change), `Documentation: none needed - <reason>` waives every finding and `Documentation: not reviewed - <reason>` only the old date of a changed document. A colon or a dash in the place of the hyphen counts too. `--pending` only prints the findings while there is no text yet |
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 Where the gate is GitHub Actions, the workflow `.github/workflows/pull-request-text.yml` runs all four for each pull request and again after an edit of its title or text.
 
 The rules behind them are in the page on [commits and pull requests](../000-handbook/040-commits-and-prs.md), the [working rules](../000-handbook/010-working-rules.md) and the [documentation standard](../000-handbook/030-documentation.md#after-every-change).
@@ -230,6 +232,7 @@ The project can exempt further bots from single checks with `pullRequest.exempt`
 
 ## The configuration
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 `scripts/checks.json` belongs to the project and holds what is particular to it.
 The file and every key may be missing, a key that starts with `$` is a comment, and an unknown key is an error.
 A list of files holds globs relative to the root, in which `*` stays inside a folder, `**` crosses folders and `?` stands for one character.
@@ -238,14 +241,14 @@ A list of files holds globs relative to the root, in which `*` stays inside a fo
 |---|---|---|
 | `documentation.exclude` | The Markdown files that the documentation check skips | None |
 | `documentation.unnumbered` | The documents that need no number, such as the pages of a published site | None |
-| `documentation.folders` | The [further folders of documents](160-documentation-check.md#further-folders-of-documents) beside `docs/`, each as a path without a wildcard | None |
+| `documentation.folders` | The [further folders of documents](160-documentation-check.md#further-folders-of-documents) beside [docs/](../), each as a path without a wildcard | None |
 | `documentation.neighbours` | The repositories, each as `<owner>/<name>`, whose links the documentation check [follows on request](160-documentation-check.md#the-links-into-neighbouring-repositories) | None |
 | `documentation.commit` | `true` when [a commit](050-hooks.md#the-commit-msg-hook) has to hold the documents that cover its files | `false` |
 | `conventions.rules` | The optional rules that are on | None |
 | `conventions.exempt` | An object from a rule, or `*` for every rule, to the files that it skips | None |
 | `conventions.diagnostics` | The sources of analysers, whose diagnostics are texts for people | None |
 | `conventions.names` | The names that keep their capitals in a label, such as those of products and keys. Each one is spelled as the label spells it, and one of several words counts only as a whole | None |
-| `frameworkFirst.code` | The paths that count as code | `src/`, `tests/`, `tools/`, `samples/`, `scripts/` and the `Directory.*` files of a build |
+| `frameworkFirst.code` | The paths that count as code | `src/`, [tests/](../../tests/), `tools/`, `samples/`, [scripts/](../../scripts/) and the `Directory.*` files of a build <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
 | `pullRequest.exempt` | An object from a check of the pull request text, or `*` for every one, to the logins of the bots that it skips besides `dependabot[bot]`. The checks are `attribution-check`, `documentation-coverage-check`, `framework-first-check` and `title-length-check`. A login has to end in `[bot]`, which GitHub gives to no person | None |
 | `shell.exclude` | The shell scripts that another tool writes, such as the hooks of Git LFS. The step [Shell form](030-local-check.md#the-general-steps) skips them | None |
 | `spelling.exclude` | The files that the [spelling check](#the-spelling-check) skips | None |

@@ -91,6 +91,8 @@ Rules about a published image do not bind the image of a development container, 
    Compose otherwise puts an empty text in its place and only warns.
 5. **A service that needs a database waits for its health check** (`condition: service_healthy`), because a database that runs may not accept connections yet.
    The check asks over the network, for PostgreSQL with `pg_isready -h 127.0.0.1`, because the temporary server of the first start already answers without it.
+   It has a [`start_period`](https://docs.docker.com/reference/dockerfile/#healthcheck) that is longer than the slowest start, because failures count from the first second otherwise, and Compose gives up the services that wait as soon as the container is unhealthy.
+   A long period costs nothing, because the first success ends it.
 6. **Every service drops all rights with `cap_drop: [ALL]`, adds back the ones that it needs with a comment, and sets `no-new-privileges`.**
    The default rights are more than nearly every program needs.
 7. **No service uses `privileged`, the network of the host, a changed `seccomp` profile or the socket of Docker.**

@@ -34,5 +34,6 @@ The rules for analysers and suppressions are in the [handbook](../../../../docs/
 
 ## BannedApiAnalyzers
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 - The package reads `BannedSymbols.txt` and every file named `BannedSymbols.*.txt`, and without it the lists have no effect.
   After an update, check that a banned member still gives RS0030.

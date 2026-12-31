@@ -19,7 +19,7 @@ A person who uses the project reads them on the site that [DocFX](https://dotnet
    They have the type `guide` or `reference`, and follow the front matter and the writing rules like every document.
    A page that includes a file with `[!INCLUDE]` takes its `#` heading from that file.
 2. **Every page of `docs/300-guides/` is published, so it is written for a person who uses the project.**
-   A guide for contributors belongs into `docs/200-development/`, because it would mislead such a reader.
+   A guide for contributors belongs into [docs/200-development/](../200-development/), because it would mislead such a reader.
 3. **The site shows a guide at `/guides/<name>.html`, and the name never changes after its first publication,** because readmes, issues and released versions link that address and nobody can correct them all.
    `docs/site/docfx.json` maps the folder to the address.
 4. **A new guide goes into the menu `docs/site/toc.yml` in the same change,** because DocFX builds a guide outside the menu without a warning and no reader finds it.

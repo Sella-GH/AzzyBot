@@ -78,6 +78,11 @@ These rules apply where Codex reviews the pull requests of the repository.
 6. **Stop when the rounds go in circles:** when each fix brings a new finding of the same kind in the same code, when a settled finding comes back, or when the fixes grow the change beyond its task.
    After the third such round, push no further fix and ask the owner.
    Name the rounds, what each found and fixed, and the ways out: merge with the remaining findings answered, cut the change back to what is settled, or move the open cases into an issue.
+7. **While Codex is at its usage limit, a reviewer of our own takes its place,** because nobody then waits for the limit.
+   It is a coding agent that did not write the change, and it only reads.
+   - It gets the pull request, its head commit and the [review guidelines](#review-guidelines), and not what the author thinks of the change, because it would otherwise look only there.
+   - The other rules of this loop hold for it too, but after a push it reads the new head and nobody comments `@codex review`.
+   - The pull request names the head that it read, its findings and what became of each, because no state in a comment shows them.
 
 ### Knowing when the review is done
 
@@ -88,7 +93,7 @@ It carries a hidden line `<!-- codex-review-state:v1 {...} -->` that changes as 
 |---|---|
 | No summary comment, or `commit_sha` is not the head commit | The review of the head commit has not started: comment `@codex review` after a push |
 | `status` `running` | Keep waiting, usually 5 to 10 minutes |
-| `status` `failed` | The review ended without a result, for example at a usage limit, so its other fields say nothing: comment `@codex review` again. The state stays `failed` until the new review starts |
+| `status` `failed` | The review ended without a result, for example at a usage limit, so its other fields say nothing: comment `@codex review` again, or at the limit use [a reviewer of our own](#the-automatic-review-loop). The state stays `failed` until the new review starts |
 | `status` `completed`, `has_any_findings` `false` | Done without findings |
 | `status` `completed`, `has_any_findings` `true` | Done with findings as comments on the diff, and `has_unresolved_findings` says whether one is still open |
 
@@ -103,7 +108,7 @@ pwsh scripts/Test-PullRequestReady.ps1 -PullRequest <number> -Wait
 It ends with 0 when the pull request is ready, 1 when it is not and 2 when the check itself failed, because an answer that nobody could read is no pass.
 Give the head that it prints to `gh pr merge --match-head-commit`, so that a later push is not merged unseen.
 It asks for no check run where no workflow file starts for a pull request, because the run would never come.
-`-WithoutCheckRuns` is for a pull request that every workflow leaves out, for example by its paths, `-WithoutCodex` for a project where Codex does not review, and `-WithoutLocalCheck` for one where no status is posted.
+`-WithoutCheckRuns` is for a pull request that every workflow leaves out, for example by its paths, `-WithoutCodex` for a project where Codex does not review and for a review of our own, and `-WithoutLocalCheck` for one where no status is posted.
 A ready pull request still waits for [the owner's decision](010-working-rules.md#reviews-and-merges).
 
 ## Waiting for a person

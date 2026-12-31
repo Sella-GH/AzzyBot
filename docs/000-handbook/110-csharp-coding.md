@@ -14,6 +14,7 @@ These rules apply to the C# code of every project of the repository.
 The language version and its features are in [C# language features](100-csharp-language.md), and JSON, Native AOT and the analysers in the [C# rules for JSON, Native AOT and analysers](120-csharp-json-aot-and-analysers.md).
 Folders and XML documentation differ between a published library and an app, and each kind that the repository holds has a page of its own.
 A rule that the build enforces is named with its diagnostic ID, and its severity comes from the analysis level, the build files or the [.editorconfig](../../.editorconfig).
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and the page *The RUL analysers for C#* says what each one skips.
 Where a project does not have them, the review checks these rules.
 
@@ -63,6 +64,8 @@ Where a project does not have them, the review checks these rules.
     It is missing only where the language allows none, such as at an explicit interface implementation, a static constructor or a local function, and at a partial method that a generator declares without one.
 17. **What CA1716 reports gets another name, and the rule is never switched off or suppressed,** in a test project neither.
     It reports a visible namespace or type, or a virtual or interface member, that is named with a reserved word of a .NET language, such as `Shared` or `Stop` in Visual Basic, because a program in that language can use it only with extra marks around the name.
+18. **No `#region`,** because an editor folds it and the reader does not see the code in it.
+    A type that needs regions to be read has more than [one job](070-code-layout.md#one-job-per-file), so split it.
 
 ## Braces, patterns and collections
 

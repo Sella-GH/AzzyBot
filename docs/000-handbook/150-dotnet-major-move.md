@@ -45,7 +45,7 @@ The branch is named `dotnet-<major>/<phase>-<slug>`, such as `dotnet-12/2-packag
 
 | Phase | What changes |
 |---|---|
-| 1. SDK and target frameworks | `global.json`, the target frameworks, the code behind `#if` and polyfills for a dropped framework, and what the SDK, the runtime and the compiler break |
+| 1. SDK and target frameworks | `global.json`, the target frameworks, the code behind `#if` and polyfills for a dropped framework, and what the SDK, the runtime and the compiler break <!-- conventions-check: allow link-first-mention - The file can be missing --> |
 | 2. Packages that ship with .NET | The `Microsoft.Extensions.*`, ASP.NET Core, EF Core and `System.*` packages, and the packages of others that follow them |
 | 3. Language version | The new language features and the rules for them |
 | 4. New APIs | APIs of the framework that replace code of our own |

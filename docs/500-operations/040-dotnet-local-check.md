@@ -33,6 +33,7 @@ Each one takes the context and the log of the action and these parameters:
 | `-OperatingSystem` | `Windows`, `Linux` or `MacOS`, one or several, when the project builds only there |
 | `-Environment` | Variables for the command alone. The value `$null` removes one |
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 - The command runs in the folder of `-Project`, because `dotnet` looks for `global.json` from there upwards.
 - The tests need `Microsoft.Testing.Platform` as the test runner of `global.json`.
 - A step is [skipped](030-local-check.md#skipped-steps) when the SDK of `global.json` is not installed, or on another operating system than `-OperatingSystem` names.
@@ -45,7 +46,7 @@ The build step therefore passes `-p:TreatWarningsAsErrors=true` for the warnings
 
 ## The project module for .NET
 
-This is `scripts/LocalCheckProject.psm1` for one solution with two configurations and coverage:
+This is [scripts/LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) for one solution with two configurations and coverage:
 
 ```powershell
 Set-StrictMode -Version Latest

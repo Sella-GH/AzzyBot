@@ -28,7 +28,7 @@ How a language is written stands on the page of that language, such as [shell sc
    It goes into the page of the project that owns the subject, with its reason.
 4. **Prefer a check to a sentence.**
    A check holds every time and a line of prose only most of the time.
-   Where an analyser, an `.editorconfig` entry or a script can enforce a rule, add the check and shorten the sentence to what the check cannot say.
+   Where an analyser, an [.editorconfig](../../.editorconfig) entry or a script can enforce a rule, add the check and shorten the sentence to what the check cannot say.
    When a rule was broken, ask first whether a check could have caught it.
 5. **A hard rule is one that no check enforces.**
    Only a rule that is easy to break, expensive when broken and invisible to every check gets a line in the [hard rules](../../AGENTS.md#hard-rules), and there are at most twelve.

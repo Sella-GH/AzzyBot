@@ -44,6 +44,23 @@ internal static class AnalyzerRunner
     }
 
     /// <summary>
+    /// Verifies that the analyser reports one diagnostic with the message, at the place that is marked as <c language="csharp">{|#0:code|}</c>.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyser.</typeparam>
+    /// <param name="source">The source text with its markup.</param>
+    /// <param name="id">The identifier of the rule.</param>
+    /// <param name="message">The whole message.</param>
+    /// <returns>The task of the verification.</returns>
+    internal static async Task VerifyMessageAsync<TAnalyzer>(string source, string id, string message)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> test = CreateTest<TAnalyzer>(source);
+        test.ExpectedDiagnostics.Add(DiagnosticResult.CompilerWarning(id).WithLocation(0).WithMessage(message));
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
     /// Verifies a source of a compilation whose build property <c language="xml">IsTestProject</c> has the value, in the same way as <see cref="VerifyAsync{TAnalyzer}"/>.
     /// </summary>
     /// <typeparam name="TAnalyzer">The analyser.</typeparam>

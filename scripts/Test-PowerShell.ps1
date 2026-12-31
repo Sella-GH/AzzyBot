@@ -20,7 +20,7 @@ Exit code 0 means no finding and nothing to reformat, also for a repository with
 The version of PSScriptAnalyzer is its pin in scripts/tool-pins.json, and it is installed for the current user from the PowerShell Gallery when it is missing.
 docs/500-operations/020-powershell-check.md describes the check.
 
-PSScriptAnalyzer 1.25 runs its rules on parallel tasks that share state, and a run then fails or hangs now and then (a null reference, a missing Get-Command).
+PSScriptAnalyzer runs its rules on parallel tasks that share state, and a run then fails or hangs now and then (a null reference, a missing Get-Command).
 The script therefore does its work in child processes with DOTNET_PROCESSOR_COUNT=1, which makes the rules run mostly one after the other, and a time limit.
 Up to eight of them run at once, each with a part of the files to analyse, because the analyser loads our own rules again for each file.
 A part is tried up to five times while it crashes or hangs, and a finding is a result, never a reason to repeat.
