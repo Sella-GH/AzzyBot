@@ -259,7 +259,7 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
 
         await context.EditResponseAsync((station is not null)
             ? "I initiated the cache refresh for the selected station."
-            : "I initiated the cache refresh for all stations.");
+            : "I initiated the cache refresh for every station that has the automatic check **File Changes** enabled. To refresh another station, select it in the command.");
     }
 
     [Command("force-online-check")]
