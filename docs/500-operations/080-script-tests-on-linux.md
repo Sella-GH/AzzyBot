@@ -10,7 +10,7 @@ status: current
 
 # The script tests on Linux
 
-The step *Script tests on Linux* of [the local check](030-local-check.md) runs [scripts/Invoke-ScriptTest.ps1](../../scripts/Invoke-ScriptTest.ps1) for the test folders of both Pester steps, in a container of the image that `scripts/tool-pins.json` names.
+The step *Script tests on Linux* of [the local check](030-local-check.md) runs [scripts/Invoke-ScriptTest.ps1](../../scripts/Invoke-ScriptTest.ps1) for the test folders of both Pester steps, in a container of the image that [scripts/tool-pins.json](../../scripts/tool-pins.json) names.
 It finds what fails only on Linux, such as a file name in other capital letters than on the disk.
 A change that asks for test folders only through documents, `docs/*` and `*.md`, does not start it, because a text runs nothing that differs between the systems.
 A script, a test, a setting or a list in the same change starts it for all folders of the change.

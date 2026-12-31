@@ -158,7 +158,7 @@ A failed download skips the step of the local check, and another SHA-256 fails i
 
 ## Why it starts other processes
 
-PSScriptAnalyzer 1.25 runs its rules on parallel tasks that share state, so a run fails or hangs now and then.
+PSScriptAnalyzer runs its rules on parallel tasks that share state, so a run fails or hangs now and then.
 The script therefore works in child processes of `pwsh`, each with `DOTNET_PROCESSOR_COUNT=1` and a limit of five minutes.
 It tries each of them up to five times while it crashes or hangs.
 A finding is a result and never repeated.

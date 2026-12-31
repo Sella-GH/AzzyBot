@@ -17,6 +17,7 @@ A project on an engine with an older compiler uses the features that this compil
 ## Language version
 
 1. **`LangVersion` is `latest`, set once for all projects, and never `preview`.**
+   <!-- conventions-check: allow link-first-mention - The file can be missing -->
    The version then comes with the SDK that `global.json` pins.
    A preview version changes between releases of the SDK and breaks the build of whoever takes the code.
    The one exception is a short C# expression in a view of MAUI, which the page *MAUI rules* describes.
@@ -71,7 +72,7 @@ They need the SDK of .NET 11 or later.
    It fits an internal result with a fixed set of cases that callers switch over.
    The reasons for the agreement:
 
-   - The analysers misread unions: CA1508 calls the arms of a switch over one "always true" (measured on 2026-11-12 with SDK 11.0.100).
+   - The analysers misread unions: CA1508 calls the arms of a switch over one "always true" (measured on 2026-11-12).
    - In a public type or a JSON shape a new case breaks every consumer that is already compiled, and consumers update on their own schedule.
 
    A union that was agreed is `readonly` with `sealed record class` cases, and a union in a public or serialised shape names its classifier, its `required` properties and what an older reader does with a new case.

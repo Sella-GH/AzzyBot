@@ -10,6 +10,7 @@ status: current
 
 # The form of a workflow
 
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 The step *Workflow form* of [the local check](030-local-check.md) reads the files of `.github/workflows/` and every `action.yml` below `.github/actions/`:
 
 | Rule | Refuses | Reason |
@@ -57,11 +58,11 @@ The step *zizmor* of the local check runs [zizmor](https://docs.zizmor.sh/audits
 It asks nothing on the network, so no foreign program gets a token of GitHub.
 A repository without a workflow passes.
 
-`.github/zizmor.yml` holds the settings for the step and for a run by hand, and it switches these audits off:
+[.github/zizmor.yml](../../.github/zizmor.yml) holds the settings for the step and for a run by hand, and it switches these audits off:
 
 | Audit | Why it is off |
 |---|---|
-| `artipacked`, `unpinned-uses`, `secrets-inherit`, `self-repository` | The rules `credentials`, `pin`, `secrets` and `own` above refuse the same, and one place needs only one waiver |
+| `artipacked`, `unpinned-uses`, `secrets-inherit`, `self-repository` | The rules `credentials`, `pin`, `secrets` and `own` of [the step](#the-form-of-a-workflow) refuse the same, and one place needs only one waiver |
 | `dependabot-cooldown` | Dependabot waits by itself before it proposes a new release |
 
 A comment on the line of a finding or the line above waives it there, with its reason behind the brackets:
@@ -79,4 +80,4 @@ zizmor reads no comment inside the script of a step, so a waiver for a script st
     printf 'VERSION=%s\n' "$(cat version.txt)" >> "${GITHUB_ENV}"
 ```
 
-Above the `run` it has no effect on some audits, such as `github-env` (tried with 1.33.1 on 2026-12-26).
+Above the `run` it has no effect on some audits, such as `github-env` (tried on 2026-12-26).

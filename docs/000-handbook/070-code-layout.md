@@ -42,9 +42,9 @@ These rules say what one file holds and where it lives, in every language, so a 
 ## Tests
 
 1. **The tests mirror the code.**
-   A test has the name and the folder of what it tests, below `tests/` or beside the file where the language expects it there, so nobody has to search for it.
+   A test has the name and the folder of what it tests, below [tests/](../../tests/) or beside the file where the language expects it there, so nobody has to search for it.
 2. **A helper that several test files use sits at the top of the folder that it serves,** instead of being copied.
-3. **Data that a test compares byte by byte is marked `-text` in `.gitattributes`,** after every broader rule for the same extension, because Git otherwise changes its line endings.
+3. **Data that a test compares byte by byte is marked `-text` in [.gitattributes](../../.gitattributes),** after every broader rule for the same extension, because Git otherwise changes its line endings.
    Never edit such a file in a tool that changes line endings or encodings.
 
 ### Only the tests that are needed

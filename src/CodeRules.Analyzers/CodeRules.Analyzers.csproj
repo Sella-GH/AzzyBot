@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 5.12 is the compiler of SDK 11.0.1xx. An SDK with an older compiler refuses the analysers (CS9057), so a higher version ends the support of that SDK. -->
+    <!-- The version is that of the compiler in the oldest SDK that uses the analysers. An SDK with an older compiler refuses the analysers (CS9057), so a higher version ends the support of that SDK. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" PrivateAssets="all" />
     <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
   </ItemGroup>

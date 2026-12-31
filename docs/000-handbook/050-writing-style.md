@@ -1,7 +1,7 @@
 ---
 title: Writing style and comments
 type: rules
-summary: British English, no em or en dashes, no semicolons in user texts and comments, the capitals of interface text, the spellings an identifier keeps, and when to comment.
+summary: British English, no em or en dashes, no semicolons in user texts and comments, directions and versions, the capitals of interface text, the spellings an identifier keeps, and when to comment.
 audience: [agent, human]
 covers: [scripts/DashRule.psm1, scripts/CommentSemicolonRule.psm1, scripts/UserTextSemicolonRule.psm1, scripts/UserTextLanguageRule.psm1, scripts/UserTextScriptRule.psm1, scripts/SentenceCaseRule.psm1]
 last_reviewed: 2026-12-26
@@ -21,6 +21,7 @@ These rules apply to documents, code comments, texts that users read, commit mes
    Do not rename such an identifier only to satisfy this rule.
 3. **A translation follows the rules of its own language,** its punctuation and its dashes included, because its reader expects them.
    The dash check skips the message files of Russian, Ukrainian and Chinese.
+   <!-- conventions-check: allow link-first-mention - The file can be missing -->
    A message file of another language that needs dashes is exempted under `conventions.exempt.dash` in `scripts/checks.json` ([configuration](../500-operations/010-text-checks.md#the-configuration)).
 4. **Write short sentences in plain words, and address the reader as "you" where the text tells somebody what to do.**
    Many readers are not native speakers.
@@ -40,7 +41,7 @@ git grep -n -P "[\x{2013}\x{2014}]"
 ## No semicolons in texts and comments
 
 1. **Never write a semicolon in a text that a user reads:** the interface, an exception message, a log message, the message of a diagnostic and the changelog.
-2. **Write no semicolon in a comment either,** in any language, in the files of a build and in settings files such as `.editorconfig` and the ignore files.
+2. **Write no semicolon in a comment either,** in any language, in the files of a build and in settings files such as [.editorconfig](../../.editorconfig) and the ignore files.
    The reason that a suppression carries is a comment too.
 3. **Split the sentence with a full stop, or join its parts with a comma, a colon or a conjunction.**
    Do not swap the semicolon for a comma where that joins two sentences into one that reads worse.
@@ -50,6 +51,21 @@ Code may use one, and so may the code inside a comment (`<c>`, `<code>`, a backt
 A document may use one, but two sentences on two lines are better.
 The conventions check reports a semicolon in a comment, in a message and in an English language file, in [the files that it reads](../500-operations/010-text-checks.md#the-conventions-check).
 The reviewer covers every other text, such as one that a view writes itself or one that is put together at run time.
+
+## Places and versions
+
+1. **A document never says "above" or "below" for another place in it, and a link names the heading that it means,** because a section moves and the direction is then wrong, and a reader follows a link at once.
+   A table or an example of the same section is "this table" or "this example".
+   The words stay where they describe something else, such as a comment above a function.
+2. **A comment and a document name no version of the product that they describe,** because every release would otherwise ask for a change of the text.
+   A measurement carries [its date](030-documentation.md#writing-rules) instead, and a link leads to the main branch of a source.
+   These keep their version:
+
+   - a requirement, and a fact that holds only up to or from a version
+   - an example of a version number
+   - the origin of copied code
+   - a changelog, and a note on the releases of a dependency
+   - the comment behind a pinned action, which the update of the pin changes too
 
 ## Interface text
 

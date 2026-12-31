@@ -10,6 +10,7 @@ status: current
 # Tests in C#
 
 These rules bind the test projects of C# code, on top of what holds for [tests in every language](070-code-layout.md#tests).
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and where a project does not have them, the review checks these rules.
 
 ## Projects and names
@@ -18,6 +19,7 @@ An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`
 2. **Tests that need a database or a running server are in `tests/<Project>.IntegrationTests`,** because [the others stay fast](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices) and need no package of the infrastructure.
    Both projects run in every check.
    The shared build settings know a test project by these two endings of its name, so another ending makes an ordinary library of it.
+   <!-- conventions-check: allow link-first-mention - The file can be missing -->
 3. **Tests use xunit v3 on Microsoft.Testing.Platform,** switched on in `global.json`, so one runner serves the command line, the editor and the checks.
    A test project references neither `Microsoft.NET.Test.Sdk` nor an adapter for VSTest, because both belong to the older runner, and templates add them out of habit.
 4. **A helper that several test projects need goes into a class library of its own** that is no test project, instead of being copied.

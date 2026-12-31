@@ -11,6 +11,7 @@ a comment that records a plan step (plan-rationale),
 a semicolon in the text that a person reads, that is the message of an exception, of a [LoggerMessage] and of a diagnostic of the analysers, the messages of PowerShell scripts and hooks, the texts of the English language files, and the unreleased section of CHANGELOG.md (user-text-semicolon),
 a semicolon in a comment or in the Justification of a [SuppressMessage] (comment-semicolon),
 a rule that .editorconfig turns off without a reason (editorconfig-reason),
+a section of .editorconfig for every file that changes the line endings or the indent of scripts, hooks and Dockerfiles (editorconfig-override),
 and an em dash or an en dash in a text file that is not Markdown, except in the Russian, Ukrainian and Chinese message files (dash).
 The optional rules of scripts/checks.json add: no <remarks> (xml-remarks), no <param> that only restates its name (xml-param-restates), sentence case for the labels of English interface text (sentence-case) and a link at the first mention of a file in Markdown (link-first-mention).
 Skips build output.

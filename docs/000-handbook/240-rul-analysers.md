@@ -21,8 +21,8 @@ This page says what each one reports and skips, and those pages give the reasons
 - They have the category `Style` and the severity warning, and the [.editorconfig](../../.editorconfig) makes RUL0007 an error.
 - They skip generated code, that is the output of source generators and of the SDK and every file that the `.editorconfig` marks as generated.
 - They run in the compiler of every SDK from 11.0.100 on.
-- The solution has to list the project and its tests, `tests/CodeRules.Analyzers.Tests`, because the checks build and test only what it lists.
-- The two projects take only `Shared.Build.props` from the root folder.
+- The solution has to list the project and its tests, [tests/CodeRules.Analyzers.Tests](../../tests/CodeRules.Analyzers.Tests/), because the checks build and test only what it lists.
+- The two projects take only [Shared.Build.props](../../Shared.Build.props) from the root folder.
   Their packages and versions stand in their own project files, and a central list of versions does not apply to them.
 
 ## Braces, patterns and collections
@@ -32,7 +32,7 @@ This page says what each one reports and skips, and those pages give the reasons
 | RUL0001 | A body without braces of a `for`, `foreach`, `while`, `do`, `using`, `lock` or `fixed`, every such branch of an `if` with an `else`, and a body over several lines of an `if` without one | A `using` or a `fixed` directly followed by another of its kind, whose braces belong to the last one |
 | RUL0007 | The braces around the single-line body of an `if` without `else` when the condition fits on one line | A body that is a declaration or a labelled statement or that is or holds an `if`, and a block with a comment or a directive in it or next to its braces |
 | RUL0002 | A comparison with constants that a [pattern can express](#comparisons-that-rul0002-reports) | An expression tree, which cannot hold a pattern, and a comparison that a pattern would change |
-| RUL0003 | A public, protected or internal method, operator, property, indexer, field or record parameter whose type is a [mutable collection](#collections-that-rul0003-reports), also inside `Task<T>` and `ValueTask<T>` | A `private protected` member, a member of a type that is private or `private protected`, test projects, overrides and interface implementations, and the exceptions below |
+| RUL0003 | A public, protected or internal method, operator, property, indexer, field or record parameter whose type is a [mutable collection](#collections-that-rul0003-reports), also inside `Task<T>` and `ValueTask<T>` | A `private protected` member, a member of a type that is private or `private protected`, test projects, overrides and interface implementations, and the members that [keep their mutable type](#collections-that-rul0003-reports) |
 
 ### Comparisons that RUL0002 reports
 
@@ -64,11 +64,13 @@ A single comparison is skipped as well in these cases:
 - `Queue<T>` and `Stack<T>`.
 
 The read-only types of `System.Collections.ObjectModel` and the types of `System.Collections.Immutable` and `System.Collections.Frozen` are not mutable.
-Two members keep their mutable type:
+A conversion operator is told to use one of these types, such as `ImmutableArray<T>`, because C# [allows no conversion to an interface](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/user-defined-conversion-operators).
+These members keep their mutable type:
 
 - A property with a public setter of a type that a JSON context lists and that has no `[JsonConstructor]`, because the serialiser fills that type through its setters.
 - An extension method that returns the type that it extends, such as a registration method that returns its `IServiceCollection`, so that calls can follow each other.
   An extension of an array or of a type from `System.Collections` is reported.
+- The operators `++` and `--`, and a conversion to the type that declares it, because C# leaves them no other result.
 
 ## Types
 
@@ -130,6 +132,8 @@ RUL0022 accepts a comparison with a constant above zero, a throw helper such as 
 An element such as `sizes[index]` is a number of its own: the comparison of the element counts, and that of its index does not.
 Any other call is judged by the numbers that it takes, because the rule cannot see what the call does: `Math.Max(length, 16)` has a limit when `length` has one, and the review looks at a call that makes its number larger.
 A call without such a number, such as `GetLength()`, has none: put its result into a variable and compare that, because the next call can give another result.
+The condition of a conditional expression needs no limit, and neither do the input and a `when` clause of a `switch` expression, because they only choose a value: `Math.Min(length, 256) + (other > 3 ? 1 : 0)` has a limit.
+The values need one, and a choice between constants alone, such as `length > 3 ? 2 : 1`, has it by itself.
 It checks neither the direction of the comparison nor the height of the limit, so the review looks at both.
 
 ## Errors and resources
@@ -148,7 +152,7 @@ RUL0016 does not see whether `ToString()` returns every property, so the review 
 
 | Rule | Reports | Skips |
 |---|---|---|
-| RUL0023 | A `//` comment behind code, every `/* */` comment, and a comment that begins with a lower-case letter or does not end with `.`, `!`, `?` or `:`, also in test projects | [The comments below](#comments-that-rul0023-skips-or-allows) |
+| RUL0023 | A `//` comment behind code, every `/* */` comment, and a comment that begins with a lower-case letter or does not end with `.`, `!`, `?` or `:`, also in test projects | [These comments](#comments-that-rul0023-skips-or-allows) |
 | RUL0024 | An ordinary or interpolated string, also a UTF-8 one, with `\"` or `\\`, and a verbatim string with a backslash, a quote or a line break | A string on one line that starts or ends with a quote, a string with the escape of a control character, such as `\n` or `\u`, a verbatim string that needs no `@`, a character literal, and every language version before C# 11 |
 | RUL0025 | A method or a constructor that other types see and that has two or more `bool` or `bool?` parameters passed by value | Test projects, overrides and interface implementations, operators, `extern` and `[LibraryImport]` methods, lambdas, local functions, delegate types, and a constructor in which every such parameter has a property of the same name, in any case |
 

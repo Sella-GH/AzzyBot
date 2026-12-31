@@ -20,7 +20,7 @@ After an earlier run on the branch, a folder can [keep its result](100-repeat-of
 - A file depends on each file that it names in the arguments of `Import-Module`, `Import-ScriptModule`, `Join-Path` or a dot-source, directly or through other files.
 - A name anywhere else is no dependency, so a test names each script that it reads, runs or imports in one of those forms.
 - A script that does not parse selects every folder.
-- `scripts/LocalCheckProject.psm1` and a path outside the graph, such as `.gitignore`, also select every folder with a test that reads the repository around it.
+- [scripts/LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) and a path outside the graph, such as [.gitignore](../../.gitignore), also select every folder with a test that reads the repository around it.
 - The folders of the documentation check and of the checks of the pull request text belong to the part `docs`, all others to `pester`.
 - The folders bring [the run on Linux](080-script-tests-on-linux.md) too, unless only documents ask for them.
 - A part `docs` or `pester` that is named runs all its folders, and it brings no run on Linux.
@@ -36,7 +36,7 @@ Where the string is only data, a comment on the line or the line above says so, 
 ```
 
 A waiver without a reason or without a string that needs it fails too.
-A string with a variable that ends in the extension of a file of `scripts/` fails too, because the graph cannot read it.
+A string with a variable that ends in the extension of a file of [scripts/](../../scripts/) fails too, because the graph cannot read it.
 A file in a subfolder of `scripts/` counts here only when it is a PowerShell file, because a test names files of its own that are called the same, such as `MIT.txt` or `Directory.Build.props`.
 The guard does not see a name that is joined from several strings or found by listing a folder.
 
@@ -52,8 +52,8 @@ Its tests read the files of the project, because the local check works only when
 | No test hides the name of a script | A test that the graph would leave out after a change of that script |
 | The SARIF filter reads without an error | A line of `.github/codeql/sarif-filter.txt` that is wrong, where the project has this file |
 
-The first three run after a change of a path without a rule, of the project module, of a script that they use or of a PowerShell file of `tests/scripts/`, and when a script does not parse.
-A change of the filter starts its test only when a path rule of the project names this folder for it, because the general rules start no test for a file of `.github/`.
+The first three run after a change of a path without a rule, of the project module, of a script that they use or of a PowerShell file of [tests/scripts/](../../tests/scripts/), and when a script does not parse.
+A change of the filter starts its test only when a path rule of the project names this folder for it, because the general rules start no test for a file of [.github/](../../.github/).
 
 ## How the tests run
 

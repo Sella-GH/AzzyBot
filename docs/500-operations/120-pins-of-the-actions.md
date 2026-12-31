@@ -18,7 +18,7 @@ Nothing on the machine can say whether the two belong together, so these checks 
 | The step *Workflow pins* of [the local check](030-local-check.md) | Those that the change brings: another commit or another version than at the merge base with [the base](030-local-check.md#the-base), wherever they stand. A pin that only moves asks nothing |
 | `pwsh scripts/Test-WorkflowPin.ps1` | All of them. Run it to learn whether an advisory has come up since a pin was made, because GitHub sends no alert for an action that is pinned to a commit |
 
-Both read the workflows and actions of every folder `.github`, and they leave out the pins of the repository itself.
+Both read the workflows and actions of every folder [.github](../../.github/), and they leave out the pins of the repository itself.
 They need [gh](https://cli.github.com/) with a login and the network.
 In a workflow, the step that runs the local check gets the token of the run as `GH_TOKEN: ${{ github.token }}` in its `env`, and `contents: read` is enough.
 Without an answer they fail, because a pin that nobody could check is not a checked one.
@@ -36,6 +36,7 @@ The exit code of the script is 0 without a finding, 1 with one, and 2 when it co
 
 ## An advisory without a fix
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 An advisory that has no fixed version, or that does not concern the way in which the action is used, gets an exception in `scripts/checks.json`:
 
 ```json

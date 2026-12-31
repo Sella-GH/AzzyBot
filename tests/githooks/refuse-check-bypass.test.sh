@@ -119,6 +119,12 @@ export GIT_CONFIG_COUNT=1; git commit
 GIT_CONFIG_GLOBAL=other git push
 timeout 60 git commit --no-verify
 timeout -k 5 --signal=KILL 60s git push --no-verify
+timeout --signal KILL --kill 5 60 git commit -n
+git --attr-source HEAD commit -n
+git commit -m $( (date) ) --no-verify
+echo $(case x in x) git commit --no-verify;; esac)
+git commit -m $( (if true; then case x in x) date;; esac; fi) ) --no-verify
+git commit -m `date` --no-verify
 nice git commit -n
 nice -n 10 git commit -n
 nohup nice -n10 git commit -n
@@ -175,6 +181,7 @@ answer deny $'git commit -m text `\n  --no-verify'
 answer deny $'git add .\ngit commit -n'
 answer deny $'git commit -F - <<\'EOF\' --no-verify\ntext\nEOF'
 answer deny $'cat <<EOF > a.txt\ntext\nEOF\ngit commit --no-verify'
+answer deny $'git commit -m "$(cat <<\'EOF\'\nthe "first\nsecond" line\nEOF\n)" --no-verify'
 answer deny $'git commit -m @\'\nIt\'s "text"\n\'@ --no-verify'
 answer pass $'cat > a.md <<\'EOF\'\ngit commit --no-verify\nEOF\ngit commit -m text'
 answer pass $'cat <<-EOF\n\tgit commit --no-verify\n\tEOF\ngit commit -m text'

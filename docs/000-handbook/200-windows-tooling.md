@@ -15,7 +15,7 @@ Each entry names what goes wrong and what to do instead.
 
 - **`sed -i` in Git Bash turns CRLF into LF.**
   Use the edit function of the editor or `perl -pi -e`, and check the file with `file <path>`.
-- **A checkout on a runner has LF** where `.gitattributes` does not ask for another ending, and its paths are case-sensitive.
+- **A checkout on a runner has LF** where [.gitattributes](../../.gitattributes) does not ask for another ending, and its paths are case-sensitive.
   A script that reads files handles both endings.
 - **Git records a new script without the executable bit,** and it then fails elsewhere with "Permission denied".
   [Set it in Git](330-shell.md#the-start-of-a-script).

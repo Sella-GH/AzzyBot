@@ -35,7 +35,6 @@ public sealed class ReadOnlyCollectionMemberTests
     [InlineData("public int[] {|RUL0003:this|}[int index] => [];")]
     [InlineData("public static List<int> {|RUL0003:Items|} = [];")]
     [InlineData("public static int[] operator {|RUL0003:+|}(Sample left, Sample right) => [];")]
-    [InlineData("public static implicit operator {|RUL0003:int[]|}(Sample value) => [];")]
     public async Task ReportsAMutableCollectionOnAnExposedMemberAsync(string member)
         => await RunAsync(member);
 
@@ -48,6 +47,44 @@ public sealed class ReadOnlyCollectionMemberTests
     [InlineData("public T Get<T>() => default;")]
     public async Task AcceptsAMemberThatExposesNoMutableCollectionAsync(string member)
         => await RunAsync(member);
+
+    [Fact]
+    public async Task NamesAnImmutableTypeForAConversionAsync()
+        => await AnalyzerRunner.VerifyMessageAsync<ReadOnlyCollectionAnalyzer>
+        (
+            """
+            public class Sample
+            {
+                public static implicit operator {|#0:int[]|}(Sample value) => [];
+            }
+            """,
+            DiagnosticIds.ReadOnlyCollection,
+            "'implicit operator int[]' exposes the mutable type 'int[]', use an immutable type such as ImmutableArray<T> or ImmutableDictionary<TKey, TValue>"
+        );
+
+    [Fact]
+    public async Task DoesNotReportAnOperatorThatHasToReturnItsOwnTypeAsync()
+        => await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>("""
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+
+            public class Sample : List<int>
+            {
+                public static Sample operator ++(Sample value) => value;
+
+                public static Sample operator --(Sample value) => value;
+
+                public static Sample operator checked ++(Sample value) => value;
+
+                public static Sample operator checked --(Sample value) => value;
+
+                public static explicit operator Sample(int value) => [value];
+
+                public static implicit operator {|RUL0003:Task<Sample>|}(Sample value) => Task.FromResult(value);
+
+                public static Sample operator {|RUL0003:+|}(Sample left, Sample right) => left;
+            }
+            """);
 
     [Fact]
     public async Task ReportsAPartialMemberOnceAsync()

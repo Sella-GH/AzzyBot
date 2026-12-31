@@ -1,5 +1,6 @@
 # The .NET release train and the SDK
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 These notes cover `Microsoft.Extensions.*`, `Microsoft.Data.*`, `Microsoft.AspNetCore.*`, `Microsoft.EntityFrameworkCore.*`, `System.*` and the SDK in `global.json`.
 
 ## Where the notes are

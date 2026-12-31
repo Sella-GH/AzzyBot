@@ -12,6 +12,7 @@ status: current
 
 These rules say how C# code reports a failure, catches one and releases what it holds, on top of the [C# coding rules](110-csharp-coding.md).
 How an argument is checked is in [argument validation](110-csharp-coding.md#argument-validation).
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and where a project does not have them, the review checks these rules.
 
 ## Catching

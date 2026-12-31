@@ -10,6 +10,7 @@ status: current
 # Unsafe code and native functions in C#
 
 These rules bind C# code that handles memory itself or calls a function of the operating system or of a native library, on top of the [C# coding rules](110-csharp-coding.md).
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and where a project does not have them, the review checks these rules.
 
 ## Unsafe code and borrowed memory

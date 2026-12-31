@@ -14,6 +14,7 @@ Import-Module (Join-Path $PSScriptRoot 'LanguageFile.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PlanRationaleRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'UserTextSemicolonRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentSemicolonRule.psm1')
+Import-Module (Join-Path $PSScriptRoot 'EditorconfigOverrideRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'EditorconfigReasonRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DashRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'XmlRemarksRule.psm1')
@@ -25,7 +26,8 @@ Import-Module (Join-Path $PSScriptRoot 'ViewStyleRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CheckConfiguration.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PathGlob.psm1')
 
-$script:DefaultRule = @('plan-rationale', 'user-text-semicolon', 'comment-semicolon', 'editorconfig-reason', 'dash')
+$script:DefaultRule = @(
+    'plan-rationale', 'user-text-semicolon', 'comment-semicolon', 'editorconfig-override', 'editorconfig-reason', 'dash')
 $script:OptionalRule = @(
     'xml-remarks', 'xml-param-restates', 'sentence-case', 'link-first-mention', 'project-file', 'view-style')
 $script:BuildFile = [regex]::new('\.(?:props|targets|csproj|proj)$', 'IgnoreCase')
@@ -160,6 +162,7 @@ function Find-ConventionFinding
     }
     $raw.AddRange(@(Find-UserTextSemicolonFinding @userText))
     $raw.AddRange(@(Find-CommentSemicolonFinding -Lines $Lines -RelativePath $RelativePath))
+    $raw.AddRange(@(Find-EditorconfigOverrideFinding -Lines $Lines -RelativePath $RelativePath))
     $raw.AddRange(@(Find-EditorconfigReasonFinding -Lines $Lines -RelativePath $RelativePath))
     # The documentation check covers the dashes of Markdown
     if ($extension -ne '.md' -and -not (Test-DashExempt -RelativePath $RelativePath))

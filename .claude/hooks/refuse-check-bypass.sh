@@ -65,6 +65,18 @@ function value_options(name) {
     return ""
 }
 
+# The long options of the same programs, which take the next word as their value when they have no = in them
+function long_value_options(name) {
+    if (name == "timeout") return " --kill-after --signal"
+    if (name == "nice") return " --adjustment"
+    if (name == "xargs") return " --arg-file --delimiter --max-args --max-chars --max-procs --process-slot-var"
+    if (name == "sudo") return " --chdir --chroot --close-from --command-timeout --group --host --other-user --prompt --role --type --user"
+    if (name == "env") return " --chdir --unset"
+    if (name == "stdbuf") return " --error --input --output"
+    if (name == "time") return " --format --output"
+    return ""
+}
+
 # The line that starts at a position
 function line_at(chars, at, size,    line) {
     for (; at <= size && chars[at] != "\n"; at++) line = line chars[at]
@@ -74,7 +86,7 @@ function line_at(chars, at, size,    line) {
 # Reads the command line that a word holds. The awk of macOS passes an array only when it is filled before the call.
 function read_word(text,    chars, size) {
     size = split(text, chars, "")
-    read_commands(chars, size)
+    read_commands(chars, 1, size, "")
 }
 
 # Reads one command, whose words are word[first..last] without their quotes, because Git gets them without the quotes too
@@ -91,6 +103,8 @@ function judge(word, first, last,    i, name, sub_command, lower, seen_key, remo
             while (i < last && word[i + 1] ~ /^-/) {
                 i++
                 if (values != "" && word[i] ~ ("^-[^-]*[" values "]$")) i++
+                # Such a program also takes the start of the name of a long option
+                else if (word[i] ~ /^--[a-z]/ && index(long_value_options(name), " " word[i])) i++
             }
             # The time limit
             if (name == "timeout") i++
@@ -110,7 +124,7 @@ function judge(word, first, last,    i, name, sub_command, lower, seen_key, remo
     for (i++; i <= last && word[i] ~ /^-/; i++) {
         lower = tolower(word[i])
         if (word[i] == "-c" || lower == "--config-env") lower = tolower(word[++i])
-        else if (word[i] == "-C" || lower ~ /^--(git-dir|work-tree|namespace|exec-path)$/) { i++; continue }
+        else if (word[i] == "-C" || lower ~ /^--(git-dir|work-tree|namespace|exec-path|attr-source)$/) { i++; continue }
         if (lower ~ /^(--config-env=)?core\.hookspath/) refuse("it replaces core.hooksPath for one command")
     }
     if (i > last) return
@@ -147,10 +161,19 @@ function judge(word, first, last,    i, name, sub_command, lower, seen_key, remo
     }
 }
 
-# Splits a command line into its commands and their words, in the common part of the syntax of a POSIX shell and PowerShell
-function read_commands(chars, size,    at, c, next_c, word, count, open, current, mark, line, stop, waiting) {
-    count = 0; open = 0; current = ""; waiting = ""
-    for (at = 1; at <= size + 1; at++) {
+# Returns 1 for a command that opens a case, -1 for the one that closes it, and 0 for every other
+function case_change(word, count,    i) {
+    for (i = 1; i < count && word[i] ~ /^(!|if|then|else|elif|do|while|until|time|\{)$/; i++);
+    if (word[i] == "case") return 1
+    return word[i] == "esac" ? -1 : 0
+}
+
+# Splits a command line into its commands and their words, in the common part of the syntax of a POSIX shell and PowerShell.
+# A command substitution is a command line of its own, which ends at the character in end, and $() stands for it in the word around it.
+# Returns the position where it ended.
+function read_commands(chars, at, size, end,    c, next_c, word, count, open, current, mark, line, stop, waiting, depth, cases) {
+    count = 0; open = 0; current = ""; waiting = ""; depth = 0; cases[0] = 0
+    for (; at <= size + 1; at++) {
         c = at > size ? "\n" : chars[at]
         next_c = chars[at + 1]
 
@@ -171,11 +194,21 @@ function read_commands(chars, size,    at, c, next_c, word, count, open, current
                 c = chars[at]
                 if (c == mark) break
                 if (c == "\\" && mark == "\"" && chars[at + 1] ~ /["\\$`]/) c = chars[++at]
+                else if (c == "$" && mark == "\"" && chars[at + 1] == "(") {
+                    at = read_commands(chars, at + 2, size, ")")
+                    c = "$()"
+                }
                 current = current c
             }
             continue
         }
         if (c == "\\" && next_c ~ /[ "\047;&|()]/) { current = current next_c; open = 1; at++; continue }
+        if ((c == "$" && next_c == "(") || (c == "`" && end != "`" && index(line_at(chars, at + 1, size), "`"))) {
+            at = read_commands(chars, at + (c == "$" ? 2 : 1), size, c == "$" ? ")" : "`")
+            current = current "$()"
+            open = 1
+            continue
+        }
         if (c == "#" && !open) {
             while (at < size && chars[at + 1] != "\n") at++
             continue
@@ -197,8 +230,17 @@ function read_commands(chars, size,    at, c, next_c, word, count, open, current
         if (open) word[++count] = current
         open = 0; current = ""
         if (c == " " || c == "\t") continue
-        if (count) judge(word, 1, count)
+        if (count) {
+            judge(word, 1, count)
+            cases[depth] += case_change(word, count)
+        }
         count = 0
+        # The brackets of a subshell or an expression inside the substitution. In an open case, a closing one ends a pattern.
+        if (c == "(") cases[++depth] = 0
+        else if (c != ")" || cases[depth] <= 0) {
+            if (c == end && !depth) return at
+            if (c == ")" && depth) depth--
+        }
         if (c == "\n" && waiting != "") {
             for (at++; at <= size; at += length(line) + 1) {
                 line = line_at(chars, at, size)
@@ -209,6 +251,7 @@ function read_commands(chars, size,    at, c, next_c, word, count, open, current
             waiting = ""
         }
     }
+    return size
 }
 
 { json = json $0 "\n" }
@@ -218,7 +261,7 @@ END {
         size = split(json, source, "")
         command[1] = ""
         size = read_json(source, start, size, command)
-        read_commands(command, size)
+        read_commands(command, 1, size, "")
     }
 }
 ')"

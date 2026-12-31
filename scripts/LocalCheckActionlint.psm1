@@ -8,7 +8,7 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStorage.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTools.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowTrigger.psm1')
 
-# The keys of GitHub that actionlint 1.7.12 takes for mistakes. A test fails when the pinned version knows one, and its line then goes.
+# The keys of GitHub that the pinned actionlint takes for mistakes. A test fails when it knows one, and its line then goes.
 $script:UnknownKey = @(
     # https://github.com/rhysd/actionlint/issues/657
     'unexpected key "queue" for "concurrency" section'
@@ -238,7 +238,7 @@ function Invoke-ActionlintStep
     actionlint over the workflows, with the pinned ShellCheck over their run steps.
     .DESCRIPTION
     It reads a copy of .github in which the forms that it does not know are replaced, and it runs in the folder of that copy, so a message names the path and the line of the original.
-    actionlint 1.7.12 writes a script into the pipe before it starts ShellCheck, so it waits for ever when the script does not fit (https://github.com/rhysd/actionlint/issues/763).
+    actionlint writes a script into the pipe before it starts ShellCheck, so it waits for ever when the script does not fit (https://github.com/rhysd/actionlint/issues/763).
     A workflow with such a script goes through actionlint without ShellCheck, and the detail names it.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.

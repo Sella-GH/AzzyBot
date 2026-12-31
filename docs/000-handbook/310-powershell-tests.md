@@ -52,7 +52,7 @@ How a script itself is written is in the [PowerShell rules](170-powershell.md).
 4. **A test that expects an error names its message or its ID,** because it otherwise passes for any error, a misspelled name in the test included.
 5. **A list is compared with `Should-BeCollection`.**
    A test on whether a function returns a list, one value or nothing passes the value with `-Actual`, because the pipeline makes a list with one element and the element the same.
-   A list of numbers, such as the bytes of a file, is expected as `[object[]]`, because the assertion of Pester 6.3 stops with an error of its own on `[byte[]]` and `[int[]]`.
+   A list of numbers, such as the bytes of a file, is expected as `[object[]]`, because the assertion of Pester stops with an error of its own on `[byte[]]` and `[int[]]`.
 6. **A text whose capital letters matter is compared with `-CaseSensitive`,** because `Should-Be` and `Should-BeString` take `A` and `a` for the same.
    `Should-Be` also takes the text `'1'` for the number 1.
 

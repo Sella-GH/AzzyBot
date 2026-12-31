@@ -11,6 +11,7 @@ status: current
 # Asynchronous C# code
 
 These rules apply to every C# method that waits for something or hands work to another thread, on top of the [C# coding rules](110-csharp-coding.md).
+<!-- conventions-check: allow link-first-mention - The folder can be missing -->
 An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and where a project does not have them, the review checks these rules.
 
 ## Signatures

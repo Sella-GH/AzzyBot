@@ -16,13 +16,13 @@ They are the first thing that a user, a reporter or a new contributor reads, so 
 
 | File | Reader | Holds |
 |---|---|---|
-| `README.md` | A user first, then a contributor | What the project is and offers, its state, where a user starts, where a contributor starts, where to get help, the licence |
+| [README.md](../../README.md) | A user first, then a contributor | What the project is and offers, its state, where a user starts, where a contributor starts, where to get help, the licence |
 | `CONTRIBUTING.md` | A new contributor | The way from an idea to a merged pull request, step by step, with a link to the rule behind each step |
 | `CONTRIBUTORS.md` | Everyone | The people credited for the project, where it keeps such a list |
 | `CODE_OF_CONDUCT.md` | Everyone | A standard text, and where to report a breach |
 | `SECURITY.md` | A reporter of a vulnerability | What the policy covers, which versions get a fix, how to report in private and what happens next |
 | `.github/ISSUE_TEMPLATE/` | A reporter | One form for each kind of issue, and in `config.yml` the contact links |
-| `.github/PULL_REQUEST_TEMPLATE.md` | The author of a pull request | The sections of a description |
+| [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) | The author of a pull request | The sections of a description |
 | `CHANGELOG.md` | A user who updates | What changed for a user in each version |
 
 ## Rules for every file

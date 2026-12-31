@@ -58,10 +58,10 @@ A fact has one home, and every other document links to it ([one fact, one home](
 | The hard rules in one line each | [Hard rules of AGENTS.md](../../AGENTS.md#hard-rules), each with a link to the page that owns it |
 | A rule and its reason | The handbook page of its subject |
 | How something works and why it is built that way | `docs/100-architecture/` |
-| How to set up, build and test | `docs/200-development/` |
+| How to set up, build and test | `docs/200-development/` <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
 | How to do one task | `docs/300-guides/` |
 | Tables of settings, options, files and dependencies | `docs/400-reference/` |
-| What the checks and the releases do | `docs/500-operations/` |
+| What the checks and the releases do | [docs/500-operations/](../500-operations/) |
 | A pitfall with its symptom and its cure | `docs/600-knowledge/` |
 | A version, a severity or a setting | The configuration file itself, which a document links and never copies |
 | What the project is and where a person starts | [README.md](../../README.md) |

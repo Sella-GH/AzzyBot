@@ -113,7 +113,7 @@ What the code inside them does is in [PowerShell code](300-powershell-code.md), 
 4. **Braces stand on their own lines and the indentation is four spaces,** and a block on one line may stay on it, so that every file reads alike.
 5. **Double quotes stand only around a text that needs them,** so that they always announce a value that is filled in.
 6. **The analyser runs only through the script of the repository.**
-   Version 1.25 of PSScriptAnalyzer shares state between parallel rules without a lock and now and then hangs or crashes, so the script runs it in a child process and repeats a crashed run ([issue 2229](https://github.com/PowerShell/PSScriptAnalyzer/issues/2229)).
+   PSScriptAnalyzer shares state between parallel rules without a lock and now and then hangs or crashes, so the script runs it in a child process and repeats a crashed run ([issue 2229](https://github.com/PowerShell/PSScriptAnalyzer/issues/2229)).
 7. **A changed style rule changes the matching setting of the editor in the same pull request,** which stands under `powershell.codeFormatting` in `.vscode/settings.json`.
    The editor formats a file when it saves it, and the check would then refuse the result.
 8. **A finding is fixed in the code,** because a suppression also hides the next finding in its scope.

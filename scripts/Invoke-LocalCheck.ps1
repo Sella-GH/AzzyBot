@@ -83,7 +83,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Not a validation attribute of the parameter, which runs its pattern before the limit above is set
+# Not a validation attribute of the parameter, which runs its pattern before the script sets that limit
 if ($Base -notmatch '^[A-Za-z0-9._/-]+\z')
 {
     $message = "Nothing was checked: -Base takes the name of a branch of letters, digits, dots, underscores, slashes and hyphens, not '$Base'."
@@ -185,6 +185,12 @@ finally
             'the last step ended the whole run with exit or with a break to a label. An action returns its result instead.'
         }
         Write-Host "Local check FAILED: $reason"
+        # After Ctrl+C a process that runs only this script ignores the code of exit and would end with 0.
+        # A session in which somebody started the script has to stay open, because its window shows the reason.
+        if ([System.Environment]::GetCommandLineArgs() -like '*Invoke-LocalCheck.ps1*')
+        {
+            $Host.SetShouldExit(1)
+        }
         exit 1
     }
 }

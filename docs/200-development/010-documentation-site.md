@@ -15,8 +15,10 @@ Use this guide to see how a change of a guide, of the menu or of a documentation
 
 ## Before you start
 
+<!-- conventions-check: allow link-first-mention - The file can be missing -->
 - Install the .NET SDK that `global.json` names.
 - Restore the tools once in each clone.
+  <!-- conventions-check: allow link-first-mention - The file can be missing -->
   `.config/dotnet-tools.json` pins DocFX, so every machine builds with the same version:
 
   ```bash

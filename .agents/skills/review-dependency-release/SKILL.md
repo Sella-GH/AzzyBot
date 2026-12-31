@@ -128,5 +128,5 @@ A release of the repository itself is a separate task: do not start one from thi
 ## Notes
 
 What earlier reviews taught about a dependency goes into the repository's own notes where its profile lists them, one file per package or family, and a row in the profile's `Notes` table.
-A note that holds for any project lies in the folder `notes/` beside this file, where there is one for the dependency.
+A note that holds for any project lies in the folder [notes/](notes/) beside this file, where there is one for the dependency.
 Read only the files of the dependency under review.

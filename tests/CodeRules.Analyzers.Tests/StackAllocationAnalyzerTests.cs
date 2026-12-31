@@ -119,6 +119,36 @@ public sealed class StackAllocationAnalyzerTests
             Span<byte> second = {|RUL0022:stackalloc byte[length + GetLength(Limit)]|};
         }
         """)]
+    [InlineData("""
+        private static int GetLength(int start) => start + Length;
+
+        public static void Run(int length, int other, string text)
+        {
+            if (length > Limit) return;
+
+            Span<byte> first = {|RUL0022:stackalloc byte[length > 3 ? other : 1]|};
+            Span<byte> second = {|RUL0022:stackalloc byte[length + (text.IndexOf('x') >= 0 ? 1 : GetLength())]|};
+            Span<byte> third = {|RUL0022:stackalloc byte[length switch { > 3 => 1, _ => other }]|};
+            Span<byte> fourth = {|RUL0022:stackalloc byte[length + GetLength(length > 3 ? 1 : 0)]|};
+        }
+        """)]
+    [InlineData("""
+        public static void Run(int length, double ratio)
+        {
+            Span<byte> first = {|RUL0022:stackalloc byte[length > 3 ? (int)ratio : 1]|};
+            Span<byte> second = {|RUL0022:stackalloc byte[(length > 3 ? 1 : 0) + (int)ratio]|};
+            Span<byte> third = {|RUL0022:stackalloc byte[length switch { > 3 => (int)ratio, _ => 1 }]|};
+        }
+        """)]
+    [InlineData("""
+        public static void Run(int length)
+        {
+            int size = 1;
+            if (length > 3) size = length;
+
+            Span<byte> buffer = {|RUL0022:stackalloc byte[size]|};
+        }
+        """)]
     public async Task ReportsALengthWithoutALimitAsync(string code)
         => await RunAsync(code);
 
@@ -141,6 +171,24 @@ public sealed class StackAllocationAnalyzerTests
         }
         """)]
     [InlineData("public static void Run(int length) { if (length > Limit) return; Span<byte> buffer = stackalloc byte[Math.Max(length, 16)]; }")]
+    [InlineData("""
+        public static void Run(int length, int other, string text)
+        {
+            Span<byte> first = stackalloc byte[Math.Min(length, 512) + (text.IndexOf('x') >= 0 ? 1 : 0)];
+            Span<byte> second = stackalloc byte[Math.Min(length, 512) + (other > 3 ? 1 : 0)];
+            Span<byte> third = stackalloc byte[Math.Min(length, 512) + (text.IndexOf('x') switch { < 0 => 0, _ when other > 3 => 1, _ => 2 })];
+            Span<byte> fourth = stackalloc byte[length > 3 ? 2 : 1];
+            Span<byte> fifth = stackalloc byte[(text.IndexOf('x') >= 0 ? 2 : 1) * 4];
+        }
+        """)]
+    [InlineData("""
+        public static void Run(int length, string text)
+        {
+            Span<byte> first = stackalloc byte[length switch { 1 => 4, 2 => 8, _ => throw new ArgumentOutOfRangeException(nameof(length)) }];
+            Span<byte> second = stackalloc byte[length == 1 ? 4 : throw new ArgumentOutOfRangeException(nameof(length), length, null)];
+            Span<byte> third = stackalloc byte[text switch { { Length: 3 } => 1, _ => 2 }];
+        }
+        """)]
     public async Task DoesNotReportALengthWithALimitAsync(string code)
         => await RunAsync(code);
 

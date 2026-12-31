@@ -7,7 +7,7 @@
     <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
     <!-- The one artifacts/ folder is in the root folder, not beside this file -->
     <ArtifactsPath>$(MSBuildThisFileDirectory)../../artifacts</ArtifactsPath>
-    <!-- The analysers run over this project only when the file below exists, which names their packages -->
+    <!-- The analysers run over this project only when CodeRules.Analysis.props exists, which names their packages -->
     <RunAnalyzers>false</RunAnalyzers>
   </PropertyGroup>
 

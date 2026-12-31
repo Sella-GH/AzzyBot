@@ -81,7 +81,7 @@ These rules apply to every issue and pull request, for coding agents and people 
    |---|---|---|
    | Parent and sub-issue | `gh issue edit <parent> --add-sub-issue <number>` | `addSubIssue` |
    | Blocked by | `gh issue edit <number> --add-blocked-by <other number>` | `addBlockedBy` |
-   | Relates to | No option (`gh` 2.108, 2026-12-26) | `addRelatesTo` |
+   | Relates to | No option of `gh` (2026-12-26) | `addRelatesTo` |
    | Duplicate | `gh issue close <number> --duplicate-of <other number>` | `closeIssue` with `stateReason: DUPLICATE` and `duplicateIssueId` |
 
    A mutation takes the ID of an issue and not its number:

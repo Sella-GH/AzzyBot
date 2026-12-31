@@ -22,6 +22,9 @@ namespace CodeRules.Analyzers;
 /// A call of <c language="csharp">Min</c> or <c language="csharp">Clamp</c> with a constant has a limit by itself, wherever it stands in the length.
 /// An element is a number of its own, so the comparison of the element counts and not that of its index.
 /// Any other call has no limit when it takes no number to compare, also when the code compares an earlier result, because the next call can give another one.
+/// The condition of a conditional expression, the input of a <see langword="switch"/> expression and a <see langword="when"/> clause only choose a value, so they need no limit, and the values do.
+/// The same holds for a pattern and for a <see langword="throw"/>, which gives no value at all.
+/// A choice between constants has a limit by itself.
 /// Neither the direction of the comparison nor the height of the limit is checked.
 /// </remarks>
 /// <param name="model">The semantic model of the file.</param>
@@ -39,12 +42,12 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
     /// Gets whether every number that the length depends on has a limit.
     /// </summary>
     /// <param name="length">The length.</param>
-    /// <returns><see langword="false"/> also for a length without a number to compare, and for one with a call that takes no such number, such as <c language="csharp">Math.Min(length, 512) + GetLength()</c>.</returns>
+    /// <returns><see langword="false"/> also for a length without a number to compare that is no choice between constants, and for one with a call that takes no such number, such as <c language="csharp">Math.Min(length, 512) + GetLength()</c>.</returns>
     internal bool HasLimit(ExpressionSyntax length)
     {
         IReadOnlyList<ExpressionSyntax> parts = [.. GetParts(length)];
 
-        return parts.Count is > 0
+        return (parts.Count is > 0 || (!IsConstant(length) && GivesOnlyConstants(length)))
             && parts.All(part => HoldsLimit(part) || IsCompared(part) || IsDeclaredWithLimit(part))
             && !GetExpressions(length).OfType<InvocationExpressionSyntax>().Any(IsNumberWithoutPart);
     }
@@ -68,7 +71,42 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
         => GetExpressions(length).Where(node => HoldsLimit(node) || (IsNumber(node) && !IsConstant(node)));
 
     private IEnumerable<ExpressionSyntax> GetExpressions(ExpressionSyntax length)
-        => length.DescendantNodesAndSelf(node => !IsNumber(node) && !HoldsLimit(node)).OfType<ExpressionSyntax>();
+        => length
+            .DescendantNodesAndSelf(node => !IsNumber(node) && !HoldsLimit(node) && !IsSkipped(node, length))
+            .OfType<ExpressionSyntax>()
+            .Where(node => !IsSkipped(node, length));
+
+    private static bool IsSkipped(SyntaxNode node, ExpressionSyntax length)
+        => node != length && (node is ThrowExpressionSyntax or PatternSyntax || OnlyChooses(node));
+
+    /// <summary>
+    /// Says whether an expression only chooses between values and gives none itself.
+    /// </summary>
+    private static bool OnlyChooses(SyntaxNode node)
+        => node.Parent switch
+        {
+            ConditionalExpressionSyntax choice => node == choice.Condition,
+            SwitchExpressionSyntax choice => node == choice.GoverningExpression,
+            WhenClauseSyntax => true,
+            _ => false
+        };
+
+    /// <summary>
+    /// Says whether every value that an expression can give comes from constants, so that <c language="csharp">length > 3 ? 2 : 1</c> has a limit although it holds no part.
+    /// </summary>
+    private bool GivesOnlyConstants(ExpressionSyntax expression)
+        => IsConstant(expression)
+            || expression switch
+            {
+                ConditionalExpressionSyntax choice => GivesOnlyConstants(choice.WhenTrue) && GivesOnlyConstants(choice.WhenFalse),
+                SwitchExpressionSyntax choice => choice.Arms.All(arm => GivesOnlyConstants(arm.Expression)),
+                BinaryExpressionSyntax calculation => GivesOnlyConstants(calculation.Left) && GivesOnlyConstants(calculation.Right),
+                ParenthesizedExpressionSyntax group => GivesOnlyConstants(group.Expression),
+                CastExpressionSyntax cast => GivesOnlyConstants(cast.Expression),
+                CheckedExpressionSyntax group => GivesOnlyConstants(group.Expression),
+                ThrowExpressionSyntax => true,
+                _ => false
+            };
 
     /// <summary>
     /// Says whether a call gives a number and holds no part, so that nothing says how large the number is.
