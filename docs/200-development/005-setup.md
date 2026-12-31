@@ -69,7 +69,7 @@ Set these values:
 | `EncryptionKey` | Exactly 32 letters, digits or signs of ASCII, under which the bot encrypts the stored AzuraCast values |
 | `Password` under `DatabaseSettings` | The password that you gave the database container |
 
-The other values of the copy already fit the two containers above.
+The other values of the copy already fit the two containers of [Start a database and Lavalink](#start-a-database-and-lavalink).
 
 ### Run the bot
 
@@ -93,7 +93,7 @@ It ends itself when it is not on the home server, so invite it there with that a
 1. Make a folder outside the clone and copy both files into it, because the folders that they mount would otherwise appear in your checkout.
 2. Create the folders that the files mount, below `AzzyBot/` in that folder, so that Docker does not create them as `root`.
 3. Write a password for the database into the new file `AzzyBot/Secrets/database-password.txt`.
-4. Copy [src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) to `AzzyBot/Settings/AzzyBotSettings-Dev.json` and set the values above, with the password of that file as `Password`.
+4. Copy [src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json) to `AzzyBot/Settings/AzzyBotSettings-Dev.json` and set the values that [Write the settings file](#write-the-settings-file) lists, with the password of `database-password.txt` as `Password`.
    Under `DatabaseSettings` add `User` and `DatabaseName` with the values that `docker-compose.dev.yml` gives its database, because the defaults of the bot differ.
 5. Copy [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) to `AzzyBot/Modules/MusicStreaming/Files/`.
 6. Write the user that the bot runs as into the file `.env`, start the containers from that folder and follow the log:

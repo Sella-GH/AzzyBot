@@ -25,7 +25,7 @@ The same release or commit has the same digest on both registries.
 
 | Source | Tags | Configuration |
 |---|---|---|
-| A release | `X.Y.Z`, and the moving tags below | `Release` |
+| A release | `X.Y.Z`, and the moving tags of a stable release | `Release` |
 | A push to `main` | `dev` | `Debug` |
 | A push to a `dev/**` branch | The name of the branch, with `-` for every character that a tag cannot hold | `Debug` |
 
@@ -66,7 +66,6 @@ gh workflow run images-weekly.yml
 - The result gets every tag of the release, also `X.Y.Z`, so those tags name a new digest each week.
   Each variant gets a signed build provenance, which names the run of `main` that built it.
 - While the newest release has no `ubuntu.Dockerfile` and `alpine.Dockerfile` whose stage `runner` pins its base image, the run builds nothing and passes with a notice.
-  2.11.2 is such a release.
 - A run waits for a run of [release.yml](../../.github/workflows/release.yml) and the other way round, because both are in the concurrency group `release`.
   [images.yml](../../.github/workflows/images.yml) moves only the tags of branches, so it needs no turn.
 

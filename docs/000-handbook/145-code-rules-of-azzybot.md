@@ -68,7 +68,7 @@ Where one of them differs from another page, it says which rule it changes and w
 ## Projects and files
 
 1. **A project stands in `src/<name>/`, or both Dockerfiles get a pattern for it.**
-   The `COPY` line before the restore takes the project files and each `Directory.Build.props` one folder below `src/`, and the build files in the root of the repository.
+   The `COPY` line before the restore takes the project files and each [Directory.Build.props](../../src/CodeRules.Analyzers/Directory.Build.props) one folder below [src/](../../src), and the build files in the root of the repository.
    A project in a deeper folder needs a pattern of its own there, and so does another kind of file that the restore reads.
    A pull request builds no image, so the mistake shows only when the images are built.
 2. **The headings of the changelog have no brackets:** `## Unreleased` and `## <version> - <YYYY-MM-DD>`.

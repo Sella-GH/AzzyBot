@@ -33,7 +33,7 @@ Choose a role as `admin-role` and a text channel as `admin-channel`.
 Without both of them the bot sends you a reminder, and it leaves the server 7 days later.
 It never leaves the home server of your own bot.
 
-In this channel and in every other one that you choose below, the bot needs the permissions View Channel, Send Messages, Embed Links and Attach Files.
+In this channel and in every other one that you choose on this page, the bot needs the permissions View Channel, Send Messages, Embed Links and Attach Files.
 Do not choose `@everyone` for any of the roles.
 
 ## Add your AzuraCast

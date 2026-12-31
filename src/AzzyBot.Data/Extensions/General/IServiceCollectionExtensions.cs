@@ -34,8 +34,6 @@ public static class IServiceCollectionExtensions
                 CryptographicOperations.ZeroMemory(encryptionKey);
             }
 
-            #region Local Methods
-
             static string GetConnectionString(string host, int port, string user, string password, string database, bool useSsl, SslMode sslMode, SslNegotiation sslNegotiation, string? sslRootCertificate, string? sslClientCertificate, string? sslClientPassword, string contentRootPath)
             {
                 NpgsqlConnectionStringBuilder builder = [];
@@ -67,8 +65,6 @@ public static class IServiceCollectionExtensions
 
                 return builder.ConnectionString;
             }
-
-            #endregion Local Methods
 
             string connectionString = GetConnectionString(settings.Host, settings.Port, settings.User, settings.Password, settings.DatabaseName, settings.UseSsl, settings.SslMode, settings.SslNegotiation, settings.SslRootCert, settings.SslCert, settings.SslPassword, contentRootPath);
 #if DEBUG

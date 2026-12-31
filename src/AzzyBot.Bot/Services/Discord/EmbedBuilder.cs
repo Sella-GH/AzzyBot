@@ -38,8 +38,6 @@ internal static class EmbedBuilder
     private static readonly Uri AzuraCastStableUrl = new(UriStrings.AzuraCastStableUrl);
     private static readonly Uri SetupInstructions = new(UriStrings.SetupInstructions);
 
-    #region Constants
-
     private const string AlbumString = "On";
     private const string ArtistString = "By";
     private const string GenreString = "Genre";
@@ -47,8 +45,6 @@ internal static class EmbedBuilder
     private const string StationString = "Station";
     private const string TitleString = "Title";
     private const string DateTimeString = """hh\:mm\:ss""";
-
-    #endregion Constants
 
     [SuppressMessage("Usage", "CA2234:Pass system uri objects instead of strings", Justification = "To attach local discord files and not an Uri.")]
     private static DiscordEmbedBuilder CreateBasicEmbed(string title, string? description = null, DiscordColor? color = null, EmbedAuthor? author = null, string? thumbnailUrl = null, string? footerText = null, Uri? url = null, Dictionary<string, EmbedField>? fields = null)

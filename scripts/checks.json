@@ -6,6 +6,25 @@
       "CHANGELOG.md"
     ]
   },
+  "conventions": {
+    "$rules": "A reader opens a file at its first mention, so that mention is a link",
+    "rules": [
+      "link-first-mention"
+    ],
+    "$exempt": "These pages and skills are corrected in a change of their own",
+    "exempt": {
+      "link-first-mention": [
+        ".agents/skills/review-dependency-release/**",
+        ".claude/skills/review-dependency-release/**",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        ".github/copilot-instructions.md",
+        "CLAUDE.md",
+        "docs/000-handbook/??0-*.md",
+        "docs/500-operations/??0-*.md",
+        "docs/900-templates/**"
+      ]
+    }
+  },
   "spelling": {
     "allow": [
       {
