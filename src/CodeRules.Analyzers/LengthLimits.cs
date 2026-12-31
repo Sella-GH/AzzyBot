@@ -21,6 +21,7 @@ namespace CodeRules.Analyzers;
 /// or a declaration that gives it a value with a limit.
 /// A call of <c language="csharp">Min</c> or <c language="csharp">Clamp</c> with a constant has a limit by itself, wherever it stands in the length.
 /// An element is a number of its own, so the comparison of the element counts and not that of its index.
+/// Any other call has no limit when it takes no number to compare, also when the code compares an earlier result, because the next call can give another one.
 /// Neither the direction of the comparison nor the height of the limit is checked.
 /// </remarks>
 /// <param name="model">The semantic model of the file.</param>
@@ -38,15 +39,14 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
     /// Gets whether every number that the length depends on has a limit.
     /// </summary>
     /// <param name="length">The length.</param>
-    /// <returns><see langword="false"/> also for a length without a number to compare, such as one from a call alone that is no <c language="csharp">Min</c> or <c language="csharp">Clamp</c> with a constant.</returns>
+    /// <returns><see langword="false"/> also for a length without a number to compare, and for one with a call that takes no such number, such as <c language="csharp">Math.Min(length, 512) + GetLength()</c>.</returns>
     internal bool HasLimit(ExpressionSyntax length)
     {
-        IReadOnlyList<ExpressionSyntax> parts = [.. length
-            .DescendantNodesAndSelf(node => !IsNumber(node) && !HoldsLimit(node))
-            .OfType<ExpressionSyntax>()
-            .Where(node => HoldsLimit(node) || (IsNumber(node) && !IsConstant(node)))];
+        IReadOnlyList<ExpressionSyntax> parts = [.. GetParts(length)];
 
-        return parts.Count is > 0 && parts.All(part => HoldsLimit(part) || IsCompared(part) || IsDeclaredWithLimit(part));
+        return parts.Count is > 0
+            && parts.All(part => HoldsLimit(part) || IsCompared(part) || IsDeclaredWithLimit(part))
+            && !GetExpressions(length).OfType<InvocationExpressionSyntax>().Any(IsNumberWithoutPart);
     }
 
     /// <summary>
@@ -61,6 +61,24 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
             ? converted
             : model.GetConstantValue(expression, cancellationToken).Value;
 
+    /// <summary>
+    /// Gets the parts of a length that need a limit or have one by themselves.
+    /// </summary>
+    private IEnumerable<ExpressionSyntax> GetParts(ExpressionSyntax length)
+        => GetExpressions(length).Where(node => HoldsLimit(node) || (IsNumber(node) && !IsConstant(node)));
+
+    private IEnumerable<ExpressionSyntax> GetExpressions(ExpressionSyntax length)
+        => length.DescendantNodesAndSelf(node => !IsNumber(node) && !HoldsLimit(node)).OfType<ExpressionSyntax>();
+
+    /// <summary>
+    /// Says whether a call gives a number and holds no part, so that nothing says how large the number is.
+    /// </summary>
+    /// <remarks>
+    /// A call with a part inside it, such as <c language="csharp">Math.Max(length, 16)</c>, is judged by that part, because its code is out of sight.
+    /// </remarks>
+    private bool IsNumberWithoutPart(InvocationExpressionSyntax call)
+        => IsNumberType(model.GetTypeInfo(call, cancellationToken).Type) && !GetParts(call).Any();
+
     private static SyntaxNode GetMember(SyntaxNode node)
         => node.Ancestors().FirstOrDefault(static ancestor => ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? node.AncestorsAndSelf().Last();
 
@@ -72,9 +90,12 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
     /// </remarks>
     private bool IsNumber(SyntaxNode node)
         => node is ElementAccessExpressionSyntax
-            || ((node is IdentifierNameSyntax or MemberAccessExpressionSyntax) && GetNumberType(model.GetSymbolInfo(node, cancellationToken).Symbol) is { SpecialType: (>= SpecialType.System_SByte and <= SpecialType.System_UInt64) or SpecialType.System_IntPtr or SpecialType.System_UIntPtr });
+            || ((node is IdentifierNameSyntax or MemberAccessExpressionSyntax) && IsNumberType(GetValueType(model.GetSymbolInfo(node, cancellationToken).Symbol)));
 
-    private static ITypeSymbol? GetNumberType(ISymbol? symbol)
+    private static bool IsNumberType(ITypeSymbol? type)
+        => type is { SpecialType: (>= SpecialType.System_SByte and <= SpecialType.System_UInt64) or SpecialType.System_IntPtr or SpecialType.System_UIntPtr };
+
+    private static ITypeSymbol? GetValueType(ISymbol? symbol)
         => symbol switch
         {
             ILocalSymbol local => local.Type,

@@ -108,6 +108,17 @@ public sealed class StackAllocationAnalyzerTests
             Span<byte> fifth = {|RUL0022:stackalloc byte[length + Extra]|};
         }
         """)]
+    [InlineData("""
+        private static int GetLength(int start) => start + Length;
+
+        public static void Run(int length, int other)
+        {
+            if (length > Limit || GetLength() > Limit) return;
+
+            Span<byte> first = {|RUL0022:stackalloc byte[Math.Min(other, Limit) + GetLength()]|};
+            Span<byte> second = {|RUL0022:stackalloc byte[length + GetLength(Limit)]|};
+        }
+        """)]
     public async Task ReportsALengthWithoutALimitAsync(string code)
         => await RunAsync(code);
 
@@ -129,6 +140,7 @@ public sealed class StackAllocationAnalyzerTests
             Span<byte> buffer = stackalloc byte[(length + Limit + Math.Min(other, 16)) * (wide || string.IsNullOrEmpty(text) ? 2 : 1)];
         }
         """)]
+    [InlineData("public static void Run(int length) { if (length > Limit) return; Span<byte> buffer = stackalloc byte[Math.Max(length, 16)]; }")]
     public async Task DoesNotReportALengthWithALimitAsync(string code)
         => await RunAsync(code);
 
