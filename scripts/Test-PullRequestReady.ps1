@@ -8,7 +8,7 @@ Says whether a pull request on GitHub is ready to merge, and why not.
 .DESCRIPTION
 Judges the head commit: the pull request is open, no draft and without a merge conflict, each check run and commit status passed,
 the status local-check is there, and the Codex review of the head is done without an open finding.
-A pull request that a bot opened needs no Codex review.
+A pull request that a bot opened needs no Codex review, and a repository where no workflow starts for a pull request needs no check run.
 It only reads, with gh api, so gh needs a login or GH_TOKEN.
 Prints one line for each reason, and the head commit, which gh pr merge takes with --match-head-commit.
 Exit code 0 when it is ready, 1 when it is not, and 2 when the check itself failed, for example because a request failed.
@@ -27,7 +27,7 @@ Reads again every 30 seconds while each open reason is one that waiting can remo
 How long -Wait waits, 15 minutes by default.
 
 .PARAMETER WithoutCheckRuns
-Asks for no check run, for a repository where no workflow runs on a pull request.
+Asks for no check run, for a pull request that every workflow leaves out, for example by its paths.
 A check run that is there still has to pass.
 
 .PARAMETER WithoutCodex

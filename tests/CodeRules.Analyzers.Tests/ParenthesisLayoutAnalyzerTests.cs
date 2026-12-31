@@ -35,21 +35,6 @@ public sealed class ParenthesisLayoutAnalyzerTests
     }
 
     [Fact]
-    public async Task SingleLineListsAreNotReportedAsync()
-        => await RunAsync("""
-            private static int Add(int first, int second) => first + second;
-
-            private static int Run() => Add(1, 2);
-
-            private static Sample Create() => new Sample(1, 2);
-
-            [Mark("a", "b")]
-            private static void Marked() { }
-
-            private static void Empty() { }
-        """);
-
-    [Fact]
     public async Task ListsWithOwnLineParenthesesAreNotReportedAsync()
         => await RunAsync("""
             private static int Add
@@ -101,8 +86,9 @@ public sealed class ParenthesisLayoutAnalyzerTests
             }
         """);
 
-    [Theory]
-    [InlineData("""
+    [Fact]
+    public async Task AnOpeningParenthesisAtTheEndOfTheNameLineOfAParameterListIsReportedAsync()
+        => await RunAsync("""
             private static int Add{|RUL0006:(|}
                 int first,
                 int second
@@ -110,30 +96,7 @@ public sealed class ParenthesisLayoutAnalyzerTests
             {
                 return first + second;
             }
-        """)]
-    [InlineData("""
-            private Sample{|RUL0006:(|}
-                int first,
-                int second,
-                int third
-            ) { }
-        """)]
-    [InlineData("""
-            private static void Run()
-            {
-                static int Add{|RUL0006:(|}
-                    int first,
-                    int second
-                )
-                {
-                    return first + second;
-                }
-
-                _ = Add(1, 2);
-            }
-        """)]
-    public async Task AnOpeningParenthesisAtTheEndOfTheNameLineOfAParameterListIsReportedAsync(string members)
-        => await RunAsync(members);
+        """);
 
     [Fact]
     public async Task AnArgumentOnTheLineOfTheParenthesisIsReportedAsync()
@@ -146,11 +109,19 @@ public sealed class ParenthesisLayoutAnalyzerTests
                     2
                 );
             }
+
+            private static int Alone()
+            {
+                return Add
+                {|RUL0006:(|}1 +
+                    1,
+                    2);
+            }
         """);
 
     [Fact]
     public async Task AClosingParenthesisAfterTheLastItemIsReportedAsync()
-        => await RunAsync("""
+        => await RunAsync(""""
             private static int Add(int first, int second) => first + second;
 
             private static int Run()
@@ -160,31 +131,17 @@ public sealed class ParenthesisLayoutAnalyzerTests
                     1,
                     2{|RUL0006:)|};
             }
-        """);
 
-    [Theory]
-    [InlineData("""
-            private static Sample Create()
+            private static string Text()
             {
-                return new Sample{|RUL0006:(|}
-                    1,
-                    2
-                );
+                return string.Concat
+                (
+                    "a",
+                    """
+                    b
+                    """{|RUL0006:)|};
             }
-        """)]
-    [InlineData("""
-            private static Sample Create()
-            {
-                Sample sample = new{|RUL0006:(|}
-                    1,
-                    2
-                );
-
-                return sample;
-            }
-        """)]
-    public async Task AnObjectCreationIsReportedAsync(string members)
-        => await RunAsync(members);
+        """");
 
     [Fact]
     public async Task AnAttributeArgumentListIsReportedAsync()

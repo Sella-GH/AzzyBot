@@ -3,7 +3,7 @@ title: Security
 type: rules
 summary: Secrets, logs, connections and encryption, how outside input is treated, which permissions a token gets, what telemetry and personal data need, and how a vulnerability is reported.
 audience: [agent, human]
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -108,6 +108,12 @@ These rules apply to code, tests, logs, documents, commit messages, issues and p
 2. **Each package has exactly one source,** so a package of the same name from another source cannot take its place.
 3. **No new dependency on a package that is marked as deprecated,** because it gets no fix any more, also for a weakness that nobody knows yet.
    An update of the dependencies lists the deprecated ones, and each gets a replacement or an issue.
+4. **An extension of `gh` is installed only after a look at its source, and with a fixed version,** because it runs with the sign-in of whoever starts it and can do everything that this account may.
+   The look answers what it sends and where, what it changes, and who can publish a release of it.
+   `gh extension install <owner>/<extension> --pin <version>` fixes the version, so no later release runs unseen.
+   One that does not come from GitHub itself also needs the owner's yes before the installation.
+   Remove one that was only tried, and look first whether `gh` has the command itself by now.
+   The page [Commits and pull requests](040-commits-and-prs.md#reports) names the one that a report needs.
 
 ## Telemetry
 

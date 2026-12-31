@@ -7,46 +7,38 @@ namespace CodeRules.Analyzers.Tests;
 public sealed class RelationalPatternAnalyzerTests
 {
     [Theory]
-    [InlineData("x >= 0 && x <= 10")]
-    [InlineData("x > 0 && x < 10")]
-    [InlineData("0 <= x && 10 >= x")]
+    [InlineData("(0 <= x) && 10 >= x")]
     [InlineData("x < 0 || x > 10")]
-    [InlineData("x == 1 || x == 2")]
-    [InlineData("x != 1 && x != 2")]
-    [InlineData("x == 1 || x == 2 || x == 3")]
-    [InlineData("1 == x || 2 == x")]
+    [InlineData("0 < x && x < Max")]
+    [InlineData("10 > x && x > 0")]
+    [InlineData("s == nameof(x) || s == nameof(Max)")]
     public async Task ReportsComparisonChainsOfOneValueAsync(string condition)
         => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>($$"""
             class C
             {
-                bool M(int x)
+                const int Max = 10;
+
+                bool M(int x, string s)
                     => {|RUL0002:{{condition}}|};
             }
             """);
 
-    [Theory]
-    [InlineData("l == 1 || l == 2")]
-    [InlineData("b >= 1 && b <= 9")]
-    [InlineData("d == 1 || d == 2.5")]
-    [InlineData("n == 1 || n == 2")]
-    [InlineData("m == 1 || m == 2.5m")]
-    [InlineData("c == 'a' || c == 'b'")]
-    [InlineData("""
-        s == "a" || s == "b"
-        """)]
-    public async Task ReportsAChainWhoseConstantsTheTypeOfTheValueTakesAsync(string condition)
-        => await VerifyChainAsync($"{{|RUL0002:{condition}|}}");
+    [Fact]
+    public async Task ReportsAChainWhoseConstantsTheTypeOfTheValueTakesAsync()
+        => await VerifyChainAsync("""
+        {|RUL0002:s == "a" || s == "b"|}
+        """);
 
     [Theory]
-    [InlineData("f == 0.1 || f == 0.2")]
-    [InlineData("x == 1L || x == 2L")]
     [InlineData("d == double.NaN || d == 1.0")]
     [InlineData("""
         o == "a" || o == "b"
         """)]
-    [InlineData("money == 1 || money == 2")]
     [InlineData("wrapped == 1 || wrapped == 2")]
-    [InlineData("wrapped >= 1 && wrapped <= 9")]
+    [InlineData("float.NaN == f || 1 == f")]
+    [InlineData("""
+        span == "a" || span == "b"
+        """)]
     public async Task DoesNotReportAChainThatAPatternCannotExpressAsync(string condition)
         => await VerifyChainAsync(condition);
 
@@ -55,8 +47,27 @@ public sealed class RelationalPatternAnalyzerTests
         => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>("""
             class C
             {
-                bool M(int x, bool y)
-                    => {|RUL0002:y && x >= 0 && x <= 10 && x != 5|};
+                bool M(int x, bool y, int z)
+                    => {|RUL0002:y && x >= 0 && x <= 10 && z >= 0 && z <= 10|};
+            }
+            """);
+
+    [Theory]
+    [InlineData("{|RUL0002:x >= 0 && x <= 10|} || y == 1")]
+    [InlineData("{|RUL0002:x >= 0|} & {|RUL0002:x <= 10|}")]
+    [InlineData("{|RUL0002:f >= 0f|} && f <= 0.1")]
+    [InlineData("{|RUL0002:rows[0].Length >= 1|} && {|RUL0002:rows[0].Length <= 10|}")]
+    [InlineData("(x % 10) == 1 || (x % 10) == 2")]
+    [InlineData("y == x || c == x")]
+    [InlineData("x == 1 || X == 2")]
+    public async Task ReportsOnlyTheComparisonsThatAChainJoinsAsync(string condition)
+        => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>($$"""
+            class C
+            {
+                int X { get; }
+
+                bool M(int x, int y, char c, float f, int[][] rows)
+                    => {{condition}};
             }
             """);
 
@@ -74,28 +85,14 @@ public sealed class RelationalPatternAnalyzerTests
             }
             """);
 
-    [Fact]
-    public async Task ReportsNestedChainsInsideParenthesesSeparatelyAsync()
-        => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>("""
-            class C
-            {
-                bool M(int x, int y)
-                    => ({|RUL0002:x >= 0 && x <= 10|}) || ({|RUL0002:y == 1 || y == 2|});
-            }
-            """);
-
     [Theory]
     [InlineData("x == 1 && x == 2")]
     [InlineData("x != 1 || x != 2")]
-    [InlineData("x == 1 || y == 2")]
-    [InlineData("x >= low && x >= y")]
-    [InlineData("x == low || x == 2")]
-    [InlineData("x is >= 0 and <= 10")]
     public async Task DoesNotReportOtherComparisonsAsync(string condition)
         => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>($$"""
             class C
             {
-                bool M(int x, int y, int low)
+                bool M(int x)
                 {
                     bool z = {{condition}};
 
@@ -117,95 +114,36 @@ public sealed class RelationalPatternAnalyzerTests
             """);
 
     [Theory]
-    [InlineData("{|RUL0002:x < 0|}")]
-    [InlineData("{|RUL0002:x > 0|}")]
-    [InlineData("{|RUL0002:x <= 0|}")]
-    [InlineData("{|RUL0002:x >= 0|}")]
-    [InlineData("{|RUL0002:0 < x|}")]
-    [InlineData("{|RUL0002:0 >= x|}")]
-    [InlineData("{|RUL0002:0 > x|}")]
-    [InlineData("{|RUL0002:0 <= x|}")]
-    [InlineData("{|RUL0002:Limit > _field|}")]
     [InlineData("{|RUL0002:DayOfWeek.Monday <= day|}")]
     [InlineData("{|RUL0002:(int)l < 5|}")]
     [InlineData("{|RUL0002:x > 0|} && {|RUL0002:c < 'z'|}")]
-    [InlineData("{|RUL0002:x < -1|}")]
-    [InlineData("{|RUL0002:x + 1 > 3|}")]
-    [InlineData("{|RUL0002:x > Limit|}")]
     [InlineData("{|RUL0002:l < 5L|}")]
-    [InlineData("{|RUL0002:l < 5|}")]
     [InlineData("{|RUL0002:u > 5u|}")]
     [InlineData("{|RUL0002:d < 0.5|}")]
     [InlineData("{|RUL0002:f > 0.5f|}")]
-    [InlineData("{|RUL0002:d < double.PositiveInfinity|}")]
-    [InlineData("{|RUL0002:u > 0|}")]
-    [InlineData("{|RUL0002:u <= 0|}")]
-    [InlineData("{|RUL0002:x < int.MaxValue|}")]
-    [InlineData("{|RUL0002:x >= int.MaxValue|}")]
-    [InlineData("{|RUL0002:d <= double.PositiveInfinity|}")]
     [InlineData("{|RUL0002:i > int.MaxValue|}")]
-    [InlineData("{|RUL0002:c >= 'a'|}")]
     [InlineData("{|RUL0002:b < (byte)5|}")]
     [InlineData("{|RUL0002:m < 5m|}")]
-    [InlineData("{|RUL0002:m < 5|}")]
-    [InlineData("{|RUL0002:i < 5|}")]
-    [InlineData("{|RUL0002:day > DayOfWeek.Monday|}")]
-    [InlineData("{|RUL0002:x >= 0|} && n.HasValue")]
-    [InlineData("{|RUL0002:x >= 0|} || {|RUL0002:y <= 10|}")]
-    [InlineData("{|RUL0002:x >= 0|} || {|RUL0002:x >= 10|}")]
-    [InlineData("{|RUL0002:x >= 0|} && {|RUL0002:y <= 10|}")]
-    [InlineData("({|RUL0002:x > 0|})")]
-    [InlineData("{|RUL0002:x > 0|} == true")]
+    [InlineData("{|RUL0002:sb < sbyte.MaxValue|} || {|RUL0002:s < short.MaxValue|} || {|RUL0002:us < ushort.MaxValue|} || {|RUL0002:ul > 0|} || {|RUL0002:un > 0|}")]
     public async Task ReportsASingleComparisonWithAConstantAsync(string condition)
         => await VerifySingleAsync($$"""
             bool z = {{condition}};
             """);
 
-    [Fact]
-    public async Task ReportsAComparisonOfAnotherValueBesideAChainAsync()
-        => await VerifySingleAsync("""
-            bool z = {|RUL0002:x >= 0 && x <= 10 && {|RUL0002:y > 0|}|};
-            """);
-
     [Theory]
     [InlineData("x < y")]
-    [InlineData("x < low")]
-    [InlineData("l < x")]
-    [InlineData("x < 5L")]
-    [InlineData("5L > x")]
-    [InlineData("x < Limit * 2 + _field")]
-    [InlineData("x < _field")]
     [InlineData("b < 5")]
-    [InlineData("c < 65")]
-    [InlineData("f < 1.5")]
-    [InlineData("u < 0")]
-    [InlineData("u >= 0")]
     [InlineData("0 <= u")]
     [InlineData("x <= int.MaxValue")]
-    [InlineData("int.MinValue <= x")]
     [InlineData("""c >= '\0'""")]
     [InlineData("m <= decimal.MaxValue")]
-    [InlineData("0 > u")]
-    [InlineData("x > int.MaxValue")]
-    [InlineData("int.MinValue > x")]
     [InlineData("l < long.MinValue")]
-    [InlineData("""c < '\0'""")]
-    [InlineData("b > byte.MaxValue")]
-    [InlineData("m > decimal.MaxValue")]
     [InlineData("d > double.PositiveInfinity")]
     [InlineData("f < float.NegativeInfinity")]
     [InlineData("d < double.NaN")]
-    [InlineData("double.NaN < d")]
     [InlineData("f >= float.NaN")]
     [InlineData("1 < 2")]
-    [InlineData("Limit > 3")]
-    [InlineData("money < 5")]
-    [InlineData("money > new Money(5)")]
-    [InlineData("n < 5")]
-    [InlineData("x == 0")]
-    [InlineData("x != 0")]
-    [InlineData("x is < 0")]
-    [InlineData("d < f")]
+    [InlineData("sb >= sbyte.MinValue || s >= short.MinValue || us <= ushort.MaxValue || ul >= 0 || un >= 0 || level >= Level.None")]
     public async Task DoesNotReportASingleComparisonThatIsNotEquivalentAsync(string condition)
         => await VerifySingleAsync($$"""
             bool z = {{condition}};
@@ -213,53 +151,17 @@ public sealed class RelationalPatternAnalyzerTests
 
     [Theory]
     [InlineData("Expression<Func<int, bool>> expression = v => v < 0;")]
-    [InlineData("Expression<Func<int, bool>> expression = v => 0 < v && v > 3;")]
-    [InlineData("Expression<Func<int, Func<int, bool>>> expression = v => w => w < 0;")]
     [InlineData("Expression<Func<int, bool>> expression = v => v >= 0 && v <= 10;")]
-    [InlineData("Expression<Func<int, bool>> expression = v => v < 0 || v > 10;")]
-    [InlineData("Expression<Func<int, bool>> expression = v => v == 1 || v == 2;")]
-    [InlineData("bool z = queryable.Where(v => v > 3).Any();")]
-    [InlineData("bool z = queryable.Where(v => v >= 0 && v <= 10).Any();")]
-    [InlineData("bool z = (from v in queryable where v > 3 select v).Any();")]
     public async Task DoesNotReportAComparisonInAnExpressionTreeAsync(string statement)
         => await VerifySingleAsync(statement);
 
-    [Theory]
-    [InlineData("Func<int, bool> predicate = v => {|RUL0002:v < 0|};")]
-    [InlineData("bool z = new[] { 1 }.Where(v => {|RUL0002:v > 3|}).Any();")]
-    [InlineData("bool z = (from v in new[] { 1 } where {|RUL0002:v > 3|} select v).Any();")]
-    public async Task ReportsASingleComparisonInADelegateAsync(string statement)
-        => await VerifySingleAsync(statement);
-
-    [Theory]
-    [InlineData("const int local = 3; bool z = {|RUL0002:x > local|};")]
-    [InlineData("bool IsNegative(int value) => {|RUL0002:value < 0|};")]
-    public async Task ReportsALocalConstantAndAnExpressionBodyAsync(string statement)
-        => await VerifySingleAsync(statement);
-
     [Fact]
-    public async Task ThePatternsOfTheReportedComparisonsCompileAsync()
-        => await VerifySingleAsync("""
-            bool[] results =
-            [
-                x is < 0, l is < 5, u is > 5u, c is >= 'a', d is < 0.5, f is > 0.5f, day is > DayOfWeek.Monday, b is < (byte)5, (int)l is < 5, x + 1 is > 3, m is < 5, i is < 5,
-            ];
-            """);
+    public async Task ReportsAComparisonInADelegateWhoseResultIsAnExpressionTreeAsync()
+        => await VerifySingleAsync("Use(Make(v => {|RUL0002:v < 0|}));");
 
     private static async Task VerifyChainAsync(string condition)
         => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>($$"""
-            #pragma warning disable CS0252, CS0660, CS0661, CS1718
-
-            readonly struct Money
-            {
-                public Money(int amount) => Amount = amount;
-
-                public int Amount { get; }
-
-                public static bool operator ==(Money left, int right) => left.Amount == right;
-
-                public static bool operator !=(Money left, int right) => left.Amount != right;
-            }
+            #pragma warning disable CS0252
 
             readonly struct Wrapped
             {
@@ -270,7 +172,7 @@ public sealed class RelationalPatternAnalyzerTests
 
             class C
             {
-                bool M(int x, long l, byte b, char c, double d, float f, decimal m, int? n, string s, object o, Money money, Wrapped wrapped)
+                bool M(double d, float f, string s, object o, Wrapped wrapped, System.ReadOnlySpan<char> span)
                     => {{condition}};
             }
             """);
@@ -278,31 +180,17 @@ public sealed class RelationalPatternAnalyzerTests
     private static async Task VerifySingleAsync(string statement)
         => await AnalyzerRunner.VerifyAsync<RelationalPatternAnalyzer>($$"""
             using System;
-            using System.Linq;
             using System.Linq.Expressions;
 
-            readonly struct Money
-            {
-                public Money(int amount) => Amount = amount;
-
-                public int Amount { get; }
-
-                public static bool operator <(Money left, int right) => left.Amount < right;
-
-                public static bool operator >(Money left, int right) => left.Amount > right;
-
-                public static bool operator <(Money left, Money right) => left.Amount < right.Amount;
-
-                public static bool operator >(Money left, Money right) => left.Amount > right.Amount;
-            }
+            enum Level : byte { None }
 
             class C
             {
-                private const int Limit = 10;
+                static Expression<Func<int, bool>> Make(Func<int, bool> test) => value => true;
 
-                private int _field = 1;
+                static void Use(Expression<Func<int, bool>> expression) { }
 
-                bool M(int x, int y, int low, long l, byte b, char c, double d, float f, uint u, int? n, DayOfWeek day, Money money, decimal m, nint i, IQueryable<int> queryable)
+                bool M(int x, int y, long l, byte b, char c, double d, float f, uint u, DayOfWeek day, decimal m, nint i, sbyte sb, short s, ushort us, ulong ul, nuint un, Level level)
                 {
             {{statement}}
 

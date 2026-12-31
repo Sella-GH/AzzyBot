@@ -38,7 +38,6 @@ public sealed class ConditionalBlankLineTopLevelTests
                     ? "yes"
                     : "no"
             );
-
             internal sealed class Marker;
             """);
 }

@@ -70,7 +70,7 @@ function Get-PullRequestState
     .SYNOPSIS
     The state of a pull request, as GitHub has it now.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with State, open or closed, Merged, Draft, Mergeable, which is $null while GitHub does not know it, Head, the commit of the head, and AuthorType, such as User or Bot.
+    System.Management.Automation.PSCustomObject with State, open or closed, Merged, Draft, Mergeable, which is $null while GitHub does not know it, Head, the commit of the head, BaseBranch, the name of the branch that it goes into, and AuthorType, such as User or Bot.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -87,13 +87,14 @@ function Get-PullRequestState
 
     $uri = "repos/$Repository/pulls/$PullRequestNumber"
     $answer = Read-GhAnswer -Path $Path -Uri $uri -Single
-    $needed = 'state', 'merged', 'draft', 'mergeable', 'head', 'user'
+    $needed = 'state', 'merged', 'draft', 'mergeable', 'head', 'base', 'user'
     Assert-AnswerProperty -InputObject $answer -PropertyName $needed -Uri $uri
     Assert-AnswerProperty -InputObject $answer.head -PropertyName 'sha' -Uri $uri
+    Assert-AnswerProperty -InputObject $answer.base -PropertyName 'ref' -Uri $uri
     Assert-AnswerProperty -InputObject $answer.user -PropertyName 'type' -Uri $uri
     if ($answer.state -cnotin 'open', 'closed' -or $answer.merged -isnot [bool] -or $answer.draft -isnot [bool] -or
         ($null -ne $answer.mergeable -and $answer.mergeable -isnot [bool]) -or
-        "$($answer.head.sha)" -cnotmatch '^[0-9a-f]{40}\z' -or -not $answer.user.type)
+        "$($answer.head.sha)" -cnotmatch '^[0-9a-f]{40}\z' -or -not $answer.base.ref -or -not $answer.user.type)
     {
         throw [System.InvalidOperationException]::new("The answer of gh api $uri has a value of an unknown form.")
     }
@@ -104,6 +105,7 @@ function Get-PullRequestState
         Draft = $answer.draft
         Mergeable = $answer.mergeable
         Head = $answer.head.sha
+        BaseBranch = "$($answer.base.ref)"
         AuthorType = "$($answer.user.type)"
     }
 }

@@ -103,12 +103,12 @@ Every set of test folders that the change needs brings the part `linux` too, so 
 The one exception is a set that only documents ask for, `docs/*` and `*.md`: [it runs without the container](080-script-tests-on-linux.md).
 An empty change and a missing base need all parts too.
 A pattern is matched with `-like`, which ignores the case and lets `*` span a `/`.
-A test fails when a tracked file has no rule, so a new kind of file gets one in the same change.
+[A test](090-choice-of-the-script-tests.md#the-tests-of-the-project-files) fails when a tracked file has no rule, so a new kind of file gets one in the same change.
 
 ### The test graph
 
 The steps Pester and Documentation check tests run only the folders of `tests/scripts/` that the change can reach.
-[The choice of the script tests](090-choice-of-the-script-tests.md) says how the local check finds them, which of them it leaves out and how they run.
+[The choice of the script tests](090-choice-of-the-script-tests.md) says how the local check finds them and how they run.
 
 ## The general steps
 
@@ -206,6 +206,7 @@ A step runs from the root of the repository.
 An action returns exactly one result with the status `PASS`, `FAIL` or `SKIP`.
 A step with no result, several of them or another status has failed, and so has one that leaves its action with `break` or `continue`.
 An `exit` in an action ends the whole run, which then has failed.
+So does a cancelled run, by Ctrl+C or by the time limit of a job, and its last line says that it was cancelled.
 One that throws has failed, but a `NotSupportedException` or a `WebException` means that it was skipped.
 A regular expression in an action that sets no limit of its own has one second, [as everywhere in the run](../000-handbook/300-powershell-code.md#web-calls-and-security), and throws after that.
 Every action declares both parameters, so `Get-LocalCheckProject` suppresses `PSReviewUnusedParameter` for `Context` when an action does not read it.

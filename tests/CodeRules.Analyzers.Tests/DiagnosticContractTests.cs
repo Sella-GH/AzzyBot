@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 using Xunit;
 
@@ -51,6 +52,19 @@ public sealed class DiagnosticContractTests
         IEnumerable<string> entries = AnalyzerRunner.GetAnalyzers().SelectMany(static analyzer => analyzer.SupportedDiagnostics, static (analyzer, descriptor) => $"{descriptor.Id} | {descriptor.Category} | Warning | {analyzer.GetType().Name}");
 
         Assert.All(entries, entry => Assert.Contains(entry, releaseNotes, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void NoAnalyzerLooksAtGeneratedCode()
+        => Assert.All(AnalyzerRunner.GetAnalyzers(), static analyzer => Assert.Equal(GeneratedCodeAnalysisFlags.None, GetGeneratedCodeAnalysis(analyzer)));
+
+    private static GeneratedCodeAnalysisFlags? GetGeneratedCodeAnalysis(DiagnosticAnalyzer analyzer)
+    {
+        FakeAnalysisContext mockContext = new();
+
+        analyzer.Initialize(mockContext);
+
+        return mockContext.GeneratedCodeAnalysis;
     }
 
     private static HashSet<string> GetIdsOfDiagnosticIds()

@@ -3,7 +3,7 @@ title: GitHub Actions
 type: reference
 summary: Pitfalls of GitHub Actions and the gh command line and their solutions - what starts a run, files and artifacts, steps, Dependabot, stacks, releases and the cost of a job.
 audience: [agent, human]
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -108,10 +108,14 @@ Repeat the second call with the `uuid` from the first answer until `status` is n
   A run that uploads in a second command shows a release without its files in between.
 - **An immutable release keeps its tag name for ever,** also after somebody deletes it.
   Check the files of the draft, because nothing can be corrected later.
-
+- **A release that should be immutable comes out as an ordinary one when the setting is off,** and no command fails.
+  End the release of a repository with immutable releases with [`gh release verify <tag>`](https://cli.github.com/manual/gh_release_verify), which checks the attestation that GitHub writes for the tag, its commit and every file.
+  Repeat a failed call once, because its start can fail by chance, and take the second failure as real.
+  A release that is not immutable has no such attestation, so the call always fails there.
 - **A user cannot see where a released file comes from.**
   In a public repository a release attests every file and every image that it publishes with `actions/attest`, and the release page shows the call of `gh attestation verify` that checks one.
   The attestation says which repository, commit and workflow made the file, and not that the software is safe.
+  `gh release verify` does not replace it, because it says nothing about the workflow.
   A private repository needs a plan for companies for it.
 
 ## The cost of a job

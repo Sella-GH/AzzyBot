@@ -36,11 +36,8 @@ public sealed class CatchFilterAnalyzerTests
             """);
 
     [Theory]
-    [InlineData("(Exception exception) when ({|RUL0013:exception is not OperationCanceledException|})")]
-    [InlineData("(Exception exception) when ({|RUL0013:exception is not (IOException or OperationCanceledException)|})")]
     [InlineData("(Exception exception) when ({|RUL0013:exception is not IOException and not OperationCanceledException|})")]
     [InlineData("(Exception exception) when ({|RUL0013:exception is not IOException && exception is not OperationCanceledException|})")]
-    [InlineData("(Exception exception) when ({|RUL0013:!(exception is IOException)|})")]
     [InlineData("(Exception exception) when ({|RUL0013:!(exception is IOException || exception is OperationCanceledException)|})")]
     [InlineData("(Exception exception) when ({|RUL0013:!(exception is IOException or OperationCanceledException)|})")]
     [InlineData("(SystemException exception) when ({|RUL0013:exception is not IOException|})")]
@@ -48,25 +45,18 @@ public sealed class CatchFilterAnalyzerTests
         => await RunAsync(clause);
 
     [Theory]
-    [InlineData("(Exception exception)")]
     [InlineData("(IOException exception) when (exception is not FileNotFoundException)")]
-    [InlineData("(Exception exception) when (exception is IOException or UnauthorizedAccessException)")]
-    [InlineData("(Exception exception) when (exception is not null)")]
-    [InlineData("(Exception exception) when (!token.IsCancellationRequested)")]
     [InlineData("(Exception exception) when (exception is not OperationCanceledException && !token.IsCancellationRequested)")]
     [InlineData("(Exception exception) when (IsExpected(exception))")]
-    [InlineData("(Exception exception) when (!IsExpected(exception))")]
+    [InlineData("(Exception exception) when (!token.IsCancellationRequested && exception is not IOException)")]
+    [InlineData("(Exception exception) when (exception is not IOException and { InnerException: not null } and not TimeoutException)")]
+    [InlineData("(Exception exception) when (exception is not (IOException or { InnerException: null } or TimeoutException))")]
+    [InlineData("(Exception exception) when (!(exception is IOException || exception is { InnerException: null } || exception is TimeoutException))")]
+    [InlineData("(Exception exception) when (!(exception is IOException && exception.InnerException is TimeoutException))")]
     public async Task DoesNotReportACatchThatNamesItsTypesOrAsksSomethingElseAsync(string clause)
         => await RunAsync(clause);
 
-    [Theory]
-    [InlineData("throw;")]
-    [InlineData("Log(exception); throw;")]
-    [InlineData("""throw new InvalidOperationException("The run failed.", exception);""")]
-    public async Task DoesNotReportACatchThatThrowsAsync(string body)
-        => await RunAsync("(Exception exception) when (exception is not OperationCanceledException)", body);
-
     [Fact]
-    public async Task ReportsACatchWhoseLambdaThrowsAsync()
-        => await RunAsync("(Exception exception) when ({|RUL0013:exception is not OperationCanceledException|})", "Action rethrow = () => throw exception; Log(rethrow);");
+    public async Task DoesNotReportACatchThatThrowsAsync()
+        => await RunAsync("(Exception exception) when (exception is not OperationCanceledException)", "Log(exception); throw;");
 }

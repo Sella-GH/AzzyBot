@@ -14,7 +14,7 @@ namespace CodeRules.Analyzers;
 /// Where a local before the statement would not compile or would change what the code does, the statement is split, so that the local stands where the object is created.
 /// </summary>
 /// <remarks>
-/// Skipped: an initialiser without members, an expression tree and the places outside a statement: a constructor initialiser, the base arguments of a primary constructor and a field or property initialiser.
+/// Skipped: an initialiser without members, an expression tree and the places outside a statement: a constructor initialiser, the base arguments of a primary constructor and the initialiser of a field, an event or a property.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class ObjectInitializerArgumentAnalyzer : DiagnosticAnalyzer
@@ -72,7 +72,7 @@ internal sealed class ObjectInitializerArgumentAnalyzer : DiagnosticAnalyzer
         {
             switch (ancestor)
             {
-                case ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or FieldDeclarationSyntax or PropertyDeclarationSyntax:
+                case ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or BaseFieldDeclarationSyntax or PropertyDeclarationSyntax:
                     return false;
 
                 case StatementSyntax or AnonymousFunctionExpressionSyntax or ArrowExpressionClauseSyntax:

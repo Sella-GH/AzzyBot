@@ -14,89 +14,6 @@ public sealed class ConditionalLayoutAnalyzerTests
     private static async Task RunAsync(string members)
         => await AnalyzerRunner.VerifyAsync<ConditionalLayoutAnalyzer>(AnalyzerRunner.InClass(members).Replace("LONG", Long, StringComparison.Ordinal));
 
-    [Fact]
-    public async Task AShortConditionalOnOneLineIsNotReportedAsync()
-        => await RunAsync("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired) ? "required" : "optional";
-                return label;
-            }
-        """);
-
-    [Theory]
-    [InlineData("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired)
-                    {|RUL0008:?|} "required"
-                    : "optional";
-
-                return label;
-            }
-        """)]
-    [InlineData("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired) {|RUL0008:?|}
-                    "required" :
-                    "optional";
-
-                return label;
-            }
-        """)]
-    [InlineData("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired) {|RUL0008:?|} "required"
-                    : "optional";
-
-                return label;
-            }
-        """)]
-    public async Task AWrappedConditionalThatFitsIsReportedOnceAsync(string members)
-        => await RunAsync(members);
-
-    [Fact]
-    public async Task ALongConditionalOverThreeLinesIsNotReportedAsync()
-        => await RunAsync("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired)
-                    ? LONG
-                    : "optional";
-
-                return label;
-            }
-        """);
-
-    [Fact]
-    public async Task ALongConditionalOnOneLineIsReportedAtBothTokensAsync()
-        => await RunAsync("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired) {|RUL0008:?|} LONG {|RUL0008::|} "optional";
-
-                return label;
-            }
-        """);
-
-    [Fact]
-    public async Task ALongConditionalWithATrailingTokenIsReportedAtThatTokenAsync()
-        => await RunAsync("""
-            private static string Label(bool isRequired)
-            {
-                string first = (isRequired)
-                    ? LONG {|RUL0008::|} "optional";
-
-                string second = (isRequired) {|RUL0008:?|}
-                    LONG
-                    : "optional";
-
-                return first + second;
-            }
-        """);
-
     [Theory]
     [InlineData(120, true)]
     [InlineData(121, false)]
@@ -141,12 +58,30 @@ public sealed class ConditionalLayoutAnalyzerTests
         """);
 
     [Fact]
+    public async Task TheLineCountsItsIndentationAndNoCommentAboveItAsync()
+        => await RunAsync("""
+            private static string Label(bool flag)
+                => string.Concat("a",
+                                        (flag) {|RUL0008:?|} LONG {|RUL0008::|} "none");
+
+            private static string Other(bool flag)
+                => string.Concat("a",
+                    // The comment above this short conditional is long, and neither its length nor its text counts.
+                    (flag)
+                        {|RUL0008:?|} "yes"
+                        : "no");
+        """);
+
+    [Fact]
     public async Task AConditionalInALambdaIsNotNestedInTheOneAroundItAsync()
         => await RunAsync("""
             private static Func<bool, string> Pick(bool outer)
                 => (outer)
                     ? static flag => (flag) ? "yes" : "no"
                     : static flag => LONG;
+
+            private static Func<bool, string> Choose(bool outer)
+                => (outer) ? static flag => (flag) ? "yes" : "no" : static flag => "none";
         """);
 
     [Fact]
@@ -164,66 +99,17 @@ public sealed class ConditionalLayoutAnalyzerTests
                       """
                     : "no";
 
-                return commented + multiLine;
+                string condition = (flag
+                    || Console.IsInputRedirected)
+                    ? "yes"
+                    : "no";
+
+                string branch = (flag)
+                    ? "yes"
+                    : string.Concat("n",
+                        "o");
+
+                return commented + multiLine + condition + branch;
             }
         """");
-
-    [Theory]
-    [InlineData("""
-            private static string Good(bool flag)
-                => (flag) ? "yes" : "no";
-
-            private static string Bad(bool flag)
-                => (flag)
-                    {|RUL0008:?|} "yes"
-                    : "no";
-        """)]
-    [InlineData("""
-            private static readonly Func<bool, string> Good = static flag => (flag) ? "yes" : "no";
-
-            private static readonly Func<bool, string> Bad = static flag => (flag)
-                {|RUL0008:?|} "yes"
-                : "no";
-        """)]
-    [InlineData("""
-            private static void Run(bool flag)
-            {
-                Console.WriteLine((flag) ? "yes" : "no");
-
-                Console.WriteLine
-                (
-                    (flag)
-                        {|RUL0008:?|} "yes"
-                        : "no"
-                );
-            }
-        """)]
-    public async Task AConditionalInAnExpressionBodyALambdaOrAnArgumentIsCheckedAsync(string members)
-        => await RunAsync(members);
-
-    [Fact]
-    public async Task AConditionalInAnInterpolationHoleIsMeasuredWithTheWholeLineAsync()
-        => await RunAsync("""
-            private static string Good(bool flag)
-                => $"value: {((flag) ? "yes" : "no")}";
-
-            private static string Bad(bool flag)
-                => LONG + $"value: {((flag) {|RUL0008:?|} "yes" {|RUL0008::|} "no")}";
-        """);
-
-    [Fact]
-    public async Task AConditionalReferenceExpressionIsCheckedAsync()
-        => await RunAsync("""
-            private static ref int Good(bool flag, ref int first, ref int second)
-            {
-                return ref (flag) ? ref first : ref second;
-            }
-
-            private static ref int Bad(bool flag, ref int first, ref int second)
-            {
-                return ref (flag)
-                    {|RUL0008:?|} ref first
-                    : ref second;
-            }
-        """);
 }

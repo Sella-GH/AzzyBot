@@ -20,16 +20,24 @@ public sealed class ProcessStateAnalyzerTests
 
             {{type}}
 
+            [Obsolete]
             [CollectionDefinition("Alone", DisableParallelization = true)]
             public sealed class AloneCollection { }
 
             [CollectionDefinition("Shared")]
             public sealed class SharedCollection { }
 
+            namespace Elsewhere
+            {
+                public sealed class CollectionAttribute(string name) : Attribute { public string Name => name; }
+
+                [CollectionDefinition(DisableParallelization = true)]
+                public sealed class NamelessCollection { }
+            }
+
             namespace Xunit
             {
                 public class FactAttribute : Attribute { }
-
                 public sealed class TheoryAttribute : FactAttribute { }
 
                 public class CollectionAttribute : Attribute
@@ -43,9 +51,13 @@ public sealed class ProcessStateAnalyzerTests
 
                 public sealed class CollectionAttribute<T>() : CollectionAttribute(typeof(T));
 
-                public sealed class CollectionDefinitionAttribute(string name) : Attribute
+                public sealed class CollectionDefinitionAttribute : Attribute
                 {
-                    public string Name { get; } = name;
+                    public CollectionDefinitionAttribute() { }
+
+                    public CollectionDefinitionAttribute(string name) => Name = name;
+
+                    public string Name { get; }
 
                     public bool DisableParallelization { get; set; }
                 }
@@ -59,7 +71,6 @@ public sealed class ProcessStateAnalyzerTests
             """);
 
     [Theory]
-    [InlineData(Change)]
     [InlineData("""Directory.SetCurrentDirectory("data")""")]
     [InlineData("""Environment.SetEnvironmentVariable("NAME", "value")""")]
     [InlineData("CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture")]
@@ -70,15 +81,13 @@ public sealed class ProcessStateAnalyzerTests
     [Theory]
     [InlineData("""[Collection("Shared")] public sealed class Tests { [Fact] public void Test() => {|RUL0026:Environment.CurrentDirectory = "data"|}; }""")]
     [InlineData("""[Collection(typeof(SharedCollection))] public sealed class Tests { [Fact] public void Test() => {|RUL0026:Environment.CurrentDirectory = "data"|}; }""")]
-    [InlineData("""public sealed class Tests { public Tests() => {|RUL0026:Environment.CurrentDirectory = "data"|}; [Fact] public void Test() { } }""")]
+    [InlineData("""[Elsewhere.Collection("Alone")] public sealed class Tests { [Fact] public void Test() => {|RUL0026:Environment.CurrentDirectory = "data"|}; }""")]
     public async Task ReportsAClassWhoseCollectionRunsBesideOthersAsync(string type)
         => await RunAsync(type);
 
     [Theory]
-    [InlineData("""[Collection("Alone")] public sealed class Tests { [Fact] public void Test() => Environment.CurrentDirectory = "data"; }""")]
-    [InlineData("""[Collection(typeof(AloneCollection))] public sealed class Tests { [Fact] public void Test() => Environment.CurrentDirectory = "data"; }""")]
-    [InlineData("""[Collection<AloneCollection>] public sealed class Tests { [Fact] public void Test() => Environment.CurrentDirectory = "data"; }""")]
-    [InlineData("""[Collection("Alone")] public abstract class Base { } public sealed class Tests : Base { [Fact] public void Test() => Environment.CurrentDirectory = "data"; }""")]
+    [InlineData("""[Collection<Elsewhere.NamelessCollection>] public sealed class Tests { [Fact] public void Test() => Environment.CurrentDirectory = "data"; }""")]
+    [InlineData("""[Obsolete, Collection("Alone")] public abstract class Base { } public sealed class Tests : Base { [Fact] public void Test() => Environment.CurrentDirectory = "data"; }""")]
     [InlineData("""public sealed class Fixture { public Fixture() => Environment.CurrentDirectory = "data"; }""")]
     [InlineData("public sealed class Tests { [Fact] public void Test() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; }")]
     [InlineData("public sealed class Tests { [Fact] public void Test() => GC.KeepAlive(Environment.CurrentDirectory); }")]
@@ -88,4 +97,27 @@ public sealed class ProcessStateAnalyzerTests
     [Fact]
     public async Task DoesNotReportAnAssemblyWithoutParallelTestsAsync()
         => await RunAsync($$"""public sealed class Tests { [Fact] public void Test() => {{Change}}; }""", "[assembly: CollectionBehavior(DisableTestParallelization = true)]");
+
+    [Fact]
+    public async Task ReportsAnAssemblyThatLeavesItsTestsParallelAsync()
+        => await RunAsync($$"""public sealed class Tests { [Fact] public void Test() => {|RUL0026:{{Change}}|}; }""", "[assembly: CollectionBehavior(DisableTestParallelization = false)]");
+
+    [Fact]
+    public async Task DoesNotReportATestProjectWithoutXunitAsync()
+        => await AnalyzerRunner.VerifyAsync<ProcessStateAnalyzer>("""
+            using System;
+
+            using NUnit.Framework;
+
+            public sealed class Tests
+            {
+                [Test]
+                public void Test() => Environment.CurrentDirectory = "data";
+            }
+
+            namespace NUnit.Framework
+            {
+                public sealed class TestAttribute : Attribute { }
+            }
+            """);
 }

@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace CodeRules.Analyzers;
 
 /// <summary>
-/// RUL0003: reports a method that returns, and a property or field that exposes, a mutable collection (an array, <c language="csharp">List&lt;T&gt;</c>, <c language="csharp">Dictionary&lt;TKey, TValue&gt;</c> and the like)
+/// RUL0003: reports a method or operator that returns, and a property or field that exposes, a mutable collection (an array, <c language="csharp">List&lt;T&gt;</c>, <c language="csharp">Dictionary&lt;TKey, TValue&gt;</c> and the like)
 /// from a public, protected or internal member, where a read-only interface such as <c language="csharp">IReadOnlyList&lt;T&gt;</c> fits.
 /// A <c language="csharp">Task&lt;T&gt;</c> or <c language="csharp">ValueTask&lt;T&gt;</c> result counts as the type it wraps.
 /// </summary>
@@ -24,6 +24,8 @@ internal sealed class ReadOnlyCollectionAnalyzer : DiagnosticAnalyzer
     private const string JsonSerializerContextName = "System.Text.Json.Serialization.JsonSerializerContext";
     private const string JsonSerializableName = "System.Text.Json.Serialization.JsonSerializableAttribute";
     private const string JsonConstructorName = "System.Text.Json.Serialization.JsonConstructorAttribute";
+
+    private static readonly SymbolDisplayFormat OperatorName = new(miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
 
     private static readonly DiagnosticDescriptor Rule = new
     (
@@ -68,7 +70,7 @@ internal sealed class ReadOnlyCollectionAnalyzer : DiagnosticAnalyzer
         {
             // The implementing part of a partial member repeats the type of the defining part, which is reported.
             IMethodSymbol { PartialDefinitionPart: not null } or IPropertySymbol { PartialDefinitionPart: not null } => null,
-            IMethodSymbol { MethodKind: MethodKind.Ordinary } method => method.ReturnType,
+            IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.UserDefinedOperator or MethodKind.Conversion } method => method.ReturnType,
             IPropertySymbol property => property.Type,
             IFieldSymbol { IsImplicitlyDeclared: false } field => field.Type,
             _ => null
@@ -87,7 +89,12 @@ internal sealed class ReadOnlyCollectionAnalyzer : DiagnosticAnalyzer
         if (symbol is IPropertySymbol { SetMethod.DeclaredAccessibility: Accessibility.Public } && IsFilledBySerializer(symbol.ContainingType, registeredTypes.Value))
             return;
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, symbol.Locations[0], symbol.Name, exposed.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        // The name of an operator is one such as 'op_Addition', which nobody writes.
+        string name = (symbol is IMethodSymbol { MethodKind: not MethodKind.Ordinary })
+            ? symbol.ToDisplayString(OperatorName)
+            : symbol.Name;
+
+        context.ReportDiagnostic(Diagnostic.Create(Rule, symbol.Locations[0], name, exposed.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
     }
 
     private static bool IsFilledBySerializer(INamedTypeSymbol type, ImmutableHashSet<ISymbol> registeredTypes)

@@ -94,6 +94,7 @@ Start a new document from the template of its type in [docs/900-templates/](../9
 
 1. **The steps of a guide are headings, not a numbered list.**
    A reader can link to a step, the outline shows them all, and an anchor without a number stays when a step is inserted.
+   A guide on a published site needs no fixed parts, and the page *Guides and the site* has the rules for its form.
 2. **The steps of a runbook are numbered,** because its reader works through them in order and says which one failed.
 3. **Rules are numbered, and a text refers to one by its bold title and a link to its page, never by its number,** because a new rule moves the numbers without anyone noticing.
 4. **A rule without a reason is not finished.**

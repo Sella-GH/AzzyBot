@@ -4,7 +4,7 @@ type: runbook
 summary: What the owner sets once on GitHub and at the DNS provider before the first publication of the documentation site, in order, and how to publish the site again by hand.
 audience: [agent, human]
 covers: [.github/workflows/site.yml]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -13,7 +13,8 @@ status: current
 Use this runbook once before the site is published for the first time, and its last section when a publication failed.
 [The documentation site](180-documentation-site.md#the-workflow) describes the workflow.
 
-**Last run:** Not tried yet from this page (2026-12-27).
+**Last run:** 2026-12-28, with an address of its own.
+The certificate came only after the address was entered again, as in step 5.
 
 ## Before you start
 

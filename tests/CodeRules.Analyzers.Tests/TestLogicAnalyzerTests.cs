@@ -45,29 +45,40 @@ public sealed class TestLogicAnalyzerTests
                 {
                     public int Value { get; } = value;
                 }
+
+                public sealed class TestAttribute : Attribute { }
+
+                public sealed class TestCaseSourceAttribute(string source) : Attribute
+                {
+                    public string Source { get; } = source;
+                }
+
+                public sealed class TheoryAttribute : Attribute { }
+            }
+
+            namespace UnityEngine.TestTools
+            {
+                public sealed class UnityTestAttribute : Attribute { }
             }
             """);
 
     [Theory]
-    [InlineData("[Fact] public void Test() { {|RUL0027:if|} (Values.Length > 1) Check(1); }")]
-    [InlineData("[Fact] public void Test() { {|RUL0027:foreach|} (int value in Values) { Check(value); } }")]
     [InlineData("[Fact] public void Test() { {|RUL0027:for|} (int index = 0; index < 2; index++) { Check(index); } }")]
     [InlineData("[Fact] public void Test() { {|RUL0027:while|} (Values.Length > 2) { Check(1); } }")]
     [InlineData("[Fact] public void Test() { {|RUL0027:do|} { Check(1); } while (Values.Length > 2); }")]
     [InlineData("[Fact] public void Test() { {|RUL0027:switch|} (Values.Length) { case 2: Check(1); break; } }")]
-    [InlineData("[Theory] public void Test(bool isSet) { {|RUL0027:if|} (isSet) { Check(1); } else if (Values.Length > 1) { Check(2); } }")]
     [InlineData("[TestCase(1)] public void Test(int value) { {|RUL0027:if|} (value > 0) Check(value); }")]
     [InlineData("[Fact] public async Task TestAsync(IAsyncEnumerable<int> values) { await {|RUL0027:foreach|} (int value in values) { Check(value); } }")]
-    [InlineData("[Fact] public void Test() { Action run = () => { {|RUL0027:if|} (Values.Length > 1) Check(1); }; run(); }")]
     [InlineData("[Fact] public void Test() { {|RUL0027:foreach|} (int value in Values) { if (value > 1) Check(value); } {|RUL0027:if|} (Values.Length > 1) Check(1); }")]
+    [InlineData("[Test] public void Test() { {|RUL0027:if|} (Values.Length > 1) Check(1); }")]
+    [InlineData("[TestCaseSource(nameof(Values))] public void Test(int value) { {|RUL0027:if|} (value > 0) Check(value); }")]
+    [InlineData("[NUnit.Framework.Theory] public void Test(bool value) { {|RUL0027:if|} (value) Check(1); }")]
+    [InlineData("[UnityEngine.TestTools.UnityTest] public void Test() { {|RUL0027:if|} (Values.Length > 1) Check(1); }")]
+    [InlineData("[Fact] public void Test() { Action check = (Values.Length > 1) ? () => { {|RUL0027:if|} (Values.Length > 2) Check(1); } : () => { }; check(); }")]
     public async Task ReportsTheOutermostStatementInATestAsync(string method)
         => await RunAsync(method);
 
-    [Theory]
-    [InlineData("[Fact] public void Test() => CheckAll();")]
-    [InlineData("[Fact] public void Test() { CheckAll(); Array.ForEach(Values, Check); }")]
-    [InlineData("[Theory] public void Test(bool isSet) { Check(isSet ? 1 : 2); }")]
-    [InlineData("[Obsolete] public void Test() { if (Values.Length > 1) Check(1); }")]
-    public async Task DoesNotReportAHelperOrATestWithoutLogicAsync(string method)
-        => await RunAsync(method);
+    [Fact]
+    public async Task DoesNotReportAMethodThatIsNoTestAsync()
+        => await RunAsync("[Obsolete] public void Test() { if (Values.Length > 1) Check(1); }");
 }

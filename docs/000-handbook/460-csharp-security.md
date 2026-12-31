@@ -4,7 +4,7 @@ type: rules
 summary: The types and calls with which C# code keeps the security rules - secrets in memory and in records, encryption, comparisons, named pipes, paths, sizes, enums, patterns, strict decoding and metrics.
 audience: [agent, human]
 covers: [BannedSymbols.txt]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-29
 status: current
 ---
 
@@ -43,14 +43,18 @@ This page names the types and calls with which C# code does it, and what no anal
 
 ## Outside input
 
-1. **A path from outside is built with `Path.GetFullPath` and compared with `Ordinal`,** because `Path.Combine` returns an absolute second path unchanged:
+1. **A path from outside is built with `Path.GetFullPath` and compared with `Ordinal`, on Windows with `OrdinalIgnoreCase`,** because `Path.Combine` returns an absolute second path unchanged:
 
    ```csharp
    string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
    string target = Path.GetFullPath(name, root);
-   if (!target.StartsWith(root, StringComparison.Ordinal))
+   StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+   if (!target.StartsWith(root, comparison))
        throw new InvalidDataException("The name leads out of the folder.");
    ```
+
+   Linux tells `Data` and `data` apart, so a comparison that ignores case lets a name into the folder beside.
+   Windows does not, and there `GetFullPath` can change the case of a path with a `~`, so an exact comparison refuses a name that stays inside.
 
 2. **A buffered call of `HttpClient` has its limit in `MaxResponseContentBufferSize`,** whose default is 2 GB.
    After `HttpCompletionOption.ResponseHeadersRead` that limit does not apply, so the code calls `LoadIntoBufferAsync` with one or counts the bytes of the stream.

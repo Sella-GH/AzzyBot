@@ -1,9 +1,9 @@
 ---
 title: Code layout
 type: rules
-summary: What one file holds and that it does one job, how folders and files are named, where tests and shared helpers live, and how a resource is released.
+summary: What one file holds and that it does one job, how folders and files are named, where tests and shared helpers live, how many tests a behaviour has, and how a resource is released.
 audience: [agent, human]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -46,6 +46,20 @@ These rules say what one file holds and where it lives, in every language, so a 
 2. **A helper that several test files use sits at the top of the folder that it serves,** instead of being copied.
 3. **Data that a test compares byte by byte is marked `-text` in `.gitattributes`,** after every broader rule for the same extension, because Git otherwise changes its line endings.
    Never edit such a file in a tool that changes line endings or encodings.
+
+### Only the tests that are needed
+
+A test costs time in every run and work in every change of its code, so one that finds nothing new only slows both down.
+
+1. **A test is needed when it fails for a mistake that no other test finds.**
+   A mistake that a compiler, an analyser or a check already reports needs none.
+2. **A behaviour is tested once, at the lowest level that can show it.**
+   A test of a higher level shows that the parts work together, and does not repeat the cases of the parts.
+3. **Cases that differ only in their data are one test with a list,** and the list has one case for each way through the code and each limit, because a further value takes the same way.
+4. **Whoever adds a test first reads the tests of the same code,** and in the same change extends, merges or deletes those that the new one makes unnecessary, because nobody comes back for them later.
+5. **A test is deleted when its behaviour is gone, or when another test fails for the same mistake.**
+   Put the mistake into the code and see the other test fail, because two tests that look alike can still find different mistakes.
+   The pull request names each deleted test, except for a behaviour that is gone, with the test that finds its mistake now.
 
 ## Shared helpers
 

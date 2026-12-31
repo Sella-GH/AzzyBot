@@ -1,10 +1,10 @@
 ---
 title: Commits and pull requests
 type: rules
-summary: How commit subjects and pull request descriptions are written, which prefixes are left to bots, how pull requests merge, and why no text names a coding assistant.
+summary: How commit subjects and pull requests are written, which changes get a report with screenshots or numbers, how pull requests merge, and why no text names a coding assistant.
 audience: [agent, human]
 covers: [.github/PULL_REQUEST_TEMPLATE.md, scripts/AttributionCheck.psm1, scripts/TitleLengthCheck.psm1]
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -44,8 +44,41 @@ These rules apply to every commit and pull request of the repository.
    Generated files are named so that nobody reads them line by line.
    A page of the project can name further call-outs, for what a reviewer easily misses only there.
    Delete *Call-outs* when nothing applies.
-5. **A visible change comes with a screenshot,** because a diff does not show how it looks.
+5. **A visible change comes with screenshots and a change about numbers with the numbers,** in [a report](#reports), because a diff shows neither.
 6. **The text of a pull request follows the same [security rules](080-security.md#secrets-and-identifiers) as a file,** because GitHub keeps every edit of it.
+
+## Reports
+
+A report is a Markdown document in the *Artifacts* tab of a pull request, where pictures and tables have room and a new version replaces the old one.
+The tab is [a preview of GitHub](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts) (2026-12-30), and that page says how a reader switches it on and what has changed when a command here fails.
+
+1. **Two kinds of change get a report, and no others,** because a tab full of reports is not read:
+
+   | Change | Name of the report | Holds |
+   |---|---|---|
+   | What a user sees | `screenshots` | The same view before and after, side by side in a table, in the light and the dark theme where the program has both |
+   | What is about numbers, such as speed, coverage, size or the number of tests | `numbers` | The numbers before and after in a table, how they were measured, and a `mermaid` chart where it helps |
+
+2. **The text of the pull request keeps the result in one sentence and says that the report exists,** because the tab is easy to miss and not everybody has switched it on.
+3. **The report keeps its name and belongs to no commit from its first version on** (`--commit ""`), so a later version replaces it and it stays in the tab.
+   A report that belongs to a commit disappears from the tab with the next push, and no later version can take the commit away: delete it and publish it again.
+   Its first line names the commit that it shows, and a push that changes the view or the numbers brings a new version.
+4. **A report follows the [security rules](080-security.md#secrets-and-identifiers) like a file:** no name, personal path, address or secret and no real data of a person, also not inside a picture.
+   In a public repository everybody can read it, and an uploaded picture cannot be taken back.
+5. **Without the tab, the screenshots and the numbers go into the text of the pull request,** with `--attach` of `gh pr create` or `gh pr edit` for the pictures, because no pull request waits for a preview.
+   A contributor without write access can neither publish a report nor use `--attach`, and drags the pictures into the text on the website instead.
+
+The pictures need an [extension of the GitHub CLI](https://github.com/github/gh-pr-artifact), installed once on each computer with a fixed version:
+
+```bash
+gh extension install github/gh-pr-artifact --pin v0.5.1
+```
+
+The report names each picture by its path, such as `![The settings before, light](before-light.png)`, and `--attach` stands once for each of them:
+
+```bash
+gh pr-artifact publish <number> --name screenshots --body-file <report>.md --commit "" --attach <before>.png --attach <after>.png
+```
 
 ## Attribution
 

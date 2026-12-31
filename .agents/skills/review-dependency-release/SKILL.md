@@ -100,7 +100,7 @@ Check that a new API works with the way the project is published before planning
 
 ## 6. Validate
 
-Run the local check before every push.
+Check the change as [the gate](../../../docs/000-handbook/010-working-rules.md#the-gate-and-the-push) of the repository asks.
 Every build ends with 0 warnings: fix the findings of a new analyser release, or switch a rule off with the reason.
 Then run what the local check does not, with the commands of the profile's `Validation`.
 Report every command as passed, failed or not run.

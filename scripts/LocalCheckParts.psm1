@@ -6,7 +6,6 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckPester.psm1')
-Import-Module (Join-Path $PSScriptRoot 'LocalCheckRecord.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTestGraph.psm1')
 
 $script:TestRoot = 'tests/scripts'
@@ -186,11 +185,10 @@ function Get-LocalCheckChangeNeed
     The paths of Extra count as changed too.
     A path takes what every rule that matches it needs, and the part hooks also when the import graph shows that a script of the hooks depends on it.
     Test folders bring the part linux, unless only documents ask for them.
-    A test folder whose files, and all files that they use, were checked in this state is left out, as Select-OpenTestFolder of LocalCheckRecord.psm1 says.
     A path that no rule matches needs every automatic part and every folder.
     The import graph is that of the working tree, so To is the commit that is checked out.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Path, the changed paths, Matched, which is false when a path has no rule, Direct, the parts that the paths themselves name, Part, those with the parts that they need, in the order of a run, Pester, the folders of tests/scripts, tests/scripts for all of them, and Reduced, whether folders of checked files were left out.
+    System.Management.Automation.PSCustomObject with Path, the changed paths, Matched, which is false when a path has no rule, Direct, the parts that the paths themselves name, Part, those with the parts that they need, in the order of a run, and Pester, the folders of tests/scripts, tests/scripts for all of them.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -224,8 +222,8 @@ function Get-LocalCheckChangeNeed
     $unmatched = @($needs | Where-Object { -not $_.Matched }).Count -gt 0
     $part = [System.Collections.Generic.List[string]]::new()
     $part.AddRange([string[]]@(if ($unmatched) { $automatic } else { foreach ($need in $needs) { $need.Part } }))
-    $named = [string[]]@(@(foreach ($need in $needs) { $need.Test }) | Where-Object { $_ -like "$script:TestRoot/*" })
-    $folder = [System.Collections.Generic.List[string]]::new($named)
+    $folder = [System.Collections.Generic.List[string]]::new([string[]]@(
+            @(foreach ($need in $needs) { $need.Test }) | Where-Object { $_ -like "$script:TestRoot/*" }))
     $graphed = @($needs | Where-Object { 'All' -in $_.Test -or 'Graph' -in $_.Test } | ForEach-Object { $_.Path })
     if ($graphed.Count -gt 0)
     {
@@ -238,20 +236,10 @@ function Get-LocalCheckChangeNeed
             $part.Add('hooks')
         }
     }
-    $forAll = @($needs | Where-Object { 'All' -in $_.Test } | ForEach-Object { $_.Path })
-    $everyFolder = $unmatched -or $script:TestRoot -in $folder -or $forAll.Count -gt 0
+    $everyFolder = $unmatched -or $script:TestRoot -in $folder -or
+    @($needs | Where-Object { 'All' -in $_.Test }).Count -gt 0
     $pester = [string[]]@(
         if ($everyFolder) { $script:TestRoot } else { $folder | Sort-Object -Culture 'en-US' -CaseSensitive -Unique })
-    $reduced = $false
-    # Any test may depend on a path that the graph does not know, and the record says nothing about such a path
-    $isKnown = -not $unmatched -and $graphed.Count -gt 0 -and
-    @($forAll | Where-Object { -not $graph.Node.ContainsKey($_) }).Count -eq 0
-    if ($isKnown)
-    {
-        $open = [string[]]@(Select-OpenTestFolder -Graph $graph -Folders $pester -Named $named)
-        $reduced = @(Get-LocalCheckMissingFolder -Folders $open -Needed $pester).Count -gt 0
-        $pester = $open
-    }
     $beyondDocument = @($needs | Where-Object {
             $path = $_.Path
             @($_.Test -like "$script:TestRoot/*").Count -gt 0 -and
@@ -267,7 +255,6 @@ function Get-LocalCheckChangeNeed
         Direct = [string[]]@($part | Select-Object -Unique)
         Part = [string[]]@(Add-LocalCheckRequiredPart -Definition $Definition -Part $part)
         Pester = $pester
-        Reduced = $reduced
     }
 }
 
@@ -324,9 +311,8 @@ function Get-LocalCheckNeededPart
     {
         return & $every "the commit changes nothing against $ref"
     }
-    $left = $need.Reduced ? ', without the test folders whose files were checked in this state' : ''
 
-    return [pscustomobject]@{ Part = $need.Part; Pester = $need.Pester; Source = "the change against $ref$left" }
+    return [pscustomobject]@{ Part = $need.Part; Pester = $need.Pester; Source = "the change against $ref" }
 }
 
 function Resolve-LocalCheckRequest

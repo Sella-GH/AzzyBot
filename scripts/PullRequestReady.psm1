@@ -1,10 +1,11 @@
 # What still speaks against the merge of a pull request, judged for its head commit, once or until waiting cannot change it.
-# It only reads: PullRequestRead.psm1 gets the answers, and scripts/Test-PullRequestReady.ps1 is the command line.
+# It only reads: PullRequestRead.psm1 and PullRequestWorkflow.psm1 get the answers, and scripts/Test-PullRequestReady.ps1 is the command line.
 # docs/000-handbook/060-code-review.md#knowing-when-the-review-is-done describes the use.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'PullRequestRead.psm1')
+Import-Module (Join-Path $PSScriptRoot 'PullRequestWorkflow.psm1')
 
 $script:PassedConclusion = @('success', 'neutral', 'skipped')
 $script:LocalCheckContext = 'local-check'
@@ -69,7 +70,7 @@ function Get-CheckRunReason
     # A workflow needs a moment after a push until its run is there
     if ($CheckRun.Count -eq 0 -and -not $WithoutCheckRuns)
     {
-        $hint = 'Where no workflow runs on a pull request, use -WithoutCheckRuns'
+        $hint = 'Where its workflows leave this pull request out, use -WithoutCheckRuns'
         ConvertTo-Reason "the head has no check run. $hint" -Pending
     }
     foreach ($run in $CheckRun | Sort-Object -Property Name -Culture 'en-US')
@@ -162,7 +163,7 @@ function Get-PullRequestReadiness
     .DESCRIPTION
     Throws when an answer cannot be read, so that a failure is never an empty list of reasons.
     The head is read again at the end, and when it moved, that is the only reason.
-    The review of Codex is not needed for a pull request that a bot opened.
+    The review of Codex is not needed for a pull request that a bot opened, and a check run not where no workflow starts for a pull request.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Head, the commit that was judged, and Reason, a list of objects with Text and Pending, which is true where waiting can remove the reason.
     #>
@@ -188,8 +189,14 @@ function Get-PullRequestReadiness
     $pullRequest = @{ Repository = $Repository; PullRequestNumber = $PullRequestNumber; Path = $Path }
     $before = Get-PullRequestState @pullRequest
     $commit = @{ Repository = $Repository; Commit = $before.Head; Path = $Path }
+    $runs = @(Get-LatestCheckRun @commit)
+    $noneExpected = $WithoutCheckRuns.IsPresent
+    if (-not $noneExpected -and $runs.Count -eq 0)
+    {
+        $noneExpected = -not (Test-PullRequestWorkflow @commit -BaseBranch $before.BaseBranch)
+    }
     $reasons = @(
-        Get-CheckRunReason -CheckRun @(Get-LatestCheckRun @commit) -WithoutCheckRuns:$WithoutCheckRuns
+        Get-CheckRunReason -CheckRun $runs -WithoutCheckRuns:$noneExpected
         Get-CommitStatusReason -CommitStatus @(Get-LatestCommitStatus @commit) -WithoutLocalCheck:$WithoutLocalCheck
         if (-not $WithoutCodex -and $before.AuthorType -cne 'Bot')
         {
