@@ -105,7 +105,7 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
                 if (embeds.Count is 10)
                     break;
 
-                DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(pair.Value);
+                DiscordEmbed embed = HelpEmbeds.BuildAzzyHelpEmbed(pair.Value);
                 embeds.Add(embed);
             }
         }
@@ -118,14 +118,14 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
                 Member = member
             };
             CommandHelp helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, viewer);
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(helpCommand);
+            DiscordEmbed embed = HelpEmbeds.BuildAzzyHelpEmbed(helpCommand);
             embeds.Add(embed);
         }
 
         AzuraCastEntity? azuraCast = await _dbActions.ReadAzuraCastAsync(guild.Id);
         if (embeds.Count is not 10 && azuraCast is null)
         {
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpSetupEmbed();
+            DiscordEmbed embed = HelpEmbeds.BuildAzzyHelpSetupEmbed();
             embeds.Add(embed);
         }
 
@@ -159,7 +159,7 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
             _logger.CommandRequested(nameof(HardwareStatsAsync), context.User.Username);
 
             Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
-            DiscordEmbed embed = await EmbedBuilder.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(guild.Id).Milliseconds, _settings.IsRunningInContainer, _timeProvider.GetLocalNow());
+            DiscordEmbed embed = await BotStatsEmbeds.BuildAzzyHardwareStatsEmbedAsync(avatarUrl, context.Client.GetConnectionLatency(guild.Id).Milliseconds, _settings.IsRunningInContainer, _timeProvider.GetLocalNow());
 
             await context.EditResponseAsync(embed);
         }
@@ -179,7 +179,7 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
 
             Uri avatarUrl = new(context.Client.CurrentUser.AvatarUrl);
             string dsharpPlusVersion = context.Client.VersionString.Split('+')[0];
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInfoStatsEmbed(avatarUrl, dsharpPlusVersion, _stats.Commit, _stats.CompilationDate, _stats.LocCs);
+            DiscordEmbed embed = BotStatsEmbeds.BuildAzzyInfoStatsEmbed(avatarUrl, dsharpPlusVersion, _stats.Commit, _stats.CompilationDate, _stats.LocCs);
 
             await context.EditResponseAsync(embed);
         }

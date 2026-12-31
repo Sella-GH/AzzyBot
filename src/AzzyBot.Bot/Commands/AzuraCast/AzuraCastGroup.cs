@@ -462,7 +462,7 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastHardwareStatsEmbed(hardwareStats);
+        DiscordEmbed embed = AzuraCastInstanceEmbeds.BuildAzuraCastHardwareStatsEmbed(hardwareStats);
 
         await context.EditResponseAsync(embed);
     }

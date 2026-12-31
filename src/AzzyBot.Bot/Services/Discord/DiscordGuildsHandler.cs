@@ -87,7 +87,7 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
 
         await _dbActions.DeleteGuildAsync(eventArgs.Guild.Id, CancellationToken.None);
 
-        DiscordEmbed embed = EmbedBuilder.BuildGuildRemovedEmbed(eventArgs.Guild.Id, _timeProvider.GetLocalNow(), eventArgs.Guild);
+        DiscordEmbed embed = GuildEmbeds.BuildGuildRemovedEmbed(eventArgs.Guild.Id, _timeProvider.GetLocalNow(), eventArgs.Guild);
         await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
     }
 
@@ -111,7 +111,7 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
         {
             foreach (ulong removedGuild in removedGuilds)
             {
-                embed = EmbedBuilder.BuildGuildRemovedEmbed(removedGuild, _timeProvider.GetLocalNow());
+                embed = GuildEmbeds.BuildGuildRemovedEmbed(removedGuild, _timeProvider.GetLocalNow());
                 await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
             }
         }
@@ -135,7 +135,7 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
     private async Task GuildCreatedHelperAsync(IEnumerable<DiscordGuild> guilds)
     {
         DiscordChannel? channel;
-        DiscordEmbed welcomeEmbed = EmbedBuilder.BuildAzzyAddedEmbed();
+        DiscordEmbed welcomeEmbed = GuildEmbeds.BuildAzzyAddedEmbed();
         DiscordMember owner;
         foreach (DiscordGuild guild in guilds)
         {
@@ -152,7 +152,7 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
                 _logger.UnableToNotifyGuildCreated(guild.Id);
             }
 
-            DiscordEmbed addedEmbed = await EmbedBuilder.BuildGuildAddedEmbedAsync(guild);
+            DiscordEmbed addedEmbed = await GuildEmbeds.BuildGuildAddedEmbedAsync(guild);
             await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [addedEmbed]);
         }
     }

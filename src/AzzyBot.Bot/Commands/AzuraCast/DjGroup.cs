@@ -117,7 +117,7 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         if (request is not null)
         {
             SongRequestState songState = new() { IsQueued = false, IsPlayed = false };
-            DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(request, songState);
+            DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastMusicSearchSongEmbed(request, songState);
             await context.EditResponseAsync("You're sneaky! But I slid in the song quietly.", embed);
             return;
         }

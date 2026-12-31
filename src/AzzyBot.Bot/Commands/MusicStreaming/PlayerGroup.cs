@@ -118,7 +118,7 @@ internal sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServ
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingHistoryEmbed(history);
+        DiscordEmbed embed = MusicStreamingEmbeds.BuildMusicStreamingHistoryEmbed(history);
         await context.EditResponseAsync(embed);
     }
 
@@ -202,7 +202,7 @@ internal sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServ
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingNowPlayingEmbed(track, position);
+        DiscordEmbed embed = MusicStreamingEmbeds.BuildMusicStreamingNowPlayingEmbed(track, position);
 
         await context.EditResponseAsync(embed);
     }
@@ -364,7 +364,7 @@ internal sealed class PlayerGroup(ILogger<PlayerGroup> logger, IAzuraCastApiServ
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingHistoryEmbed(history, isQueue: true);
+        DiscordEmbed embed = MusicStreamingEmbeds.BuildMusicStreamingHistoryEmbed(history, isQueue: true);
         await context.EditResponseAsync(embed);
     }
 

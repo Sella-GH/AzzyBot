@@ -244,7 +244,7 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
                 CommandOptions = commandOptions
             };
 
-            embed = EmbedBuilder.BuildAzzyExceptionEmbed(values, _client.CurrentUser);
+            embed = ErrorReportEmbed.BuildAzzyExceptionEmbed(values, _client.CurrentUser);
         }
         else
         {
@@ -255,7 +255,7 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
                 JsonMessage = jsonMessage
             };
 
-            embed = EmbedBuilder.BuildAzzyExceptionEmbed(values, _client.CurrentUser);
+            embed = ErrorReportEmbed.BuildAzzyExceptionEmbed(values, _client.CurrentUser);
         }
 
         try

@@ -94,7 +94,7 @@ internal sealed class MusicStreamingPersistentNowPlayingJob(ILogger<MusicStreami
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildMusicStreamingNowPlayingEmbed(track, trackPosition);
+        DiscordEmbed embed = MusicStreamingEmbeds.BuildMusicStreamingNowPlayingEmbed(track, trackPosition);
         if (stream.NowPlayingEmbedMessageId is > 0)
         {
             DiscordMessage? messageToEdit = null;

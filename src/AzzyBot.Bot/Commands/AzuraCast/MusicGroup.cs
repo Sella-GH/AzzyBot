@@ -284,7 +284,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         if (nowPlaying.Station.IsPublic)
         {
             DiscordMessageBuilder builder = new();
-            DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
+            DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
             builder.AddEmbed(embed);
             await context.EditResponseAsync(builder);
 
@@ -311,7 +311,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
 
         // Also replace it in the embed to get the right file name.
         nowPlaying.NowPlaying.Song.Art = $"attachment://{fileName}";
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
+        DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
         builder.AddEmbed(embed);
 
         await context.EditResponseAsync(builder);
@@ -363,7 +363,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         if (songState is null)
             return;
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicSearchSongEmbed(songRequest, songState);
+        DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastMusicSearchSongEmbed(songRequest, songState);
         if (!stationConfig.IsEnabled || !stationConfig.EnableRequests || songState.IsQueued || songState.IsPlayed)
         {
             await context.EditResponseAsync(embed);
@@ -569,7 +569,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         }
 
         string artUrl = string.Create(CultureInfo.InvariantCulture, $"{baseUrl}/api/{AzuraCastEndpointConstants.Station}/{azuraCastStation.StationId}/{AzuraCastEndpointConstants.Art}/{uploadedFile.UniqueId}");
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastUploadFileEmbed(uploadedFile, fileSize, azuraStation.Name, artUrl);
+        DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastUploadFileEmbed(uploadedFile, fileSize, azuraStation.Name, artUrl);
 
         await context.EditResponseAsync(embed);
     }

@@ -139,7 +139,7 @@ internal sealed class CoreService(ILogger<CoreService> logger, IOptions<AzzyBotS
                 ? guild.Key.ReminderLeaveDate
                 : _timeProvider.GetUtcNow().AddDays(days);
 
-            DiscordEmbed embed = EmbedBuilder.BuildAzzyInactiveGuildEmbed(guild.Value, in leaveDate, _timeProvider.GetUtcNow());
+            DiscordEmbed embed = GuildEmbeds.BuildAzzyInactiveGuildEmbed(guild.Value, in leaveDate, _timeProvider.GetUtcNow());
 
             bool result = false;
             if (guild.Key.Preferences.AdminNotifyChannelId is not 0)

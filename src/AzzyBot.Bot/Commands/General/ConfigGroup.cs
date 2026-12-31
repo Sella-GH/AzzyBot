@@ -827,7 +827,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
 
         IReadOnlyList<DiscordRole> roles = await discordGuild.GetRolesAsync();
         DiscordRole? adminRole = roles.FirstOrDefault(r => r.Id == guild.Preferences.AdminRoleId);
-        DiscordEmbed guildEmbed = EmbedBuilder.BuildGetSettingsGuildEmbed(guildName, guild, $"{adminRole?.Name} ({adminRole?.Id})");
+        DiscordEmbed guildEmbed = SettingsEmbeds.BuildGetSettingsGuildEmbed(guildName, guild, $"{adminRole?.Name} ({adminRole?.Id})");
 
         DiscordMessageBuilder messageBuilder = new();
         messageBuilder.AddEmbeds([guildEmbed]);
@@ -836,7 +836,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
         {
             AzuraCastEntity azuraCast = guild.AzuraCast;
             DiscordRole? instanceAdminRole = roles.FirstOrDefault(r => r.Id == azuraCast.Preferences.InstanceAdminRoleId);
-            DiscordEmbed azuraCastEmbed = EmbedBuilder.BuildGetSettingsAzuraInstanceEmbed(azuraCast, $"{instanceAdminRole?.Name} ({instanceAdminRole?.Id})");
+            DiscordEmbed azuraCastEmbed = SettingsEmbeds.BuildGetSettingsAzuraInstanceEmbed(azuraCast, $"{instanceAdminRole?.Name} ({instanceAdminRole?.Id})");
 
             messageBuilder.AddEmbed(azuraCastEmbed);
 
@@ -877,7 +877,7 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
             stationRequests.Add(station.Id, stationBotRequests);
         }
 
-        return EmbedBuilder.BuildGetSettingsAzuraStationsEmbed(azuraCast, stationRoles, stationNames, stationRequests);
+        return SettingsEmbeds.BuildGetSettingsAzuraStationsEmbed(azuraCast, stationRoles, stationNames, stationRequests);
     }
 
     [Command("reset-settings")]

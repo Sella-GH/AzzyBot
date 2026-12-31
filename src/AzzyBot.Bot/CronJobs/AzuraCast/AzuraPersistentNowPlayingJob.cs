@@ -99,7 +99,7 @@ internal sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPla
             return;
         }
 
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow());
+        DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow());
         if (station.Preferences.NowPlayingEmbedMessageId is > 0)
         {
             DiscordMessage? messageToEdit = null;
