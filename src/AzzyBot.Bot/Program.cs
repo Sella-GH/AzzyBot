@@ -31,8 +31,6 @@ internal static class Program
         CultureInfo.CurrentCulture = CultureConstants.UserText;
         CultureInfo.CurrentUICulture = CultureConstants.UserText;
 
-        #region Parse arguments
-
         // The .NET base images set this variable in every container.
         bool isRunningInContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
 
@@ -48,10 +46,6 @@ internal static class Program
         if (isRunningInContainer && !string.Equals(Environment.GetEnvironmentVariable("SKIP_WAITING"), "true", StringComparison.OrdinalIgnoreCase))
             await Task.Delay(TimeSpan.FromSeconds(30), TimeProvider.System, CancellationToken.None);
 
-        #endregion Parse arguments
-
-        #region Create host builder
-
         HostApplicationBuilderSettings appSettings = new()
         {
             ContentRootPath = AppContext.BaseDirectory,
@@ -64,15 +58,7 @@ internal static class Program
 
         HostApplicationBuilder appBuilder = Host.CreateEmptyApplicationBuilder(appSettings);
 
-        #endregion Create host builder
-
-        #region Add logging
-
         appBuilder.Logging.AzzyBotLogging(appBuilder.Environment.ContentRootPath, logLevel, TimeProvider.System);
-
-        #endregion Add logging
-
-        #region Add configuration
 
         // The re-encryption writes the settings file too, so its path is complete and not only the configuration finds it.
         string settingsDirectory = Path.GetFullPath("Settings", appBuilder.Environment.ContentRootPath);
@@ -84,10 +70,6 @@ internal static class Program
 #endif
 
         appBuilder.Configuration.AddAppConfiguration(settingsFilePath);
-
-        #endregion Add configuration
-
-        #region Add services
 
         // A change of a job has to show within minutes on the machine of a developer, and a container behaves like production.
         bool usesFastSchedule = appBuilder.Environment.IsDevelopment() && !isRunningInContainer;
@@ -104,10 +86,6 @@ internal static class Program
             return;
         }
 
-        #endregion Add services
-
-        #region Run host
-
         try
         {
             using IHost app = appBuilder.Build();
@@ -119,8 +97,6 @@ internal static class Program
             // Only here has the host ended everything that uses the key.
             Crypto.ClearEncryptionKey();
         }
-
-        #endregion Run host
     }
 
     private static (LogLevel LogLevel, int LogDays) ReadLogSettings(string[]? args, bool isRunningInContainer, string defaultLogLevel)

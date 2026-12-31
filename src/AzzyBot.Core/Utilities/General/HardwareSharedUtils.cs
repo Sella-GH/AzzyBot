@@ -12,11 +12,7 @@ namespace AzzyBot.Core.Utilities.General;
 
 public static class HardwareSharedUtils
 {
-    #region Constants
-
     private const string ProcDirectory = "/proc";
-
-    #endregion Constants
 
     public static bool CheckIfLinuxOs
         => OperatingSystem.IsLinux();
@@ -26,8 +22,6 @@ public static class HardwareSharedUtils
         const int IdleTime = 3;
         const double Percentage = 100.0;
         const int DelayInMilliseconds = 1000;
-
-        #region Declare local methods
 
         static double CalculateCpuUsage(long previousIdle, long currentIdle, long previousTotal, long currentTotal) => (1.0 - (double.CreateChecked(currentIdle - previousIdle) / (currentTotal - previousTotal))) * Percentage;
 
@@ -84,8 +78,6 @@ public static class HardwareSharedUtils
 
             return cpuTimes;
         }
-
-        #endregion Declare local methods
 
         Dictionary<int, long[]> previousCpuTimes = await ReadCpuTimesAsync(cancellationToken);
         await Task.Delay(DelayInMilliseconds, cancellationToken);
