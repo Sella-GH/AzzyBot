@@ -97,6 +97,7 @@
 - `dj skip-song` skips one song when several DJs use it at the same moment. When a skip fails, the 30 seconds until the next one count too
 - `azuracast get-station-logs` and `get-system-logs` say that a log does not exist when its name is not in the list
 - A command whose check runs into an error says that an unexpected error occurred, and the bot reports the error
+- `azuracast force-cache-refresh` without a station says that it refreshes every station with the file change check switched on, and that you can select another station in the command
 - `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role
 - `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
 - The hardware statistics of the bot no longer count memory that the system can release as used

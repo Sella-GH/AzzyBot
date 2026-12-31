@@ -60,7 +60,7 @@ These commands are for DJs, station admins and instance admins, as [Who may run 
 | `/azuracast toggle-song-requests` | Station admin, instance admin | Switches song requests on or off |
 | `/azuracast station-nowplaying-embed` | Station admin, instance admin | Puts a message with the current song into a channel and keeps it up to date. Leave out the channel to remove it |
 | `/azuracast force-api-permission-check` | Station admin, instance admin | Checks what the API keys may do. Without a station, instance admins only |
-| `/azuracast force-cache-refresh` | Station admin, instance admin | Reads the song list again. Without a station, instance admins only |
+| `/azuracast force-cache-refresh` | Station admin, instance admin | Reads the song list of the station again. Without a station, it reads those of every station with the file change check switched on, for instance admins only |
 | `/azuracast force-online-check` | Instance admin | Checks whether the instance is online |
 | `/azuracast force-update-check` | Instance admin | Looks for an update of AzuraCast |
 | `/azuracast get-system-logs` | Instance admin | Shows a system log of AzuraCast |
