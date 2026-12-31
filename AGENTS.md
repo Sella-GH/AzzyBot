@@ -45,6 +45,7 @@ No check enforces these, so every reviewer reports a breach ([code review](docs/
 - A comment says only what the code cannot ([comments](docs/000-handbook/050-writing-style.md#comments)).
 - A resource that must be released before the code after it gets a block of its own ([resources](docs/000-handbook/070-code-layout.md#resources)).
 - No code rebuilds what the framework, a package in use or this repository already offers ([framework first](docs/000-handbook/010-working-rules.md#framework-first)).
+- A test finds a mistake that no other test finds ([only the tests that are needed](docs/000-handbook/070-code-layout.md#only-the-tests-that-are-needed)).
 - A change keeps the settings files and the stored data of users working ([names](docs/000-handbook/145-code-rules-of-azzybot.md#names-that-others-depend-on)).
 - A change that a user notices has a line in `CHANGELOG.md` ([projects and files](docs/000-handbook/145-code-rules-of-azzybot.md#projects-and-files)).
 
