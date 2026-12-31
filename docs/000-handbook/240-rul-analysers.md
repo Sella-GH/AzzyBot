@@ -1,7 +1,7 @@
 ---
 title: The RUL analysers for C#
 type: reference
-summary: What each of the analysers RUL0001 to RUL0027 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off.
+summary: What each of the analysers RUL0001 to RUL0029 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off.
 audience: [agent, human]
 covers: [src/CodeRules.Analyzers/**, Shared.Build.targets]
 last_reviewed: 2026-12-31
@@ -11,7 +11,7 @@ status: current
 # The RUL analysers for C#
 
 The analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) check rules that no package checks.
-They belong to the [C# coding rules](110-csharp-coding.md), [JSON, trimming and analysers](120-csharp-json-aot-and-analysers.md), [asynchronous C# code](250-csharp-async.md), [errors and resources](260-csharp-errors.md), [unsafe code](500-csharp-native-code.md) and [tests](270-csharp-tests.md).
+They belong to the [C# language features](100-csharp-language.md), the [C# coding rules](110-csharp-coding.md), [JSON, trimming and analysers](120-csharp-json-aot-and-analysers.md), [asynchronous C# code](250-csharp-async.md), [errors and resources](260-csharp-errors.md), [unsafe code](500-csharp-native-code.md) and [tests](270-csharp-tests.md).
 This page says what each one reports and skips, and those pages give the reasons.
 
 ## How a project gets them
@@ -77,6 +77,13 @@ These members keep their mutable type:
 RUL0005 reports a `public`, `protected` or `protected internal` method that returns a tuple, also a nullable one and one inside `Task<T>`, `ValueTask<T>` and `IAsyncEnumerable<T>`.
 The word at the method counts and not the visibility of its type, so a `public` method of an `internal` class is reported.
 It skips `internal`, `private protected` and `private` methods, those of a file-local type, test projects, overrides and interface implementations.
+
+| Rule | Reports | Skips |
+|---|---|---|
+| RUL0028 | Every `#region`, also in test projects and in code that an `#if` leaves out | Nothing |
+| RUL0029 | A method with a `this` parameter, also in test projects | A `[LoggerMessage]` method, whose generator reads only this form, and every language version before C# 14 |
+
+When a constraint of the receiver names another type parameter, both stand on the block, such as `extension<TSelf, TValue>(TSelf self) where TSelf : IHas<TValue>`.
 
 ## Asynchronous methods
 

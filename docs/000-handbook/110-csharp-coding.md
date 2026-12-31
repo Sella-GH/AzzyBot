@@ -64,7 +64,7 @@ Where a project does not have them, the review checks these rules.
     It is missing only where the language allows none, such as at an explicit interface implementation, a static constructor or a local function, and at a partial method that a generator declares without one.
 17. **What CA1716 reports gets another name, and the rule is never switched off or suppressed,** in a test project neither.
     It reports a visible namespace or type, or a virtual or interface member, that is named with a reserved word of a .NET language, such as `Shared` or `Stop` in Visual Basic, because a program in that language can use it only with extra marks around the name.
-18. **No `#region`,** because an editor folds it and the reader does not see the code in it.
+18. **No `#region`** (RUL0028), because an editor folds it and the reader does not see the code in it.
     A type that needs regions to be read has more than [one job](070-code-layout.md#one-job-per-file), so split it.
 
 ## Braces, patterns and collections

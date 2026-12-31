@@ -59,7 +59,10 @@ A test costs time in every run and work in every change of its code, so one that
 4. **Whoever adds a test first reads the tests of the same code,** and in the same change extends, merges or deletes those that the new one makes unnecessary, because nobody comes back for them later.
 5. **A test is deleted when its behaviour is gone, or when another test fails for the same mistake.**
    Put the mistake into the code and see the other test fail, because two tests that look alike can still find different mistakes.
+   Try a missing value, an empty one and one of the wrong kind as well as a wrong number, because these are the mistakes that a deleted case found alone most often.
    The pull request names each deleted test, except for a behaviour that is gone, with the test that finds its mistake now.
+6. **Each key feature keeps one plain test whose name says that the normal case works,** also when another test fails for the same mistake.
+   When it passes and others fail, the reader sees at once that the feature works and only a special case is broken.
 
 ## Shared helpers
 

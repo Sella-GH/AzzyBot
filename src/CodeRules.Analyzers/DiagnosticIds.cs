@@ -144,4 +144,14 @@ internal static class DiagnosticIds
     /// A test method has no logic of its own, see <see cref="TestLogicAnalyzer"/>.
     /// </summary>
     internal const string TestLogic = "RUL0027";
+
+    /// <summary>
+    /// A file has no <c language="csharp">#region</c>, see <see cref="RegionAnalyzer"/>.
+    /// </summary>
+    internal const string Region = "RUL0028";
+
+    /// <summary>
+    /// An extension method sits in an <c language="csharp">extension</c> block, see <see cref="ExtensionMethodAnalyzer"/>.
+    /// </summary>
+    internal const string ExtensionMethod = "RUL0029";
 }
