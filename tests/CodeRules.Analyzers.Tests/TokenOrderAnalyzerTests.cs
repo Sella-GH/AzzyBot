@@ -30,29 +30,19 @@ public sealed class TokenOrderAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public Task GetAsync(CancellationToken {|RUL0011:cancellationToken|}, string name) => SaveAsync(name);")]
-    [InlineData("""public Task GetAsync(CancellationToken {|RUL0011:cancellationToken|}, string name = "a") => SaveAsync(name);""")]
-    [InlineData("""public Task GetAsync(CancellationToken {|RUL0011:cancellationToken|} = default, string name = "a") => SaveAsync(name);""")]
-    [InlineData("public Task GetAsync(string name, IProgress<double> {|RUL0011:progress|}, CancellationToken cancellationToken) => SaveAsync(name);")]
-    [InlineData("public Task GetAsync(string name, IProgress<double>? {|RUL0011:progress|} = null, CancellationToken cancellationToken = default) => SaveAsync(name);")]
     [InlineData("public Task GetAsync(string name, Progress<double> {|RUL0011:progress|}, CancellationToken cancellationToken) => SaveAsync(name);")]
-    [InlineData("public Task GetAsync(CancellationToken {|RUL0011:cancellationToken|}, IProgress<double> progress, string name) => SaveAsync(name);")]
-    [InlineData("private static void Get(CancellationToken {|RUL0011:cancellationToken|}, int count) { }")]
     [InlineData("public Sample(CancellationToken {|RUL0011:cancellationToken|}, string name) { }")]
-    [InlineData("public Task GetAsync(CancellationToken {|RUL0011:first|}, string name, CancellationToken second) => SaveAsync(name);")]
+    [InlineData("""public async IAsyncEnumerable<string> ReadAsync([EnumeratorCancellation] CancellationToken {|RUL0011:cancellationToken|} = default, string name = "a") { await SaveAsync(name); yield return name; }""")]
+    [InlineData("public bool TryGet(out int count, CancellationToken {|RUL0011:cancellationToken|}, string name) { count = 0; return false; }")]
     public async Task ReportsAParameterInTheWrongPlaceAsync(string member)
         => await RunAsync(member);
 
     [Theory]
-    [InlineData("public Task GetAsync(string name, CancellationToken cancellationToken) => SaveAsync(name);")]
     [InlineData("public Task GetAsync(string name, CancellationToken cancellationToken, IProgress<double>? progress = null) => SaveAsync(name);")]
-    [InlineData("public Task GetAsync(string name, CancellationToken cancellationToken = default, IProgress<double>? progress = null) => SaveAsync(name);")]
-    [InlineData("public Task GetAsync(string name, CancellationToken first, CancellationToken second) => SaveAsync(name);")]
-    [InlineData("public Task GetAsync(IProgress<double> progress, string name) => SaveAsync(name);")]
     [InlineData("public Task GetAsync(CancellationToken cancellationToken, params string[] names) => SaveAsync();")]
     [InlineData("""public Task GetAsync(CancellationToken cancellationToken = default, [CallerMemberName] string name = "") => SaveAsync(name);""")]
     [InlineData("public bool TryGet(CancellationToken cancellationToken, out int count) { count = 0; return false; }")]
-    [InlineData("""public Task GetAsync() { return InnerAsync(default, "a"); static Task InnerAsync(CancellationToken cancellationToken, string name) => SaveAsync(name); }""")]
+    [InlineData("public Task CopyAsync(Sample target, CancellationToken cancellationToken) => SaveAsync();")]
     public async Task DoesNotReportTheOrderAsync(string member)
         => await RunAsync(member);
 

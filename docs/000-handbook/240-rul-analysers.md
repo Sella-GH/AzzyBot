@@ -32,7 +32,7 @@ This page says what each one reports and skips, and those pages give the reasons
 | RUL0001 | A body without braces of a `for`, `foreach`, `while`, `do`, `using`, `lock` or `fixed`, every such branch of an `if` with an `else`, and a body over several lines of an `if` without one | A `using` or a `fixed` directly followed by another of its kind, whose braces belong to the last one |
 | RUL0007 | The braces around the single-line body of an `if` without `else` when the condition fits on one line | A body that is a declaration or a labelled statement or that is or holds an `if`, and a block with a comment or a directive in it or next to its braces |
 | RUL0002 | A comparison with constants that a [pattern can express](#comparisons-that-rul0002-reports) | An expression tree, which cannot hold a pattern, and a comparison that a pattern would change |
-| RUL0003 | A public, protected or internal method, property, indexer, field or record parameter whose type is a [mutable collection](#collections-that-rul0003-reports), also inside `Task<T>` and `ValueTask<T>` | A `private protected` member, a member of a type that is private or `private protected`, test projects, overrides and interface implementations, and the exceptions below |
+| RUL0003 | A public, protected or internal method, operator, property, indexer, field or record parameter whose type is a [mutable collection](#collections-that-rul0003-reports), also inside `Task<T>` and `ValueTask<T>` | A `private protected` member, a member of a type that is private or `private protected`, test projects, overrides and interface implementations, and the exceptions below |
 
 ### Comparisons that RUL0002 reports
 
@@ -40,6 +40,7 @@ This page says what each one reports and skips, and those pages give the reasons
 - A single relational comparison (`x < 0` becomes `x is < 0`) where the pattern means the same.
 
 A pattern makes its comparisons at once, so the rule joins the comparisons of a chain only when no call and no write stands between them.
+A `nameof` is no call here, because it runs nothing.
 In `reader.Kind != A && reader.Read() && reader.Kind != B` a joined pattern would read the old value, and in `x != A && reader.Read() && x != B` it would decide anew whether the call runs.
 This has two limits, because the rule cannot see what other code does:
 
@@ -125,6 +126,8 @@ It skips the whole function in these cases:
 | RUL0022 | A `stackalloc` of more than 1024 bytes, and one whose length nothing compares with a constant first | The size of a structure, which counts as one byte for each element |
 
 RUL0022 accepts a comparison with a constant above zero, a throw helper such as `ThrowIfGreaterThan`, and `Min` or `Clamp` with a constant, all of them before the `stackalloc` in the same member.
+`Min` or `Clamp` with a constant counts wherever it stands in the length, so `Math.Min(length, 256) + 1` has a limit.
+An element such as `sizes[index]` is a number of its own: the comparison of the element counts, and that of its index does not.
 It checks neither the direction of the comparison nor the height of the limit, so the review looks at both.
 
 ## Errors and resources
@@ -188,7 +191,7 @@ It checks neither the column nor what follows the `)`.
 ### RUL0004: An object with an initialiser inside a call
 
 It reports an object with an initialiser that is passed without a named local, and one that is an element of a collection initialiser or a collection expression.
-It skips an expression tree and the places outside a statement: a constructor initialiser (`: base(...)`, `: this(...)`), the base arguments of a primary constructor, and the initialiser of a field or a property.
+It skips an expression tree and the places outside a statement: a constructor initialiser (`: base(...)`, `: this(...)`), the base arguments of a primary constructor, and the initialiser of a field, an event or a property.
 An object that is assigned, returned or nested in another initialiser is not reported, and neither is one that reaches a call through a conditional expression, `??`, a switch expression, a tuple or an array initialiser.
 
 Three kinds of places are reported although a local before the statement would change what the code does or would not compile.

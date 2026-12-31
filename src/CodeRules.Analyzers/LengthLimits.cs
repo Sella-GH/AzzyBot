@@ -18,8 +18,9 @@ namespace CodeRules.Analyzers;
 /// A value has a limit when one of these stands before the place in the same member:
 /// a comparison with a constant above zero, also in a pattern,
 /// a throw helper such as <c language="csharp">ThrowIfGreaterThan</c> with a constant,
-/// <c language="csharp">Min</c> or <c language="csharp">Clamp</c> with a constant around it,
 /// or a declaration that gives it a value with a limit.
+/// A call of <c language="csharp">Min</c> or <c language="csharp">Clamp</c> with a constant has a limit by itself, wherever it stands in the length.
+/// An element is a number of its own, so the comparison of the element counts and not that of its index.
 /// Neither the direction of the comparison nor the height of the limit is checked.
 /// </remarks>
 /// <param name="model">The semantic model of the file.</param>
@@ -37,18 +38,15 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
     /// Gets whether every number that the length depends on has a limit.
     /// </summary>
     /// <param name="length">The length.</param>
-    /// <returns><see langword="false"/> for a length that comes from a call alone, whose result nobody has compared.</returns>
+    /// <returns><see langword="false"/> also for a length without a number to compare, such as one from a call alone that is no <c language="csharp">Min</c> or <c language="csharp">Clamp</c> with a constant.</returns>
     internal bool HasLimit(ExpressionSyntax length)
     {
-        if (HoldsLimit(length))
-            return true;
-
-        IReadOnlyList<ExpressionSyntax> numbers = [.. length
+        IReadOnlyList<ExpressionSyntax> parts = [.. length
             .DescendantNodesAndSelf(node => !IsNumber(node) && !HoldsLimit(node))
             .OfType<ExpressionSyntax>()
-            .Where(node => IsNumber(node) && !IsConstant(node))];
+            .Where(node => HoldsLimit(node) || (IsNumber(node) && !IsConstant(node)))];
 
-        return numbers.Count is > 0 && numbers.All(number => IsCompared(number) || IsDeclaredWithLimit(number));
+        return parts.Count is > 0 && parts.All(part => HoldsLimit(part) || IsCompared(part) || IsDeclaredWithLimit(part));
     }
 
     /// <summary>
@@ -66,8 +64,15 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
     private static SyntaxNode GetMember(SyntaxNode node)
         => node.Ancestors().FirstOrDefault(static ancestor => ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? node.AncestorsAndSelf().Last();
 
+    /// <summary>
+    /// Says whether a node is a number that needs a limit of its own.
+    /// </summary>
+    /// <remarks>
+    /// A limit of an index says nothing about the element, so the walk stops at an element as it does at a name.
+    /// </remarks>
     private bool IsNumber(SyntaxNode node)
-        => (node is IdentifierNameSyntax or MemberAccessExpressionSyntax) && GetNumberType(model.GetSymbolInfo(node, cancellationToken).Symbol) is { SpecialType: (>= SpecialType.System_SByte and <= SpecialType.System_UInt64) or SpecialType.System_IntPtr or SpecialType.System_UIntPtr };
+        => node is ElementAccessExpressionSyntax
+            || ((node is IdentifierNameSyntax or MemberAccessExpressionSyntax) && GetNumberType(model.GetSymbolInfo(node, cancellationToken).Symbol) is { SpecialType: (>= SpecialType.System_SByte and <= SpecialType.System_UInt64) or SpecialType.System_IntPtr or SpecialType.System_UIntPtr });
 
     private static ITypeSymbol? GetNumberType(ISymbol? symbol)
         => symbol switch

@@ -84,7 +84,7 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
         Dictionary<string, SubjectComparisons> subjects = [with(StringComparer.Ordinal)];
         foreach (ExpressionSyntax operand in GetOperands(chain, chainKind))
         {
-            if (operand.DescendantNodesAndSelf().Any(IsCallOrWrite))
+            if (operand.DescendantNodesAndSelf().Any(node => IsCallOrWrite(node, model, cancellationToken)))
             {
                 subjects.Clear();
                 continue;
@@ -244,8 +244,10 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
     private static bool IsSmallIntegerOrChar(ITypeSymbol type)
         => type.SpecialType is SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Char;
 
-    private static bool IsCallOrWrite(SyntaxNode node)
-        => node is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or AssignmentExpressionSyntax or AwaitExpressionSyntax
+    private static bool IsCallOrWrite(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
+        => node is BaseObjectCreationExpressionSyntax or AssignmentExpressionSyntax or AwaitExpressionSyntax
+            // A nameof runs nothing, and it is the only invocation that has a constant value.
+            || (node is InvocationExpressionSyntax invocation && !model.GetConstantValue(invocation, cancellationToken).HasValue)
             || node.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
 
     private static List<ExpressionSyntax> GetOperands(BinaryExpressionSyntax chain, SyntaxKind chainKind)

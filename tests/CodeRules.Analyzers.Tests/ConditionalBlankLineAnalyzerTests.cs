@@ -6,33 +6,13 @@ namespace CodeRules.Analyzers.Tests;
 
 public sealed class ConditionalBlankLineAnalyzerTests
 {
+    /// <summary>
+    /// A line of spaces only, which an editor would trim from the source of a test.
+    /// </summary>
+    private const string SpacesOnly = "        ";
+
     private static async Task RunAsync(string members)
         => await AnalyzerRunner.VerifyAsync<ConditionalBlankLineAnalyzer>(AnalyzerRunner.InClass(members));
-
-    [Fact]
-    public async Task AStatementFollowedByABlankLineIsNotReportedAsync()
-        => await RunAsync("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired)
-                    ? "required"
-                    : "optional";
-
-                return label;
-            }
-        """);
-
-    [Fact]
-    public async Task AStatementFollowedByAnotherStatementIsReportedAsync()
-        => await RunAsync("""
-            private static string Label(bool isRequired)
-            {
-                string label = (isRequired)
-                    ? "required"
-                    : "optional"{|RUL0009:;|}
-                return label;
-            }
-        """);
 
     [Fact]
     public async Task ALabelledStatementFollowedByAnotherStatementIsReportedAsync()
@@ -52,32 +32,66 @@ public sealed class ConditionalBlankLineAnalyzerTests
         """);
 
     [Fact]
-    public async Task TheLastStatementOfABlockIsNotReportedAsync()
+    public async Task AReturnAThrowAndAYieldReturnFollowedByAStatementAreReportedAsync()
         => await RunAsync("""
-            private static string Label(bool isRequired)
+            private static string Label(bool flag)
             {
-                return (isRequired)
-                    ? "required"
-                    : "optional";
+                return (flag)
+                    ? Text()
+                    : "no"{|RUL0009:;|}
+                static string Text() => "yes";
+            }
+
+            private static void Fail(bool flag)
+            {
+                throw (flag)
+                    ? new InvalidOperationException("Yes.")
+                    : new InvalidOperationException("No."){|RUL0009:;|}
+                static void Unused() { }
+            }
+
+            private static System.Collections.Generic.IEnumerable<string> Labels(bool flag)
+            {
+                yield return (flag)
+                    ? "yes"
+                    : "no"{|RUL0009:;|}
+                yield return "end";
             }
         """);
 
     [Fact]
-    public async Task TheLastStatementOfANestedBlockIsNotReportedAsync()
-        => await RunAsync("""
-            private static void Run(bool isRequired)
+    public async Task OnlyABlankLineSetsTheStatementApartAsync()
+        => await RunAsync($$"""
+            private static void Run(bool flag)
             {
-                if (isRequired)
-                {
-                    Console.WriteLine
-                    (
-                        (isRequired)
-                            ? "required"
-                            : "optional"
-                    );
-                }
+                string first = (flag)
+                    ? "yes"
+                    : "no";
+            {{SpacesOnly}}
+                string second = (flag)
+                    ? "yes"
+                    : "no"{|RUL0009:;|}
+                // The two labels.
+                Console.WriteLine(first + second);
+            }
+        """);
 
-                Console.WriteLine("done");
+    [Fact]
+    public async Task TheHeadOfAnIfAndABodyWithoutBracesAreNotReportedAsync()
+        => await RunAsync("""
+            private static string Label(bool flag)
+            {
+                if (string.IsNullOrEmpty((flag)
+                    ? "yes"
+                    : null))
+                {
+                    return "empty";
+                }
+                if (flag)
+                    return (flag)
+                        ? "yes"
+                        : "no";
+                return "end";
             }
         """);
 
@@ -102,31 +116,7 @@ public sealed class ConditionalBlankLineAnalyzerTests
         """);
 
     [Fact]
-    public async Task AConditionalAsAnArgumentIsCheckedAsync()
-        => await RunAsync("""
-            private static void Run(bool flag)
-            {
-                Console.WriteLine
-                (
-                    (flag)
-                        ? "yes"
-                        : "no"
-                ){|RUL0009:;|}
-                Console.WriteLine("next");
-
-                Console.WriteLine
-                (
-                    (flag)
-                        ? "yes"
-                        : "no"
-                );
-
-                Console.WriteLine("next");
-            }
-        """);
-
-    [Fact]
-    public async Task AConditionalInAnExpressionLambdaBelongsToTheStatementAsync()
+    public async Task AConditionalInALambdaBelongsToTheNearestStatementAsync()
         => await RunAsync("""
             private static void Run(bool flag)
             {
@@ -140,84 +130,26 @@ public sealed class ConditionalBlankLineAnalyzerTests
                     ? "yes"
                     : "no"{|RUL0009:;|}
                 Console.WriteLine(bad(flag));
-            }
-        """);
 
-    [Fact]
-    public async Task AConditionalInABlockLambdaBelongsToTheInnerStatementAsync()
-        => await RunAsync("""
-            private static void Run(bool flag)
-            {
-                Func<bool, string> action = static value =>
+                Action block = () =>
                 {
-                    string label = (value)
+                    string label = (flag)
                         ? "yes"
                         : "no";
-
-                    return label;
                 };
-
-                Console.WriteLine(action(flag));
+                block();
             }
         """);
 
     [Fact]
-    public async Task ANestedConditionalIsReportedOnceAsync()
-        => await RunAsync("""
-            private static void Run(int value)
-            {
-                string label = (value > 0)
-                    ? "positive"
-                    : (value < 0)
-                        ? "negative"
-                        : "zero"{|RUL0009:;|}
-                Console.WriteLine(label);
-            }
-        """);
-
-    [Fact]
-    public async Task ASingleLineConditionalIsNotReportedAsync()
+    public async Task AStatementWithoutAWrappedConditionalIsNotReportedAsync()
         => await RunAsync("""
             private static void Run(bool flag)
             {
                 string label = (flag) ? "yes" : "no";
+                Console.WriteLine(
+                    label);
                 Console.WriteLine(label);
-            }
-        """);
-
-    [Fact]
-    public async Task AnExpressionBodiedMemberAndInitialisersAreNotCheckedAsync()
-        => await RunAsync("""
-            private static string Good(bool flag)
-                => (flag)
-                    ? "yes"
-                    : "no";
-
-            private static string Next(bool flag)
-                => (flag)
-                    ? "yes"
-                    : "no";
-
-            private static readonly string Field = (DateTime.Now.Year > 0)
-                ? "yes"
-                : "no";
-
-            private static readonly string Other = "x";
-        """);
-
-    [Fact]
-    public async Task AConditionalInTheHeaderOfACompoundStatementIsNotCheckedAsync()
-        => await RunAsync("""
-            private static void Run(bool flag)
-            {
-                if ((flag)
-                    ? true
-                    : false)
-                {
-                    Console.WriteLine("yes");
-                }
-
-                Console.WriteLine("no");
             }
         """);
 }

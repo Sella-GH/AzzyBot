@@ -1,10 +1,10 @@
 ---
 title: The choice of the script tests
 type: reference
-summary: Which folders of tests/scripts a run of the local check takes, what the test graph reads, when a folder of checked files is left out, and how the tests run.
+summary: Which folders of tests/scripts a run of the local check takes, what the test graph reads, and how the tests run.
 audience: [agent, human]
-covers: [scripts/LocalCheckTestGraph.psm1, scripts/LocalCheckRecord.psm1, scripts/LocalCheckPester.psm1]
-last_reviewed: 2026-12-27
+covers: [scripts/LocalCheckTestGraph.psm1, scripts/LocalCheckPester.psm1, tests/scripts/ProjectFiles/**]
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -27,7 +27,7 @@ After an earlier run on the branch, a folder can [keep its result](100-repeat-of
   A named `linux` takes the folders of the other parts of the run, so name it with one of those two, as in `-Part pester,linux`.
   A run whose `-Part` names `linux` and brings no folder is refused before its first step, because it would pass without a test.
 
-A test fails on a string that hides the name of a script from the graph.
+[A test](#the-tests-of-the-project-files) fails on a string that hides the name of a script from the graph.
 Where the string is only data, a comment on the line or the line above says so, and one for the whole file stands anywhere in it:
 
 ```powershell
@@ -38,28 +38,22 @@ Where the string is only data, a comment on the line or the line above says so, 
 A waiver without a reason or without a string that needs it fails too.
 A string with a variable that ends in the extension of a file of `scripts/` fails too, because the graph cannot read it.
 A file in a subfolder of `scripts/` counts here only when it is a PowerShell file, because a test names files of its own that are called the same, such as `MIT.txt` or `Directory.Build.props`.
-For a test file in [the record of the checked files](#files-that-were-checked) only the other files of the record count, because it was checked beside them alone.
-A project can therefore keep a `README.md` or a shell script in `scripts/`, although a shared test has a file of its own with that name or extension.
 The guard does not see a name that is joined from several strings or found by listing a folder.
 
-## Files that were checked
+## The tests of the project files
 
-`scripts/checked-files.sha256` names files, each with the SHA-256 of its content before the path, and says that they were checked in this state.
-A repository without this file runs every folder that the change needs.
-With it, [LocalCheckRecord.psm1](../../scripts/LocalCheckRecord.psm1) leaves a needed folder out when all of these hold:
+The folder [tests/scripts/ProjectFiles/](../../tests/scripts/ProjectFiles/) checks no script.
+Its tests read the files of the project, because the local check works only when it knows them:
 
-- Every file of the folder, and every file that they use in the test graph, has the content of its hash.
-  LF and CRLF count as the same.
-- None of these files is missing: neither a file of the folder nor one whose name they use.
-- None of these files reads the repository around it, which a test does with `$Root`, with `$Scripts` outside `Join-Path` with a constant name, or with a path such as `../../../.github`.
-- No path rule names the folder itself.
+| Test | Finds |
+|---|---|
+| Each tracked path has a rule in [the project module](030-local-check.md#the-project-module) | A new file that would start every part of the local check |
+| Each script and each test parses | A file with a syntax error, which would start every folder |
+| No test hides the name of a script | A test that the graph would leave out after a change of that script |
+| The SARIF filter reads without an error | A line of `.github/codeql/sarif-filter.txt` that is wrong, where the project has this file |
 
-A changed file is tested again, and so is each folder that uses it, also when the file was deleted.
-Every needed folder runs when the change has a path without a rule, or one that needs every folder and is not in the test graph, such as `.gitattributes`.
-A part `docs` or `pester` that is named with `-Part` runs all its folders too.
-The first line of a run says when it leaves folders out.
-
-Do not edit a hash by hand, because the tests of a file with a wrong claim do not run.
+The first three run after a change of a path without a rule, of the project module, of a script that they use or of a PowerShell file of `tests/scripts/`, and when a script does not parse.
+A change of the filter starts its test only when a path rule of the project names this folder for it, because the general rules start no test for a file of `.github/`.
 
 ## How the tests run
 

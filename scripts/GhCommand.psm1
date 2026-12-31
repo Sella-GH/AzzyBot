@@ -5,6 +5,9 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'ProcessRunner.psm1')
 
+# Long enough for a list of many pages, and short beside every wait that reads again and again
+$script:TimeoutSeconds = 120
+
 function Find-Gh
 {
     <#
@@ -28,6 +31,7 @@ function Invoke-Gh
     .DESCRIPTION
     A nonzero exit code is the caller's to judge.
     A gh that cannot be started throws.
+    A gh that has not ended after two minutes is killed, and the result is a failure that says so.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with ExitCode, Output and Error, both trimmed, and Lines, the non-empty lines of the output, then of the error.
     #>
@@ -41,7 +45,19 @@ function Invoke-Gh
         [string[]]$ArgumentList
     )
 
-    $result = Invoke-Process -FilePath 'gh' -ArgumentList $ArgumentList -WorkingDirectory $Path
+    $call = @{
+        FilePath = 'gh'
+        ArgumentList = $ArgumentList
+        WorkingDirectory = $Path
+        TimeoutSeconds = $script:TimeoutSeconds
+    }
+    $result = Invoke-Process @call
+    if ($result.TimedOut)
+    {
+        # A part of an answer must never pass for the whole one, whatever the exit code of a killed program is
+        $message = "gh did not end within $script:TimeoutSeconds seconds and was stopped"
+        return [pscustomobject]@{ ExitCode = -1; Output = ''; Error = $message; Lines = @($message) }
+    }
 
     return [pscustomobject]@{
         ExitCode = $result.ExitCode

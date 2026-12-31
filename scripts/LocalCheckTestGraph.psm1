@@ -9,7 +9,7 @@ $script:TestRoot = 'tests/scripts'
 $script:TestFilePattern = '\.psm?1$'
 
 # The folder whose guard reads every test file of tests/scripts, so a change to any of them reaches it
-$script:GuardFolder = 'LocalCheckTestGraph'
+$script:GuardFolder = 'ProjectFiles'
 
 # A test that reads the repository can check the module without naming it in a form that the graph reads
 $script:ProjectPath = 'scripts/LocalCheckProject.psm1'
@@ -287,7 +287,7 @@ function Get-LocalCheckTestFolder
     .SYNOPSIS
     The folders of tests/scripts/ that a change reaches: the folder of a changed path and the folder of every file that depends on one, sorted.
     .DESCRIPTION
-    A changed .ps1 or .psm1 file of tests/scripts/ also reaches tests/scripts/LocalCheckTestGraph, whose guard reads every test file.
+    A changed .ps1 or .psm1 file of tests/scripts/ also reaches tests/scripts/ProjectFiles, whose guard reads every test file.
     The module of the project and a path that the graph does not hold, such as .gitignore, reach every test that reads the repository.
     Only a folder that exists counts.
     A file that does not parse, or a list of files that git could not give, reaches every folder, which is the result tests/scripts.
@@ -423,23 +423,17 @@ function Find-LocalCheckHiddenName
     A file below a subfolder of scripts/ counts only when it is a PowerShell file, because a test names files of its own that are called the same, such as a MIT.txt or a Directory.Build.props.
     The title or a tag of Describe, Context or It, a string in the -ParameterFilter of a mock and the name of a file that the test writes itself do not count.
     A test file is a .ps1 or .psm1 file of tests/scripts/.
-    .PARAMETER Recorded
-    The paths of scripts/checked-files.sha256. A test file among them was checked beside these files alone, so it cannot mean another file of scripts/.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with File, Line, Name, the text of the string, and IsChance, which is true when a recorded test file has the name of a file that is not recorded.
+    System.Management.Automation.PSCustomObject with File, Line and Name, the text of the string.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [pscustomobject]$Graph,
-
-        [AllowEmptyCollection()]
-        [string[]]$Recorded = @()
+        [pscustomobject]$Graph
     )
 
-    $every = Get-ScriptFileName -File @($Graph.Node.Keys)
-    $checked = Get-ScriptFileName -File $Recorded
+    $known = Get-ScriptFileName -File @($Graph.Node.Keys)
     $found = foreach ($file in @($Graph.Node.Keys |
                 Where-Object { $_ -like "$script:TestRoot/*" -and $_ -match $script:TestFilePattern }))
     {
@@ -456,19 +450,14 @@ function Find-LocalCheckHiddenName
             $leaf = @($string.Value -split '[\\/]')[-1]
             $isBuilt = $string -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -and
             $string.NestedExpressions.Count -gt 0
-            $isNamed = {
-                param([pscustomobject]$Known)
-                if ($isBuilt) { $Known.Extension.Contains([System.IO.Path]::GetExtension($leaf)) }
-                else { $Known.Name.Contains($leaf) }
-            }
-            $counts = (& $isNamed $every) -and ($isBuilt -or $leaf -notin $Graph.Node[$file])
+            $counts = if ($isBuilt) { $known.Extension.Contains([System.IO.Path]::GetExtension($leaf)) }
+            else { $known.Name.Contains($leaf) -and $leaf -notin $Graph.Node[$file] }
             if ($counts -and -not (Test-ExemptString -String $string))
             {
                 [pscustomobject]@{
                     File = $file
                     Line = $string.Extent.StartLineNumber
                     Name = $string.Value
-                    IsChance = $file -in $Recorded -and -not (& $isNamed $checked)
                 }
             }
         }
@@ -483,25 +472,20 @@ function Get-LocalCheckGraphProblem
     .SYNOPSIS
     What the test files of tests/scripts/ do that would let the graph miss a test, one line with file and line for each.
     .DESCRIPTION
-    It is a string of Find-LocalCheckHiddenName without a waiver, unless it has the name by chance, a waiver without a reason, and a waiver that no string needs.
+    It is a string of Find-LocalCheckHiddenName without a waiver, a waiver without a reason, and a waiver that no string needs.
     The comment "# test-graph: allow-data - <reason>" on the line or the line above waives a string that is data and not a file that the test reads.
     The comment "# test-graph: allow-file - <reason>" waives every string of its file.
-    .PARAMETER Recorded
-    The paths of scripts/checked-files.sha256, as Find-LocalCheckHiddenName takes them.
     #>
     [OutputType([string[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [pscustomobject]$Graph,
-
-        [AllowEmptyCollection()]
-        [string[]]$Recorded = @()
+        [pscustomobject]$Graph
     )
 
     $hidden = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[pscustomobject]]]::new(
         [System.StringComparer]::Ordinal)
-    foreach ($name in Find-LocalCheckHiddenName -Graph $Graph -Recorded $Recorded)
+    foreach ($name in Find-LocalCheckHiddenName -Graph $Graph)
     {
         if (-not $hidden.ContainsKey($name.File))
         {
@@ -541,7 +525,7 @@ function Get-LocalCheckGraphProblem
                 $null = $waived.Add($name)
             }
         }
-        $names | Where-Object { -not $_.IsChance -and -not $waived.Contains($_) } | ForEach-Object { "${file}:$($_.Line): $($_.Name) is out of sight of the test graph. Name the file in Import-ScriptModule or Join-Path, or give the reason: # test-graph: allow-data - <reason>" }
+        $names | Where-Object { -not $waived.Contains($_) } | ForEach-Object { "${file}:$($_.Line): $($_.Name) is out of sight of the test graph. Name the file in Import-ScriptModule or Join-Path, or give the reason: # test-graph: allow-data - <reason>" }
     }
 
     return [string[]]@($problems)

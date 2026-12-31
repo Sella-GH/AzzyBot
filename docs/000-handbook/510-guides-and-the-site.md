@@ -1,10 +1,10 @@
 ---
 title: Guides and the site
 type: rules
-summary: How the guides and the hand-written pages of the DocFX site differ from other documents, with their addresses, versions, links, images, alerts, tabs and code blocks.
+summary: How the guides and the hand-written pages of the DocFX site differ from other documents, with their form, length, addresses, versions, links, alerts, tabs and code blocks.
 audience: [agent, human]
 covers: [docs/site/docfx.json, docs/site/toc.yml]
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -25,6 +25,23 @@ A person who uses the project reads them on the site that [DocFX](https://dotnet
 4. **A new guide goes into the menu `docs/site/toc.yml` in the same change,** because DocFX builds a guide outside the menu without a warning and no reader finds it.
    [The local check](../500-operations/180-documentation-site.md#the-steps) fails until the guide is there.
 5. **An image lies in `docs/300-guides/images/` and is linked relatively,** because the same link then works on GitHub and on the site.
+
+## Form and length
+
+1. **A guide starts with one or two sentences and then shows the first code or command,** because its reader came to do something and copies the example first.
+2. **It needs none of the fixed parts of a guide,** which are the prerequisites, `## Steps` and the check of the result.
+   Around a short page they are longer than its content, so use one only where a reader fails without it.
+3. **A text of 150 to 500 words without its code is the aim,** because a reader looks for one answer and leaves a long page.
+   A longer subject becomes two pages, or its details go to the reference.
+   A page to look things up, such as one about failures, may be longer.
+4. **One to three sentences after a code block say what it does,** and a reason stands there only for a limit or a trap that the reader meets.
+   How the project works inside belongs to `docs/100-architecture/`, because nobody needs it to use the project.
+5. **A guide shows every way that the project offers for its task,** because a reader who finds only one takes it for the only one.
+   The most common way stands first and complete, because most readers stop at the first one that works.
+   Another way gets a tab, a short section or a page of its own.
+6. **A heading has at most five words, and a label in the menu one to three where that is possible,** because the menu and the outline are narrow columns that a reader scans.
+   The label is the title of the page or a shorter form of it.
+7. **A warning about a secret or a loss of data stays, however short the page is,** because its reader cannot get either back.
 
 ## The version that a guide describes
 

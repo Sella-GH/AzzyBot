@@ -95,7 +95,7 @@ internal sealed class ExceptionMessageAnalyzer : DiagnosticAnalyzer
         {
             { ConstantValue.Value: string constant } => IsOpen(constant),
             IPropertyReferenceOperation { Property.Name: nameof(Exception.Message) } => false,
-            IInterpolatedStringOperation or IBinaryOperation => EndsOpen(value),
+            IInterpolatedStringOperation or IBinaryOperation { OperatorKind: BinaryOperatorKind.Add } => EndsOpen(value),
             _ => true
         };
 

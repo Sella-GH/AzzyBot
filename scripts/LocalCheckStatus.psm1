@@ -108,6 +108,7 @@ function Get-PullRequestTextProblem
     Runs the checks of the pull request text for an open pull request and returns the name, the exit code and the end of the log of each one that fails.
     .DESCRIPTION
     The checks take the text from environment variables, because an argument of pwsh -File that starts with a hyphen would read as a parameter.
+    ScriptRoot is the repository whose scripts/ holds them, for a caller that starts no script of the repository in Root.
     #>
     [OutputType([string[]])]
     [CmdletBinding()]
@@ -119,7 +120,9 @@ function Get-PullRequestTextProblem
         [pscustomobject]$PullRequest,
 
         [Parameter(Mandatory)]
-        [string]$LogDirectory
+        [string]$LogDirectory,
+
+        [string]$ScriptRoot = $Root
     )
 
     $environment = @{
@@ -132,7 +135,7 @@ function Get-PullRequestTextProblem
     $range = @('--base', $PullRequest.BaseCommit, '--head', $PullRequest.Head)
     $problems = foreach ($name in $script:TextCheck)
     {
-        $script = Join-Path $Root "scripts/$name"
+        $script = Join-Path $ScriptRoot "scripts/$name"
         $log = Join-Path $LogDirectory "$name.log"
         $check = @('-NoProfile', '-NonInteractive', '-File', $script) + $range
         $code = Invoke-Logged $log (Get-PowerShellPath) $check -Environment $environment
@@ -145,6 +148,37 @@ function Get-PullRequestTextProblem
     }
 
     return [string[]]@($problems)
+}
+
+function Send-LocalCheckStatus
+{
+    <#
+    .SYNOPSIS
+    Posts the successful commit status local-check on the commit of a stamp, and returns its description. Throws when GitHub refuses it.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root,
+
+        [Parameter(Mandatory)]
+        [string]$Repository,
+
+        [Parameter(Mandatory)]
+        [pscustomobject]$Stamp
+    )
+
+    $description = Format-StatusDescription -Stamp $Stamp
+    $post = Invoke-Gh -Path $Root -ArgumentList @(
+        'api', '--method', 'POST', "repos/$Repository/statuses/$($Stamp.head)", '-f', 'state=success',
+        '-f', "context=$script:StatusContext", '-f', "description=$description")
+    if ($post.ExitCode -ne 0)
+    {
+        throw [System.InvalidOperationException]::new("gh api failed (exit code $($post.ExitCode)): $($post.Error)")
+    }
+
+    return $description
 }
 
 function Invoke-LocalCheckPostStatus
@@ -241,13 +275,13 @@ function Invoke-LocalCheckPostStatus
         return Write-LocalCheckRefusal "No status posted: $($problems -join "`n")"
     }
 
-    $description = Format-StatusDescription -Stamp $stamp
-    $post = Invoke-Gh -Path $Root -ArgumentList @(
-        'api', '--method', 'POST', "repos/$repository/statuses/$($state.Head)", '-f', 'state=success',
-        '-f', "context=$script:StatusContext", '-f', "description=$description")
-    if ($post.ExitCode -ne 0)
+    try
     {
-        return Write-LocalCheckRefusal "No status posted: gh api failed (exit code $($post.ExitCode)): $($post.Error)"
+        $description = Send-LocalCheckStatus -Root $Root -Repository $repository -Stamp $stamp
+    }
+    catch [System.InvalidOperationException]
+    {
+        return Write-LocalCheckRefusal "No status posted: $($_.Exception.Message)"
     }
 
     Write-Host "Status $script:StatusContext posted on commit $short of ${repository}: $description"
@@ -255,4 +289,4 @@ function Invoke-LocalCheckPostStatus
 }
 
 Export-ModuleMember -Function Get-OpenPullRequest, Format-StatusDescription, Get-PullRequestTextProblem,
-Invoke-LocalCheckPostStatus
+Send-LocalCheckStatus, Invoke-LocalCheckPostStatus

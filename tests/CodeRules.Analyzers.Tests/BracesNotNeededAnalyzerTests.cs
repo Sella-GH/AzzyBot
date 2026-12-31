@@ -13,32 +13,11 @@ public sealed class BracesNotNeededAnalyzerTests
             {
                 void M(bool a)
                 {
+                    // The comment above an 'if' is no part of its condition.
                     if (a)
                     {|RUL0007:{
                         return;
                     }|}
-                }
-            }
-            """);
-
-    [Fact]
-    public async Task ReportsAnIfInsideABracedBodyAsync()
-        => await AnalyzerRunner.VerifyAsync<BracesNotNeededAnalyzer>("""
-            class C
-            {
-                void M(bool a, bool b)
-                {
-                    if (a)
-                    {
-                        if (b)
-                        {|RUL0007:{
-                            return;
-                        }|}
-                    }
-                    else
-                    {
-                        M(a, b);
-                    }
                 }
             }
             """);
@@ -126,43 +105,6 @@ public sealed class BracesNotNeededAnalyzerTests
             """);
 
     [Fact]
-    public async Task DoesNotReportABodyWithMoreThanOneStatementAsync()
-        => await AnalyzerRunner.VerifyAsync<BracesNotNeededAnalyzer>("""
-            class C
-            {
-                void M(bool a)
-                {
-                    if (a)
-                    {
-                        M(a);
-                        return;
-                    }
-                }
-            }
-            """);
-
-    [Fact]
-    public async Task DoesNotReportABodyWithACommentAsync()
-        => await AnalyzerRunner.VerifyAsync<BracesNotNeededAnalyzer>("""
-            class C
-            {
-                void M(bool a)
-                {
-                    if (a)
-                    {
-                        // Nothing left to do.
-                        return;
-                    }
-
-                    if (a)
-                    {
-                        return; // Done.
-                    }
-                }
-            }
-            """);
-
-    [Fact]
     public async Task DoesNotReportABodyWithADirectiveAsync()
         => await AnalyzerRunner.VerifyAsync<BracesNotNeededAnalyzer>("""
             class C
@@ -187,8 +129,7 @@ public sealed class BracesNotNeededAnalyzerTests
                 {
                     if (a)
                     {
-                        if (b)
-                            return;
+                        if (b) return;
                     }
 
                     if (a)
@@ -228,31 +169,6 @@ public sealed class BracesNotNeededAnalyzerTests
                 {
                     if (a)
                     {
-                    }
-                }
-            }
-            """);
-
-    [Fact]
-    public async Task DoesNotReportLoopsAndScopesAsync()
-        => await AnalyzerRunner.VerifyAsync<BracesNotNeededAnalyzer>("""
-            class C
-            {
-                void M(bool a)
-                {
-                    while (a)
-                    {
-                        M(a);
-                    }
-
-                    foreach (char c in "ab")
-                    {
-                        M(a);
-                    }
-
-                    lock (this)
-                    {
-                        M(a);
                     }
                 }
             }

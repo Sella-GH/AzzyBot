@@ -42,25 +42,6 @@ public sealed class ReadOnlyCollectionAnalyzerTests
             """);
 
     [Fact]
-    public async Task ReportsInNestedGenericAndPartialTypesAsync()
-        => await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>("""
-            using System.Collections.Generic;
-
-            public partial class Outer<T>
-            {
-                public class Inner
-                {
-                    public List<T> {|RUL0003:Items|} { get; }
-                }
-            }
-
-            public partial class Outer<T>
-            {
-                public T[] {|RUL0003:Values|} { get; }
-            }
-            """);
-
-    [Fact]
     public async Task DoesNotReportReadOnlyInterfacesAndBinaryDataAsync()
         => await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>("""
             using System.Collections.Generic;
@@ -145,11 +126,17 @@ public sealed class ReadOnlyCollectionAnalyzerTests
     [Fact]
     public async Task DoesNotReportSettablePropertiesOfTypesThatTheJsonContextFillsAsync()
         => await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>("""
+            using System;
             using System.Collections.Generic;
             using System.Text.Json.Serialization;
 
             public class Filled
             {
+                [Obsolete]
+                public Filled()
+                {
+                }
+
                 public List<int> Numbers { get; set; }
 
                 public List<int> {|RUL0003:Fixed|} { get; }
@@ -172,12 +159,26 @@ public sealed class ReadOnlyCollectionAnalyzerTests
                 public List<int> {|RUL0003:Numbers|} { get; set; }
             }
 
-            [JsonSerializable(typeof(Filled))]
-            [JsonSerializable(typeof(Constructed))]
-            internal abstract partial class Context : JsonSerializerContext
+            public class Page<T>
             {
-                protected Context()
+                public List<T> Items { get; set; }
+            }
+
+            internal abstract class ContextBase : JsonSerializerContext
+            {
+                protected ContextBase()
                     : base(null)
+                {
+                }
+            }
+
+            public static class Serialisation
+            {
+                [JsonSourceGenerationOptions(WriteIndented = true)]
+                [JsonSerializable(typeof(Constructed))]
+                [JsonSerializable(typeof(Filled))]
+                [JsonSerializable(typeof(Page<int>))]
+                internal abstract partial class Context : ContextBase
                 {
                 }
             }

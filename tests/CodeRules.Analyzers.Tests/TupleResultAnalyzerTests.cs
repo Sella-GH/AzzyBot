@@ -19,16 +19,24 @@ public sealed class TupleResultAnalyzerTests
 
                 public System.ValueTuple<int, int> {|RUL0005:Explicit|}() => default;
             }
+
+            public class Generic<T>
+            {
+                public (T, int) {|RUL0005:Get|}() => default;
+            }
             """);
 
     [Fact]
     public async Task ReportsNullableAndAsynchronousTupleResultsAsync()
         => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
+            using System.Collections.Generic;
             using System.Threading.Tasks;
 
             public class C
             {
                 public (int, int)? {|RUL0005:Maybe|}() => null;
+
+                public IAsyncEnumerable<(int, int)> {|RUL0005:Stream|}() => null;
 
                 public Task<(int, int)> {|RUL0005:GetAsync|}() => Task.FromResult((1, 2));
 
@@ -37,32 +45,18 @@ public sealed class TupleResultAnalyzerTests
             """);
 
     [Fact]
-    public async Task ReportsInGenericNestedAndPartialTypesAsync()
-        => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
-            public partial class Outer<T>
-            {
-                public class Inner
-                {
-                    public (T, int) {|RUL0005:Get|}() => default;
-                }
-
-                public (T, T) {|RUL0005:Pair|}<TOther>(TOther other) => default;
-            }
-
-            public partial class Outer<T>
-            {
-                public (int, int) {|RUL0005:More|}() => default;
-            }
-            """);
-
-    [Fact]
     public async Task DoesNotReportOtherReturnTypesAndMembersAsync()
         => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
+            using System.Collections.Generic;
             using System.Threading.Tasks;
 
             public class C
             {
                 public int Count() => 0;
+
+                public List<(int, int)> Pairs() => [];
+
+                public System.Tuple<int, int> Older() => System.Tuple.Create(1, 2);
 
                 public Task<int> CountAsync() => Task.FromResult(0);
 
@@ -80,6 +74,20 @@ public sealed class TupleResultAnalyzerTests
 
                     return Pair().Item1;
                 }
+            }
+            """);
+
+    [Fact]
+    public async Task ReportsAPartialMethodOnceAsync()
+        => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
+            public partial class C
+            {
+                public partial (int, int) {|RUL0005:Get|}();
+            }
+
+            public partial class C
+            {
+                public partial (int, int) Get() => default;
             }
             """);
 
@@ -111,18 +119,11 @@ public sealed class TupleResultAnalyzerTests
             }
             """);
 
-    [Fact]
-    public async Task DoesNotReportMethodsOfTestProjectsAsync()
-        => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>
-        (
-            """
-            public class C
-            {
-                public (int, int) Get() => default;
-            }
-            """,
-            isTestProject: true
-        );
+    [Theory]
+    [InlineData("True", "public class C { public (int, int) Get() => default; }")]
+    [InlineData("false", "public class C { public (int, int) {|RUL0005:Get|}() => default; }")]
+    public async Task SkipsAProjectOnlyWhenItsBuildSaysThatItHoldsTestsAsync(string value, string source)
+        => await AnalyzerRunner.VerifyTestPropertyAsync<TupleResultAnalyzer>(source, value);
 
     [Fact]
     public async Task DoesNotReportMethodsThatAnOverrideOrAnInterfaceDictatesAsync()

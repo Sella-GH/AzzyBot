@@ -44,6 +44,22 @@ internal static class AnalyzerRunner
     }
 
     /// <summary>
+    /// Verifies a source of a compilation whose build property <c language="xml">IsTestProject</c> has the value, in the same way as <see cref="VerifyAsync{TAnalyzer}"/>.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyser.</typeparam>
+    /// <param name="source">The source text with its markup.</param>
+    /// <param name="value">The value of the build property.</param>
+    /// <returns>The task of the verification.</returns>
+    internal static async Task VerifyTestPropertyAsync<TAnalyzer>(string source, string value)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> test = CreateTest<TAnalyzer>(source);
+        test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", $"is_global = true\nbuild_property.IsTestProject = {value}\n"));
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
     /// Verifies a source with unsafe code, in the same way as <see cref="VerifyAsync{TAnalyzer}"/>.
     /// </summary>
     /// <typeparam name="TAnalyzer">The analyser.</typeparam>

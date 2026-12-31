@@ -171,11 +171,20 @@ catch
 }
 finally
 {
-    # An exit in an action, or a break to a label, passes every catch and would end the run with the exit code 0
+    # A cancelled run, an exit in an action and a break to a label pass every catch, and the last two would end the run with the exit code 0
     if (-not $ended)
     {
         Remove-LocalCheckStamp -Root $root -Commit $before.Head
-        Write-Host 'Local check FAILED: the last step ended the whole run with exit or with a break to a label. An action returns its result instead.'
+        # Stopping of $PSCmdlet is false inside a finally, also in a cancelled run
+        $reason = if ($PSCmdlet.PipelineStopToken.IsCancellationRequested)
+        {
+            'the run was cancelled before the last step ended, for example with Ctrl+C or by the time limit of a job.'
+        }
+        else
+        {
+            'the last step ended the whole run with exit or with a break to a label. An action returns its result instead.'
+        }
+        Write-Host "Local check FAILED: $reason"
         exit 1
     }
 }
