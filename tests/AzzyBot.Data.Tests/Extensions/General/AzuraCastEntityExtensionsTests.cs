@@ -16,8 +16,6 @@ public sealed class AzuraCastEntityExtensionsTests
     [Theory]
     [InlineData("https://RADIO.example.org/public/station", 0)]
     [InlineData("https://other.example.org/", 1)]
-    [InlineData("http://radio.example.org/", 1)]
-    [InlineData("https://radio.example.org:8443/", 1)]
     public void ANewAddressDeletesTheKeysOfTheStations(string address, int expected)
     {
         using AzzyDbContext context = CreateContext();

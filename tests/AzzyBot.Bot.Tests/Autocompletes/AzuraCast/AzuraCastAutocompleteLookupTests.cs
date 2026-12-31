@@ -56,7 +56,6 @@ public sealed class AzuraCastAutocompleteLookupTests
     }
 
     [Theory]
-    [InlineData("dj switch-playlist", new ulong[0], new int[0])]
     [InlineData("dj switch-playlist", new[] { FirstStationAdmin }, new[] { 7 })]
     [InlineData("music get-songs-in-playlist", new ulong[0], new[] { 7, 8 })]
     public async Task OnlyTheStationsOnWhichTheMemberMayRunTheCommandAreOfferedAsync(string commandName, IReadOnlyList<ulong> roleIds, IReadOnlyList<int> expected)

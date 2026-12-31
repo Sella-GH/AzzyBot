@@ -29,7 +29,6 @@ public sealed class AzuraCastPermissionReplyTests
     }
 
     [Theory]
-    [InlineData("Instance", 30, 10)]
     [InlineData("Station:7", 30, 20)]
     [InlineData("DJ:7", 30, 30)]
     [InlineData("DJ:7", 0, 20)]

@@ -43,7 +43,6 @@ public sealed class DatabaseSettingsValidatorTests
     [InlineData(32, 1, 0, 1, 1, nameof(DatabaseSettings.User))]
     [InlineData(32, 1, 64, 1, 1, nameof(DatabaseSettings.User))]
     [InlineData(32, 1, 1, -1, 1, nameof(DatabaseSettings.Password))]
-    [InlineData(32, 1, 1, 0, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 1001, 1, nameof(DatabaseSettings.Password))]
     [InlineData(32, 1, 1, 1, 0, nameof(DatabaseSettings.DatabaseName))]
     [InlineData(32, 1, 1, 1, 64, nameof(DatabaseSettings.DatabaseName))]

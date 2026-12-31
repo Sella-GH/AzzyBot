@@ -8,6 +8,7 @@ using Xunit;
 
 namespace AzzyBot.Bot.Tests.Services.AzuraCast;
 
+[Collection(nameof(Crypto))]
 public sealed class AzuraCastAccessTests
 {
     private const string Address = "https://radio.example.com/";
