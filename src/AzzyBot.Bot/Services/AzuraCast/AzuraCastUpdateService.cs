@@ -94,7 +94,7 @@ internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiSe
         List<DiscordEmbed> embeds =
         [
             with(2),
-            EmbedBuilder.BuildAzuraCastUpdatesAvailableEmbed(update)
+            AzuraCastInstanceEmbeds.BuildAzuraCastUpdatesAvailableEmbed(update)
         ];
 
         if (azuraCast.Checks.UpdatesShowChangelog)
@@ -107,7 +107,7 @@ internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiSe
                     onlineChangelog = onlineChangelog.Split("---")[1];
             }
 
-            embeds.Add(EmbedBuilder.BuildAzuraCastUpdatesChangelogEmbed(update.NeedsRollingUpdate, onlineChangelog));
+            embeds.Add(AzuraCastInstanceEmbeds.BuildAzuraCastUpdatesChangelogEmbed(update.NeedsRollingUpdate, onlineChangelog));
         }
 
         await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, embeds: embeds);

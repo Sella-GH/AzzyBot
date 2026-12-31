@@ -100,14 +100,14 @@ internal sealed class UpdaterService(ILogger<UpdaterService> logger, IOptions<Az
         List<DiscordEmbed> embeds =
         [
             with(3),
-            EmbedBuilder.BuildAzzyUpdatesAvailableEmbed(updateVersion, in releaseDate, _latestUrl)
+            BotUpdateEmbeds.BuildAzzyUpdatesAvailableEmbed(updateVersion, in releaseDate, _latestUrl)
         ];
 
         if (_updaterSettings.DisplayChangelog && !string.IsNullOrEmpty(changelog))
-            embeds.Add(EmbedBuilder.BuildAzzyUpdatesChangelogEmbed(changelog, _latestUrl));
+            embeds.Add(BotUpdateEmbeds.BuildAzzyUpdatesChangelogEmbed(changelog, _latestUrl));
 
         if (_updaterSettings.DisplayInstructions)
-            embeds.Add(EmbedBuilder.BuildAzzyUpdatesInstructionsEmbed());
+            embeds.Add(BotUpdateEmbeds.BuildAzzyUpdatesInstructionsEmbed());
 
         await _botService.SendMessageAsync(_botSettings.NotificationChannelId, embeds: embeds);
     }

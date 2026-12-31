@@ -140,7 +140,7 @@ internal sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSet
                 return;
             }
 
-            DiscordEmbed embed = await EmbedBuilder.BuildGuildAddedEmbedAsync(guild, getInfo: true);
+            DiscordEmbed embed = await GuildEmbeds.BuildGuildAddedEmbedAsync(guild, getInfo: true);
             await context.EditResponseAsync(embed);
         }
     }

@@ -119,7 +119,7 @@ internal sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger,
         }
 
         await FileSharedUtils.WriteToFileAsync(Path.Join(_azuraCast.FilePath, string.Create(CultureInfo.InvariantCulture, $"{station.AzuraCast.GuildId}-{station.AzuraCastId}-{station.Id}-{station.StationId}-files.json")), JsonSerializer.Serialize(onlineFiles, JsonSourceGen.Default.IEnumerableAzuraFile), CancellationToken.None);
-        DiscordEmbed embed = EmbedBuilder.BuildAzuraCastFileChangesEmbed(stationName, addedFiles.Count, removedFiles.Count);
+        DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastFileChangesEmbed(stationName, addedFiles.Count, removedFiles.Count);
         await _botService.SendMessageAsync(channelId, $"Changes in the files of station **{stationName}** detected. Check the details below.", [embed], paths);
     }
 }
