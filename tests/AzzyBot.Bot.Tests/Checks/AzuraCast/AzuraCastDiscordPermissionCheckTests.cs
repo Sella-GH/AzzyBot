@@ -51,6 +51,7 @@ public sealed class AzuraCastDiscordPermissionCheckTests
     }
 
     [Theory]
+    [InlineData(FirstStationAdmin, 7, null, null)]
     [InlineData(FirstStationDj, 7, "Station:7", null)]
     [InlineData(SecondStationDj, 7, "Station:7", "DJ:7")]
     [InlineData(InstanceAdmin, 0, "Station is null!", "Station is null!")]
