@@ -27,7 +27,7 @@ public sealed class MusicGroupTests(BotFixture bot)
         JsonObject answer = await bot.RunAsync(CreateUpload(file), TestContext.Current.CancellationToken);
 
         Assert.Equal("File Uploaded", $"{answer["embeds"]?[0]?["title"]}");
-        Assert.Equal(FakeAzuraCast.StationName, $"{answer["embeds"]?[0]?["fields"]?[0]?["value"]}");
+        Assert.Equal(AzuraCastData.StationName, $"{answer["embeds"]?[0]?["fields"]?[0]?["value"]}");
         Assert.Equal(file.Content.ToArray(), Assert.Contains($"{BotFixture.UploadPath}/accepted.mp3", bot.AzuraCast.Uploads));
     }
 

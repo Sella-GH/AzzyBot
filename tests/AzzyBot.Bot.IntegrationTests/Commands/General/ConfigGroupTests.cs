@@ -264,7 +264,7 @@ public sealed class ConfigGroupTests(BotFixture bot)
 
         JsonObject answer = await bot.RunAsync(CreateCall("get-settings", serverId), token);
 
-        JsonObject settings = Assert.Single(bot.DirectMessages, static message => message.ToJsonString().Contains(NewKey, StringComparison.Ordinal));
+        JsonObject settings = Assert.Single(bot.SentMessages, static message => message.ToJsonString().Contains(NewKey, StringComparison.Ordinal));
         Assert.Equal(GeneralTextConstants.ConfigGet, $"{answer["content"]}");
         Assert.Equal(FakeServer.ToText(FakeServer.OwnerId), $"{settings["channel_id"]}");
         Assert.Equal(["Settings Overview", "AzuraCast Settings", "AzuraCast Stations", "AzuraCast Stations"], settings["embeds"]!.AsArray().Select(static embed => $"{embed!["title"]}"), StringComparer.Ordinal);

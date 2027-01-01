@@ -44,9 +44,6 @@ internal static class FakeServer
     public static string ToText(ulong id)
         => id.ToString(CultureInfo.InvariantCulture);
 
-    public static bool IsMember(ulong id)
-        => id is OwnerId or ListenerId or MutedListenerId or StationAdminId;
-
     public static JsonObject CreateUser(ulong id)
         => new()
         {

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -73,10 +74,16 @@ public sealed class BotFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Gets the messages that the bot sent to single members.
+    /// Gets the messages that the bot sent on its own, where the channel to a member has the number of the member.
     /// </summary>
-    internal IReadOnlyCollection<JsonObject> DirectMessages
-        => _discord.DirectMessages;
+    internal IReadOnlyCollection<JsonObject> SentMessages
+        => _discord.SentMessages;
+
+    /// <summary>
+    /// Gets the numbers of the messages in channels that the bot deleted.
+    /// </summary>
+    internal IReadOnlyCollection<string> DeletedMessages
+        => _discord.DeletedMessages;
 
     public async ValueTask InitializeAsync()
     {
@@ -151,6 +158,20 @@ public sealed class BotFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Adds a station to the home server of the bot, for a test that changes its station.
+    /// </summary>
+    /// <param name="apiKey">The key of the station, or <see langword="null"/> when it uses the one of the instance.</param>
+    /// <param name="cancellationToken">Ends the work early.</param>
+    /// <returns>The number of the station, which no other test has.</returns>
+    internal async Task<int> AddStationAsync(string? apiKey, CancellationToken cancellationToken)
+    {
+        int id = int.Parse(_discord.CreateId(), CultureInfo.InvariantCulture);
+        await DbActions.CreateAzuraCastStationAsync(FakeServer.ServerId, CreateStation(id, uploadChannelId: null, apiKey), cancellationToken);
+
+        return id;
+    }
+
+    /// <summary>
     /// Sends a slash command to the bot and returns the message with which it answers.
     /// </summary>
     /// <exception cref="ArgumentException">The bot registered no such command.</exception>
@@ -189,6 +210,31 @@ public sealed class BotFixture : IAsyncLifetime
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             throw new TimeoutException($"The bot did not answer /{call.Name}. It acknowledged the command: {interaction.IsAcknowledged}. Requests without a stand-in: {string.Join(", ", _discord.UnknownRequests)}.", exception);
+        }
+    }
+
+    /// <summary>
+    /// Waits until the bot has sent such a message on its own, which can be after the answer to a command.
+    /// </summary>
+    /// <exception cref="TimeoutException">The bot sent no such message.</exception>
+    internal async Task<JsonObject> WaitForMessageAsync(Func<JsonObject, bool> isExpected, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(AnswerLimit);
+        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(50));
+        try
+        {
+            while (true)
+            {
+                if (_discord.SentMessages.FirstOrDefault(isExpected) is JsonObject message)
+                    return message;
+
+                await timer.WaitForNextTickAsync(limit.Token);
+            }
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The bot did not send the expected message. It sent {_discord.SentMessages.Count} other ones.", exception);
         }
     }
 
@@ -296,10 +342,11 @@ public sealed class BotFixture : IAsyncLifetime
         await DbActions.CreateAzuraCastStationAsync(serverId, CreateStation(ReadOnlyStationId, uploadChannelId: null), cancellationToken);
     }
 
-    private static AzuraCastStationSetup CreateStation(int id, ulong? uploadChannelId)
+    private static AzuraCastStationSetup CreateStation(int id, ulong? uploadChannelId, string? apiKey = null)
         => new()
         {
             StationId = id,
+            ApiKey = apiKey,
             StationAdminGroup = FakeServer.StationAdminRoleId,
             RequestsId = FakeServer.GeneralChannelId,
             ShowPlaylist = false,

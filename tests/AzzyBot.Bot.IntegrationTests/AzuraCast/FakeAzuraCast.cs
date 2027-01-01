@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
@@ -13,19 +14,25 @@ using System.Threading.Tasks;
 namespace AzzyBot.Bot.IntegrationTests.AzuraCast;
 
 /// <summary>
-/// Answers as the AzuraCast instance of the server, and keeps the files that the bot uploads.
+/// Answers as the AzuraCast instance of every server, and keeps what the bot changes in it.
 /// </summary>
 internal sealed class FakeAzuraCast
 {
     public const string Host = "azuracast.example";
 
     /// <summary>
-    /// A second address of the instance, which needs no lookup of a name in the network.
+    /// A second address, which needs no lookup of a name in the network, and whose instance has an update waiting.
     /// </summary>
     public const string OtherHost = "localhost";
-    public const string StationName = "Trial station";
 
+    /// <summary>
+    /// A key to which the instance gives no access.
+    /// </summary>
+    public const string RefusedKey = "no-real-refused-key";
+    private const string KeyHeader = "X-API-Key";
     private readonly ConcurrentDictionary<string, byte[]> _uploads = [with(StringComparer.Ordinal)];
+    private readonly ConcurrentDictionary<int, JsonObject> _stations = [];
+    private readonly TaskCompletionSource _update = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     /// Gets the content of each uploaded file by its path on the station.
@@ -33,34 +40,91 @@ internal sealed class FakeAzuraCast
     public IReadOnlyDictionary<string, byte[]> Uploads
         => _uploads;
 
+    /// <summary>
+    /// Gets a task that ends when the bot starts the update of an instance.
+    /// </summary>
+    public Task Update
+        => _update.Task;
+
+    /// <summary>
+    /// Returns the settings of a station as the bot left them.
+    /// </summary>
+    public JsonObject ReadStation(int id)
+        => _stations.GetOrAdd(id, AzuraCastData.CreateStationConfig);
+
     public async Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         string path = request.RequestUri?.AbsolutePath ?? string.Empty;
+        string[] parts = (path.StartsWith("/api/", StringComparison.Ordinal)) ? path["/api/".Length..].Split('/') : [];
 
-        return (request.Method.Method, path.Split('/')) switch
+        if (parts is ["status"])
+            return Json(AzuraCastData.CreateStatus());
+
+        if (!HasAccess(request))
+            return new(HttpStatusCode.Forbidden);
+
+        string body = (request.Content is null)
+            ? string.Empty
+            : await request.Content.ReadAsStringAsync(cancellationToken);
+
+        return parts.FirstOrDefault() switch
         {
-            ("GET", ["", "api", "status"]) => Json(CreateStatus()),
-            ("GET", ["", "api", "station", string id]) => Json(CreateStation(id)),
-            ("POST", ["", "api", "station", _, "files"]) => Json(Upload(await request.Content!.ReadAsStringAsync(cancellationToken))),
+            "admin" => AnswerAdmin(request.Method.Method, parts[1..], body, string.Equals(request.RequestUri?.Host, OtherHost, StringComparison.Ordinal)),
+            "station" => AnswerStation(request.Method.Method, parts[1..], body),
             _ => new(HttpStatusCode.NotFound)
         };
     }
 
-    private static JsonObject CreateStatus()
-        => new() { ["online"] = true };
-
-    private static JsonObject CreateStation(string id)
-        => new()
+    private HttpResponseMessage AnswerAdmin(string method, string[] parts, string body, bool needsUpdate)
+        => (method, parts) switch
         {
-            ["id"] = int.Parse(id, CultureInfo.InvariantCulture),
-            ["name"] = StationName,
-            ["shortcode"] = "trial",
-            ["is_public"] = true,
-            ["mounts"] = new JsonArray(),
-            ["hls_enabled"] = false,
-            ["hls_is_default"] = false,
-            ["hls_url"] = null
+            ("GET", ["station", string id]) => Json(ReadStation(ToNumber(id)).DeepClone()),
+            ("PUT", ["station", string id]) => Change(ToNumber(id), JsonNode.Parse(body)!.AsObject()),
+            ("GET", ["logs"]) => Json(AzuraCastData.CreateSystemLogs()),
+            ("GET", ["log", string name]) => Json(AzuraCastData.CreateLog(name)),
+            ("GET", ["updates"]) => Json(AzuraCastData.CreateUpdates(needsUpdate)),
+            ("PUT", ["updates"]) => StartUpdate(),
+            _ => new(HttpStatusCode.NotFound)
         };
+
+    private HttpResponseMessage AnswerStation(string method, string[] parts, string body)
+        => (method, parts) switch
+        {
+            ("GET", [string id]) => Json(AzuraCastData.CreateStation(ToNumber(id))),
+            ("GET", [_, "status"]) => Json(AzuraCastData.CreateStationStatus()),
+            ("GET", [_, "logs"]) => Json(AzuraCastData.CreateLogs()),
+            ("GET", [_, "log", string name]) => Json(AzuraCastData.CreateLog(name)),
+            ("GET", [_, "playlists"]) => Json(AzuraCastData.CreatePlaylists()),
+            ("GET", [_, "playlist", string id, "export", string format]) => Text(AzuraCastData.CreateExport(id, format)),
+            ("POST", [_, "files"]) => Json(Upload(body)),
+            _ => new(HttpStatusCode.NotFound)
+        };
+
+    private static bool HasAccess(HttpRequestMessage request)
+        => request.Headers.TryGetValues(KeyHeader, out IEnumerable<string>? keys) && !keys.Contains(RefusedKey, StringComparer.Ordinal);
+
+    private static int ToNumber(string id)
+        => int.Parse(id, CultureInfo.InvariantCulture);
+
+    private HttpResponseMessage Change(int id, JsonObject changes)
+    {
+        JsonObject station = ReadStation(id).DeepClone().AsObject();
+        foreach ((string name, JsonNode? value) in changes)
+        {
+            station[name] = value?.DeepClone();
+        }
+
+        _stations[id] = station;
+
+        return new(HttpStatusCode.OK);
+    }
+
+    private HttpResponseMessage StartUpdate()
+    {
+        _update.TrySetResult();
+
+        return new(HttpStatusCode.OK);
+    }
 
     private JsonObject Upload(string body)
     {
@@ -68,19 +132,12 @@ internal sealed class FakeAzuraCast
         string path = $"{file["path"]}";
         _uploads[path] = Convert.FromBase64String($"{file["file"]}");
 
-        return new()
-        {
-            ["unique_id"] = "a1b2c3",
-            ["song_id"] = "d4e5f6",
-            ["path"] = path,
-            ["artist"] = "Trial artist",
-            ["title"] = "Trial title",
-            ["length"] = 61,
-            ["length_text"] = "1:01",
-            ["playlists"] = new JsonArray()
-        };
+        return AzuraCastData.CreateFile(path);
     }
 
-    private static HttpResponseMessage Json(JsonObject content)
+    private static HttpResponseMessage Json(JsonNode content)
         => new(HttpStatusCode.OK) { Content = new StringContent(content.ToJsonString(), Encoding.UTF8, MediaTypeNames.Application.Json) };
+
+    private static HttpResponseMessage Text(string content)
+        => new(HttpStatusCode.OK) { Content = new StringContent(content, Encoding.UTF8, MediaTypeNames.Text.Plain) };
 }
