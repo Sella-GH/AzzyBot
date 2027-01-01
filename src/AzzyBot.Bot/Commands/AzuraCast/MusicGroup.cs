@@ -145,11 +145,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         using TemporaryFolder folder = new();
         string filePath = Path.Join(folder.FullName, "history.csv");
         FileSharedUtils.CreateCsvFile(exportHistory, filePath);
-        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordMessageBuilder builder = new();
-        builder.WithContent($"Here is the song history for station **{stationName}** on **{dateText}**.");
-        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder);
+        await FileAnswer.SendAsync(context, $"Here is the song history for station **{stationName}** on **{dateText}**.", filePath, fileName);
     }
 
     [Command("get-songs-in-playlist")]
@@ -221,11 +217,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         using TemporaryFolder folder = new();
         string filePath = Path.Join(folder.FullName, "songs.csv");
         FileSharedUtils.CreateCsvFile(songs, filePath);
-        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordMessageBuilder builder = new();
-        builder.WithContent($"Here are the songs in playlist **{playlist.Name}**.");
-        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder);
+        await FileAnswer.SendAsync(context, $"Here are the songs in playlist **{playlist.Name}**.", filePath, fileName);
     }
 
     [Command("now-playing")]
@@ -306,12 +298,14 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         string filePath = await _azuraCastApi.DownloadSongArtworkAsync(new(artUri), apiKey, Path.Join(folder.FullName, "artwork"));
         string fileName = artId + Path.GetExtension(filePath);
 
-        await using FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        await using MessageAttachments artwork = new(filePath, fileName);
         DiscordMessageBuilder builder = new();
-        builder.AddFile(fileName, artStream);
+        bool isAttached = artwork.AttachTo(builder, FileSizeConstants.DiscordFileSize);
+        if (!isAttached)
+            builder.WithContent(GeneralTextConstants.ArtworkTooBigForDiscord);
 
-        // Also replace it in the embed to get the right file name.
-        nowPlaying.NowPlaying.Song.Art = $"attachment://{fileName}";
+        // Discord cannot open the address of a private station, so the embed shows the attached file or no picture.
+        nowPlaying.NowPlaying.Song.Art = (isAttached) ? $"attachment://{fileName}" : string.Empty;
         DiscordEmbed embed = AzuraCastStationEmbeds.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, _timeProvider.GetLocalNow(), playlistName);
         builder.AddEmbed(embed);
 

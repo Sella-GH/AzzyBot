@@ -4,6 +4,7 @@ internal static class GeneralTextConstants
 {
     public const string AdministratorRequired = "You don't have the required permissions to execute this command!\nYou need the Discord permission Administrator.";
     public const string AdminBotWideMessageEmpty = "You have to provide a message first!";
+    public const string ArtworkTooBigForDiscord = "The artwork is too big for Discord, so I left it out.";
     public const string AttachFilesRequired = "You don't have the required permissions to execute this command!\nYou need the Discord permission Attach Files in this channel.";
     public const string AzuraCastNotActivated = "The AzuraCast module is not activated, you are unable to use commands from it.";
     public const string BotStatusChanged = "The bot status has been updated.";
@@ -42,6 +43,7 @@ internal static class GeneralTextConstants
     public const string DateFormatInvalid = "The date format is invalid. Please use the format: DD/MM/YYYY.";
     public const string FileNotFound = "Are you sure you uploaded a file with your command?";
     public const string FileTooBig = "The file is too big. Please upload a file smaller than 50MB.";
+    public const string FileTooBigForDiscord = "This file is too big for Discord, so I can't send it.";
     public const string GuildIdInvalid = "This server ID is invalid.";
     public const string GuildJoinLegals = "Before you're able to use me, you have to accept my legal conditions.\n\nPlease use the command `/legals accept-legals` for this.\nAfter this the whole functionality will be unlocked.\n\nIf you need more help about setting me up, please consult the following help page:";
     public const string GuildNotFound = "This server does not exist in the database yet.";

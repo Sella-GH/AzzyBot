@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 
+using AzzyBot.Core.Constants;
+
 namespace AzzyBot.Bot.IntegrationTests.AzuraCast;
 
 /// <summary>
@@ -12,6 +14,11 @@ internal static class AzuraCastData
 {
     public const string StationName = "Trial station";
     public const string LogName = "trial_log";
+
+    /// <summary>
+    /// A log that is larger than a file may be on Discord.
+    /// </summary>
+    public const string LargeLogName = "large_log";
     public const int MorningPlaylistId = 11;
     public const int EveningPlaylistId = 12;
 
@@ -73,12 +80,18 @@ internal static class AzuraCastData
     public static JsonArray CreateLogs()
     {
         JsonObject log = new() { ["name"] = "Trial log", ["key"] = LogName };
+        JsonObject largeLog = new() { ["name"] = "Large log", ["key"] = LargeLogName };
 
-        return [log];
+        return [log, largeLog];
     }
 
     public static JsonObject CreateLog(string name)
-        => new() { ["contents"] = $"The lines of {name}" };
+        => new()
+        {
+            ["contents"] = (string.Equals(name, LargeLogName, StringComparison.Ordinal))
+                ? new string('x', FileSizeConstants.DiscordFileSize + 1)
+                : $"The lines of {name}"
+        };
 
     public static JsonObject CreateUpdates(bool needsUpdate)
         => new()

@@ -38,6 +38,7 @@
 - Commands for admins and DJs suggest values only to members who may run them
 - A song with a very long title, or without a title and artist, no longer takes away all the song suggestions, and every long name in the suggestions is shortened
 - The command `dj delete-song-request` gets the number of a suggested request as a number
+- A file that is too big for Discord, such as a log, a playlist export or a song list, gets an answer that says so, and the now playing message comes without an artwork that is too big
 - The buttons of `legals accept-legals` and `config reset-settings` answer the click, so Discord no longer shows it as failed
 - The command `azuracast stop-station` stops the music only when it plays that station, not one whose name starts the same
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path

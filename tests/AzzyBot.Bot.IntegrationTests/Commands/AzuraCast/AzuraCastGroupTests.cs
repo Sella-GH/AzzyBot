@@ -199,4 +199,18 @@ public sealed class AzuraCastGroupTests(BotFixture bot)
         Assert.StartsWith("I initiated the update", $"{answer["content"]}", StringComparison.Ordinal);
         await bot.AzuraCast.Update.WaitAsync(TimeSpan.FromSeconds(15), TimeProvider.System, token);
     }
+
+    [Theory]
+    [InlineData("get-system-logs")]
+    [InlineData("get-station-logs")]
+    public async Task ALogOverTheLimitOfDiscordIsNotSentAsync(string command)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        FakeInteraction interaction = await bot.SendAsync(CreateCall(command, CreateLogOptions(command, AzuraCastData.LargeLogName), FakeServer.OwnerId), token);
+        JsonObject answer = await interaction.WaitForAnswerAsync(token);
+
+        Assert.Equal("This file is too big for Discord, so I can't send it.", $"{answer["content"]}");
+        Assert.Empty(interaction.Files);
+    }
 }

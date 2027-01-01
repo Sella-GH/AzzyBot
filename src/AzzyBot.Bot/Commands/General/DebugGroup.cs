@@ -12,6 +12,7 @@ using AzzyBot.Bot.Autocompletes.General;
 using AzzyBot.Bot.Choices.General;
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Logging.General;
+using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Structs.General;
 using AzzyBot.Core.Constants;
@@ -230,11 +231,11 @@ internal sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbAction
         using TemporaryFolder folder = new();
         string filePath = Path.Join(folder.FullName, "response.txt");
         await FileSharedUtils.WriteToFileAsync(filePath, request.Content);
-        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordInteractionResponseBuilder builder = new();
-        builder.WithContent(description);
-        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder.AsEphemeral());
+        await using MessageAttachments file = new(filePath, fileName);
+        DiscordMessageBuilder builder = new();
+        bool isAttached = file.AttachTo(builder, FileSizeConstants.DiscordFileSize);
+        builder.WithContent((isAttached) ? description : $"{description}\n{GeneralTextConstants.FileTooBigForDiscord}");
+        await context.EditResponseAsync(builder);
     }
 
     private static string DescribeRequest(in AzzyDebugWebRequest request)

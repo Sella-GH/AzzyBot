@@ -34,6 +34,7 @@ internal sealed class FakeAzuraCast
     private readonly ConcurrentDictionary<string, byte[]> _uploads = [with(StringComparer.Ordinal)];
     private readonly ConcurrentDictionary<int, JsonObject> _stations = [];
     private readonly ConcurrentQueue<AzuraCastChange> _changes = [];
+    private readonly ConcurrentDictionary<int, byte[]> _pictures = [];
     private readonly TaskCompletionSource _update = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
@@ -75,6 +76,12 @@ internal sealed class FakeAzuraCast
             throw new TimeoutException($"The bot changed nothing at {path}.", exception);
         }
     }
+
+    /// <summary>
+    /// Replaces the picture of every song of a station.
+    /// </summary>
+    public void SetPicture(int station, byte[] content)
+        => _pictures[station] = content;
 
     /// <summary>
     /// Returns the settings of a station as the bot left them.
@@ -146,7 +153,7 @@ internal sealed class FakeAzuraCast
             ("POST", [_, "reports", "requests", "clear"]) => new(HttpStatusCode.OK),
             ("DELETE", [_, "reports", "requests", _]) => new(HttpStatusCode.OK),
             ("GET", [string id, "history"]) => Json(AzuraCastData.CreateHistory(ToNumber(id), query)),
-            ("GET", [_, "art", _]) => Picture(),
+            ("GET", [string id, "art", _]) => Picture(_pictures.GetValueOrDefault(ToNumber(id), AzuraCastData.Picture)),
             ("POST", [_, "backend", "skip"]) => new(HttpStatusCode.OK),
             ("POST", [_, "files"]) => Json(Upload(body)),
             _ => new(HttpStatusCode.NotFound)
@@ -197,9 +204,9 @@ internal sealed class FakeAzuraCast
     private static HttpResponseMessage Json(JsonNode content)
         => new(HttpStatusCode.OK) { Content = new StringContent(content.ToJsonString(), Encoding.UTF8, MediaTypeNames.Application.Json) };
 
-    private static HttpResponseMessage Picture()
+    private static HttpResponseMessage Picture(byte[] picture)
     {
-        ByteArrayContent content = new(AzuraCastData.Picture);
+        ByteArrayContent content = new(picture);
         content.Headers.ContentType = new(MediaTypeNames.Image.Png);
 
         return new(HttpStatusCode.OK) { Content = content };
