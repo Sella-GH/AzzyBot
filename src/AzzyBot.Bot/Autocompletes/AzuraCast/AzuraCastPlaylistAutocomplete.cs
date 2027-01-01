@@ -93,11 +93,11 @@ internal sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAut
 
             if (needState)
             {
-                results.Add(new($"{playlist.Name} ({FormattingSharedUtils.GetReadableBool(playlist.IsEnabled, ReadableBools.EnabledDisabled, LetterCase.Lower)})", playlist.Id));
+                results.Add(AutocompleteChoices.Create($"{playlist.Name} ({FormattingSharedUtils.GetReadableBool(playlist.IsEnabled, ReadableBools.EnabledDisabled, LetterCase.Lower)})", playlist.Id));
             }
             else
             {
-                results.Add(new(playlist.Name, playlist.Id));
+                results.Add(AutocompleteChoices.Create(playlist.Name, playlist.Id));
             }
         }
 

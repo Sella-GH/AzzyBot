@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Models.AzuraCast;
@@ -136,7 +134,6 @@ internal sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutoc
 
     private static void AddResultsFromSongs<T>(List<DiscordAutoCompleteChoice> results, IEnumerable<T> songs, string? search)
     {
-        StringBuilder songResult = new();
         foreach (T song in songs)
         {
             if (results.Count is 25)
@@ -147,26 +144,25 @@ internal sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutoc
 
             string title;
             string artist;
-            string uniqueId = string.Empty;
-            int requestId = 0;
+            object value;
             switch (song)
             {
                 case AzuraRequest request:
                     title = request.Song.Title ?? string.Empty;
                     artist = request.Song.Artist ?? string.Empty;
-                    uniqueId = request.Song.SongId ?? string.Empty;
+                    value = request.Song.SongId;
                     break;
 
                 case AzuraFile file:
                     title = file.Title ?? string.Empty;
                     artist = file.Artist ?? string.Empty;
-                    uniqueId = file.SongId ?? string.Empty;
+                    value = file.SongId;
                     break;
 
                 case AzuraRequestQueueItem requestQueueItem:
                     title = requestQueueItem.Track.Title ?? string.Empty;
                     artist = requestQueueItem.Track.Artist ?? string.Empty;
-                    requestId = requestQueueItem.Id;
+                    value = requestQueueItem.Id;
                     break;
 
                 default:
@@ -176,16 +172,9 @@ internal sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutoc
             if (!string.IsNullOrWhiteSpace(search) && (!title.Contains(search, StringComparison.OrdinalIgnoreCase) && !artist.Contains(search, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
-            songResult.Append(title);
-            if (!string.IsNullOrEmpty(artist))
-                songResult.Append(CultureConstants.UserText, $" - {artist}");
+            string name = (string.IsNullOrEmpty(artist)) ? title : $"{title} - {artist}";
 
-            string choiceValue = (string.IsNullOrEmpty(uniqueId))
-                ? requestId.ToString(CultureInfo.InvariantCulture)
-                : uniqueId;
-
-            results.Add(new(songResult.ToString(), choiceValue));
-            songResult.Clear();
+            results.Add(AutocompleteChoices.Create(name, value));
         }
     }
 }

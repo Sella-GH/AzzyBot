@@ -88,7 +88,7 @@ internal sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocompl
             if (!string.IsNullOrWhiteSpace(search) && !mount.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            results.Add(new(DescribeMount(mount, azuraStation.HlsIsDefault, playingMountPoint), mount.Id));
+            results.Add(AutocompleteChoices.Create(DescribeMount(mount, azuraStation.HlsIsDefault, playingMountPoint), mount.Id));
         }
 
         if ((string.IsNullOrWhiteSpace(search) || search.Contains("hls", StringComparison.OrdinalIgnoreCase)) && azuraStation.HlsEnabled)

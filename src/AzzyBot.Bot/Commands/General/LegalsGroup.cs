@@ -80,6 +80,9 @@ internal sealed class LegalsGroup(ILogger<LegalsGroup> logger, IDbActions dbActi
             return;
         }
 
+        // Discord shows the click as failed without an answer of its own.
+        await result.Result.Interaction.CreateResponseAsync(DiscordInteractionResponseType.DeferredMessageUpdate);
+
         GuildUpdate guildUpdate = new() { LegalsAccepted = true };
         await _dbActions.UpdateGuildAsync(discordGuild.Id, guildUpdate);
 

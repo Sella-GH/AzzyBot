@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json.Nodes;
 
 namespace AzzyBot.Bot.IntegrationTests.AzuraCast;
@@ -19,6 +20,9 @@ internal static class AzuraCastData
     /// </summary>
     public const string SongId = "d4e5f6";
     public const string QueuedSongId = "q7r8s9";
+    public const string LongSongId = "l1m2n3";
+    public const string UntitledSongId = "u4v5w6";
+    public const int PendingRequestId = 5;
     public const string SongPath = "Music/trial.mp3";
 
     /// <summary>
@@ -110,7 +114,27 @@ internal static class AzuraCastData
     }
 
     public static JsonArray CreateRequestableSongs(int station)
-        => [CreateRequestableSong(station, SongId), CreateRequestableSong(station, QueuedSongId)];
+    {
+        JsonObject longSong = CreateRequestableSong(station, LongSongId);
+        longSong["song"]!["title"] = string.Concat(Enumerable.Repeat("\U0001F3B5", 60));
+        JsonObject untitledSong = CreateRequestableSong(station, UntitledSongId);
+        untitledSong["song"]!["title"] = string.Empty;
+        untitledSong["song"]!["artist"] = string.Empty;
+
+        return [CreateRequestableSong(station, SongId), CreateRequestableSong(station, QueuedSongId), longSong, untitledSong];
+    }
+
+    public static JsonArray CreatePendingRequests()
+    {
+        JsonObject request = new()
+        {
+            ["id"] = PendingRequestId,
+            ["timestamp"] = "2026-04-03T10:00:00+00:00",
+            ["track"] = new JsonObject() { ["unique_id"] = "unique-pending", ["song_id"] = "pending", ["artist"] = "Trial artist", ["title"] = "Trial title" }
+        };
+
+        return [request];
+    }
 
     public static JsonArray CreateQueue(int station)
     {

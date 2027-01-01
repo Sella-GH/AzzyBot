@@ -70,6 +70,25 @@ public sealed class AutocompleteTests(BotFixture bot)
     }
 
     [Fact]
+    public async Task ASongWithAnUnusualNameIsOfferedWithTheOthersAsync()
+    {
+        IReadOnlyList<JsonNode> choices = await bot.SuggestAsync(CreateCall("music search-song", "song", string.Empty, BotFixture.UploadStationId), TestContext.Current.CancellationToken);
+
+        Dictionary<string, string> names = choices.ToDictionary(static choice => $"{choice["value"]}", static choice => $"{choice["name"]}", StringComparer.Ordinal);
+        Assert.Equal("Trial title - Trial artist", names[AzuraCastData.SongId]);
+        Assert.Equal($"{string.Concat(Enumerable.Repeat("\U0001F3B5", 49))}…", names[AzuraCastData.LongSongId]);
+        Assert.Equal(AzuraCastData.UntitledSongId, names[AzuraCastData.UntitledSongId]);
+    }
+
+    [Fact]
+    public async Task APendingRequestIsOfferedByItsNumberAsync()
+    {
+        JsonNode choice = Assert.Single(await bot.SuggestAsync(CreateCall("dj delete-song-request", "request-id", "trial", BotFixture.UploadStationId), TestContext.Current.CancellationToken));
+
+        Assert.Equal(AzuraCastData.PendingRequestId, (int)choice["value"]!);
+    }
+
+    [Fact]
     public async Task APlaylistIsOfferedWithItsStateAsync()
     {
         JsonNode choice = Assert.Single(await bot.SuggestAsync(CreateCall("dj switch-playlist", "playlist-id", "evening", BotFixture.UploadStationId), TestContext.Current.CancellationToken));
