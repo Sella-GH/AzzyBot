@@ -501,7 +501,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFile, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFile, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<IEnumerable<AzuraFileDetails>?> GetFilesOnlineDetailedAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -516,7 +516,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFileDetails, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraFileDetails, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<AzuraHardwareStats?> GetHardwareStatsAsync(Uri baseUrl, string apiKey, CancellationToken cancellationToken = default)
@@ -586,7 +586,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Playlists}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraPlaylist, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraPlaylist, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<IEnumerable<AzuraPlaylist>?> GetPlaylistsWithRequestsAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -635,7 +635,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Requests}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequest, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequest, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<IEnumerable<AzuraSongBasicData>?> GetSongsInPlaylistAsync(Uri baseUrl, string apiKey, int stationId, AzuraPlaylist playlist, CancellationToken cancellationToken = default)
@@ -651,7 +651,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Files}/{AzuraCastFilterConstants.List}?{AzuraCastFilterConstants.SearchPhrase}={AzuraCastFilterConstants.Playlist}:{Uri.EscapeDataString(playlist.ShortName)}");
 
-        IEnumerable<AzuraMediaItem>? songs = await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraMediaItem, CreateHeader(apiKey), cancellationToken);
+        IEnumerable<AzuraMediaItem>? songs = await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraMediaItem, CreateHeader(apiKey), cancellationToken: cancellationToken);
 
         return songs?.Select(static mediaItem => new AzuraSongBasicData()
         {
@@ -753,7 +753,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.History}?{AzuraCastFilterConstants.Start}={startHistory:yyyy-MM-dd}&{AzuraCastFilterConstants.End}={endHistory:yyyy-MM-dd}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationHistoryItem, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationHistoryItem, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<IEnumerable<AzuraStationListener>?> GetStationListenersAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -806,7 +806,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Logs}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraSystemLogEntry, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraSystemLogEntry, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<IEnumerable<AzuraHlsMount>?> GetStationHlsMountPointsAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -836,7 +836,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Queue}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationQueueItemDetailed, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationQueueItemDetailed, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<IEnumerable<AzuraRequestQueueItem>?> GetStationRequestItemsAsync(Uri baseUrl, string apiKey, int stationId, bool history, CancellationToken cancellationToken = default)
@@ -854,7 +854,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
 )
             : string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Reports}/{AzuraCastEndpointConstants.Requests}?{AzuraCastFilterConstants.Type}={AzuraCastFilterConstants.Pending}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequestQueueItem, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraRequestQueueItem, CreateHeader(apiKey), cancellationToken: cancellationToken);
     }
 
     public Task<AzuraSystemLog?> GetSystemLogAsync(Uri baseUrl, string apiKey, string logName, CancellationToken cancellationToken = default)
