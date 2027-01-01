@@ -17,10 +17,11 @@ internal sealed class DiscordAdministratorCheck : IContextCheck<DiscordAdministr
 {
     public ValueTask<string?> ExecuteCheckAsync(DiscordAdministratorCheckAttribute attribute, CommandContext context)
     {
+        ArgumentNullException.ThrowIfNull(attribute);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.Member, nameof(context));
 
-        return ExecuteCheckCoreAsync(context, context.Member);
+        return ExecuteCheckCoreAsync(attribute, context, context.Member);
     }
 
     /// <summary>
@@ -33,9 +34,9 @@ internal sealed class DiscordAdministratorCheck : IContextCheck<DiscordAdministr
             : GeneralTextConstants.AdministratorRequired;
     }
 
-    private static async ValueTask<string?> ExecuteCheckCoreAsync(CommandContext context, DiscordMember member)
+    private static async ValueTask<string?> ExecuteCheckCoreAsync(DiscordAdministratorCheckAttribute attribute, CommandContext context, DiscordMember member)
     {
-        if (context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
+        if (attribute.DefersAnswer && context is SlashCommandContext slashContext && slashContext.Interaction.ResponseState is DiscordInteractionResponseState.Unacknowledged)
             await context.DeferResponseAsync();
 
         // The permissions on the server, which are all of them for its owner.

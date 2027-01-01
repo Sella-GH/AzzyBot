@@ -46,7 +46,7 @@ private async ValueTask PingCoreAsync(SlashCommandContext context)
 - A command of a group with `[RequireGuild]` checks `context.Guild` with `ArgumentNullException.ThrowIfNull(context.Guild, nameof(context))` and hands the guild to the `Core` method.
 - Give the command and every parameter a `Description`, because the help command leaves out a command without one.
 - A custom check of the command or its group has already deferred the answer, so edit it.
-  Without such a check, call `context.DeferResponseAsync()` first.
+  Without such a check, or with `DiscordAdministratorCheck(DefersAnswer = false)`, call `context.DeferResponseAsync()` first.
 - Offer fixed values with a class in [Choices](../../src/AzzyBot.Bot/Choices) and values that depend on the server with one in [Autocompletes](../../src/AzzyBot.Bot/Autocompletes).
 - Put a text that several places use into [GeneralTextConstants](../../src/AzzyBot.Bot/Constants/GeneralTextConstants.cs).
 - Refuse `@everyone` where a command stores a role, because Discord does not list it among the roles of a member, so it opens nothing.

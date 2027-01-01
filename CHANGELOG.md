@@ -28,6 +28,7 @@
 - Unreachable servers are detected faster because connection attempts now time out after 5 seconds
 - Rate limited requests now respect the `Retry-After` header of the server (up to 60 seconds) and downloads are retried as well
 - The bot is ready sooner after a start when it is on many servers
+- The `debug` commands, which only a Debug build has, run only for administrators
 - The bot shows dates in British English, such as 16/12/2026
 - The song history command reads a date with the day first, so 03/04/2026 is 3 April, and a date such as 2026-12-16 still works
 - The log files and the console write their times in ISO 8601 with the offset of the time zone

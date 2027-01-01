@@ -20,11 +20,8 @@ public sealed class CommandCheckTests
     private const string NowPlayingEmbedCommand = "player streaming-nowplaying-embed";
     private static readonly string[] GroupsForAdministratorsOrDjs = ["azuracast", "config", "dj"];
 
-    /// <summary>
-    /// The debug commands are left out, because only a Debug build has them and only for the server of the bot.
-    /// </summary>
     private static bool IsForAdministrators(Command command)
-        => !command.FullName.StartsWith("debug ", StringComparison.Ordinal) && command.Attributes.OfType<RequirePermissionsAttribute>().Any(static a => a.UserPermissions.HasPermission(DiscordPermission.Administrator));
+        => command.Attributes.OfType<RequirePermissionsAttribute>().Any(static a => a.UserPermissions.HasPermission(DiscordPermission.Administrator));
 
     /// <summary>
     /// RequirePermissions is none of these checks, because it does not look at the user of a slash command.
