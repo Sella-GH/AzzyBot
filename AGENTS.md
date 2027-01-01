@@ -35,7 +35,7 @@ Run every command from the root of the repository.
 - A type that is written as or read from JSON is listed in the source generator, and AzuraCast addresses and keys are stored encrypted ([data](docs/000-handbook/145-code-rules-of-azzybot.md#data)).
 - A branch named `dev/...` publishes images, so other work gets another name ([branches](docs/000-handbook/145-code-rules-of-azzybot.md#branches)).
 - No secret, key, host name or personal data in code, tests, logs or documents ([security](docs/000-handbook/080-security.md#secrets-and-identifiers)).
-- A change of scope and every merge need the owner's answer ([scope](docs/000-handbook/010-working-rules.md#scope-and-decisions), [merges](docs/000-handbook/010-working-rules.md#reviews-and-merges)).
+- A change of scope needs the owner's answer, and pushes, merges and releases follow the standing permission ([scope](docs/000-handbook/010-working-rules.md#scope-and-decisions), [reviews and merges](docs/000-handbook/010-working-rules.md#reviews-and-merges)).
 
 ## Review guidelines
 
