@@ -18,6 +18,11 @@ namespace AzzyBot.Bot.IntegrationTests.AzuraCast;
 internal sealed class FakeAzuraCast
 {
     public const string Host = "azuracast.example";
+
+    /// <summary>
+    /// A second address of the instance, which needs no lookup of a name in the network.
+    /// </summary>
+    public const string OtherHost = "localhost";
     public const string StationName = "Trial station";
 
     private readonly ConcurrentDictionary<string, byte[]> _uploads = [with(StringComparer.Ordinal)];
@@ -34,11 +39,15 @@ internal sealed class FakeAzuraCast
 
         return (request.Method.Method, path.Split('/')) switch
         {
+            ("GET", ["", "api", "status"]) => Json(CreateStatus()),
             ("GET", ["", "api", "station", string id]) => Json(CreateStation(id)),
             ("POST", ["", "api", "station", _, "files"]) => Json(Upload(await request.Content!.ReadAsStringAsync(cancellationToken))),
             _ => new(HttpStatusCode.NotFound)
         };
     }
+
+    private static JsonObject CreateStatus()
+        => new() { ["online"] = true };
 
     private static JsonObject CreateStation(string id)
         => new()

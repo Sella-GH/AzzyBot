@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -24,6 +25,7 @@ internal sealed class FakeDiscordApi
     private readonly ConcurrentDictionary<string, JsonObject> _commands = [with(StringComparer.Ordinal)];
     private readonly ConcurrentDictionary<string, FakeInteraction> _interactions = [with(StringComparer.Ordinal)];
     private readonly ConcurrentQueue<string> _unknownRequests = [];
+    private readonly ConcurrentQueue<JsonObject> _directMessages = [];
     private ulong _lastId = 9000;
 
     /// <summary>
@@ -31,6 +33,12 @@ internal sealed class FakeDiscordApi
     /// </summary>
     public IReadOnlyCollection<string> UnknownRequests
         => _unknownRequests;
+
+    /// <summary>
+    /// Gets the messages that the bot sent to single members.
+    /// </summary>
+    public IReadOnlyCollection<JsonObject> DirectMessages
+        => _directMessages;
 
     public string CreateId()
         => FakeServer.ToText(Interlocked.Increment(ref _lastId));
@@ -49,6 +57,7 @@ internal sealed class FakeDiscordApi
         return interaction;
     }
 
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client that sent the request owns the response (2027-01-01).")]
     public async Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         string path = request.RequestUri?.AbsolutePath ?? string.Empty;
@@ -69,11 +78,14 @@ internal sealed class FakeDiscordApi
             ("POST", ["applications", _, "commands"]) => Json(Register(body!.AsObject())),
             ("PUT", ["applications", _, "guilds", _, "commands"]) => Json(new JsonArray([.. body!.AsArray().Select(command => Register(command!.AsObject()))])),
             ("GET", ["guilds", _, "members", string id]) => Json(FakeServer.CreateMember(ulong.Parse(id, CultureInfo.InvariantCulture))),
+            ("GET", ["guilds", string id, "roles"]) => Json(FakeServer.CreateRoles(ulong.Parse(id, CultureInfo.InvariantCulture))),
             ("GET", ["channels", string id]) => Json(FakeServer.CreateChannel(ulong.Parse(id, CultureInfo.InvariantCulture))),
-            ("POST", ["users", "@me", "channels"]) => Json(CreateDirectChannel()),
-            ("POST", ["channels", string id, "messages"]) => Json(CreateMessage(body!.AsObject(), id)),
+            ("POST", ["users", "@me", "channels"]) => Json(CreateDirectChannel($"{body!["recipient_id"]}")),
+            ("POST", ["channels", string id, "messages"]) => Json(Send(body!.AsObject(), id)),
             ("POST", ["interactions", _, string token, "callback"]) => Acknowledge(token, body!.AsObject()),
-            ("PATCH", ["webhooks", _, string token, "messages", "@original"]) => EditAnswer(token, body!.AsObject()),
+            ("PATCH", ["webhooks", _, string token, "messages", "@original"]) => AddAnswer(token, body!.AsObject()),
+            ("DELETE", ["webhooks", _, string token, "messages", "@original"]) => DeleteAnswer(token),
+            ("POST", ["webhooks", _, string token]) => AddAnswer(token, body!.AsObject()),
             _ => RefuseUnknown(request)
         };
     }
@@ -141,13 +153,25 @@ internal sealed class FakeDiscordApi
         return registered.DeepClone().AsObject();
     }
 
-    private JsonObject CreateDirectChannel()
+    /// <summary>
+    /// Opens the channel to a member, which has the number of the member so that no other list is needed.
+    /// </summary>
+    private static JsonObject CreateDirectChannel(string userId)
         => new()
         {
-            ["id"] = CreateId(),
+            ["id"] = userId,
             ["type"] = 1,
-            ["recipients"] = new JsonArray(FakeServer.CreateUser(FakeServer.OwnerId))
+            ["recipients"] = new JsonArray(FakeServer.CreateUser(ulong.Parse(userId, CultureInfo.InvariantCulture)))
         };
+
+    private JsonObject Send(JsonObject body, string channelId)
+    {
+        JsonObject message = CreateMessage(body, channelId);
+        if (FakeServer.IsMember(ulong.Parse(channelId, CultureInfo.InvariantCulture)))
+            _directMessages.Enqueue(message.DeepClone().AsObject());
+
+        return message;
+    }
 
     private JsonObject CreateMessage(JsonObject body, string channelId)
         => new()
@@ -182,7 +206,7 @@ internal sealed class FakeDiscordApi
         return new(HttpStatusCode.NoContent);
     }
 
-    private HttpResponseMessage EditAnswer(string token, JsonObject body)
+    private HttpResponseMessage AddAnswer(string token, JsonObject body)
     {
         if (!_interactions.TryGetValue(token, out FakeInteraction? interaction) || !interaction.IsAcknowledged)
             return Refuse(HttpStatusCode.NotFound, 10015, "Unknown Webhook");
@@ -190,6 +214,16 @@ internal sealed class FakeDiscordApi
         interaction.SetAnswer(body.DeepClone().AsObject());
 
         return Json(CreateMessage(body, FakeServer.ToText(FakeServer.GeneralChannelId)));
+    }
+
+    private HttpResponseMessage DeleteAnswer(string token)
+    {
+        if (!_interactions.TryGetValue(token, out FakeInteraction? interaction) || !interaction.IsAcknowledged)
+            return Refuse(HttpStatusCode.NotFound, 10015, "Unknown Webhook");
+
+        interaction.DeleteResponse();
+
+        return new(HttpStatusCode.NoContent);
     }
 
     private HttpResponseMessage RefuseUnknown(HttpRequestMessage request)

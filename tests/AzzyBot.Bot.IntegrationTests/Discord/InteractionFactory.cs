@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 
@@ -13,21 +14,22 @@ internal static class InteractionFactory
 {
     private const int SlashCommandType = 1;
     private const int CommandInteractionType = 2;
+    private const int ChannelOptionType = 7;
+    private const int RoleOptionType = 8;
     private const int AttachmentOptionType = 11;
 
     public static JsonObject Create(SlashCommandCall call, JsonObject command, string id, string attachmentId)
     {
         string[] names = call.Name.Split(' ');
+        JsonObject resolved = [];
         JsonObject data = new()
         {
             ["id"] = command["id"]!.DeepClone(),
             ["name"] = names[0],
             ["type"] = SlashCommandType,
-            ["options"] = CreateOptions(call, command, names.AsSpan(1), attachmentId)
+            ["options"] = CreateOptions(call, command, names.AsSpan(1), attachmentId, resolved),
+            ["resolved"] = resolved
         };
-
-        if (call.Attachment is not null)
-            data["resolved"] = new JsonObject() { ["attachments"] = new JsonObject() { [attachmentId] = CreateAttachment(call.Attachment, attachmentId) } };
 
         return new()
         {
@@ -36,9 +38,9 @@ internal static class InteractionFactory
             ["type"] = CommandInteractionType,
             ["token"] = id,
             ["version"] = 1,
-            ["guild_id"] = FakeServer.ToText(FakeServer.ServerId),
+            ["guild_id"] = FakeServer.ToText(call.ServerId),
             ["channel_id"] = FakeServer.ToText(call.ChannelId),
-            ["channel"] = FakeServer.CreateChannel(call.ChannelId),
+            ["channel"] = FakeServer.CreateChannel(call.ChannelId, call.ServerId),
             ["member"] = FakeServer.CreateMember(call.UserId),
             ["locale"] = "en-GB",
             ["guild_locale"] = "en-GB",
@@ -49,29 +51,31 @@ internal static class InteractionFactory
         };
     }
 
-    private static JsonArray CreateOptions(SlashCommandCall call, JsonObject parent, ReadOnlySpan<string> names, string attachmentId)
+    private static JsonArray CreateOptions(SlashCommandCall call, JsonObject parent, ReadOnlySpan<string> names, string attachmentId, JsonObject resolved)
     {
         if (names.IsEmpty)
-            return CreateValues(call, parent, attachmentId);
+            return CreateValues(call, parent, attachmentId, resolved);
 
         JsonObject child = FindOption(parent, names[0]);
         JsonObject group = new()
         {
             ["name"] = names[0],
             ["type"] = child["type"]!.DeepClone(),
-            ["options"] = CreateOptions(call, child, names[1..], attachmentId)
+            ["options"] = CreateOptions(call, child, names[1..], attachmentId, resolved)
         };
 
         return [group];
     }
 
-    private static JsonArray CreateValues(SlashCommandCall call, JsonObject command, string attachmentId)
+    private static JsonArray CreateValues(SlashCommandCall call, JsonObject command, string attachmentId, JsonObject resolved)
     {
         JsonArray values = [];
         foreach ((string name, JsonNode value) in call.Options)
         {
-            JsonObject option = new() { ["name"] = name, ["type"] = FindOption(command, name)["type"]!.DeepClone(), ["value"] = value.DeepClone() };
+            int type = (int)FindOption(command, name)["type"]!;
+            JsonObject option = new() { ["name"] = name, ["type"] = type, ["value"] = value.DeepClone() };
             values.Add(option);
+            Resolve(type, $"{value}", call.ServerId, resolved);
         }
 
         if (call.Attachment is not null)
@@ -79,6 +83,7 @@ internal static class InteractionFactory
             JsonObject definition = Options(command).First(static option => (int)option["type"]! is AttachmentOptionType);
             JsonObject option = new() { ["name"] = definition["name"]!.DeepClone(), ["type"] = definition["type"]!.DeepClone(), ["value"] = attachmentId };
             values.Add(option);
+            resolved["attachments"] = new JsonObject() { [attachmentId] = CreateAttachment(call.Attachment, attachmentId) };
         }
 
         string[] missing = [.. Options(command)
@@ -89,6 +94,33 @@ internal static class InteractionFactory
         return (missing.Length is 0)
             ? values
             : throw new ArgumentException($"Discord sends no command without its required options: {string.Join(", ", missing)}.", nameof(call));
+    }
+
+    /// <summary>
+    /// Adds the object behind a number, because an option holds only the number of a channel or a role.
+    /// </summary>
+    private static void Resolve(int type, string value, ulong serverId, JsonObject resolved)
+    {
+        switch (type)
+        {
+            case ChannelOptionType:
+                AddResolved(resolved, "channels", value, FakeServer.CreateChannel(ulong.Parse(value, CultureInfo.InvariantCulture), serverId));
+                break;
+
+            case RoleOptionType:
+                AddResolved(resolved, "roles", value, FakeServer.CreateRole(ulong.Parse(value, CultureInfo.InvariantCulture)));
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    private static void AddResolved(JsonObject resolved, string kind, string id, JsonObject value)
+    {
+        JsonObject values = resolved[kind]?.AsObject() ?? [];
+        resolved[kind] = values;
+        values[id] = value;
     }
 
     private static JsonObject CreateAttachment(FakeAttachment attachment, string id)

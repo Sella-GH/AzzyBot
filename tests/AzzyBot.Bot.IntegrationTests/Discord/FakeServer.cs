@@ -9,8 +9,11 @@ using DSharpPlus.Entities;
 namespace AzzyBot.Bot.IntegrationTests.Discord;
 
 /// <summary>
-/// The one Discord server that exists, with its channels, roles and members in the form in which Discord sends them.
+/// The Discord servers, with their channels, roles and members in the form in which Discord sends them.
 /// </summary>
+/// <remarks>
+/// Every server has the same channels, roles and members, and only its own number differs.
+/// </remarks>
 internal static class FakeServer
 {
     public const ulong BotId = 1001;
@@ -21,9 +24,10 @@ internal static class FakeServer
     /// A member who may attach files on the server, but not in the upload channel.
     /// </summary>
     public const ulong MutedListenerId = 1004;
+    public const ulong StationAdminId = 1005;
 
     /// <summary>
-    /// The server, and also its role that every member has.
+    /// The home server of the bot, and also its role that every member has.
     /// </summary>
     public const ulong ServerId = 2001;
     public const ulong AdminRoleId = 2002;
@@ -39,6 +43,9 @@ internal static class FakeServer
 
     public static string ToText(ulong id)
         => id.ToString(CultureInfo.InvariantCulture);
+
+    public static bool IsMember(ulong id)
+        => id is OwnerId or ListenerId or MutedListenerId or StationAdminId;
 
     public static JsonObject CreateUser(ulong id)
         => new()
@@ -63,14 +70,14 @@ internal static class FakeServer
             ["flags"] = 0
         };
 
-    public static JsonObject CreateChannel(ulong id)
+    public static JsonObject CreateChannel(ulong id, ulong serverId = ServerId)
     {
         JsonArray overwrites = (id is UploadChannelId) ? [CreateUploadDenial()] : [];
 
         return new()
         {
             ["id"] = ToText(id),
-            ["guild_id"] = ToText(ServerId),
+            ["guild_id"] = ToText(serverId),
             ["type"] = TextChannelType,
             ["name"] = $"channel-{ToText(id)}",
             ["position"] = 0,
@@ -92,23 +99,18 @@ internal static class FakeServer
             ["features"] = new JsonArray()
         };
 
-    public static JsonObject CreateServer()
+    public static JsonObject CreateServer(ulong serverId = ServerId)
         => new()
         {
-            ["id"] = ToText(ServerId),
+            ["id"] = ToText(serverId),
             ["name"] = ServerName,
             ["owner_id"] = ToText(OwnerId),
             ["joined_at"] = JoinedAt,
-            ["member_count"] = 4,
+            ["member_count"] = 5,
             ["premium_tier"] = 0,
-            ["roles"] = new JsonArray
-            (
-                CreateRole(ServerId, DiscordPermission.ViewChannel, DiscordPermission.UseApplicationCommands, DiscordPermission.AttachFiles),
-                CreateRole(AdminRoleId, DiscordPermission.Administrator),
-                CreateRole(StationAdminRoleId)
-            ),
-            ["channels"] = new JsonArray(CreateChannel(GeneralChannelId), CreateChannel(UploadChannelId), CreateChannel(NotificationChannelId), CreateChannel(ErrorChannelId)),
-            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId), CreateMember(MutedListenerId)),
+            ["roles"] = CreateRoles(serverId),
+            ["channels"] = new JsonArray(CreateChannel(GeneralChannelId, serverId), CreateChannel(UploadChannelId, serverId), CreateChannel(NotificationChannelId, serverId), CreateChannel(ErrorChannelId, serverId)),
+            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId), CreateMember(MutedListenerId), CreateMember(StationAdminId)),
             ["presences"] = new JsonArray(),
             ["threads"] = new JsonArray(),
             ["emojis"] = new JsonArray(),
@@ -119,6 +121,9 @@ internal static class FakeServer
             ["features"] = new JsonArray()
         };
 
+    public static JsonArray CreateRoles(ulong serverId)
+        => [CreateRole(serverId), CreateRole(AdminRoleId), CreateRole(StationAdminRoleId)];
+
     private static JsonObject CreateUploadDenial()
         => new()
         {
@@ -128,12 +133,12 @@ internal static class FakeServer
             ["deny"] = CreatePermissions(DiscordPermission.AttachFiles)
         };
 
-    private static JsonObject CreateRole(ulong id, params DiscordPermission[] permissions)
+    public static JsonObject CreateRole(ulong id)
         => new()
         {
             ["id"] = ToText(id),
             ["name"] = $"role-{ToText(id)}",
-            ["permissions"] = CreatePermissions(permissions),
+            ["permissions"] = CreatePermissions(PermissionsOf(id)),
             ["position"] = 0,
             ["hoist"] = false,
             ["managed"] = false,
@@ -151,9 +156,26 @@ internal static class FakeServer
             OwnerId => "owner",
             ListenerId => "listener",
             MutedListenerId => "muted-listener",
+            StationAdminId => "station-admin",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, "The server has no such member.")
         };
 
     private static IReadOnlyList<ulong> RolesOf(ulong id)
-        => (id is BotId) ? [AdminRoleId] : [];
+        => id switch
+        {
+            BotId or OwnerId => [AdminRoleId],
+            StationAdminId => [StationAdminRoleId],
+            _ => []
+        };
+
+    /// <summary>
+    /// Returns the permissions of a role, where every other number is a server and so its role for everyone.
+    /// </summary>
+    private static DiscordPermission[] PermissionsOf(ulong roleId)
+        => roleId switch
+        {
+            AdminRoleId => [DiscordPermission.Administrator],
+            StationAdminRoleId => [],
+            _ => [DiscordPermission.ViewChannel, DiscordPermission.UseApplicationCommands, DiscordPermission.AttachFiles]
+        };
 }

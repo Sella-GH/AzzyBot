@@ -29,7 +29,7 @@ internal sealed class FakeInternet(FakeDiscordApi discord, FakeAzuraCast azuraCa
         return request.RequestUri?.Host switch
         {
             FakeDiscordApi.Host => await discord.AnswerAsync(request, cancellationToken),
-            FakeAzuraCast.Host => await azuraCast.AnswerAsync(request, cancellationToken),
+            FakeAzuraCast.Host or FakeAzuraCast.OtherHost => await azuraCast.AnswerAsync(request, cancellationToken),
             FakeAttachment.Host => Download(request.RequestUri),
             _ => throw new HttpRequestException(HttpRequestError.NameResolutionError, $"There is no stand-in for {request.RequestUri?.Host}.")
         };
