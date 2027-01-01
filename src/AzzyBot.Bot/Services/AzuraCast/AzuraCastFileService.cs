@@ -41,6 +41,18 @@ internal sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger,
 
     private async Task CheckForFileChangesCoreAsync(AzuraCastStationEntity station, CancellationToken cancellationToken)
     {
+        try
+        {
+            await CompareFilesAsync(station, cancellationToken);
+        }
+        catch (AzuraCastRequestException exception)
+        {
+            await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
+        }
+    }
+
+    private async Task CompareFilesAsync(AzuraCastStationEntity station, CancellationToken cancellationToken)
+    {
         if (!Directory.Exists(_azuraCast.FilePath))
             Directory.CreateDirectory(_azuraCast.FilePath);
 

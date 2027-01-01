@@ -76,6 +76,11 @@ internal sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStation
                     return results;
                 }
             }
+            catch (AzuraCastRequestException exception)
+            {
+                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
+                return results;
+            }
             catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException)
             {
                 _cronJobManager.RunAzuraStatusPingJob(azuraCast);
@@ -85,7 +90,17 @@ internal sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStation
             if (!string.IsNullOrWhiteSpace(search) && !azuraStation.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            AzuraAdminStationConfig? config = await _azuraCast.GetStationAdminConfigAsync(baseUrl, adminApiKey, station.StationId);
+            AzuraAdminStationConfig? config;
+            try
+            {
+                config = await _azuraCast.GetStationAdminConfigAsync(baseUrl, adminApiKey, station.StationId);
+            }
+            catch (AzuraCastRequestException exception)
+            {
+                await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
+                return results;
+            }
+
             if (config is null)
             {
                 await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"I don't have the permission to access the **administrative station** endpoint.\n{_azuraCast.AzuraCastPermissionsGuide}");

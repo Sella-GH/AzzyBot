@@ -218,6 +218,7 @@ internal sealed class WebRequestService : IWebRequestService
             {
                 >= 100 and <= 199 => null,
                 >= 200 and <= 399 => responseContent,
+                >= 400 and <= 499 when options.ThrowsOnClientError && status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) => throw new HttpRequestException(string.Create(CultureInfo.InvariantCulture, $"Server refused the request: {statusCode}."), inner: null, status),
                 >= 400 and <= 499 => null,
                 >= 500 => throw new HttpRequestException(string.Create(CultureInfo.InvariantCulture, $"Server returned an error: {statusCode}."), inner: null, status),
                 _ => throw new HttpRequestException(string.Create(CultureInfo.InvariantCulture, $"Unexpected status code: {statusCode}."), inner: null, status)
@@ -362,6 +363,9 @@ internal sealed class WebRequestService : IWebRequestService
             using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
                 return await response.Content.ReadAsStringAsync(cancellationToken);
+
+            if (response.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+                throw new HttpRequestException($"Server did not take the upload: {response.StatusCode:D}.", inner: null, response.StatusCode);
 
             _logger.WebRequestFailed(HttpMethod.Post, response.ReasonPhrase ?? string.Empty, url);
 

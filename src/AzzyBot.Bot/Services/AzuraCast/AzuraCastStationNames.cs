@@ -23,7 +23,7 @@ internal static class AzuraCastStationNames
     /// <param name="azuraCast">The instance with its preferences, its stations and its guild.</param>
     /// <param name="azuraCastApi">Asks AzuraCast for the names.</param>
     /// <param name="cronJobManager">Starts a check of the instance when a request failed.</param>
-    /// <param name="botService">Reports a missing permission to the notification channel.</param>
+    /// <param name="botService">Reports a missing permission or station to the notification channel.</param>
     /// <param name="cancellationToken">Stops the requests.</param>
     public static Task<IReadOnlyDictionary<int, string>> ReadAsync(AzuraCastEntity azuraCast, IAzuraCastApiService azuraCastApi, ICronJobManager cronJobManager, IDiscordBotService botService, CancellationToken cancellationToken = default)
     {
@@ -80,6 +80,10 @@ internal static class AzuraCastStationNames
             (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(azuraCast, station);
 
             azuraStation = await azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId, cancellationToken);
+        }
+        catch (AzuraCastRequestException exception)
+        {
+            refusal = exception.DescribeForUser();
         }
         catch (InvalidOperationException)
         {

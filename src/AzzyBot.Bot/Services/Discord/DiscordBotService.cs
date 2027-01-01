@@ -17,6 +17,7 @@ using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Models.Discord;
 using AzzyBot.Bot.Resources;
 using AzzyBot.Bot.Serialization.General;
+using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Settings;
 using AzzyBot.Core.Constants;
 using AzzyBot.Core.Models.General;
@@ -285,6 +286,17 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
         {
             _logger.UnableToLogException(loggingException.ToString());
         }
+    }
+
+    public Task RespondToRequestExceptionAsync(AzuraCastRequestException exception, SlashCommandContext context)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        ArgumentNullException.ThrowIfNull(context);
+
+        DiscordMessageBuilder builder = new();
+        builder.WithContent(exception.DescribeForUser());
+
+        return AnswerFailureAsync(context, builder);
     }
 
     public Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context, CancellationToken cancellationToken = default)

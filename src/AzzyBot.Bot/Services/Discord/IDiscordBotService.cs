@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Data.Entities;
 
 using DSharpPlus.Commands.Exceptions;
@@ -23,6 +24,7 @@ internal interface IDiscordBotService
     Task<DiscordMember?> GetDiscordMemberAsync(ulong guildId, ulong userId = 0);
     Task LogExceptionAsync(Exception exception, DateTimeOffset timestamp, SlashCommandContext? context = null, string? jsonMessage = null);
     Task RespondToChecksExceptionAsync(ChecksFailedException exception, SlashCommandContext context, CancellationToken cancellationToken = default);
+    Task RespondToRequestExceptionAsync(AzuraCastRequestException exception, SlashCommandContext context);
     Task<bool> SendMessageAsync(ulong channelId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null);
     Task<bool> SendMessageToOwnerAsync(ulong guildId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null);
     Task SetBotStatusAsync(int status, int type, string doing, Uri? url = null, bool reset = false);

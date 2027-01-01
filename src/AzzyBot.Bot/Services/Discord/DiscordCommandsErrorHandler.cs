@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Logging.General;
+using AzzyBot.Bot.Services.AzuraCast;
 
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.EventArgs;
@@ -45,6 +46,10 @@ internal sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHa
         {
             case ChecksFailedException checksFailed:
                 await _botService.RespondToChecksExceptionAsync(checksFailed, slashContext);
+                break;
+
+            case AzuraCastRequestException requestException:
+                await _botService.RespondToRequestExceptionAsync(requestException, slashContext);
                 break;
 
             case DiscordException discordException:
