@@ -25,6 +25,7 @@ public sealed class LegalsGroupTests(BotFixture bot)
 
         Assert.False(beforeClick?.LegalsAccepted);
         Assert.Equal(GeneralTextConstants.LegalsAccepted, $"{result.Message["content"]}");
+        Assert.Equal([FakeServer.OwnerId], result.AnsweredUserIds);
         Assert.True(afterClick?.LegalsAccepted);
     }
 }

@@ -908,6 +908,9 @@ internal sealed class ConfigGroup(ILogger<ConfigGroup> logger, IAzuraCastApiServ
             return;
         }
 
+        // Discord shows the click as failed without an answer of its own.
+        await result.Result.Interaction.CreateResponseAsync(DiscordInteractionResponseType.DeferredMessageUpdate);
+
         await _dbActions.DeleteGuildAsync(guild.Id);
         await _dbActions.CreateGuildAsync(guild.Id);
 

@@ -303,6 +303,7 @@ public sealed class ConfigGroupTests(BotFixture bot)
 
         Assert.NotNull(beforeClick);
         Assert.Equal(GeneralTextConstants.ConfigReset, $"{result.Message["content"]}");
+        Assert.Equal([FakeServer.OwnerId], result.AnsweredUserIds);
         Assert.Null(afterClick);
         Assert.False(guild?.LegalsAccepted);
     }

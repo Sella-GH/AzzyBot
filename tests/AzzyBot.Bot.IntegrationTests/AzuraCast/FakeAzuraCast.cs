@@ -142,7 +142,7 @@ internal sealed class FakeAzuraCast
             ("POST", [_, "request", _]) => new(HttpStatusCode.OK),
             ("GET", [string id, "requests"]) => Json(AzuraCastData.CreateRequestableSongs(ToNumber(id))),
             ("GET", [string id, "queue"]) => Json(AzuraCastData.CreateQueue(ToNumber(id))),
-            ("GET", [_, "reports", "requests"]) => Json(new JsonArray()),
+            ("GET", [_, "reports", "requests"]) => Json(AzuraCastData.CreatePendingRequests()),
             ("POST", [_, "reports", "requests", "clear"]) => new(HttpStatusCode.OK),
             ("DELETE", [_, "reports", "requests", _]) => new(HttpStatusCode.OK),
             ("GET", [string id, "history"]) => Json(AzuraCastData.CreateHistory(ToNumber(id), query)),
