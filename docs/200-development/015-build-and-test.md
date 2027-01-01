@@ -63,7 +63,7 @@ The `dotnet test` commands read the build of the same configuration.
 
 | What | Command |
 |---|---|
-| Every unit test and the tests of the analysers for the code rules | `dotnet test --solution AzzyBot.slnx -c Release` |
+| Every unit test | `dotnet test --solution AzzyBot.slnx -c Release` |
 | The unit tests of one project | `dotnet test --project tests/AzzyBot.Bot.Tests -c Release` |
 | The scripts of the repository, with [Pester](https://pester.dev/) | `pwsh scripts/Invoke-ScriptTest.ps1` |
 | The Git hooks | `bash tests/githooks/test.sh` |

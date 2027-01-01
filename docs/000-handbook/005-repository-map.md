@@ -21,7 +21,6 @@ This page lists what the folders of this repository hold and where the facts of 
 | [src/AzzyBot.Data/](../../src/AzzyBot.Data) | The database: the entities, the migrations and the access to them |
 | [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers) | Analysers for the code rules of the handbook |
 | [tests/AzzyBot.Bot.Tests/](../../tests/AzzyBot.Bot.Tests), [tests/AzzyBot.Core.Tests/](../../tests/AzzyBot.Core.Tests) and [tests/AzzyBot.Data.Tests/](../../tests/AzzyBot.Data.Tests) | The unit tests of the program, of what the projects share and of the database code |
-| [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests) | The tests of those analysers |
 | [tests/scripts/](../../tests/scripts) and [tests/githooks/](../../tests/githooks) | The tests of the scripts and of the Git hooks |
 | [docs/](../README.md) | The documentation |
 | [docs/site/](../site) | The settings, the menu and the home page of the [documentation site](../500-operations/180-documentation-site.md) |

@@ -25,5 +25,5 @@ runs:
       uses: PavanMudigonda/lines-of-code-reporter@de8bca4aac0aa952e9c9f771b30b0b3ad2c73958 # v1.8
       with:
         include_lang: "C#,MSBuild script"
-        # The analysers for the code rules and their tests are no part of the bot
-        exclude_dir: ".git,CodeRules.Analyzers,CodeRules.Analyzers.Tests"
+        # The analysers for the code rules are no part of the bot
+        exclude_dir: ".git,CodeRules.Analyzers"

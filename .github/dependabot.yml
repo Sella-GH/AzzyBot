@@ -57,7 +57,7 @@ updates:
   # A package with both a new patch and a new minor version comes only in the second one, so raise its patch by hand while that one waits.
   - package-ecosystem: "nuget"
     # The folder of every project, and of each new one, or its packages stay as they are. The versions of a Directory.Packages.props in the root are found from there.
-    # Only the general analysers and their tests are missing, because their next version brings the new packages. exclude-paths has no effect for NuGet.
+    # Only the general analysers are missing, because their next version brings the new packages. exclude-paths has no effect for NuGet.
     directories:
       - "/src/AzzyBot.Bot"
       - "/src/AzzyBot.Core"
