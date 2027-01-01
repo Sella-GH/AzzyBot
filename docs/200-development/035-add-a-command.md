@@ -91,6 +91,7 @@ The custom ones are in [Checks](../../src/AzzyBot.Bot/Checks):
 | Attribute | What it refuses | A list that names commands |
 |---|---|---|
 | `DiscordAdministratorCheck` | A member without the Discord permission Administrator on the server | No |
+| `DiscordAttachFilesCheck` | A member without the Discord permission Attach Files in the channel of the command | No |
 | `ModuleActivatedCheck` | A server without accepted legal terms, or without AzuraCast set up. It checks every module that the attribute names in their order, and the first one that fails gives the answer | No |
 | `AzuraCastOnlineCheck` | An instance that is offline. When its status check is off, the check asks the instance first whether it is back | No |
 | `AzuraCastDiscordPermissionCheck` | A member with none of the roles that the attribute names. The role of a station counts only for the station in the option `station`, so without that option only the instance admins pass. A station that is not stored is refused, except where only the instance admins may run the command | No |

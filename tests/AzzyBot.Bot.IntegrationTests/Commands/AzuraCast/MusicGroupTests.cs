@@ -12,11 +12,11 @@ namespace AzzyBot.Bot.IntegrationTests.Commands.AzuraCast;
 
 public sealed class MusicGroupTests(BotFixture bot)
 {
-    private static SlashCommandCall CreateUpload(FakeAttachment file, int station = BotFixture.UploadStationId, ulong channelId = FakeServer.UploadChannelId)
+    private static SlashCommandCall CreateUpload(FakeAttachment file, int station = BotFixture.UploadStationId, ulong channelId = FakeServer.UploadChannelId, ulong userId = FakeServer.ListenerId)
     {
         Dictionary<string, JsonNode> options = new(StringComparer.Ordinal) { ["station"] = station };
 
-        return new() { Name = "music upload-files", UserId = FakeServer.ListenerId, ChannelId = channelId, Options = options, Attachment = file };
+        return new() { Name = "music upload-files", UserId = userId, ChannelId = channelId, Options = options, Attachment = file };
     }
 
     [Fact]
@@ -50,6 +50,17 @@ public sealed class MusicGroupTests(BotFixture bot)
         JsonObject answer = await bot.RunAsync(CreateUpload(file, channelId: FakeServer.GeneralChannelId), TestContext.Current.CancellationToken);
 
         Assert.Contains($"<#{FakeServer.ToText(FakeServer.UploadChannelId)}>", $"{answer["content"]}", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AMemberWhoMayNotAttachFilesIsRefusedAsync()
+    {
+        FakeAttachment file = new("permission.mp3", FakeSong.Create("Trial title", "Trial artist"));
+
+        JsonObject answer = await bot.RunAsync(CreateUpload(file, userId: FakeServer.MutedListenerId), TestContext.Current.CancellationToken);
+
+        Assert.Equal("You don't have the required permissions to execute this command!\nYou need the Discord permission Attach Files in this channel.", $"{answer["content"]}");
+        Assert.DoesNotContain(bot.AzuraCast.Uploads.Keys, static path => path.EndsWith("permission.mp3", StringComparison.Ordinal));
     }
 
     [Fact]

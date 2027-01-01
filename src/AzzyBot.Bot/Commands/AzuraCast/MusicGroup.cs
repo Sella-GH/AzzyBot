@@ -480,7 +480,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
 
     [Command("upload-files")]
     [Description("Upload a file to the selected station.")]
-    [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.AttachFiles])]
+    [DiscordAttachFilesCheck]
     [AzuraCastFeatureCheck(AzuraCastFeatures.FileUploading)]
     [AzuraCastDiscordChannelCheck]
     public ValueTask UploadFilesAsync

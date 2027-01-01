@@ -354,11 +354,11 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
             return;
         }
 
-        // These two return the text for the user, and neither needs an AzuraCast instance.
-        ContextCheckFailedData? administratorCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is DiscordAdministratorCheckAttribute or StationRoleOrAdministratorCheckAttribute);
-        if (administratorCheck is not null)
+        // These return the text for the user, and none needs an AzuraCast instance.
+        ContextCheckFailedData? memberCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is DiscordAdministratorCheckAttribute or DiscordAttachFilesCheckAttribute or StationRoleOrAdministratorCheckAttribute);
+        if (memberCheck is not null)
         {
-            builder.WithContent(administratorCheck.ErrorMessage);
+            builder.WithContent(memberCheck.ErrorMessage);
             await AnswerFailureAsync(context, builder);
             return;
         }

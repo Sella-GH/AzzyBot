@@ -18,6 +18,11 @@ internal static class FakeServer
     public const ulong ListenerId = 1003;
 
     /// <summary>
+    /// A member who may attach files on the server, but not in the upload channel.
+    /// </summary>
+    public const ulong MutedListenerId = 1004;
+
+    /// <summary>
     /// The server, and also its role that every member has.
     /// </summary>
     public const ulong ServerId = 2001;
@@ -29,6 +34,7 @@ internal static class FakeServer
     public const ulong ErrorChannelId = 3004;
     private const string ServerName = "Trial server";
     private const int TextChannelType = 0;
+    private const int MemberOverwriteType = 1;
     private const string JoinedAt = "2026-01-01T00:00:00.000000+00:00";
 
     public static string ToText(ulong id)
@@ -58,16 +64,20 @@ internal static class FakeServer
         };
 
     public static JsonObject CreateChannel(ulong id)
-        => new()
+    {
+        JsonArray overwrites = (id is UploadChannelId) ? [CreateUploadDenial()] : [];
+
+        return new()
         {
             ["id"] = ToText(id),
             ["guild_id"] = ToText(ServerId),
             ["type"] = TextChannelType,
             ["name"] = $"channel-{ToText(id)}",
             ["position"] = 0,
-            ["permission_overwrites"] = new JsonArray(),
+            ["permission_overwrites"] = overwrites,
             ["nsfw"] = false
         };
+    }
 
     /// <summary>
     /// Creates the short form that a list of servers has.
@@ -89,16 +99,16 @@ internal static class FakeServer
             ["name"] = ServerName,
             ["owner_id"] = ToText(OwnerId),
             ["joined_at"] = JoinedAt,
-            ["member_count"] = 3,
+            ["member_count"] = 4,
             ["premium_tier"] = 0,
             ["roles"] = new JsonArray
             (
-                CreateRole(ServerId, DiscordPermission.ViewChannel, DiscordPermission.UseApplicationCommands),
+                CreateRole(ServerId, DiscordPermission.ViewChannel, DiscordPermission.UseApplicationCommands, DiscordPermission.AttachFiles),
                 CreateRole(AdminRoleId, DiscordPermission.Administrator),
                 CreateRole(StationAdminRoleId)
             ),
             ["channels"] = new JsonArray(CreateChannel(GeneralChannelId), CreateChannel(UploadChannelId), CreateChannel(NotificationChannelId), CreateChannel(ErrorChannelId)),
-            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId)),
+            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId), CreateMember(MutedListenerId)),
             ["presences"] = new JsonArray(),
             ["threads"] = new JsonArray(),
             ["emojis"] = new JsonArray(),
@@ -107,6 +117,15 @@ internal static class FakeServer
             ["stage_instances"] = new JsonArray(),
             ["guild_scheduled_events"] = new JsonArray(),
             ["features"] = new JsonArray()
+        };
+
+    private static JsonObject CreateUploadDenial()
+        => new()
+        {
+            ["id"] = ToText(MutedListenerId),
+            ["type"] = MemberOverwriteType,
+            ["allow"] = CreatePermissions(),
+            ["deny"] = CreatePermissions(DiscordPermission.AttachFiles)
         };
 
     private static JsonObject CreateRole(ulong id, params DiscordPermission[] permissions)
@@ -131,6 +150,7 @@ internal static class FakeServer
             BotId => "azzybot",
             OwnerId => "owner",
             ListenerId => "listener",
+            MutedListenerId => "muted-listener",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, "The server has no such member.")
         };
 

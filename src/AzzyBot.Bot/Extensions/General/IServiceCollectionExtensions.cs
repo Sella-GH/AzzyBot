@@ -278,6 +278,7 @@ internal static class IServiceCollectionExtensions
                     extension.AddCheck<AzuraCastOnlineCheck>();
                     extension.AddCheck<AzuraCastFeatureCheck>();
                     extension.AddCheck<DiscordAdministratorCheck>();
+                    extension.AddCheck<DiscordAttachFilesCheck>();
                     extension.AddCheck<ModuleActivatedCheck>();
                     extension.AddCheck<StationRoleOrAdministratorCheck>();
 
