@@ -9,6 +9,8 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckDotnet.psm1')
 
 # What every .NET step takes
 $script:Build = @{ Project = 'AzzyBot.slnx' }
+# It is not in the solution, because it needs a database server, and the tests of the solution need none
+$script:IntegrationTest = @{ Project = 'tests/AzzyBot.Bot.IntegrationTests/AzzyBot.Bot.IntegrationTests.csproj' }
 # NU1900 says that nuget.org gave no list of known weaknesses. It says nothing about the code, so it stays a warning.
 $script:Allowed = @{ Arguments = '-warnnotaserror:NU1900' }
 # dotnet ef reads the build of the step before, so it compiles nothing.
@@ -106,6 +108,31 @@ function Get-LocalCheckProject
                 Action = {
                     param($Context, $Log)
                     Invoke-DotnetTestStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m
+                }
+            }
+            @{
+                Name = 'Integration tests'
+                Part = 'build'
+                MaySkip = 'The pull request check runs them on GitHub, where a skipped step fails'
+                Action = {
+                    param($Context, $Log)
+                    if (-not $env:AZZYBOT_TEST_DATABASE)
+                    {
+                        throw [System.NotSupportedException]::new('AZZYBOT_TEST_DATABASE names no PostgreSQL server')
+                    }
+                    $arguments = @('--configfile', '../../Nuget.config', '-warnaserror') + $script:Allowed.Arguments
+                    $restore = Invoke-DotnetRestoreStep $Context $Log @script:IntegrationTest -Arguments $arguments
+                    if ($restore.Status -ne 'PASS')
+                    {
+                        return $restore
+                    }
+                    $configuration = @{ Configuration = 'Release' }
+                    $build = Invoke-DotnetBuildStep $Context $Log @script:IntegrationTest @script:Allowed @configuration
+                    if ($build.Status -ne 'PASS')
+                    {
+                        return $build
+                    }
+                    Invoke-DotnetTestStep $Context $Log @script:IntegrationTest @configuration -HangTimeout 2m
                 }
             }
             @{

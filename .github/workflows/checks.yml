@@ -16,6 +16,19 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    services:
+      # The integration tests create their databases on it. No other machine reaches it, so its password is no secret
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # 17.12-alpine3.25
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,4 +45,6 @@ jobs:
       # A release has no base branch, so the released branch is its own base and the checks of changed lines find nothing
       - name: Run the local check
         shell: pwsh
+        env:
+          AZZYBOT_TEST_DATABASE: Host=localhost;Port=5432;Username=postgres;Password=test
         run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_REF_NAME -Part build,pester -Strict

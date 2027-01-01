@@ -1,0 +1,247 @@
+using System;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+
+using AzzyBot.Bot.IntegrationTests;
+using AzzyBot.Bot.IntegrationTests.AzuraCast;
+using AzzyBot.Bot.IntegrationTests.Discord;
+using AzzyBot.Data.Models.General;
+using AzzyBot.Data.Services.General;
+
+using DSharpPlus.Commands;
+using DSharpPlus.Commands.Processors.SlashCommands;
+using DSharpPlus.Net.Gateway;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http;
+
+using Npgsql;
+
+using Xunit;
+
+[assembly: AssemblyFixture(typeof(BotFixture))]
+
+namespace AzzyBot.Bot.IntegrationTests;
+
+/// <summary>
+/// Runs the program of the bot once for all tests, with a stand-in for Discord and AzuraCast and a new database.
+/// </summary>
+public sealed class BotFixture : IAsyncLifetime
+{
+    /// <summary>
+    /// The connection string of a PostgreSQL server on which the tests may create a database.
+    /// </summary>
+    private const string DatabaseVariable = "AZZYBOT_TEST_DATABASE";
+
+    /// <summary>
+    /// The number of a station that takes uploads, and of one that does not.
+    /// </summary>
+    internal const int UploadStationId = 1;
+    internal const int ReadOnlyStationId = 2;
+    internal const string UploadPath = "Listeners";
+
+    private static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(15);
+    private readonly string _databaseName = $"azzybot_test_{Guid.NewGuid():N}";
+    private readonly FakeDiscordApi _discord = new();
+    private readonly FakeGateway _gateway = new();
+    private readonly FakeInternet _internet;
+    private NpgsqlConnectionStringBuilder? _server;
+    private IHostApplicationLifetime? _lifetime;
+    private Task _program = Task.CompletedTask;
+
+    public BotFixture()
+        => _internet = new(_discord, AzuraCast);
+
+    internal FakeAzuraCast AzuraCast { get; } = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        string connection = Environment.GetEnvironmentVariable(DatabaseVariable)
+            ?? throw new InvalidOperationException($"Set {DatabaseVariable} to the connection string of a PostgreSQL server for tests.");
+
+        _server = [with(connection)];
+        using CancellationTokenSource limit = new(StartLimit);
+        await WriteSettingsAsync(_server, limit.Token);
+
+        HostObserver observer = new(ReplaceNetwork);
+        using (DiagnosticListener.AllListeners.Subscribe(observer))
+        {
+            _program = Program.Main([]);
+            await Task.WhenAny(observer.Host, _program).WaitAsync(limit.Token);
+        }
+
+        // The program ends early and without an exception when it refuses its settings.
+        if (!observer.Host.IsCompletedSuccessfully)
+        {
+            await _program;
+            throw new InvalidOperationException("The bot ended before it built its host.");
+        }
+
+        IHost host = await observer.Host;
+        _lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        await WaitForCommandsAsync(host, limit.Token);
+        await SetUpServerAsync(host.Services.GetRequiredService<IDbActions>(), limit.Token);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            _lifetime?.StopApplication();
+            await _program;
+        }
+        finally
+        {
+            _gateway.Dispose();
+            _internet.Dispose();
+            if (_server is not null)
+                await DropDatabaseAsync(_server);
+        }
+    }
+
+    /// <summary>
+    /// Sends a slash command to the bot and returns the message with which it answers.
+    /// </summary>
+    /// <exception cref="ArgumentException">The bot registered no such command.</exception>
+    /// <exception cref="TimeoutException">The bot did not answer.</exception>
+    internal async Task<JsonObject> RunAsync(SlashCommandCall call, CancellationToken cancellationToken)
+    {
+        string group = call.Name.Split(' ')[0];
+        JsonObject command = _discord.FindCommand(group) ?? throw new ArgumentException($"The bot registered no command {group}.", nameof(call));
+        if (call.Attachment is not null)
+            _internet.Offer(call.Attachment);
+
+        string id = _discord.CreateId();
+        FakeInteraction interaction = _discord.AddInteraction(id);
+        await _gateway.DispatchAsync("INTERACTION_CREATE", InteractionFactory.Create(call, command, id, _discord.CreateId()), cancellationToken);
+
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(AnswerLimit);
+        try
+        {
+            return await interaction.WaitForAnswerAsync(limit.Token);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The bot did not answer /{call.Name}. It acknowledged the command: {interaction.IsAcknowledged}. Requests without a stand-in: {string.Join(", ", _discord.UnknownRequests)}.", exception);
+        }
+    }
+
+    private void ReplaceNetwork(IServiceCollection services)
+    {
+        services.AddTransient<ITransportService>(_ => _gateway);
+        services.ConfigureAll<HttpClientFactoryOptions>(options => options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = _internet));
+    }
+
+    /// <summary>
+    /// Writes the settings over those that the build copied beside the tests, which can be the real ones of a developer.
+    /// </summary>
+    private async Task WriteSettingsAsync(NpgsqlConnectionStringBuilder server, CancellationToken cancellationToken)
+    {
+#if DEBUG
+        const string FileName = "AzzyBotSettings-Dev.json";
+#else
+        const string FileName = "AzzyBotSettings.json";
+#endif
+
+        JsonObject settings = new()
+        {
+            ["AzzyBotSettings"] = new JsonObject()
+            {
+                ["BotToken"] = "no-real-token",
+                ["ServerId"] = FakeServer.ServerId,
+                ["ErrorChannelId"] = FakeServer.ErrorChannelId,
+                ["NotificationChannelId"] = FakeServer.NotificationChannelId
+            },
+            ["DatabaseSettings"] = new JsonObject()
+            {
+                ["EncryptionKey"] = new string('k', 32),
+                ["Host"] = server.Host,
+                ["Port"] = server.Port,
+                ["User"] = server.Username,
+                ["Password"] = server.Password,
+                ["DatabaseName"] = _databaseName
+            },
+            ["DiscordStatusSettings"] = new JsonObject() { ["Activity"] = 2, ["Doing"] = "Music", ["Status"] = 1 },
+            // The stand-in for the network knows no Lavalink, so the bot runs as it does while that is offline.
+            ["MusicStreamingSettings"] = new JsonObject() { ["LavalinkHost"] = "localhost", ["LavalinkPort"] = 1 },
+            ["CoreUpdaterSettings"] = new JsonObject() { ["DisplayChangelog"] = false, ["DisplayInstructions"] = false }
+        };
+
+        string directory = Path.Join(AppContext.BaseDirectory, "Settings");
+        Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(Path.Join(directory, FileName), settings.ToJsonString(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Waits until the library knows the numbers of the registered commands, for which it gives no signal.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The bot stopped first.</exception>
+    private async Task WaitForCommandsAsync(IHost host, CancellationToken cancellationToken)
+    {
+        SlashCommandProcessor processor = host.Services.GetRequiredService<CommandsExtension>().GetProcessor<SlashCommandProcessor>();
+        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(50));
+        while (processor.ApplicationCommandMapping.Count is 0)
+        {
+            if (_program.IsCompleted)
+            {
+                await _program;
+                throw new InvalidOperationException("The bot stopped before it registered its commands.");
+            }
+
+            await timer.WaitForNextTickAsync(cancellationToken);
+        }
+    }
+
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "PostgreSQL takes no parameter for a name, and the tests made this one (2027-01-01).")]
+    private async Task DropDatabaseAsync(NpgsqlConnectionStringBuilder server)
+    {
+        NpgsqlConnection.ClearAllPools();
+        await using NpgsqlConnection connection = new(server.ConnectionString);
+        await connection.OpenAsync(CancellationToken.None);
+        await using NpgsqlCommand command = new($"""DROP DATABASE IF EXISTS "{_databaseName}" WITH (FORCE)""", connection);
+        await command.ExecuteNonQueryAsync(CancellationToken.None);
+    }
+
+    private static async Task SetUpServerAsync(IDbActions dbActions, CancellationToken cancellationToken)
+    {
+        // The bot creates the same record when it finds the server, and whoever comes second changes nothing.
+        await dbActions.CreateGuildAsync(FakeServer.ServerId, cancellationToken);
+        GuildUpdate acceptance = new() { LegalsAccepted = true };
+        await dbActions.UpdateGuildAsync(FakeServer.ServerId, acceptance, cancellationToken);
+
+        AzuraCastSetup instance = new()
+        {
+            BaseUrl = new($"https://{FakeAzuraCast.Host}/"),
+            ApiKey = "no-real-key",
+            InstanceAdminGroup = FakeServer.AdminRoleId,
+            NotificationId = FakeServer.NotificationChannelId,
+            OutagesId = FakeServer.NotificationChannelId,
+            ServerStatus = false,
+            Updates = false,
+            Changelog = false
+        };
+        await dbActions.CreateAzuraCastAsync(FakeServer.ServerId, instance, cancellationToken);
+        await dbActions.UpdateAzuraCastAsync(FakeServer.ServerId, isOnline: true, cancellationToken: cancellationToken);
+        await dbActions.CreateAzuraCastStationAsync(FakeServer.ServerId, CreateStation(UploadStationId, FakeServer.UploadChannelId), cancellationToken);
+        await dbActions.CreateAzuraCastStationAsync(FakeServer.ServerId, CreateStation(ReadOnlyStationId, uploadChannelId: null), cancellationToken);
+    }
+
+    private static AzuraCastStationSetup CreateStation(int id, ulong? uploadChannelId)
+        => new()
+        {
+            StationId = id,
+            StationAdminGroup = FakeServer.StationAdminRoleId,
+            RequestsId = FakeServer.GeneralChannelId,
+            ShowPlaylist = false,
+            FileChanges = false,
+            FileUploadId = uploadChannelId,
+            FileUploadPath = UploadPath
+        };
+}
