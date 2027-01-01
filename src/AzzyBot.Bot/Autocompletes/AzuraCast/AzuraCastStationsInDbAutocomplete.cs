@@ -76,7 +76,7 @@ internal sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStation
                     return results;
                 }
             }
-            catch (AzuraCastReadException exception)
+            catch (AzuraCastRequestException exception)
             {
                 await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
                 return results;
@@ -95,7 +95,7 @@ internal sealed class AzuraCastStationsInDbAutocomplete(ILogger<AzuraCastStation
             {
                 config = await _azuraCast.GetStationAdminConfigAsync(baseUrl, adminApiKey, station.StationId);
             }
-            catch (AzuraCastReadException exception)
+            catch (AzuraCastRequestException exception)
             {
                 await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
                 return results;

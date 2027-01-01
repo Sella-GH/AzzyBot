@@ -81,7 +81,7 @@ internal static class AzuraCastStationNames
 
             azuraStation = await azuraCastApi.GetStationAsync(baseUrl, apiKey, station.StationId, cancellationToken);
         }
-        catch (AzuraCastReadException exception)
+        catch (AzuraCastRequestException exception)
         {
             refusal = exception.DescribeForUser();
         }

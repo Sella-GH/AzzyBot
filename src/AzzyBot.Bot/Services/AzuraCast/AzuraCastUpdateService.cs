@@ -44,7 +44,7 @@ internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiSe
         {
             body = await _azuraCastApiService.GetUpdatesAsync(baseUrl, apiKey, cancellationToken);
         }
-        catch (AzuraCastReadException exception)
+        catch (AzuraCastRequestException exception)
         {
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {exception.DescribeForUser()}");
             return;

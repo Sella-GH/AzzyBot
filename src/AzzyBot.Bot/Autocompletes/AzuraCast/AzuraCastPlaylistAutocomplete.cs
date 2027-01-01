@@ -71,7 +71,7 @@ internal sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAut
                 return [];
             }
         }
-        catch (AzuraCastReadException exception)
+        catch (AzuraCastRequestException exception)
         {
             await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
             return [];

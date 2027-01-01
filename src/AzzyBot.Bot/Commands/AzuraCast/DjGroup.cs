@@ -118,7 +118,7 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
         {
             request = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
         }
-        catch (AzuraCastReadException)
+        catch (AzuraCastRequestException)
         {
             // AzuraCast already took the song, so the answer only leaves out the details.
         }

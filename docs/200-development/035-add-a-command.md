@@ -73,8 +73,8 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
 - Name in the [includes](../../src/AzzyBot.Data/Enums/General/AzuraCastIncludes.cs) only what the command reads besides the instance.
 - Ask [AzuraCastAccess](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastAccess.cs) for the address and the key of a request: `ForStation` for a request about a station and `ForInstance` for one that needs the administrator key.
   It decrypts them, so call it only where a request needs them.
-- A read through [IAzuraCastApiService](../../src/AzzyBot.Bot/Services/AzuraCast/IAzuraCastApiService.cs) gives `null` when AzuraCast refuses the key, so only `null` is a missing permission.
-  After another error such as 404 or 429 it throws an [AzuraCastReadException](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastReadException.cs).
+- A read or an upload through [IAzuraCastApiService](../../src/AzzyBot.Bot/Services/AzuraCast/IAzuraCastApiService.cs) gives `null` when AzuraCast refuses the key, so only `null` is a missing permission.
+  After another error such as 404, 413 or 429 it throws an [AzuraCastRequestException](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastRequestException.cs).
   A command leaves it alone, because [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/Discord/DiscordCommandsErrorHandler.cs) answers the user, and an autocomplete catches it and sends the text to the notification channel.
   The reads that only add a detail or ask whether something is online pass `isRequired: false` in [AzuraCastApiService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastApiService.cs) and also give `null` then.
 - An autocomplete cannot answer with a message, so it reads through [AzuraCastAutocompleteLookup](../../src/AzzyBot.Bot/Autocompletes/AzuraCast/AzuraCastAutocompleteLookup.cs), which only logs what is missing.

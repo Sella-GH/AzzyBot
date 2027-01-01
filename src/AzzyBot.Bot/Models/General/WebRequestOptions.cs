@@ -12,6 +12,7 @@ internal sealed record class WebRequestOptions
 
     /// <summary>
     /// Gets whether a read throws after a status from 400 to 499 that does not refuse the key, instead of giving <see langword="null"/>.
+    /// An upload always throws then.
     /// </summary>
     public bool ThrowsOnClientError { get; init; }
 }

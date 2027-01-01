@@ -95,7 +95,7 @@ public sealed class AzuraCastStationNamesTests
     {
         Fake(_mockBot).Answer(nameof(IDiscordBotService.SendMessageAsync), static _ => Task.FromResult(true));
         Task<AzuraStation?> answer = (isMissing)
-            ? Task.FromException<AzuraStation?>(new AzuraCastReadException())
+            ? Task.FromException<AzuraStation?>(new AzuraCastRequestException())
             : Task.FromResult<AzuraStation?>(null);
 
         AnswerStations(answer);

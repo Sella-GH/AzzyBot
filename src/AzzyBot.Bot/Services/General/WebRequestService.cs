@@ -364,6 +364,9 @@ internal sealed class WebRequestService : IWebRequestService
             if (response.IsSuccessStatusCode)
                 return await response.Content.ReadAsStringAsync(cancellationToken);
 
+            if (response.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+                throw new HttpRequestException($"Server did not take the upload: {response.StatusCode:D}.", inner: null, response.StatusCode);
+
             _logger.WebRequestFailed(HttpMethod.Post, response.ReasonPhrase ?? string.Empty, url);
 
             return null;

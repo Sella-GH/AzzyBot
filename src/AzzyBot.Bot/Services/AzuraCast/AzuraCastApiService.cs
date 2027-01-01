@@ -119,7 +119,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         {
             config = await GetStationAdminConfigAsync(baseUrl, adminApiKey, stationId, cancellationToken);
         }
-        catch (AzuraCastReadException)
+        catch (AzuraCastRequestException)
         {
             // This check reports only missing permissions, and the log already holds the failed request.
             return;
@@ -199,7 +199,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
 
     /// <summary>
     /// Reads an endpoint and returns <see langword="null"/> when it refuses the API key.
-    /// A request that is not required also returns <see langword="null"/> after the errors that throw an <see cref="AzuraCastReadException"/> otherwise.
+    /// A request that is not required also returns <see langword="null"/> after the errors that throw an <see cref="AzuraCastRequestException"/> otherwise.
     /// </summary>
     private Task<string?> GetFromApiAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers = null, bool isRequired = true, CancellationToken cancellationToken = default)
     {
@@ -225,7 +225,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         }
         catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode status and >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
         {
-            throw AzuraCastReadException.ForStatus(endpoint, status, exception);
+            throw AzuraCastRequestException.ForStatus(endpoint, status, exception);
         }
         catch (HttpRequestException exception)
         {
@@ -244,7 +244,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         }
         catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode status and >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
         {
-            throw AzuraCastReadException.ForStatus(endpoint, status, exception);
+            throw AzuraCastRequestException.ForStatus(endpoint, status, exception);
         }
 
         if (body is null)
@@ -388,6 +388,10 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         {
             WebRequestOptions options = new() { AcceptJson = true };
             return await _webService.UploadAsync(uri, file, fileName, filePath, headers, options, cancellationToken);
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode status and >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
+        {
+            throw AzuraCastRequestException.ForStatus(endpoint, status, exception);
         }
         catch (HttpRequestException exception)
         {

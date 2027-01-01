@@ -58,7 +58,7 @@ internal sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogA
                 return [];
             }
         }
-        catch (AzuraCastReadException exception)
+        catch (AzuraCastRequestException exception)
         {
             await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
             return [];

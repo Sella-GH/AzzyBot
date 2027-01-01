@@ -45,7 +45,7 @@ internal sealed class AzuraCastFileService(ILogger<AzuraCastFileService> logger,
         {
             await CompareFilesAsync(station, cancellationToken);
         }
-        catch (AzuraCastReadException exception)
+        catch (AzuraCastRequestException exception)
         {
             await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
         }

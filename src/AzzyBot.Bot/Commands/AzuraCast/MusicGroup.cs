@@ -192,7 +192,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
                 return;
             }
         }
-        catch (HttpRequestException exception) when (exception is not AzuraCastReadException || exception.StatusCode is HttpStatusCode.NotFound)
+        catch (HttpRequestException exception) when (exception is not AzuraCastRequestException || exception.StatusCode is HttpStatusCode.NotFound)
         {
             await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
             return;
@@ -361,7 +361,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
         {
             songRequest = await FindSongAsync(context, station, stationConfig, baseUrl, apiKey, song);
         }
-        catch (AzuraCastReadException exception) when (exception.StatusCode is HttpStatusCode.NotFound)
+        catch (AzuraCastRequestException exception) when (exception.StatusCode is HttpStatusCode.NotFound)
         {
             await context.EditResponseAsync(GeneralTextConstants.SongRequestNotFound);
             return;
@@ -570,12 +570,17 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
             ? "/"
             : azuraCastStation.Preferences.FileUploadPath;
 
-        AzuraFileDetails? uploadedFile = await _azuraCastApi.UploadFileAsync(baseUrl, apiKey, azuraCastStation.StationId, filePath, fileName, uploadPath, JsonSourceGen.Default.AzuraFileDetails);
+        // The answer needs the name of the station. It is read first, because an error after the upload would invite a second upload.
         AzuraStation? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, azuraCastStation.StationId);
-        if (uploadedFile is null || azuraStation is null)
+        AzuraFileDetails? uploadedFile = null;
+        if (azuraStation is not null)
+            uploadedFile = await _azuraCastApi.UploadFileAsync(baseUrl, apiKey, azuraCastStation.StationId, filePath, fileName, uploadPath, JsonSourceGen.Default.AzuraFileDetails);
+
+        if (azuraStation is null || uploadedFile is null)
         {
+            string endpoint = (azuraStation is null) ? "station" : "files";
             await context.EditResponseAsync(GeneralTextConstants.PermissionIssue);
-            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **files** endpoint on station {azuraCastStation.StationId}.\n{_azuraCastApi.AzuraCastPermissionsGuide}"));
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, string.Create(CultureConstants.UserText, $"I don't have the permission to access the **{endpoint}** endpoint on station {azuraCastStation.StationId}.\n{_azuraCastApi.AzuraCastPermissionsGuide}"));
             return;
         }
 

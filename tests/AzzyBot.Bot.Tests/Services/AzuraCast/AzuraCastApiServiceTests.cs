@@ -56,6 +56,14 @@ public sealed class AzuraCastApiServiceTests
         return new(new FakeLogger<AzuraCastApiService>(), botService ?? DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), webService, TimeProvider.System);
     }
 
+    private static async Task<string> WriteSongAsync(TemporaryFolder folder, CancellationToken cancellationToken)
+    {
+        string path = Path.Join(folder.FullName, "song.mp3");
+        await File.WriteAllTextAsync(path, "audio", cancellationToken);
+
+        return path;
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Forbidden, "/api/admin/updates", 1)]
     [InlineData(HttpStatusCode.InternalServerError, "", 0)]
@@ -94,17 +102,37 @@ public sealed class AzuraCastApiServiceTests
     [Theory]
     [InlineData(nameof(AzuraCastApiService.GetStationAsync), HttpStatusCode.NotFound, "did not find `/api/station/7`")]
     [InlineData(nameof(AzuraCastApiService.GetPlaylistsAsync), HttpStatusCode.TooManyRequests, "try again later")]
+    [InlineData(nameof(AzuraCastApiService.UploadFileAsync), HttpStatusCode.RequestEntityTooLarge, "too large for the server")]
     public async Task AnotherErrorIsNoMissingPermissionAsync(string method, HttpStatusCode status, string expectedText)
     {
         // A date in the past lets the next attempt start at once.
         FakeResponse answer = new(status, new(DateTimeOffset.UnixEpoch));
         using FakeHttpMessageHandler stubHandler = new(Enumerable.Repeat(answer, 8));
         AzuraCastApiService service = CreateService(stubHandler);
+        using TemporaryFolder folder = new();
+        string uploadedFile = await WriteSongAsync(folder, TestContext.Current.CancellationToken);
 
-        AzuraCastReadException exception = await Assert.ThrowsAsync<AzuraCastReadException>(async () => await ReadAsync(service, method, "no-file", TestContext.Current.CancellationToken));
+        AzuraCastRequestException exception = await Assert.ThrowsAsync<AzuraCastRequestException>(async () => await ReadAsync(service, method, uploadedFile, TestContext.Current.CancellationToken));
 
         Assert.Equal(status, exception.StatusCode);
         Assert.Contains(expectedText, exception.DescribeForUser(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, null)]
+    [InlineData(HttpStatusCode.Forbidden, null)]
+    [InlineData(HttpStatusCode.NotFound, typeof(AzuraCastRequestException))]
+    [InlineData(HttpStatusCode.BadGateway, typeof(InvalidOperationException))]
+    public async Task AnUploadFailsUnlessTheKeyIsRefusedAsync(HttpStatusCode status, Type? expectedFailure)
+    {
+        using FakeHttpMessageHandler stubHandler = new([new(status)]);
+        AzuraCastApiService service = CreateService(stubHandler);
+        using TemporaryFolder folder = new();
+        string uploadedFile = await WriteSongAsync(folder, TestContext.Current.CancellationToken);
+
+        Exception? failure = await Record.ExceptionAsync(async () => await ReadAsync(service, nameof(AzuraCastApiService.UploadFileAsync), uploadedFile, TestContext.Current.CancellationToken));
+
+        Assert.Equal(expectedFailure, failure?.GetType());
     }
 
     [Theory]
@@ -165,8 +193,7 @@ public sealed class AzuraCastApiServiceTests
         using FakeHttpMessageHandler stubHandler = new([unreadable]);
         AzuraCastApiService service = CreateService(stubHandler);
         using TemporaryFolder folder = new();
-        string uploadedFile = Path.Join(folder.FullName, "song.mp3");
-        await File.WriteAllTextAsync(uploadedFile, "audio", TestContext.Current.CancellationToken);
+        string uploadedFile = await WriteSongAsync(folder, TestContext.Current.CancellationToken);
 
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => await ReadAsync(service, method, uploadedFile, TestContext.Current.CancellationToken));
 

@@ -85,7 +85,7 @@ public sealed class AzuraCastUpdateServiceTests
     public async Task AnUpdateCheckThatAzuraCastDoesNotAnswerIsReportedAsync()
     {
         AzuraCastUpdateService service = CreateService();
-        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetUpdatesAsync), static _ => Task.FromException<string?>(new AzuraCastReadException()));
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetUpdatesAsync), static _ => Task.FromException<string?>(new AzuraCastRequestException()));
         Fake(_stubBot).Answer(nameof(IDiscordBotService.SendMessageAsync), static _ => Task.FromResult(true));
 
         await service.CheckForAzuraCastUpdatesAsync(Instance(showsChangelog: false), forced: true, TestContext.Current.CancellationToken);

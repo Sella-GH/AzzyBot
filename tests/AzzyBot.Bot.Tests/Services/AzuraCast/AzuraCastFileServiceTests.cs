@@ -82,7 +82,7 @@ public sealed class AzuraCastFileServiceTests : IDisposable
     public async Task AMissingStationIsReportedAsync()
     {
         Fake(_stubApi).Answer($"get_{nameof(IAzuraCastApiService.FilePath)}", _ => _directory.FullName);
-        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetStationAsync), static _ => Task.FromException<AzuraStation?>(new AzuraCastReadException()));
+        Fake(_stubApi).Answer(nameof(IAzuraCastApiService.GetStationAsync), static _ => Task.FromException<AzuraStation?>(new AzuraCastRequestException()));
         Fake(_mockBot).Answer(nameof(IDiscordBotService.SendMessageAsync), static _ => Task.FromResult(true));
         AzuraCastFileService service = new(new FakeLogger<AzuraCastFileService>(), _stubApi, _stubDbActions, _mockBot, TimeProvider.System);
 

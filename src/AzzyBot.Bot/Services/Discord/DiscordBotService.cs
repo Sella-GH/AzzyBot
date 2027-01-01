@@ -288,7 +288,7 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
         }
     }
 
-    public Task RespondToReadExceptionAsync(AzuraCastReadException exception, SlashCommandContext context)
+    public Task RespondToRequestExceptionAsync(AzuraCastRequestException exception, SlashCommandContext context)
     {
         ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(context);

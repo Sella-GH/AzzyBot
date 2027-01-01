@@ -48,8 +48,8 @@ internal sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHa
                 await _botService.RespondToChecksExceptionAsync(checksFailed, slashContext);
                 break;
 
-            case AzuraCastReadException readException:
-                await _botService.RespondToReadExceptionAsync(readException, slashContext);
+            case AzuraCastRequestException requestException:
+                await _botService.RespondToRequestExceptionAsync(requestException, slashContext);
                 break;
 
             case DiscordException discordException:
