@@ -142,8 +142,7 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
             string zipFilePath = Path.Join(workFolder.FullName, zipFileName);
             await ZipFile.CreateFromDirectoryAsync(playlistFolder, zipFilePath, CompressionLevel.SmallestSize, includeBaseDirectory: false);
 
-            await using FileStream fileStream = new(zipFilePath, FileMode.Open, FileAccess.Read, FileShare.None);
-            await SendZipFileAsync(context, $"{introduction} from station **{azuraStation.Name}**", zipFileName, fileStream);
+            await FileAnswer.SendAsync(context, $"{introduction} from station **{azuraStation.Name}**", zipFilePath, zipFileName);
         }
         finally
         {
@@ -171,13 +170,6 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
         string fileName = fileNameStart + AzuraCastPlaylistFile.BuildName(playlist, format);
         filePaths.Add(fileName);
         await _azuraCastApi.DownloadPlaylistAsync(baseUrl, apiKey, stationId, playlist.Id, format, fileName);
-    }
-
-    private static async Task SendZipFileAsync(SlashCommandContext context, string message, string fileName, FileStream fileStream)
-    {
-        DiscordMessageBuilder builder = new();
-        builder.WithContent(message).AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder);
     }
 
     [Command("force-api-permission-check")]
@@ -359,13 +351,7 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
         using TemporaryFolder folder = new();
         string filePath = Path.Join(folder.FullName, "system.log");
         await FileSharedUtils.WriteToFileAsync(filePath, systemLog.Content);
-        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordMessageBuilder builder = new()
-        {
-            Content = $"Here is the requested system log ({logName})."
-        };
-        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder);
+        await FileAnswer.SendAsync(context, $"Here is the requested system log ({logName}).", filePath, fileName);
     }
 
     [Command("get-station-logs")]
@@ -423,13 +409,7 @@ internal sealed class AzuraCastGroup(ILogger<AzuraCastGroup> logger, IAzuraCastA
         using TemporaryFolder folder = new();
         string filePath = Path.Join(folder.FullName, "station.log");
         await FileSharedUtils.WriteToFileAsync(filePath, stationLog.Content);
-        await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        DiscordMessageBuilder builder = new()
-        {
-            Content = $"Here is the requested station log ({logName})."
-        };
-        builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-        await context.EditResponseAsync(builder);
+        await FileAnswer.SendAsync(context, $"Here is the requested station log ({logName}).", filePath, fileName);
     }
 
     [Command("hardware-stats")]

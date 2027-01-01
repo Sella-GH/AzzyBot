@@ -78,6 +78,8 @@ AzuraCastAccess access = AzuraCastAccess.ForStation(azuraCast, azuraCastStation)
   A command leaves it alone, because [DiscordCommandsErrorHandler](../../src/AzzyBot.Bot/Services/Discord/DiscordCommandsErrorHandler.cs) answers the user, and an autocomplete catches it and sends the text to the notification channel.
   The reads that only add a detail or ask whether something is online pass `isRequired: false` in [AzuraCastApiService](../../src/AzzyBot.Bot/Services/AzuraCast/AzuraCastApiService.cs) and also give `null` then.
 - An autocomplete cannot answer with a message, so it reads through [AzuraCastAutocompleteLookup](../../src/AzzyBot.Bot/Autocompletes/AzuraCast/AzuraCastAutocompleteLookup.cs), which only logs what is missing.
+- A file goes to the user through [FileAnswer](../../src/AzzyBot.Bot/Services/Discord/FileAnswer.cs), which says so when the file is too big for Discord and deletes it afterwards.
+  Give it a temporary file and never one that the bot still needs.
 - A suggestion whose name comes from outside the bot, such as a song or a playlist, is made with [AutocompleteChoices](../../src/AzzyBot.Bot/Autocompletes/AutocompleteChoices.cs), because Discord accepts no empty name and none over 100 characters.
   The value is a number when the option takes one.
 - An autocomplete of a command with `AzuraCastDiscordPermissionCheck` suggests only to a member who may run the command, so it asks `IsAllowedAsync` of that lookup before it reads anything.

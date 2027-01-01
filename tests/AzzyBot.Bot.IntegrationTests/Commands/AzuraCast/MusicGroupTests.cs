@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.IntegrationTests.AzuraCast;
 using AzzyBot.Bot.IntegrationTests.Discord;
+using AzzyBot.Core.Constants;
 
 using Xunit;
 
@@ -188,5 +189,22 @@ public sealed class MusicGroupTests(BotFixture bot)
         JsonObject answer = await bot.RunAsync(call, TestContext.Current.CancellationToken);
 
         Assert.Contains($"<#{FakeServer.ToText(FakeServer.GeneralChannelId)}>", $"{answer["content"]}", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnArtworkOverTheLimitOfDiscordIsLeftOutAsync()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        int station = await bot.AddStationAsync(apiKey: null, token);
+        bot.AzuraCast.ReadStation(station)["is_public"] = false;
+        bot.AzuraCast.SetPicture(station, new byte[FileSizeConstants.DiscordFileSize + 1]);
+
+        FakeInteraction interaction = await bot.SendAsync(CreateCall("now-playing", station), token);
+        JsonObject answer = await interaction.WaitForAnswerAsync(token);
+
+        Assert.Empty(interaction.Files);
+        Assert.Equal("Now Playing", $"{answer["embeds"]?[0]?["title"]}");
+        Assert.Null(answer["embeds"]?[0]?["thumbnail"]);
+        Assert.Equal("The artwork is too big for Discord, so I left it out.", $"{answer["content"]}");
     }
 }

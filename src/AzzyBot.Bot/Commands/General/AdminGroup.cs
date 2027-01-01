@@ -286,15 +286,23 @@ internal sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSet
             logfile = FileSharedUtils.GetFilesInDirectory(_logsDirectory, latest: true).First();
         }
 
-        await using FileStream fileStream = new(logfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        DiscordMessageBuilder builder = new();
+        // The bot still writes to its newest log, and the answer deletes its file, so it gets a copy.
+        using TemporaryFolder folder = new();
+        string copyPath = Path.Join(folder.FullName, "bot.log");
+        await CopyLogAsync(logfile, copyPath);
+
         string shownDate = (DateOnly.TryParseExact(fileDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
             ? date.ToString("d", CultureConstants.UserText)
             : fileDate;
 
-        builder.WithContent($"Here are the logs from **{shownDate}**.");
-        builder.AddFile($"{fileDate}.log", fileStream);
-        await context.EditResponseAsync(builder);
+        await FileAnswer.SendAsync(context, $"Here are the logs from **{shownDate}**.", copyPath, $"{fileDate}.log");
+    }
+
+    private static async Task CopyLogAsync(string sourcePath, string targetPath)
+    {
+        await using FileStream source = new(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        await using FileStream target = new(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        await source.CopyToAsync(target);
     }
 
     private async ValueTask SendMessageAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, string message)
