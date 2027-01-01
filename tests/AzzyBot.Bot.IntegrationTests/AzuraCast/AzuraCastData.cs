@@ -94,7 +94,13 @@ internal static class AzuraCastData
         => $"Playlist {id} as {format}";
 
     public static JsonArray CreateFiles()
-        => [CreateFile(SongPath)];
+    {
+        JsonObject playlist = new() { ["id"] = MorningPlaylistId };
+        JsonObject file = CreateFile(SongPath);
+        file["playlists"] = new JsonArray(playlist);
+
+        return [file];
+    }
 
     public static JsonArray CreateMediaItems()
     {

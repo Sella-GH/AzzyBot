@@ -139,9 +139,21 @@ public sealed class BotFixture : IAsyncLifetime
     /// </summary>
     internal async Task<ulong> AddServerAsync(CancellationToken cancellationToken)
     {
+        ulong serverId = await AddServerWithoutLegalTermsAsync(cancellationToken);
+        await AcceptLegalTermsAsync(serverId, cancellationToken);
+
+        return serverId;
+    }
+
+    /// <summary>
+    /// Brings the bot to a new server on which nobody has accepted the legal terms yet.
+    /// </summary>
+    internal async Task<ulong> AddServerWithoutLegalTermsAsync(CancellationToken cancellationToken)
+    {
         ulong serverId = ulong.Parse(_discord.CreateId(), CultureInfo.InvariantCulture);
         await _gateway.DispatchAsync("GUILD_CREATE", FakeServer.CreateServer(serverId), cancellationToken);
-        await AcceptLegalTermsAsync(serverId, cancellationToken);
+        // The bot creates the same record when it finds the server, and whoever comes second changes nothing.
+        await DbActions.CreateGuildAsync(serverId, cancellationToken);
 
         return serverId;
     }
@@ -164,9 +176,15 @@ public sealed class BotFixture : IAsyncLifetime
     /// <param name="cancellationToken">Ends the work early.</param>
     /// <returns>The number of the station, which no other test has.</returns>
     internal async Task<int> AddStationAsync(string? apiKey, CancellationToken cancellationToken)
+        => await AddStationAsync(FakeServer.ServerId, apiKey, cancellationToken);
+
+    /// <summary>
+    /// Adds a station to a server with an instance and returns its number, which no other test has.
+    /// </summary>
+    internal async Task<int> AddStationAsync(ulong serverId, string? apiKey, CancellationToken cancellationToken)
     {
         int id = int.Parse(_discord.CreateId(), CultureInfo.InvariantCulture);
-        await DbActions.CreateAzuraCastStationAsync(FakeServer.ServerId, CreateStation(id, uploadChannelId: null, apiKey), cancellationToken);
+        await DbActions.CreateAzuraCastStationAsync(serverId, CreateStation(id, uploadChannelId: null, apiKey), cancellationToken);
 
         return id;
     }
@@ -211,6 +229,52 @@ public sealed class BotFixture : IAsyncLifetime
         {
             throw new TimeoutException($"The bot did not answer /{call.Name}. It acknowledged the command: {interaction.IsAcknowledged}. Requests without a stand-in: {string.Join(", ", _discord.UnknownRequests)}.", exception);
         }
+    }
+
+    /// <summary>
+    /// Returns what the bot suggests to a person who is typing in an option.
+    /// </summary>
+    /// <exception cref="TimeoutException">The bot did not answer.</exception>
+    internal async Task<IReadOnlyList<JsonNode>> SuggestAsync(SlashCommandCall call, CancellationToken cancellationToken)
+    {
+        JsonObject answer = await RunAsync(call, cancellationToken);
+
+        return [.. answer["choices"]!.AsArray().Select(static choice => choice!)];
+    }
+
+    /// <summary>
+    /// Lets members click the button of an answer, in this order, until the bot changes the message.
+    /// The bot listens to clicks only a moment after it has shown the button, so an early click has no effect.
+    /// </summary>
+    /// <exception cref="TimeoutException">No click changed the message.</exception>
+    internal async Task<ButtonResult> ClickAsync(SlashCommandCall call, FakeInteraction interaction, IReadOnlyList<ulong> userIds, CancellationToken cancellationToken)
+    {
+        List<(ulong UserId, FakeInteraction Click)> clicks = [];
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(AnswerLimit);
+        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(50));
+        try
+        {
+            while (!interaction.Change.IsCompleted)
+            {
+                foreach (ulong userId in userIds)
+                {
+                    string id = _discord.CreateId();
+                    clicks.Add((userId, _discord.AddInteraction(id)));
+                    await _gateway.DispatchAsync("INTERACTION_CREATE", InteractionFactory.CreateClick(call, interaction.Message, userId, id), limit.Token);
+                }
+
+                await timer.WaitForNextTickAsync(limit.Token);
+            }
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"No click on the button of /{call.Name} changed the message.", exception);
+        }
+
+        JsonObject message = await interaction.Change;
+
+        return new(message, clicks.Where(static click => click.Click.IsAcknowledged).Select(static click => click.UserId).ToHashSet());
     }
 
     /// <summary>

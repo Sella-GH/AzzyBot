@@ -72,7 +72,7 @@ The `dotnet test` commands read the build of the same configuration.
 
 ### Commands against a stand-in for Discord
 
-[tests/AzzyBot.Bot.IntegrationTests](../../tests/AzzyBot.Bot.IntegrationTests) starts the whole bot with a stand-in for Discord and for AzuraCast, sends it slash commands and reads its answers.
+[tests/AzzyBot.Bot.IntegrationTests](../../tests/AzzyBot.Bot.IntegrationTests) starts the whole bot with a stand-in for Discord and for AzuraCast, sends it slash commands, clicks on buttons and half-typed options, and reads its answers.
 No request leaves the computer, and the tests write their own settings, so they need no token.
 They need a PostgreSQL server on which they may create a database, and they fail without one.
 The [pull request check](../500-operations/005-ci.md#the-gate-of-main) runs them on GitHub with a server of its own.

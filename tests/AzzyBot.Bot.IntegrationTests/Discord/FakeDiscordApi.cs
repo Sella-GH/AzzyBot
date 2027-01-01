@@ -206,6 +206,7 @@ internal sealed class FakeDiscordApi
             ["author"] = FakeServer.CreateUser(FakeServer.BotId),
             ["content"] = body["content"]?.DeepClone() ?? string.Empty,
             ["embeds"] = body["embeds"]?.DeepClone() ?? new JsonArray(),
+            ["components"] = body["components"]?.DeepClone() ?? new JsonArray(),
             ["timestamp"] = "2026-01-01T00:00:00.000000+00:00",
             ["tts"] = false,
             ["pinned"] = false,
@@ -230,9 +231,9 @@ internal sealed class FakeDiscordApi
         if (!interaction.TryAcknowledge())
             return Refuse(HttpStatusCode.BadRequest, 40060, "Interaction has already been acknowledged.");
 
-        // Type 4 is an answer at once, and type 5 only promises one.
-        if ((int)body["type"]! is 4)
-            interaction.SetAnswer(body["data"]!.DeepClone().AsObject(), files);
+        // Type 4 is an answer at once, type 8 holds suggestions, and type 5 only promises an answer.
+        if ((int)body["type"]! is 4 or 8)
+            interaction.SetAnswer(body["data"]!.DeepClone().AsObject(), files, message: []);
 
         return new(HttpStatusCode.NoContent);
     }
@@ -242,9 +243,10 @@ internal sealed class FakeDiscordApi
         if (!_interactions.TryGetValue(token, out FakeInteraction? interaction) || !interaction.IsAcknowledged)
             return Refuse(HttpStatusCode.NotFound, 10015, "Unknown Webhook");
 
-        interaction.SetAnswer(body.DeepClone().AsObject(), files);
+        JsonObject message = CreateMessage(body, FakeServer.ToText(FakeServer.GeneralChannelId), CreateId());
+        interaction.SetAnswer(body.DeepClone().AsObject(), files, message.DeepClone().AsObject());
 
-        return Json(CreateMessage(body, FakeServer.ToText(FakeServer.GeneralChannelId), CreateId()));
+        return Json(message);
     }
 
     private HttpResponseMessage DeleteAnswer(string token)

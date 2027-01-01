@@ -19,6 +19,11 @@ internal sealed record class SlashCommandCall
     public IReadOnlyDictionary<string, JsonNode> Options { get; init; } = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
 
     /// <summary>
+    /// Gets the option in which the person is still typing, or <see langword="null"/> for a command that was sent.
+    /// </summary>
+    public string? TypedOption { get; init; }
+
+    /// <summary>
     /// Gets the file of the option that takes one.
     /// </summary>
     public FakeAttachment? Attachment { get; init; }
