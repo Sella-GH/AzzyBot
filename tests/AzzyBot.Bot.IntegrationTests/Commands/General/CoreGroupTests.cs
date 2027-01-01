@@ -21,14 +21,16 @@ public sealed class CoreGroupTests(BotFixture bot)
         Assert.Matches("""^Pong! \d+ ms$""", $"{answer["content"]}");
     }
 
-    [Fact]
-    public async Task TheHelpSaysThatAHiddenCommandIsForAdministratorsAsync()
+    [Theory]
+    [InlineData("config modify-core", "This command is only for administrators.")]
+    [InlineData("core unknown", "I don't have a command with this name. Use `/core help` without a command to see all of them.")]
+    public async Task TheHelpSaysWhyItDoesNotShowACommandAsync(string command, string expected)
     {
-        Dictionary<string, JsonNode> options = new(StringComparer.Ordinal) { ["command"] = "config modify-core" };
+        Dictionary<string, JsonNode> options = new(StringComparer.Ordinal) { ["command"] = command };
         SlashCommandCall call = new() { Name = "core help", UserId = FakeServer.ListenerId, ChannelId = FakeServer.GeneralChannelId, Options = options };
 
         JsonObject answer = await bot.RunAsync(call, TestContext.Current.CancellationToken);
 
-        Assert.Equal("This command is only for administrators.", $"{answer["content"]}");
+        Assert.Equal(expected, $"{answer["content"]}");
     }
 }

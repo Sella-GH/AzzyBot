@@ -38,7 +38,10 @@ internal static class AzzyHelp
         return GetCommandGroups(commands, viewer);
     }
 
-    public static CommandHelp GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, AzzyHelpViewer viewer)
+    /// <summary>
+    /// Returns <see langword="null"/> when the member sees no command with this name.
+    /// </summary>
+    public static CommandHelp? FindCommand(IReadOnlyDictionary<string, Command> commands, string commandName, AzzyHelpViewer viewer)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(viewer);
@@ -47,7 +50,7 @@ internal static class AzzyHelp
 
         string[] parts = commandName.Split(' ');
 
-        return GetCommandGroups(commands, viewer, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase)) ?? throw new InvalidOperationException($"Command not found: {commandName}.");
+        return GetCommandGroups(commands, viewer, singleCommand: true).Where(c => string.Equals(c.Key, parts[0], StringComparison.OrdinalIgnoreCase)).SelectMany(static r => r.Value).FirstOrDefault(c => string.Equals(c.Name, commandName, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
