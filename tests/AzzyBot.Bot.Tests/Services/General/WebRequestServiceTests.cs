@@ -111,6 +111,24 @@ public sealed class WebRequestServiceTests
     }
 
     [Fact]
+    public async Task OnlyARefusedKeyCountsAsAMissingPermissionAsync()
+    {
+        FakeResponse lost = new(default) { Failure = new HttpRequestException("The connection was lost.") };
+        FakeResponse late = new(default) { Failure = new TaskCanceledException() };
+        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.InternalServerError), new(HttpStatusCode.NotFound), lost, late, new(HttpStatusCode.Unauthorized), new(HttpStatusCode.Forbidden), Ok()]);
+        string[] names = ["error", "not-found", "lost", "late", "unauthorised", "forbidden", "allowed"];
+        Uri[] urls = [.. names.Select(static name => new Uri(Url, name))];
+        Dictionary<string, string> headers = [with(StringComparer.Ordinal)];
+
+        IReadOnlyList<Uri> refused = await CreateService(stubHandler).CheckForApiPermissionsAsync(urls, headers, TestContext.Current.CancellationToken);
+
+        Assert.Equal(urls[4..6], refused);
+        FakeLogRecord[] failures = [.. _mockLogger.Collector.GetSnapshot().Where(static record => record.Level is >= LogLevel.Warning)];
+        Assert.All(failures, static record => Assert.Equal(LogLevel.Warning, record.Level));
+        Assert.Equal(urls[..4].Select(static url => url.ToString()), failures.Select(static record => record.GetStructuredStateValue("Uri")), StringComparer.Ordinal);
+    }
+
+    [Fact]
     public async Task NoRequestMayChangeToHttp3Async()
     {
         using FakeHttpMessageHandler mockHandler = new([Ok()]);

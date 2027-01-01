@@ -14,7 +14,9 @@ using AzzyBot.Bot.Services.AzuraCast;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Services.General;
 using AzzyBot.Bot.Tests.Services.General;
+using AzzyBot.Core.Services.General;
 using AzzyBot.Core.Utilities.General;
+using AzzyBot.Data.Entities;
 
 using Microsoft.Extensions.Logging.Testing;
 
@@ -22,6 +24,7 @@ using Xunit;
 
 namespace AzzyBot.Bot.Tests.Services.AzuraCast;
 
+[Collection(nameof(Crypto))]
 public sealed class AzuraCastApiServiceTests
 {
     private static readonly Uri BaseUrl = new("https://example.com/");
@@ -41,11 +44,34 @@ public sealed class AzuraCastApiServiceTests
         await call;
     }
 
-    private static AzuraCastApiService CreateService(FakeHttpMessageHandler handler)
+    private static AzuraCastApiService CreateService(FakeHttpMessageHandler handler, IDiscordBotService? botService = null)
     {
         WebRequestService webService = new(new FakeHttpClientFactory(handler), new FakeLogger<WebRequestService>(), TimeProvider.System, DispatchProxy.Create<IPrivateHostGuard, FakeUnusedService>());
 
-        return new(new FakeLogger<AzuraCastApiService>(), DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), webService, TimeProvider.System);
+        return new(new FakeLogger<AzuraCastApiService>(), botService ?? DispatchProxy.Create<IDiscordBotService, FakeUnusedService>(), webService, TimeProvider.System);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "/api/admin/updates", 1)]
+    [InlineData(HttpStatusCode.InternalServerError, "", 0)]
+    public async Task TheNoticeAboutPermissionsNamesOnlyARefusedEndpointAsync(HttpStatusCode updatesStatus, string expectedEndpoints, int expectedMessages)
+    {
+        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(updatesStatus)]);
+        IDiscordBotService mockBot = DispatchProxy.Create<IDiscordBotService, FakeSendingBotService>();
+        AzuraCastEntity azuraCast = new()
+        {
+            BaseUrl = Crypto.Encrypt("https://example.com/"),
+            AdminApiKey = Crypto.Encrypt("key"),
+            Checks = new() { Updates = true },
+            Preferences = new() { NotificationChannelId = 5 }
+        };
+
+        await CreateService(stubHandler, mockBot).CheckForApiPermissionsAsync(azuraCast, TestContext.Current.CancellationToken);
+
+        IList<string> messages = Assert.IsType<FakeSendingBotService>(mockBot, exactMatch: false).Messages;
+        IEnumerable<string> endpoints = messages.SelectMany(static message => message.Split(Environment.NewLine)).Where(static line => line.StartsWith("/api/", StringComparison.Ordinal));
+        Assert.Equal(expectedEndpoints, string.Join(' ', endpoints));
+        Assert.Equal(expectedMessages, messages.Count);
     }
 
     [Fact]

@@ -161,15 +161,9 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
 
     private async Task<IReadOnlyList<string>> ExecuteApiPermissionCheckCoreAsync(List<Uri> apis, string apiKey, CancellationToken cancellationToken)
     {
-        IReadOnlyList<bool> checks = await _webService.CheckForApiPermissionsAsync(apis, CreateHeader(apiKey), cancellationToken);
-        List<string> missing = [with(apis.Count)];
-        for (int i = 0; i < checks.Count; i++)
-        {
-            if (!checks[i])
-                missing.Add(apis[i].AbsolutePath);
-        }
+        IReadOnlyList<Uri> refused = await _webService.CheckForApiPermissionsAsync(apis, CreateHeader(apiKey), cancellationToken);
 
-        return missing;
+        return [.. refused.Select(static api => api.AbsolutePath)];
     }
 
     private Task DeleteToApiAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)

@@ -68,6 +68,7 @@ That permission covers every station, so the administrator key alone is the simp
 /azuracast force-api-permission-check
 ```
 
-The bot writes the addresses that a key cannot reach into your `notification-channel`, and nothing when all is well.
+The bot writes the addresses that refuse a key into your `notification-channel`, and nothing when all is well.
+An address that fails for another reason, such as an error of the server, is only in the log of the bot, because it says nothing about the key.
 Look them up in the tables of [Create a role](#create-a-role) and [Create a station key](#create-a-station-key) to find the missing permission.
 The bot repeats this check every 12 hours by itself.
