@@ -86,6 +86,8 @@ public sealed class BotFixture : IAsyncLifetime
         _server = [with(connection)];
         using CancellationTokenSource limit = new(StartLimit);
         await WriteSettingsAsync(_server, limit.Token);
+        // The images and the release archive hold this folder, in which the bot keeps the file lists of the stations.
+        Directory.CreateDirectory(Path.Join(AppContext.BaseDirectory, "Modules", "AzuraCast", "Files"));
 
         HostObserver observer = new(ReplaceNetwork);
         using (DiagnosticListener.AllListeners.Subscribe(observer))
