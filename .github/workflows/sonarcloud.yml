@@ -37,6 +37,19 @@ jobs:
       deployment: false
     permissions:
       contents: read
+    services:
+      # The integration tests create their databases on it. No other machine reaches it, so its password is no secret
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # 17.12-alpine3.25
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +90,9 @@ jobs:
       - name: Build And Analyze
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          AZZYBOT_TEST_DATABASE: Host=localhost;Port=5432;Username=postgres;Password=test
         # The analysers for the code rules and their tests are no part of the bot.
+        # The integration tests are not in the solution, so the restore of it leaves them out.
         # The coverage report names the source files, so this build keeps their real paths instead of /_/.
         run: |
           ./.sonar/scanner/dotnet-sonarscanner begin /k:"Sella-GH_AzzyBot" /o:"sella-gh" /d:sonar.token="${SONAR_TOKEN}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.exclusions="extern/**/*, src/AzzyBot.Data/Migrations/**/*, src/CodeRules.Analyzers/**/*, tests/CodeRules.Analyzers.Tests/**/*" /d:sonar.cs.vscoveragexml.reportsPaths="artifacts/coverage/*.xml"
@@ -85,9 +100,12 @@ jobs:
           dotnet build ./tests/AzzyBot.Bot.Tests -c Release --no-incremental --no-restore -p:DeterministicSourcePaths=false
           dotnet build ./tests/AzzyBot.Core.Tests -c Release --no-restore -p:DeterministicSourcePaths=false
           dotnet build ./tests/AzzyBot.Data.Tests -c Release --no-restore -p:DeterministicSourcePaths=false
+          dotnet restore ./tests/AzzyBot.Bot.IntegrationTests --configfile ./Nuget.config
+          dotnet build ./tests/AzzyBot.Bot.IntegrationTests -c Release --no-restore -p:DeterministicSourcePaths=false
 
           dotnet test --project ./tests/AzzyBot.Bot.Tests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/bot.xml"
           dotnet test --project ./tests/AzzyBot.Core.Tests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/core.xml"
           dotnet test --project ./tests/AzzyBot.Data.Tests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/data.xml"
+          dotnet test --project ./tests/AzzyBot.Bot.IntegrationTests -c Release --no-build --hangdump --hangdump-timeout 2m --crashdump --coverage --coverage-output-format xml --coverage-output "${GITHUB_WORKSPACE}/artifacts/coverage/bot-integration.xml"
 
           ./.sonar/scanner/dotnet-sonarscanner end /d:sonar.token="${SONAR_TOKEN}"

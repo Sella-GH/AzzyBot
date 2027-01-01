@@ -68,7 +68,7 @@ The `dotnet test` commands read the build of the same configuration.
 | The scripts of the repository, with [Pester](https://pester.dev/) | `pwsh scripts/Invoke-ScriptTest.ps1` |
 | The Git hooks | `bash tests/githooks/test.sh` |
 
-[SonarQube Cloud](../500-operations/005-ci.md) measures which lines of the bot the unit tests run.
+[SonarQube Cloud](../500-operations/005-ci.md) measures which lines of the bot the unit tests and the [tests with the stand-in](#commands-against-a-stand-in-for-discord) run.
 
 ### Commands against a stand-in for Discord
 
