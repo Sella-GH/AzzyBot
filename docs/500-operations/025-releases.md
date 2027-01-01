@@ -58,11 +58,21 @@ The tags up to `v2.11.1` hold an earlier release workflow, so a patch of one of 
 
 ## Release
 
-1. In a pull request, move the entries under `## Unreleased` of `CHANGELOG.md` into a new section `## <version> - <YYYY-MM-DD>` and raise `<Version>`.
+1. Try the bot on a Discord server that is only for tests, because the [tests with the stand-in](../200-development/015-build-and-test.md#commands-against-a-stand-in-for-discord) never reach the real Discord and play no music.
+   [Start the bot](../200-development/005-setup.md#run-the-bot) from the branch that you release, and then:
+
+   - choose a suggestion for the option of `/core help` and send the command
+   - join a voice channel, play a station with `/player play-mount` and end it with `/player stop`
+   - use every command that the entries under `## Unreleased` of `CHANGELOG.md` name
+   - at the end, use `/config reset-settings` and confirm it with its button, which deletes the settings of this server
+
+   **Expect:** every command answers, the music plays, and the error channel stays empty.
+   **Otherwise:** correct the cause in a pull request and repeat this step.
+2. In a pull request, move the entries under `## Unreleased` of `CHANGELOG.md` into a new section `## <version> - <YYYY-MM-DD>` and raise `<Version>`.
 
    **Expect:** the pull request is merged.
    **Otherwise:** fix what the checks report in the same pull request.
-2. Start the release on the branch:
+3. Start the release on the branch:
 
    ```bash
    gh workflow run release.yml --ref <branch>
