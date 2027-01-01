@@ -85,7 +85,7 @@ internal sealed class MusicStreamingService(IAudioService audioService, ILogger<
                 _logger.DiscordItemNotFound(nameof(DiscordMember), guild.Id);
                 canConnect = false;
             }
-            else if (!await _botService.CheckChannelPermissionsAsync(bot, channelId.Value, [DiscordPermission.Speak, DiscordPermission.ViewChannel]))
+            else if (!await _botService.CheckChannelPermissionsAsync(bot, channelId.Value, [DiscordPermission.Connect, DiscordPermission.Speak, DiscordPermission.ViewChannel]))
             {
                 canConnect = false;
             }

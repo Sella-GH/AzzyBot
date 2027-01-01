@@ -38,8 +38,20 @@ internal static class FakeServer
     public const ulong UploadChannelId = 3002;
     public const ulong NotificationChannelId = 3003;
     public const ulong ErrorChannelId = 3004;
+
+    /// <summary>
+    /// A channel that holds posts and no messages.
+    /// </summary>
+    public const ulong ForumChannelId = 3005;
+
+    /// <summary>
+    /// A voice channel in which the bot may speak, but which it may not join without the role of the admins.
+    /// </summary>
+    public const ulong VoiceChannelId = 3006;
     private const string ServerName = "Trial server";
     private const int TextChannelType = 0;
+    private const int VoiceChannelType = 2;
+    private const int ForumChannelType = 15;
     private const int MemberOverwriteType = 1;
     private const string JoinedAt = "2026-01-01T00:00:00.000000+00:00";
 
@@ -71,13 +83,23 @@ internal static class FakeServer
 
     public static JsonObject CreateChannel(ulong id, ulong serverId = ServerId)
     {
-        JsonArray overwrites = (id is UploadChannelId) ? [CreateUploadDenial()] : [];
+        JsonArray overwrites = id switch
+        {
+            UploadChannelId => [CreateOverwrite(MutedListenerId, allowed: [], denied: [DiscordPermission.AttachFiles])],
+            VoiceChannelId => [CreateOverwrite(BotId, allowed: [DiscordPermission.Speak], denied: [DiscordPermission.Connect])],
+            _ => []
+        };
 
         return new()
         {
             ["id"] = ToText(id),
             ["guild_id"] = ToText(serverId),
-            ["type"] = TextChannelType,
+            ["type"] = id switch
+            {
+                ForumChannelId => ForumChannelType,
+                VoiceChannelId => VoiceChannelType,
+                _ => TextChannelType
+            },
             ["name"] = $"channel-{ToText(id)}",
             ["position"] = 0,
             ["permission_overwrites"] = overwrites,
@@ -123,13 +145,38 @@ internal static class FakeServer
     public static JsonArray CreateRoles(ulong serverId)
         => [CreateRole(serverId), CreateRole(AdminRoleId), CreateRole(StationAdminRoleId), CreateRole(DjRoleId)];
 
-    private static JsonObject CreateUploadDenial()
+    /// <summary>
+    /// Creates a server on which the bot has no role, and a listener who is in the voice channel.
+    /// </summary>
+    public static JsonObject CreateServerWithVoice(ulong serverId)
+    {
+        JsonObject server = CreateServer(serverId);
+        server["channels"]!.AsArray().Add(CreateChannel(VoiceChannelId, serverId));
+        server["members"]![0]!["roles"] = new JsonArray();
+        JsonObject voiceState = new()
+        {
+            ["channel_id"] = ToText(VoiceChannelId),
+            ["user_id"] = ToText(ListenerId),
+            ["session_id"] = "trial",
+            ["deaf"] = false,
+            ["mute"] = false,
+            ["self_deaf"] = false,
+            ["self_mute"] = false,
+            ["self_video"] = false,
+            ["suppress"] = false
+        };
+        server["voice_states"] = new JsonArray(voiceState);
+
+        return server;
+    }
+
+    private static JsonObject CreateOverwrite(ulong memberId, DiscordPermission[] allowed, DiscordPermission[] denied)
         => new()
         {
-            ["id"] = ToText(MutedListenerId),
+            ["id"] = ToText(memberId),
             ["type"] = MemberOverwriteType,
-            ["allow"] = CreatePermissions(),
-            ["deny"] = CreatePermissions(DiscordPermission.AttachFiles)
+            ["allow"] = CreatePermissions(allowed),
+            ["deny"] = CreatePermissions(denied)
         };
 
     public static JsonObject CreateRole(ulong id)

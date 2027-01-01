@@ -48,6 +48,11 @@ internal sealed class DiscordCommandsErrorHandler(ILogger<DiscordCommandsErrorHa
                 await _botService.RespondToChecksExceptionAsync(checksFailed, slashContext);
                 break;
 
+            // The converter of addresses returns no value for one that it refuses, and every other failure holds an exception.
+            case ArgumentParseException { ConversionResult.Error: null } parseException when parseException.Parameter.Type == typeof(Uri):
+                await _botService.RespondToInvalidAddressAsync(parseException.Parameter.Name, slashContext);
+                break;
+
             case AzuraCastRequestException requestException:
                 await _botService.RespondToRequestExceptionAsync(requestException, slashContext);
                 break;

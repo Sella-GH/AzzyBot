@@ -307,4 +307,15 @@ public sealed class ConfigGroupTests(BotFixture bot)
         Assert.Null(afterClick);
         Assert.False(guild?.LegalsAccepted);
     }
+
+    [Fact]
+    public async Task AnAddressThatIsNoWebsiteIsRefusedAsync()
+    {
+        Dictionary<string, JsonNode> options = CreateInstanceOptions(AdminRole);
+        options["url"] = "ftp://azuracast.example";
+
+        JsonObject answer = await bot.RunAsync(CreateCall("add-azuracast", FakeServer.ServerId, options), TestContext.Current.CancellationToken);
+
+        Assert.Equal("The address in `url` is not valid. It has to start with `http://` or `https://`.", $"{answer["content"]}");
+    }
 }

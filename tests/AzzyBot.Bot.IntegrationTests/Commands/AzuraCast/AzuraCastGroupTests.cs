@@ -213,4 +213,15 @@ public sealed class AzuraCastGroupTests(BotFixture bot)
         Assert.Equal("This file is too big for Discord, so I can't send it.", $"{answer["content"]}");
         Assert.Empty(interaction.Files);
     }
+
+    [Fact]
+    public async Task AForumIsNotOfferedForTheNowPlayingEmbedAsync()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        int station = await bot.AddStationAsync(apiKey: null, token);
+        Dictionary<string, JsonNode> options = CreateStationOptions(station);
+        options["channel"] = FakeServer.ToText(FakeServer.ForumChannelId);
+
+        await Assert.ThrowsAsync<ArgumentException>(async () => await bot.RunAsync(CreateCall("station-nowplaying-embed", options), token));
+    }
 }
