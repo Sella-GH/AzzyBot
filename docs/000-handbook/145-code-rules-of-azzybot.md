@@ -1,7 +1,7 @@
 ---
 title: Code rules of AzzyBot
 type: rules
-summary: The rules that only AzzyBot has, for its DSharpPlus packages, its work with AzuraCast, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
+summary: The rules that only AzzyBot has, for its DSharpPlus packages, AzuraCast, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
 audience: [agent, human]
 covers: [Directory.Packages.props, src/AzzyBot.Core/Utilities/General/FileNameUtils.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
 last_reviewed: 2026-12-28
