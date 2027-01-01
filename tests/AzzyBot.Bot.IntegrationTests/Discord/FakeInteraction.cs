@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,11 +28,25 @@ internal sealed class FakeInteraction
     public bool TryAcknowledge()
         => Interlocked.Exchange(ref _acknowledged, 1) is 0;
 
+    /// <summary>
+    /// Gets the content of each file of the answer by its name.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> Files { get; private set; } = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+
     public void DeleteResponse()
         => IsResponseDeleted = true;
 
-    public void SetAnswer(JsonObject message)
-        => _answer.TrySetResult(message);
+    /// <summary>
+    /// Keeps the first answer, and leaves out the ones after it.
+    /// </summary>
+    public void SetAnswer(JsonObject message, IReadOnlyDictionary<string, byte[]> files)
+    {
+        if (_answer.Task.IsCompleted)
+            return;
+
+        Files = files;
+        _answer.TrySetResult(message);
+    }
 
     public async Task<JsonObject> WaitForAnswerAsync(CancellationToken cancellationToken)
         => await _answer.Task.WaitAsync(cancellationToken);

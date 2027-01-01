@@ -25,7 +25,8 @@ internal sealed class FakeDiscordApi
     private readonly ConcurrentDictionary<string, JsonObject> _commands = [with(StringComparer.Ordinal)];
     private readonly ConcurrentDictionary<string, FakeInteraction> _interactions = [with(StringComparer.Ordinal)];
     private readonly ConcurrentQueue<string> _unknownRequests = [];
-    private readonly ConcurrentQueue<JsonObject> _directMessages = [];
+    private readonly ConcurrentQueue<JsonObject> _sentMessages = [];
+    private readonly ConcurrentQueue<string> _deletedMessages = [];
     private ulong _lastId = 9000;
 
     /// <summary>
@@ -35,10 +36,16 @@ internal sealed class FakeDiscordApi
         => _unknownRequests;
 
     /// <summary>
-    /// Gets the messages that the bot sent to single members.
+    /// Gets the messages that the bot sent on its own, where the channel to a member has the number of the member.
     /// </summary>
-    public IReadOnlyCollection<JsonObject> DirectMessages
-        => _directMessages;
+    public IReadOnlyCollection<JsonObject> SentMessages
+        => _sentMessages;
+
+    /// <summary>
+    /// Gets the numbers of the messages in channels that the bot deleted.
+    /// </summary>
+    public IReadOnlyCollection<string> DeletedMessages
+        => _deletedMessages;
 
     public string CreateId()
         => FakeServer.ToText(Interlocked.Increment(ref _lastId));
@@ -66,6 +73,7 @@ internal sealed class FakeDiscordApi
             : [];
 
         JsonNode? body = await ReadBodyAsync(request.Content, cancellationToken);
+        IReadOnlyDictionary<string, byte[]> files = await ReadFilesAsync(request.Content, cancellationToken);
 
         return (request.Method.Method, parts) switch
         {
@@ -82,10 +90,13 @@ internal sealed class FakeDiscordApi
             ("GET", ["channels", string id]) => Json(FakeServer.CreateChannel(ulong.Parse(id, CultureInfo.InvariantCulture))),
             ("POST", ["users", "@me", "channels"]) => Json(CreateDirectChannel($"{body!["recipient_id"]}")),
             ("POST", ["channels", string id, "messages"]) => Json(Send(body!.AsObject(), id)),
-            ("POST", ["interactions", _, string token, "callback"]) => Acknowledge(token, body!.AsObject()),
-            ("PATCH", ["webhooks", _, string token, "messages", "@original"]) => AddAnswer(token, body!.AsObject()),
+            ("GET", ["channels", string id, "messages", string messageId]) => Json(CreateMessage([], id, messageId)),
+            ("DELETE", ["channels", _, "messages", string messageId]) => DeleteMessage(messageId),
+            ("POST", ["interactions", _, string token, "callback"]) => Acknowledge(token, body!.AsObject(), files),
+            ("PATCH", ["webhooks", _, string token, "messages", "@original"]) => AddAnswer(token, body!.AsObject(), files),
+            ("GET", ["webhooks", _, _, "messages", "@original"]) => Json(CreateMessage([], FakeServer.ToText(FakeServer.GeneralChannelId), CreateId())),
             ("DELETE", ["webhooks", _, string token, "messages", "@original"]) => DeleteAnswer(token),
-            ("POST", ["webhooks", _, string token]) => AddAnswer(token, body!.AsObject()),
+            ("POST", ["webhooks", _, string token]) => AddAnswer(token, body!.AsObject(), files),
             _ => RefuseUnknown(request)
         };
     }
@@ -105,6 +116,20 @@ internal sealed class FakeDiscordApi
         string text = await json.ReadAsStringAsync(cancellationToken);
 
         return (text.Length is 0) ? null : JsonNode.Parse(text);
+    }
+
+    private static async Task<IReadOnlyDictionary<string, byte[]>> ReadFilesAsync(HttpContent? content, CancellationToken cancellationToken)
+    {
+        Dictionary<string, byte[]> files = [with(StringComparer.Ordinal)];
+        if (content is not MultipartFormDataContent form)
+            return files;
+
+        foreach (HttpContent part in form.Where(static part => part.Headers.ContentDisposition?.FileName is not null))
+        {
+            files[part.Headers.ContentDisposition!.FileName!.Trim('"')] = await part.ReadAsByteArrayAsync(cancellationToken);
+        }
+
+        return files;
     }
 
     /// <summary>
@@ -166,17 +191,16 @@ internal sealed class FakeDiscordApi
 
     private JsonObject Send(JsonObject body, string channelId)
     {
-        JsonObject message = CreateMessage(body, channelId);
-        if (FakeServer.IsMember(ulong.Parse(channelId, CultureInfo.InvariantCulture)))
-            _directMessages.Enqueue(message.DeepClone().AsObject());
+        JsonObject message = CreateMessage(body, channelId, CreateId());
+        _sentMessages.Enqueue(message.DeepClone().AsObject());
 
         return message;
     }
 
-    private JsonObject CreateMessage(JsonObject body, string channelId)
+    private static JsonObject CreateMessage(JsonObject body, string channelId, string id)
         => new()
         {
-            ["id"] = CreateId(),
+            ["id"] = id,
             ["channel_id"] = channelId,
             ["type"] = 0,
             ["author"] = FakeServer.CreateUser(FakeServer.BotId),
@@ -191,7 +215,14 @@ internal sealed class FakeDiscordApi
             ["attachments"] = new JsonArray()
         };
 
-    private HttpResponseMessage Acknowledge(string token, JsonObject body)
+    private HttpResponseMessage DeleteMessage(string id)
+    {
+        _deletedMessages.Enqueue(id);
+
+        return new(HttpStatusCode.NoContent);
+    }
+
+    private HttpResponseMessage Acknowledge(string token, JsonObject body, IReadOnlyDictionary<string, byte[]> files)
     {
         if (!_interactions.TryGetValue(token, out FakeInteraction? interaction))
             return Refuse(HttpStatusCode.NotFound, 10062, "Unknown interaction");
@@ -201,19 +232,19 @@ internal sealed class FakeDiscordApi
 
         // Type 4 is an answer at once, and type 5 only promises one.
         if ((int)body["type"]! is 4)
-            interaction.SetAnswer(body["data"]!.DeepClone().AsObject());
+            interaction.SetAnswer(body["data"]!.DeepClone().AsObject(), files);
 
         return new(HttpStatusCode.NoContent);
     }
 
-    private HttpResponseMessage AddAnswer(string token, JsonObject body)
+    private HttpResponseMessage AddAnswer(string token, JsonObject body, IReadOnlyDictionary<string, byte[]> files)
     {
         if (!_interactions.TryGetValue(token, out FakeInteraction? interaction) || !interaction.IsAcknowledged)
             return Refuse(HttpStatusCode.NotFound, 10015, "Unknown Webhook");
 
-        interaction.SetAnswer(body.DeepClone().AsObject());
+        interaction.SetAnswer(body.DeepClone().AsObject(), files);
 
-        return Json(CreateMessage(body, FakeServer.ToText(FakeServer.GeneralChannelId)));
+        return Json(CreateMessage(body, FakeServer.ToText(FakeServer.GeneralChannelId), CreateId()));
     }
 
     private HttpResponseMessage DeleteAnswer(string token)
