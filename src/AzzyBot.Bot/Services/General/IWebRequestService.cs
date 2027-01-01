@@ -12,7 +12,10 @@ namespace AzzyBot.Bot.Services.General;
 
 internal interface IWebRequestService
 {
-    Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Asks each address once and returns those that refuse the key. An address that fails for another reason is only logged.
+    /// </summary>
+    Task<IReadOnlyList<Uri>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default);
     Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default);
     Task<string> DownloadAsync(Uri url, string downloadPath, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default);
     Task<AzzyIpAddresses> GetIpAddressesAsync(CancellationToken cancellationToken = default);

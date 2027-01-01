@@ -32,6 +32,9 @@ public sealed class FakeHttpMessageHandler(IEnumerable<FakeResponse> responses) 
         if (!_responses.TryDequeue(out FakeResponse? next))
             throw new InvalidOperationException("No response is left.");
 
+        if (next.Failure is not null)
+            return Task.FromException<HttpResponseMessage>(next.Failure);
+
         HttpResponseMessage response = new(next.StatusCode)
         {
             Content = new StringContent(next.Content)

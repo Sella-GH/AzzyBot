@@ -48,7 +48,7 @@ internal sealed class WebRequestService : IWebRequestService
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
 
-    public Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Uri>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(urls);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(urls.Count, nameof(urls));
@@ -56,39 +56,38 @@ internal sealed class WebRequestService : IWebRequestService
         return CheckForApiPermissionsCoreAsync(urls, headers, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<bool>> CheckForApiPermissionsCoreAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Uri>> CheckForApiPermissionsCoreAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
     {
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
-        List<bool> results = [with(urls.Count)];
+        List<Uri> refused = [with(urls.Count)];
         foreach (Uri url in urls)
         {
-            bool success = false;
-
             try
             {
                 using HttpRequestMessage request = new(HttpMethod.Get, url);
                 WebRequestOptions options = new() { AcceptJson = true };
                 PrepareRequests(request, headers, options);
 
-                using HttpResponseMessage? response = await client.SendAsync(request, cancellationToken);
-                success = response.IsSuccessStatusCode;
-            }
-            catch (InvalidOperationException)
-            {
-                _logger.WebInvalidUri(url);
-                success = false;
-            }
-            catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
-            {
-                _logger.WebRequestFailed(HttpMethod.Get, exception.Message, url);
-                success = false;
-            }
+                using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
 
-            results.Add(success);
+                // Every other failure, such as an error of the server, says nothing about the permissions of the key.
+                if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    refused.Add(url);
+                }
+                else
+                {
+                    response.EnsureSuccessStatusCode();
+                }
+            }
+            catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                _logger.ApiPermissionUnknown(url, exception.Message);
+            }
         }
 
-        return results;
+        return refused;
     }
 
     public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, WebRequestOptions? options = null, CancellationToken cancellationToken = default)
