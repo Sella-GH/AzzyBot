@@ -1,9 +1,9 @@
 ---
 title: Code rules of AzzyBot
 type: rules
-summary: The rules that only AzzyBot has, for its DSharpPlus packages, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
+summary: The rules that only AzzyBot has, for its DSharpPlus packages, its work with AzuraCast, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
 audience: [agent, human]
-covers: [Directory.Packages.props, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
+covers: [Directory.Packages.props, src/AzzyBot.Core/Utilities/General/FileNameUtils.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
 last_reviewed: 2026-12-28
 status: current
 ---
@@ -21,6 +21,16 @@ Where one of them differs from another page, it says which rule it changes and w
    Version 5.0, which the bot is written for, has no listed stable release (2026-12-27).
 3. **No code, issue or pull request that an AI wrote goes to DSharpPlus,** because its [contributor guide](https://github.com/DSharpPlus/DSharpPlus/blob/master/CONTRIBUTING.md) refuses AI-generated code.
    Report a problem of DSharpPlus to the owner instead, who decides what goes there.
+
+## AzuraCast
+
+1. **A coding agent opens no issue and no pull request at AzuraCast.**
+   Its [policy on generative AI](https://github.com/AzuraCast/.github/blob/main/CONTRIBUTING.md#our-policy-on-generative-ai) expects a person who has reviewed every line and who says when AI helped.
+   Report a problem of AzuraCast to the owner instead, who decides what goes there.
+2. **What the server answers is read in its [source](https://github.com/AzuraCast/AzuraCast) before the bot relies on it,** because only the source shows every answer, also the one after a failure.
+   The routes stand in `backend/config/routes/`, the answers in `backend/src/Controller/Api/` and the webhooks in `backend/src/Webhook/Connector/`.
+   The pull request names the file, the line and the commit.
+   For the name of an upload in [FileNameUtils.cs](../../src/AzzyBot.Core/Utilities/General/FileNameUtils.cs), the file is `backend/src/Flysystem/Normalizer/WhitespacePathNormalizer.php`.
 
 ## Start and stop
 
