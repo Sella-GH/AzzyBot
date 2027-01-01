@@ -67,7 +67,8 @@ function Get-WorkflowTrigger
             {
                 continue
             }
-            if ($line -match '^\S')
+            # YAML also lets the list of the on key itself start in the first column
+            if ($line -match '^(?!-(?:\s|\z))\S')
             {
                 break
             }

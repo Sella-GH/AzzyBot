@@ -5,13 +5,16 @@ $ErrorActionPreference = 'Stop'
 
 $script:KeyLine = [regex]::new('^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+([^\r\n\u2028\u2029]*?))?\s*\z', 'CultureInvariant')
 $script:Quoted = [regex]::new('^(["''])([^\r\n\u2028\u2029]*)\1\z', 'CultureInvariant')
-# A quote inside is doubled in single quotes and follows a backslash in double quotes
-$script:QuotedScalar = [regex]::new('^(?:''(?:[^'']|'''')*''|"(?:[^"\\]|\\.)*")\z', 'CultureInvariant')
+# A quote inside is doubled in single quotes, and in double quotes a backslash stands only before what YAML knows as an escape
+$script:QuotedScalar = [regex]::new(
+    '^(?:''(?:[^'']|'''')*''|"(?:[^"\\]|\\(?:[0abt\tnvfre "/\\N_LP]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))*")\z',
+    'CultureInvariant')
 $script:Escape = [regex]::new('\\(["\\])', 'CultureInvariant')
 # An item of a list: a comma inside its quotes belongs to it
 $script:ListItem = [regex]::new('(?<=^|,)\s*(?:"(?:[^"\\]|\\.)*"|''(?:[^'']|'''')*'')?[^,]*', 'CultureInvariant')
 $script:ScalarBreak = [regex]::new(': |:$| #', 'CultureInvariant')
 $script:ScalarIndicator = [regex]::new('^[-?:,\[\]{}#&*!|>''"%@`]', 'CultureInvariant')
+$script:ListBreak = [regex]::new('[\[\]{}]', 'CultureInvariant')
 
 function Remove-DocsCheckQuote
 {
@@ -48,13 +51,16 @@ function Test-DocsCheckYamlScalar
     Whether a YAML parser such as the one of VS Code reads the text as a plain or quoted scalar.
     .DESCRIPTION
     A plain scalar ends at ": " or " #" and must not start with an indicator.
+    In a list it also ends at a bracket or a brace.
     #>
     [OutputType([bool])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
-        [string]$Text
+        [string]$Text,
+
+        [switch]$IsListItem
     )
 
     if ($Text -ceq '' -or $script:QuotedScalar.IsMatch($Text))
@@ -62,7 +68,8 @@ function Test-DocsCheckYamlScalar
         return $true
     }
 
-    return -not $script:ScalarBreak.IsMatch($Text) -and -not $script:ScalarIndicator.IsMatch($Text)
+    return -not $script:ScalarBreak.IsMatch($Text) -and -not $script:ScalarIndicator.IsMatch($Text) -and
+    -not ($IsListItem -and $script:ListBreak.IsMatch($Text))
 }
 
 function Read-DocsCheckFrontMatter
@@ -112,7 +119,7 @@ function Read-DocsCheckFrontMatter
             else { @(foreach ($element in $script:ListItem.Matches($inner)) { $element.Value.Trim() }) }
             foreach ($item in $listed)
             {
-                if (-not (Test-DocsCheckYamlScalar -Text $item))
+                if (-not (Test-DocsCheckYamlScalar -Text $item -IsListItem))
                 {
                     $problems.Add([pscustomobject]@{ Line = $i + 1; Message = "the list item `"$item`" of `"$key`" is no valid YAML scalar. Rephrase it" })
                 }

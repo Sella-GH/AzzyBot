@@ -29,7 +29,8 @@ function Get-ConventionWaiver
             continue
         }
 
-        $rest = ($match.Groups['rest'].Value -replace '(?:-->|\*/|#>)\s*$', '').Trim()
+        # What follows the end of the comment is no reason
+        $rest = ($match.Groups['rest'].Value -replace '(?:-->|\*/|#>).*$', '').Trim()
         $waiver.Add([pscustomobject]@{
                 Line = $n + 1
                 Rule = $match.Groups['rule'].Value.ToLowerInvariant()

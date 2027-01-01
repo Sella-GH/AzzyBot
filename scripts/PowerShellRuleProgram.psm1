@@ -42,6 +42,11 @@ function Get-ShellSwitch
             @{ Name = 'File'; Length = 1 }
             @{ Name = 'Command'; Length = 1 }
             @{ Name = 'CommandWithArgs'; Length = 8 }
+            @{ Name = 'EncodedCommand'; Length = 1 }
+            @{ Name = 'Interactive'; Length = 1 }
+            @{ Name = 'Login'; Length = 1 }
+            @{ Name = 'NoExit'; Length = 3 }
+            @{ Name = 'NoLogo'; Length = 3 }
         ))
     {
         if ($name.Length -ge $known.Length -and $known.Name -match "^$([regex]::Escape($name))")
@@ -52,6 +57,10 @@ function Get-ShellSwitch
     if ($name -eq 'cwa')
     {
         return 'CommandWithArgs'
+    }
+    if ($name -eq 'ec')
+    {
+        return 'EncodedCommand'
     }
 
     return ''
@@ -68,6 +77,8 @@ function Test-UnattendedStart
     )
 
     $found = @{}
+    # Whether the next argument can be a script: it follows the program or a switch, and not a parameter that takes it as its value
+    $isScriptPlace = $true
     $elements = $Command.CommandElements
     for ($index = 1; $index -lt $elements.Count; $index++)
     {
@@ -91,11 +102,18 @@ function Test-UnattendedStart
                 return $true
             }
         }
+        elseif ($element -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -and
+            $element.Value -match '\.ps1\z')
+        {
+            $argument = $element.Value
+        }
         $shellSwitch = Get-ShellSwitch -ShellArgument $argument
-        if ($shellSwitch -in 'File', 'Command', 'CommandWithArgs')
+        $isScript = $isScriptPlace -and $argument -and $argument -cnotmatch '^-'
+        if ($isScript -or $shellSwitch -in 'File', 'Command', 'CommandWithArgs', 'EncodedCommand')
         {
             return $found.ContainsKey('NoProfile') -and $found.ContainsKey('NonInteractive')
         }
+        $isScriptPlace = [bool]$shellSwitch
         if ($shellSwitch)
         {
             $found[$shellSwitch] = $true
@@ -301,11 +319,22 @@ function Find-UseIntegerExitCodeFinding
     $typed = @(
         foreach ($assignment in Get-PowerShellRuleNode -Context $Context -Type AssignmentStatementAst)
         {
-            if ($assignment.Left -is [System.Management.Automation.Language.ConvertExpressionAst] -and
-                $assignment.Left.Type.TypeName.FullName -in $integer -and
-                $assignment.Left.Child -is [System.Management.Automation.Language.VariableExpressionAst])
+            # An attribute such as [ValidateRange()] can stand in front of the type and behind it
+            $target = $assignment.Left
+            $type = @(
+                while ($target -is [System.Management.Automation.Language.AttributedExpressionAst])
+                {
+                    if ($target -is [System.Management.Automation.Language.ConvertExpressionAst])
+                    {
+                        $target.Type.TypeName.FullName
+                    }
+                    $target = $target.Child
+                }
+            )
+            if ($type.Count -eq 1 -and $type[0] -in $integer -and
+                $target -is [System.Management.Automation.Language.VariableExpressionAst])
             {
-                $assignment.Left.Child.VariablePath.UserPath -replace '^\w+:', ''
+                $target.VariablePath.UserPath -replace '^\w+:', ''
             }
         }
         foreach ($parameter in Get-PowerShellRuleNode -Context $Context -Type ParameterAst)

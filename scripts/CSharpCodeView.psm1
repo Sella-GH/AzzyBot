@@ -2,8 +2,23 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# A C# string literal: raw (with three or more quotes), verbatim or regular, each also interpolated. A hole of a regular one may hold regular strings
-$script:StringToken = '\$*(?<quotes>"{3,})[\s\S]*?\k<quotes>|(?:\$@|@\$?)"(?:[^"]|"")*"|\$"(?:[^"\\\r\n{]|\\.|\{\{|\{(?:[^{}"\r\n]|"(?:[^"\\\r\n]|\\.)*")*\})*"|\$?"(?:[^"\\\r\n]|\\.)*"'
+# A C# string literal that is raw (with three or more quotes), verbatim or regular, and the last two with a $ and without a look at the holes
+$script:PlainString = '\$*(?<quotes>"{3,})[\s\S]*?\k<quotes>|@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\.)*"'
+$script:FlatString = '(?:\$@|@\$)"(?:[^"]|"")*"|\$"(?:[^"\\\r\n]|\\.)*"'
+$script:CharLiteral = '''(?:[^''\\\r\n]|\\[^\r\n][^''\r\n]*)'''
+# The code of a hole, which can hold strings with holes of their own, chars, braces in pairs and line breaks.
+# A pattern cannot call itself, so the levels of strings in holes are written out
+$script:StringToken = "$script:PlainString|$script:FlatString"
+foreach ($level in 'inner', 'middle', 'outer')
+{
+    $script:HoleCode = '(?>(?>[^{}"''$@]+|' + "$script:StringToken|$script:CharLiteral" +
+    "|'|[`$@](?![`$@]?`")|\{(?<$level>)|\}(?<-$level>))*)(?($level)(?!))"
+    $script:StringToken = "$script:PlainString|" +
+    '(?:\$@|@\$)"(?>[^"{]+|""|\{\{|\{' + $script:HoleCode + '\})*"|' +
+    '\$"(?>[^"\\\r\n{]+|\\.|\{\{|\{' + $script:HoleCode + '\})*"'
+}
+# Only the outermost string is read without its holes when one does not end, because a second try at each level takes minutes
+$script:StringToken += "|$script:FlatString"
 # The tokens that hide code: a string literal, a char literal and a comment, found leftmost first as the compiler reads them
 $script:Lexeme = [regex]::new('(?<string>' + $script:StringToken + ')|''(?:[^''\\\r\n]|\\.)+''|//[^\n]*|/\*[\s\S]*?(?:\*/|$)')
 
@@ -58,6 +73,32 @@ function Get-LineNumber
     return $index + 1
 }
 
+function Clear-CSharpHole
+{
+    <#
+    .SYNOPSIS
+    An interpolated string literal with the code of its holes turned into spaces.
+    .DESCRIPTION
+    Dollar is the number of $ in front of the literal, and a hole takes that many braces.
+    With one, {{ and }} are braces of the text.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Token,
+
+        [Parameter(Mandatory)]
+        [int]$Dollar
+    )
+
+    # With three braces and two $, the outer brace is text
+    $pattern = if ($Dollar -eq 1) { "\{\{|\}\}|(?<hole>\{$script:HoleCode\})" } else { "(?<hole>\{{$Dollar}(?!\{)$script:HoleCode\}{$Dollar})" }
+
+    return [regex]::Replace($Token, $pattern,
+        { param($match) if ($match.Groups['hole'].Success) { $match.Value -replace '[^\n]', ' ' } else { $match.Value } })
+}
+
 function Get-SemicolonOffset
 {
     <#
@@ -75,9 +116,7 @@ function Get-SemicolonOffset
     $dollar = [regex]::Match($Token, '^@?(\$*)').Groups[1].Length
     if ($dollar -gt 0)
     {
-        # A hole is blanked out with the same length, so that the offsets stay right. With several $ a hole takes as many braces, and fewer are text
-        $hole = if ($dollar -gt 1) { "\{{$dollar}(?!\{)[^{}]*\}{$dollar}" } else { '(?<!\{)\{(?!\{)[^{}]*\}' }
-        $text = [regex]::Replace($Token, $hole, { param($m) ' ' * $m.Length })
+        $text = Clear-CSharpHole -Token $Token -Dollar $dollar
     }
 
     $found = [System.Collections.Generic.List[int]]::new()
@@ -149,4 +188,4 @@ function Get-CodeView
     return @{ Text = [string]::new($view); Comment = [string]::new($comment); Strings = $strings }
 }
 
-Export-ModuleMember -Function Get-CodeView, Get-LineStart, Get-LineNumber, Get-SemicolonOffset
+Export-ModuleMember -Function Clear-CSharpHole, Get-CodeView, Get-LineStart, Get-LineNumber, Get-SemicolonOffset

@@ -160,7 +160,7 @@ function Start-PartJob
             }
             catch [System.IO.IOException]
             {
-                # A child that ended before it read the list, which its exit code reports below
+                # A child that ended before it read the list, which its exit code reports
                 $reason = $_.Exception.Message
             }
             if (-not $process.WaitForExit(300000))

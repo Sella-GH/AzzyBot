@@ -59,7 +59,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Not a validation attribute of the parameter, which runs its pattern before the limit above is set
+# Not a validation attribute of the parameter, which runs its pattern before the script sets that limit
 $versionPattern = '^[0-9]+\.[0-9]+\.[0-9]+\z'
 if ($PSBoundParameters.ContainsKey('Version') -and $Version -notmatch $versionPattern)
 {

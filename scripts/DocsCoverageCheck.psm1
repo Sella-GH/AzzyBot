@@ -321,11 +321,13 @@ function Get-DocumentationCoverageFinding
         if ($same)
         {
             $covers = $frontMatter.Entries['covers']
-            if ($waived.All -or $today -or $null -eq $covers -or -not $covers.IsList -or $covers.Items.Count -eq 0)
+            # A comma at the end of the list leaves an empty item
+            $globs = [string[]]@(if ($null -ne $covers -and $covers.IsList) { $covers.Items | Where-Object { $_ } })
+            if ($waived.All -or $today -or $globs.Count -eq 0)
             {
                 continue
             }
-            $matcher = [regex[]]@(New-PathGlobMatcher -Globs $covers.Items -DotSegment)
+            $matcher = [regex[]]@(New-PathGlobMatcher -Globs $globs -DotSegment)
             $hits = @($change.Trigger | Where-Object { Test-PathGlob -Matcher $matcher -Path $_ })
             if ($hits.Count -gt 0)
             {

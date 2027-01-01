@@ -22,7 +22,8 @@ $script:LeadIn = [regex]::new('^(?>(\*\*|__|\*|_))(?!\s)(?:(?!(?<![\s*_])\1(?![\
 $script:CodeSpan = [regex]::new('(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)', 'CultureInvariant')
 $script:Markup = [regex]::new('<!--[\s\S]*?-->|</?[A-Za-z][^>]*>|<[A-Za-z][A-Za-z0-9+.-]*:[^>\s]*>', 'CultureInvariant')
 $script:LinkTarget = [regex]::new('\]\((?:[^()\s]|\([^()]*\))*(?:\s+(?:"[^"]*"|''[^'']*''))?\)', 'CultureInvariant')
-$script:Url = [regex]::new('https?://[^\s<>)\]]*[^\s<>)\].,;:!?''"]', 'CultureInvariant, IgnoreCase')
+# Parentheses in pairs belong to the address, and the mark that ends bold or italic text behind it does not
+$script:Url = [regex]::new('https?://(?>\([^\s<>()]*\)|[^\s<>)\]])*(?:\([^\s<>()]*\)|[^\s<>)\].,;:!?''"*_])', 'CultureInvariant, IgnoreCase')
 $script:Blank = [System.Text.RegularExpressions.MatchEvaluator] { param($match) [string]::new([char]1, $match.Length) }
 $script:BlankTarget = [System.Text.RegularExpressions.MatchEvaluator] { param($match) "]$([string]::new([char]1, $match.Length - 1))" }
 
@@ -31,7 +32,7 @@ $script:OpeningMarks = [regex]::new('^[("\u201C\u2018\[*_]+', 'CultureInvariant'
 $script:ClosingMarks = [regex]::new('[*_]+\z', 'CultureInvariant')
 $script:Initials = [regex]::new('^(?:\p{L}|(?:\p{L}\.)+\p{L})\z', 'CultureInvariant')
 $script:Number = [regex]::new('^[0-9]+\z', 'CultureInvariant')
-$script:LastWord = [regex]::new('(\p{L}+)[^A-Za-z0-9_]*\z', 'CultureInvariant')
+$script:LastWord = [regex]::new('(\p{L}+)[^A-Za-z0-9]*\z', 'CultureInvariant')
 $script:Abbreviation = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
         'etc', 'vs', 'no', 'nos', 'approx', 'cf', 'ca', 'al', 'fig', 'figs', 'eq', 'ex', 'resp', 'incl', 'esp', 'viz',
         'eg', 'ie'
@@ -119,7 +120,8 @@ function Test-DocsCheckAbbreviation
         [switch]$BeforeMark
     )
 
-    $token = $script:ClosingMarks.Replace($script:OpeningMarks.Replace($script:LastToken.Match($Before).Value, ''), '')
+    $last = $script:LastToken.Match($Before)
+    $token = $script:ClosingMarks.Replace($script:OpeningMarks.Replace($last.Value, ''), '')
     $word = $token.ToLowerInvariant()
     # Ms. is a title, and ms the unit that can end a sentence
     if ($token -ceq 'Ms' -or $script:Initials.IsMatch($token) -or $script:Abbreviation.Contains($word) -or
@@ -132,7 +134,7 @@ function Test-DocsCheckAbbreviation
         return $false
     }
 
-    $label = $script:LastWord.Match($Before.Substring(0, [math]::Max(0, $Before.Length - $token.Length)))
+    $label = $script:LastWord.Match($Before.Substring(0, $last.Index))
 
     return $label.Success -and $script:Label.Contains($label.Groups[1].Value.ToLowerInvariant())
 }

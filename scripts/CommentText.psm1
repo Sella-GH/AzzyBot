@@ -9,15 +9,17 @@ $script:CommentExtension = @(
     '.ps1', '.psm1', '.psd1', '.py', '.sh', '.yml', '.yaml', '.toml', '.env', '.editorconfig', '.gitignore',
     '.gitattributes', '.gitleaksignore', '.dockerignore', '.npmignore', '.prettierignore', '.eslintignore'
     '.csproj', '.props', '.targets', '.slnx', '.xml', '.xaml', '.axaml', '.uxml', '.config', '.nuspec',
-    '.resx'
+    '.resx', '.dockerfile'
 )
 $script:ShellFolder = '.githooks/'
+# Docker reads # behind an instruction as an argument, and a line such as # check=error=true as a setting
+$script:DockerComment = [regex]::new('^\s*#(?!\s*(?:syntax|escape|check)\s*=)', 'IgnoreCase, CultureInvariant')
 
 function Get-CommentExtension
 {
     <#
     .SYNOPSIS
-    The extension by which the rules read the comments of a file, .sh for a hook without one, or $null for a file whose comments they do not read.
+    The extension by which the rules read the comments of a file, .sh for a hook without one, .dockerfile for every Dockerfile, or $null for a file whose comments they do not read.
     #>
     [OutputType([string])]
     [CmdletBinding()]
@@ -31,6 +33,10 @@ function Get-CommentExtension
     {
         return '.sh'
     }
+    if ([System.IO.Path]::GetFileName($RelativePath) -eq 'Dockerfile')
+    {
+        return '.dockerfile'
+    }
     if ($extension -in $script:CommentExtension)
     {
         return $extension
@@ -43,7 +49,7 @@ function Get-PowerShellCommentText
 {
     <#
     .SYNOPSIS
-    The comment text of every line of a PowerShell file as its tokenizer reads it, which also reads a file that does not parse.
+    The comment text of every line of a PowerShell file as its tokeniser reads it, which also reads a file that does not parse.
     #>
     [OutputType([string[]])]
     [CmdletBinding()]
@@ -56,7 +62,7 @@ function Get-PowerShellCommentText
 
     $tokens = $null
     $errors = $null
-    # The tokenizer ends a line at a lone carriage return, which would shift the line numbers
+    # The tokeniser ends a line at a lone carriage return, which would shift the line numbers
     $null = [System.Management.Automation.Language.Parser]::ParseInput(
         ($Lines -join "`n").Replace("`r", ' '), [ref]$tokens, [ref]$errors)
     $result = [string[]]::new($Lines.Count)
@@ -99,12 +105,13 @@ function Get-CommentText
     .SYNOPSIS
     The comment text of every line of a code file, $null for a line without a comment.
     .DESCRIPTION
-    Knows // and /* */ (C, C++, JavaScript, TypeScript, Vue and SCSS), /* */ alone (CSS and USS), -- and /* */ (SQL), # (PowerShell, shell, YAML, TOML, Python, EditorConfig, .env and the ignore files) with block comments in PowerShell, the docstrings of Python, and HTML comments (the views of WinUI, MAUI and Avalonia, UXML, Vue, MSBuild and other XML).
+    Knows // and /* */ (C, C++, JavaScript, TypeScript, Vue and SCSS), /* */ alone (CSS and USS), -- and /* */ (SQL), # (PowerShell, shell, YAML, TOML, Python, Dockerfiles, EditorConfig, .env and the ignore files) with block comments in PowerShell, the docstrings of Python, and HTML comments (the views of WinUI, MAUI and Avalonia, UXML, Vue, MSBuild and other XML).
     In SCSS, // starts a comment only at the start of a line and after white space, a semicolon or a brace, so that the address of an unquoted url() is no comment.
     A docstring is a triple-quoted string that starts a line at the start of the file or after a line of code that ends with a colon.
     In C++, a raw string runs over lines to its own end, and an apostrophe between the digits of a number starts no string.
+    In a Dockerfile, # starts a comment only at the start of a line, with or without white space before it, and a line that sets the syntax, the escape character or the checks is no comment.
     In YAML, a quote after a letter or a digit starts no string, as in a plain value that holds an apostrophe, and in Vue an apostrophe there starts none, as in the text of a template.
-    A marker inside a string is not a comment, and PowerShell files are read by the tokenizer of PowerShell, which knows its here-strings.
+    A marker inside a string is not a comment, and PowerShell files are read by the tokeniser of PowerShell, which knows its here-strings.
     #>
     [OutputType([string[]])]
     [CmdletBinding()]
@@ -135,7 +142,7 @@ function Get-CommentText
     $yaml = $Extension -in '.yml', '.yaml'
     $plain = $Extension -in '.editorconfig', '.env', '.gitignore', '.gitattributes', '.gitleaksignore', '.dockerignore',
     '.npmignore', '.prettierignore', '.eslintignore'
-    $hash = $plain -or $yaml -or $Extension -in '.py', '.sh', '.toml'
+    $hash = $plain -or $yaml -or $Extension -in '.py', '.sh', '.toml', '.dockerfile'
     # In these languages a backslash keeps the next character of a string from ending it
     $escape = $javaScript -or $cpp -or $scss -or $python -or $Extension -in '.css', '.uss'
     # A text file without strings has no quote that could hide a comment marker
@@ -151,6 +158,10 @@ function Get-CommentText
     for ($n = 0; $n -lt $Lines.Count; $n++)
     {
         $text = $Lines[$n]
+        if ($Extension -eq '.dockerfile' -and -not $script:DockerComment.IsMatch($text))
+        {
+            continue
+        }
         $comment = [System.Text.StringBuilder]::new()
         if (-not $sql)
         {

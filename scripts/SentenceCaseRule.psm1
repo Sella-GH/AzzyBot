@@ -117,8 +117,9 @@ function Get-SentenceCaseForm
             $free = $false
         }
 
-        # These abbreviations stand inside a sentence
-        $isInside = $token.Value -match '^[(\["'']*(?:e\.g|i\.e|vs)\.\z'
+        # These abbreviations stand inside a sentence, and dots at the start of a text say that it goes on
+        $isInside = $token.Value -match '^[(\["'']*(?:e\.g|i\.e|vs)\.\z' -or
+        ($token.Index -eq 0 -and $token.Value -match '^\.+\z')
         $starts = $starts -or (-not $isInside -and $token.Value -match '[.!?]["'')\]\u201D\u2019]*\z')
         $free = $free -or $token.Value -match '(?::|^\|)\z'
     }
@@ -242,13 +243,12 @@ function Find-ViewFinding
     $isMaui = @($Lines -match [regex]::Escape($script:MauiNamespace)).Count -gt 0
     $property = $isMaui ? $script:MauiProperty : $script:LabelProperty
     $label = [regex]::new("(?<![\w.:-])(?<name>$property)\s*=\s*""(?<value>[^""{]*)""")
+    $text = [regex]::Replace(($Lines -join "`n"), '<!--[\s\S]*?-->',
+        { param($match) $match.Value -replace '[^\n]', ' ' })
+    $markup = $text.Split("`n")
     for ($n = 0; $n -lt $Lines.Count; $n++)
     {
-        if ($Lines[$n] -match '^\s*<!--')
-        {
-            continue
-        }
-        foreach ($attribute in $label.Matches($Lines[$n]))
+        foreach ($attribute in $label.Matches($markup[$n]))
         {
             $text = [System.Net.WebUtility]::HtmlDecode($attribute.Groups['value'].Value)
             $expected = Get-SentenceCaseForm -Text $text -KeptName $KeptName

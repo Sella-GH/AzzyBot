@@ -89,8 +89,8 @@ function read_word(text,    chars, size) {
     read_commands(chars, 1, size, "")
 }
 
-# Reads one command, whose words are word[first..last] without their quotes, because Git gets them without the quotes too
-function judge(word, first, last,    i, name, sub_command, lower, seen_key, removes, values) {
+# The position of the program that a command starts, behind the variables, the keywords and the programs that run another one. Without a program it is last + 1.
+function program_position(word, first, last,    i, name, lower, values) {
     for (i = first; i <= last; i++) {
         lower = tolower(word[i])
         if (lower ~ /^([a-z_][a-z0-9_]*=|\$env:git_config)/) {
@@ -112,7 +112,24 @@ function judge(word, first, last,    i, name, sub_command, lower, seen_key, remo
         }
         if (lower !~ /^(!|&|\.|if|then|else|elif|do|while|until|export|\{)$/) break
     }
+    return i
+}
+
+# Whether a bracket behind the words of a command holds an argument, as in PowerShell. That counts only for a program whose arguments are judged.
+# Every other bracket starts a command of its own, such as a subshell, a condition, a pattern of a case or the definition of a function.
+function takes_bracket(word, last, chars, at, size,    i) {
+    i = program_position(word, 1, last)
+    if (i > last || program(word[i]) !~ /^(git|(ba|z|da)?sh|pwsh|powershell|cmd|eval|iex|invoke-expression)$/) return 0
+    if (i < last) return 1
+    for (at++; at <= size && chars[at] ~ /[ \t]/; at++);
+    return chars[at] != ")"
+}
+
+# Reads one command, whose words are word[first..last] without their quotes, because Git gets them without the quotes too
+function judge(word, first, last,    i, name, sub_command, lower, seen_key, removes) {
+    i = program_position(word, first, last)
     if (i > last) return
+    name = program(word[i])
 
     if (name ~ /^(ba|z|da)?sh$|^pwsh$|^powershell$|^cmd$/) {
         for (i++; i < last; i++) if (tolower(word[i]) ~ /^(-[a-z]*c|-command|-commandwithargs|\/[ck])$/) { read_word(word[i + 1]); return }
@@ -169,7 +186,7 @@ function case_change(word, count,    i) {
 }
 
 # Splits a command line into its commands and their words, in the common part of the syntax of a POSIX shell and PowerShell.
-# A command substitution is a command line of its own, which ends at the character in end, and $() stands for it in the word around it.
+# A command substitution and an argument in brackets are a command line of their own, which ends at the character in end, and $() stands for it in the word around it.
 # Returns the position where it ended.
 function read_commands(chars, at, size, end,    c, next_c, word, count, open, current, mark, line, stop, waiting, depth, cases) {
     count = 0; open = 0; current = ""; waiting = ""; depth = 0; cases[0] = 0
@@ -226,6 +243,15 @@ function read_commands(chars, at, size, end,    c, next_c, word, count, open, cu
             }
         }
         if (c !~ /[ \t\n;&|()`]/) { current = current c; open = 1; continue }
+        if (c == "(" && count + open) {
+            if (open) word[count + 1] = current
+            if (takes_bracket(word, count + open, chars, at, size)) {
+                at = read_commands(chars, at + 1, size, ")")
+                current = current "$()"
+                open = 1
+                continue
+            }
+        }
 
         if (open) word[++count] = current
         open = 0; current = ""

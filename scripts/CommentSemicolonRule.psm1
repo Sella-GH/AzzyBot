@@ -10,7 +10,7 @@ $script:SuppressionReason = [regex]::new('\bJustification\s*=\s*(?=(?:\$@|@\$?|\
 $script:Joined = [regex]::new('\G\s*\+\s*')
 # What a semicolon may be in a comment: the entity of a character, the code of a code element or a backtick span, and the value of an example, which is copied from the API
 $script:Exception = [regex]::new(
-    '&(?:[A-Za-z]\w*|#\d+|#[xX][0-9A-Fa-f]+);|<c(?:\s[^>]*)?>[\s\S]*?</c>|<code(?:\s[^>]*)?>[\s\S]*?</code>|<example>[\s\S]*?</example>|`[^`\r\n]*`',
+    '&(?:[A-Za-z]\w*|#\d+|#[xX][0-9A-Fa-f]+);|<c(?:\s[^>]*)?>[\s\S]*?</c>|<code(?:\s[^>]*)?>[\s\S]*?</code>|<example>[\s\S]*?</example>|(?<!`)(?<ticks>`+)(?!`)[^\r\n]*?(?<!`)\k<ticks>(?!`)',
     'IgnoreCase')
 
 function Get-CommentView

@@ -3,7 +3,6 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'ProcessRunner.psm1')
 
 $script:FilesKept = 50
@@ -28,7 +27,7 @@ function Get-LocalCheckResultPath
 {
     <#
     .SYNOPSIS
-    The path of the results of a branch: local-check/results/<SHA-256 of its name>.json in the common Git directory.
+    The path of the results of a branch: local-check/results/<SHA-256 of its name>.json in the common Git directory, which Get-LocalCheckState of LocalCheckStamp.psm1 gives.
     .DESCRIPTION
     They have a folder of their own, because the stamps beside it are counted, and only the newest of them stay.
     #>
@@ -36,17 +35,16 @@ function Get-LocalCheckResultPath
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root,
+        [string]$GitDirectory,
 
         [Parameter(Mandatory)]
         [string]$Branch
     )
 
-    $common = Invoke-Git -Path $Root -ArgumentList @('rev-parse', '--path-format=absolute', '--git-common-dir')
     # A name can hold a slash, and two names can differ only in their capital letters
     $hash = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($Branch))
 
-    return Join-Path @($common)[0] "local-check/results/$([System.Convert]::ToHexStringLower($hash)).json"
+    return Join-Path $GitDirectory "local-check/results/$([System.Convert]::ToHexStringLower($hash)).json"
 }
 
 function Get-LocalCheckVersion
@@ -149,13 +147,13 @@ function Get-LocalCheckResult
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root,
+        [string]$GitDirectory,
 
         [Parameter(Mandatory)]
         [string]$Branch
     )
 
-    $path = Get-LocalCheckResultPath -Root $Root -Branch $Branch
+    $path = Get-LocalCheckResultPath -GitDirectory $GitDirectory -Branch $Branch
     if (-not (Test-Path -LiteralPath $path -PathType Leaf))
     {
         return $null
@@ -200,13 +198,13 @@ function Remove-LocalCheckResult
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root,
+        [string]$GitDirectory,
 
         [Parameter(Mandatory)]
         [string]$Branch
     )
 
-    $path = Get-LocalCheckResultPath -Root $Root -Branch $Branch
+    $path = Get-LocalCheckResultPath -GitDirectory $GitDirectory -Branch $Branch
     if (-not (Test-Path -LiteralPath $path -PathType Leaf))
     {
         return
@@ -233,7 +231,7 @@ function Save-LocalCheckResult
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root,
+        [string]$GitDirectory,
 
         [Parameter(Mandatory)]
         [string]$Branch,
@@ -271,7 +269,7 @@ function Save-LocalCheckResult
         parts = $PartResults
         folders = $FolderResults
     }
-    $path = Get-LocalCheckResultPath -Root $Root -Branch $Branch
+    $path = Get-LocalCheckResultPath -GitDirectory $GitDirectory -Branch $Branch
     $directory = Split-Path -Parent $path
     # Written beside the file and then moved, so that a run at the same time never reads half of it
     $temporary = "$path.$([guid]::NewGuid().ToString('N')).tmp"

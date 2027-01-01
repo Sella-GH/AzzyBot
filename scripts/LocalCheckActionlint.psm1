@@ -22,7 +22,7 @@ $script:StepStart = [regex]::new('^\s*-\s+(?=\S)', 'CultureInvariant')
 $script:BlockText = [regex]::new('^(?<lead>\s*(?:-\s+)*)(?:[^\s#].*:\s+)?[|>][+\-0-9]*\s*(?:#.*)?\z', 'CultureInvariant')
 # The keys of the steps that run side by side (https://github.com/rhysd/actionlint/issues/693)
 $script:ParallelKey = [regex]::new(
-    '^(?<lead>\s*(?:-\s+)?)(?<key>background|wait|wait-all|cancel|parallel)\s*:', 'CultureInvariant')
+    '^(?<lead>\s*(?:-\s+)?)["'']?(?<key>background|wait|wait-all|cancel|parallel)["'']?\s*:', 'CultureInvariant')
 
 function Test-LongRunStep
 {
@@ -62,7 +62,7 @@ function Test-LongRunStep
             }
             $lines.Clear()
         }
-        $match = [regex]::Match($line, '^(?<lead>\s*(?:-\s+)?)run:\s*[|>]')
+        $match = [regex]::Match($line, '^(?<lead>\s*(?:-\s+)?)["'']?run["'']?\s*:\s*[|>]')
         $indent = $match.Success ? $match.Groups['lead'].Length : -1
     }
 

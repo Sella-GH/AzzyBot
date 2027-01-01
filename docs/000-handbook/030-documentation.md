@@ -4,7 +4,7 @@ type: rules
 summary: Where each kind of document lives, the document types, the front matter and writing rules, the size limits, the entry points and the documentation pass after every change.
 audience: [agent, human]
 covers: [scripts/Test-Documentation.ps1, scripts/DocsCheck*.psm1, scripts/DocsCoverageCheck.psm1, docs/900-templates/**]
-last_reviewed: 2026-12-26
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -176,6 +176,7 @@ status: current
 12. **Headings are stable.**
     A heading is a link anchor, so renaming one means correcting every link to it.
     A heading that another repository links to stays, with a pointer to the new place, until that link is corrected, because a pull request here cannot correct it.
+    After the merge of a change that renames or renumbers pages, search the open issues, the drafts and the notes outside the repository for links to the old ones, because no check reads them.
 13. **Mark a hazard with an alert, and nothing else.**
     A hazard is a step whose mistake leaks a secret or loses what cannot be got back.
     A guide marks it with `> [!WARNING]`, and the first sentence of the alert names the hazard.

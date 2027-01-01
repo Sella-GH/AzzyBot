@@ -7,10 +7,13 @@ Import-Module (Join-Path $PSScriptRoot 'ConventionFinding.psm1')
 # The commands whose string arguments a person reads
 $script:MessageCommand = @('Write-Error', 'Write-Warning', 'Write-Host', 'Write-Output', 'New-StepResult')
 $script:Console = [regex]::new('^\[(?:System\.)?Console\](?:::(?:Error|Out))?\z', 'IgnoreCase')
-# A printf or an echo where a command can start, with all its arguments, of which the quoted ones are the text
+# A $(...) with the brackets inside it, one level deep. A bracket in quotes or behind a backslash is text
+$script:Quoted = '[^()"''\\]+|\\.|"(?:[^"\\]|\\.)*"|''[^'']*'''
+$script:Expansion = '\$\((?>' + $script:Quoted + '|\((?>' + $script:Quoted + ')*\))*\)'
+# A printf or an echo where a command can start, with all its arguments, of which the quoted ones are the text. A ${...} and a $(...) between them are code
 $script:Print = [regex]::new(
     '(?:^|[;&|{)]|\b(?:then|else|do)\b)\s*(?:[0-9]?>&[0-9]\s+)?(?:printf|echo)' +
-    '(?:\s+(?:(?<text>"(?:[^"\\\r\n]|\\.)*"|''[^''\r\n]*'')|[0-9]?>&[0-9]|[^\s"'';&|<>(){}]+))+')
+    '(?:\s+(?:(?<text>"(?:[^"\\\r\n]|\\.)*"|''[^''\r\n]*'')|[0-9]?>&[0-9]|\$\{[^{}]*\}|' + $script:Expansion + '|[^\s"'';&|<>(){}$]+|\$)+)+')
 $script:Message = 'A semicolon in {0}: write two sentences, or use a comma or a colon.'
 
 function Get-StringText

@@ -193,6 +193,7 @@ function Open-DocsCheckHtmlBlock
     .SYNOPSIS
     Whether the line opens a block, and then the scanner is inside it unless the line also ends it.
     .DESCRIPTION
+    Line is no indented code and no text that continues a paragraph with more indentation than a block may have, unless a quote prefix stands before the indentation.
     Previous is the line before when it is text and no part of an HTML block, and $null otherwise, because only then can it leave a paragraph open.
     #>
     [OutputType([bool])]
@@ -209,8 +210,8 @@ function Open-DocsCheckHtmlBlock
         [object]$Previous
     )
 
-    $inner = Remove-DocsCheckContainer -Line $Line
-    if ($inner.TrimStart() -cnotmatch '^<')
+    $inner = Remove-DocsCheckContainer -Line $Line.TrimStart()
+    if ($inner -cnotmatch '^ {0,3}<')
     {
         return $false
     }
@@ -239,7 +240,9 @@ function Open-DocsCheckHtmlBlock
         (Measure-DocsCheckQuoteDepth -Line $Previous) -ge $depth)
     {
         $before = Remove-DocsCheckContainer -Line $Previous
-        $afterParagraph = $before.Trim() -ne '' -and -not $script:NoParagraph.IsMatch($before)
+        # The stars of a spaced rule look like list markers, so the line counts with them too
+        $afterParagraph = $before.Trim() -ne '' -and -not $script:NoParagraph.IsMatch($before) -and
+        -not $script:NoParagraph.IsMatch($script:Quote.Replace($Previous, ''))
     }
     if (($name.Success -and $script:BlockTag.Contains($name.Groups[1].Value.ToLowerInvariant())) -or
         (-not $afterParagraph -and $script:CompleteTag.IsMatch($inner)))

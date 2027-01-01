@@ -7,7 +7,10 @@ Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
 $script:LineBreak = [regex]::new('\r?\n', 'CultureInvariant')
 $script:Heading = [regex]::new('^ {0,3}(#{1,6})[ \t]+([^\r\n\u2028\u2029]*?)(?:[ \t]+#+)?[ \t]*\z', 'CultureInvariant')
-$script:AnchorTag = [regex]::new('<[Aa]\s[^>]*?(?<![A-Za-z0-9_])(?:[Ii][Dd]|[Nn][Aa][Mm][Ee])\s*=\s*["'']([^"'']+)["'']', 'CultureInvariant')
+# The id of any tag is an anchor, and the name only of the tag a, which can have both
+$script:AnchorAttribute = [regex]::new(
+    '(?<![a-z0-9_-])(?:id\s*=(?<=<[a-z][a-z0-9]*\s[^>]*)|name\s*=(?<=<a\s[^>]*))\s*["'']([^"'']+)["'']',
+    'CultureInvariant, IgnoreCase')
 $script:SlugLink = [regex]::new('!?\[([^\]]*)\]\([^)]*\)', 'CultureInvariant')
 # GitHub keeps the text of a code span, so a tag counts only outside one
 $script:SlugTag = [regex]::new("(?<code>$(Get-MarkdownCodeSpanPattern))|<[^>]+>", 'CultureInvariant')
@@ -198,9 +201,9 @@ function ConvertTo-DocsCheckDocument
         }
         if ($lines[$i].Contains('<'))
         {
-            foreach ($tag in $script:AnchorTag.Matches((Hide-MarkdownCode -Line $lines[$i])))
+            foreach ($attribute in $script:AnchorAttribute.Matches((Hide-MarkdownCode -Line $lines[$i])))
             {
-                $null = $anchors.Add($tag.Groups[1].Value.ToLowerInvariant())
+                $null = $anchors.Add($attribute.Groups[1].Value.ToLowerInvariant())
             }
         }
     }

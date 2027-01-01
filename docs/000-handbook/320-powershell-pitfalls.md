@@ -94,3 +94,4 @@ The rules for the code are in [PowerShell code](300-powershell-code.md).
 7. **Give a method of the runtime an absolute path,** because it does not know the location of PowerShell and reads a relative path from the folder where the process started.
    `Resolve-Path` makes a path absolute, and its `ProviderPath` also holds for a drive of PowerShell, which the runtime does not know.
 8. **Check a path that can be empty before `Set-Location` or `Push-Location`,** because without `-LiteralPath` `Set-Location` then goes to the home folder, and `Push-Location` stays where it is, both without an error.
+9. **Make a Git repository for a Pester test inside `Describe`, and never in a `BeforeAll` at the top of the file,** because Git writes its objects read-only, and on Windows the teardown then fails.

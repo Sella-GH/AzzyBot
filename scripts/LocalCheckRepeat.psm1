@@ -329,11 +329,12 @@ function Get-LocalCheckRepeat
         Version = [string[]]@()
         Valid = [pscustomobject]@{ Part = @(); Folder = @() }
     }
-    $branch = Get-GitCurrentBranch -Path $Root
-    $mergeBase = (Get-LocalCheckMergeBase -Root $Root -Head $StateBefore.Head -Base $Base).Commit
+    $branch = $StateBefore.Branch
+    $mergeBase = $null -ne $Request.MergeBase ? $Request.MergeBase :
+    (Get-LocalCheckMergeBase -Root $Root -Head $StateBefore.Head -Base $Base).Commit
     $repeat.Reason = if ($env:CI) { 'a run in CI starts from nothing' }
-    elseif (-not $branch) { 'HEAD is detached' }
     elseif (-not $mergeBase) { "the merge base with $Base was not found" }
+    elseif (-not $branch) { 'HEAD is detached' }
     elseif (-not $StateBefore.Clean) { 'the working tree holds uncommitted changes' }
     else { '' }
     if ($repeat.Reason)
@@ -349,7 +350,7 @@ function Get-LocalCheckRepeat
         return $repeat
     }
 
-    $result = Get-LocalCheckResult -Root $Root -Branch $branch
+    $result = Get-LocalCheckResult -GitDirectory $StateBefore.GitDirectory -Branch $branch
     $repeat.Reason = if (-not $result) { 'the branch has no readable results of an earlier run' }
     elseif ($result.base -cne $Base) { "the last run compared with $($result.base) and not with $Base" }
     elseif ((@($result.versions) -join "`n") -cne ($repeat.Version -join "`n")) { 'a program has another version' }
@@ -649,10 +650,10 @@ function Clear-LocalCheckRepeat
     {
         return
     }
-    Remove-LocalCheckResult -Root $Context.Root -Branch $Repeat.Branch
+    Remove-LocalCheckResult -GitDirectory $StateBefore.GitDirectory -Branch $Repeat.Branch
     $other = Select-OtherResult -Context $Context -Repeat $Repeat
     $saved = @{
-        Root = $Context.Root
+        GitDirectory = $StateBefore.GitDirectory
         Branch = $Repeat.Branch
         Base = $Context.Base
         MergeBase = $Repeat.MergeBase
@@ -697,8 +698,7 @@ function Save-LocalCheckRepeat
         return
     }
     $after = Get-LocalCheckState -Root $root
-    if (-not $after.Clean -or $after.Head -cne $StateBefore.Head -or
-        (Get-GitCurrentBranch -Path $root) -cne $Repeat.Branch)
+    if (-not $after.Clean -or $after.Head -cne $StateBefore.Head -or $after.Branch -cne $Repeat.Branch)
     {
         return
     }
@@ -763,7 +763,7 @@ function Save-LocalCheckRepeat
     )
 
     $saved = @{
-        Root = $root
+        GitDirectory = $after.GitDirectory
         Branch = $Repeat.Branch
         Base = $Context.Base
         MergeBase = $Repeat.MergeBase

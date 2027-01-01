@@ -18,12 +18,17 @@ function Get-LocalCheckStampPath
     The path of the stamp of a commit: local-check/<commit>.json in the common Git directory, which every worktree of the clone shares.
     .DESCRIPTION
     A name that is no full commit name throws, because it would name another file.
+    .PARAMETER GitDirectory
+    The common Git directory from Get-LocalCheckState, for a caller that has the state and so needs no further start of git.
     #>
     [OutputType([string])]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Root')]
     param(
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'Root')]
         [string]$Root,
+
+        [Parameter(Mandatory, ParameterSetName = 'GitDirectory')]
+        [string]$GitDirectory,
 
         [Parameter(Mandatory)]
         [string]$Commit
@@ -33,18 +38,23 @@ function Get-LocalCheckStampPath
     {
         throw "'$Commit' is not a full commit name."
     }
-    $common = Invoke-Git -Path $Root -ArgumentList @('rev-parse', '--path-format=absolute', '--git-common-dir')
+    if (-not $GitDirectory)
+    {
+        $question = @('rev-parse', '--path-format=absolute', '--git-common-dir')
+        $GitDirectory = @(Invoke-Git -Path $Root -ArgumentList $question)[0]
+    }
 
-    return Join-Path @($common)[0] "local-check/$Commit.json"
+    return Join-Path $GitDirectory "local-check/$Commit.json"
 }
 
 function Get-LocalCheckState
 {
     <#
     .SYNOPSIS
-    The state of the repository that a stamp ties to a commit.
+    The state of the repository that a stamp ties to a commit, and where its stamps are.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Head and Tree, the full names or empty texts without a commit, and Clean.
+    System.Management.Automation.PSCustomObject with Head and Tree, the full names, Branch, the name of the checked-out branch, GitDirectory, the common Git directory, and Clean.
+    Branch is empty for a detached HEAD, and without a commit all four texts are empty.
     Clean is true without a changed, staged or untracked file that .gitignore does not cover, and false when git cannot tell.
     #>
     [OutputType([pscustomobject])]
@@ -54,9 +64,12 @@ function Get-LocalCheckState
         [string]$Root
     )
 
-    # Both in one call, because the tests of the local check ask for them hundreds of times
-    $names = @(Invoke-Git -Path $Root -ArgumentList @('rev-parse', 'HEAD^{commit}', 'HEAD^{tree}') -OnFailure Null)
-    $hasCommit = $names.Count -eq 2
+    # All in one call, because the tests of the local check ask for them hundreds of times
+    $names = @(Invoke-Git -Path $Root -ArgumentList @(
+            'rev-parse', '--path-format=absolute', '--git-common-dir', 'HEAD^{commit}', 'HEAD^{tree}'
+            '--symbolic-full-name', 'HEAD') -OnFailure Null)
+    $hasCommit = $names.Count -eq 4
+    $isOnBranch = $hasCommit -and $names[3] -cmatch '^refs/heads/'
     try
     {
         $clean = @(Get-GitStatusEntry -WorkingDirectory $Root).Count -eq 0
@@ -68,8 +81,10 @@ function Get-LocalCheckState
     }
 
     return [pscustomobject]@{
-        Head = $hasCommit ? $names[0] : ''
-        Tree = $hasCommit ? $names[1] : ''
+        Head = $hasCommit ? $names[1] : ''
+        Tree = $hasCommit ? $names[2] : ''
+        Branch = $isOnBranch ? $names[3] -creplace '^refs/heads/' : ''
+        GitDirectory = $hasCommit ? $names[0] : ''
         Clean = $clean
     }
 }
@@ -82,8 +97,10 @@ function Remove-LocalCheckStamp
     #>
     [CmdletBinding()]
     param(
+        # Both from Get-LocalCheckState, and empty in a repository without a commit
         [Parameter(Mandatory)]
-        [string]$Root,
+        [AllowEmptyString()]
+        [string]$GitDirectory,
 
         [Parameter(Mandatory)]
         [AllowEmptyString()]
@@ -92,7 +109,8 @@ function Remove-LocalCheckStamp
 
     if ($Commit)
     {
-        Remove-Item -LiteralPath (Get-LocalCheckStampPath -Root $Root -Commit $Commit) -Force -ErrorAction Ignore
+        $path = Get-LocalCheckStampPath -GitDirectory $GitDirectory -Commit $Commit
+        Remove-Item -LiteralPath $path -Force -ErrorAction Ignore
     }
 }
 
@@ -163,7 +181,7 @@ function Write-LocalCheckStamp
         passedAt = [System.TimeProvider]::System.GetUtcNow().ToString('o')
         steps = @(foreach ($entry in $Row) { [ordered]@{ step = $entry.Step; status = $entry.Status } })
     }
-    $path = Get-LocalCheckStampPath -Root $root -Commit $after.Head
+    $path = Get-LocalCheckStampPath -GitDirectory $after.GitDirectory -Commit $after.Head
     $folder = Split-Path -Parent $path
     $null = New-Item -ItemType Directory -Path $folder -Force
     [System.IO.File]::WriteAllText($path, ($stamp | ConvertTo-Json -Depth 4))

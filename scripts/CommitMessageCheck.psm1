@@ -84,7 +84,8 @@ function Get-CommitMessageProblem
     $Root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root)
     $problems = [System.Collections.Generic.List[string]]::new()
     $message = Get-CommitMessageText -Path $MessageFile
-    foreach ($finding in Find-AttributionProblem -Commits @([pscustomobject]@{ Sha = 'message'; Message = $message }))
+    $commit = [pscustomobject]@{ Sha = 'message'; Author = ''; Committer = ''; Message = $message }
+    foreach ($finding in Find-AttributionProblem -Commits @($commit))
     {
         $problems.Add("$($finding.Where): $($finding.Message)")
     }

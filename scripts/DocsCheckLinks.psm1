@@ -7,9 +7,17 @@ Import-Module (Join-Path $PSScriptRoot 'DocsCheckFinding.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckMarkdown.psm1')
 Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
-$script:Inline = [regex]::new('\]\(\s*(<[^>]*>|[^)\s]*)(?:\s+(?:"[^"]*"|''[^'']*''))?\s*\)', 'CultureInvariant')
-$script:Html = [regex]::new('<(?:a|img)\s[^>]*?(?<=\s)(?:href|src)\s*=\s*(?:"(?<Target>[^"]*)"|''(?<Target>[^'']*)'')', 'CultureInvariant, IgnoreCase')
-$script:Definition = [regex]::new("^ {0,3}$(Get-MarkdownDefinitionPattern)", 'CultureInvariant')
+# A target holds round brackets only in pairs, and a title stands in quotation marks or round brackets, which a backslash escapes inside it
+$script:Inline = [regex]::new(
+    '\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+(?:"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|\((?:\\.|[^()\\])*\)))?\s*\)',
+    'CultureInvariant')
+$script:Html = [regex]::new(
+    '<(?:a|img)\s[^>]*?(?<=\s)(?:href|src)\s*=\s*(?:"(?<Target>[^"]*)"|''(?<Target>[^'']*)''|(?<Target>[^\s"''=<>`]+))',
+    'CultureInvariant, IgnoreCase')
+# A definition can stand in a quote or behind a list marker, and five spaces behind a marker start code
+$script:Definition = [regex]::new(
+    "^(?: {0,3}(?:>[ \t]?|(?:[-*+]|[0-9]{1,9}[.)])(?: {1,4}|\t)(?![ \t])))* {0,3}$(Get-MarkdownDefinitionPattern)",
+    'CultureInvariant')
 $script:Placeholder = [regex]::new('^[A-Za-z][A-Za-z0-9_ -]*\z', 'CultureInvariant')
 $script:Scheme = [regex]::new('^[A-Za-z][A-Za-z0-9+.-]*:', 'CultureInvariant')
 $script:EntryOptions = [System.IO.EnumerationOptions]@{ AttributesToSkip = 0 }

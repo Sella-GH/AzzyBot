@@ -26,33 +26,11 @@ $script:BlankEscape = [System.Text.RegularExpressions.MatchEvaluator] {
     param($match)
     if ($match.Value -ceq '\\') { $match.Value } else { '  ' }
 }
-# The same in a double-quoted string of PowerShell, where a backtick starts an escape
-$script:PowerShellEscape = [regex]::new('`[0abefnrtv]', 'CultureInvariant')
-
-function Clear-CSharpHole
-{
-    <#
-    .SYNOPSIS
-    An interpolated string literal with the code of its holes turned into spaces.
-    .DESCRIPTION
-    Dollar is the number of $ in front of the literal, and a hole takes that many braces.
-    With one, {{ and }} are braces of the text.
-    #>
-    [OutputType([string])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Token,
-
-        [Parameter(Mandatory)]
-        [int]$Dollar
-    )
-
-    $body = '(?>[^{}]+|\{(?<deep>)|\}(?<-deep>))*(?(deep)(?!))'
-    $pattern = if ($Dollar -eq 1) { "\{\{|\}\}|(?<hole>\{$body\})" } else { "(?<!\{)(?<hole>\{{$Dollar}(?!\{)$body\}{$Dollar})" }
-
-    return [regex]::Replace($Token, $pattern,
-        { param($match) if ($match.Groups['hole'].Success) { $match.Value -replace '[^\n]', ' ' } else { $match.Value } })
+# The same in a double-quoted string of PowerShell, where a backtick starts an escape. A doubled backtick is one in the text
+$script:PowerShellEscape = [regex]::new('``|`[0abefnrtv]', 'CultureInvariant')
+$script:BlankPowerShellEscape = [System.Text.RegularExpressions.MatchEvaluator] {
+    param($match)
+    if ($match.Value -ceq '``') { ' `' } else { '  ' }
 }
 
 function Get-CommentSpellingSpan
@@ -169,13 +147,14 @@ function Get-CodeSpellingSpan
     foreach ($message in Get-ScriptMessage -Lines $Lines -RelativePath $RelativePath)
     {
         $text = $message.Text
-        if ($text -cmatch '^@?"')
+        if ($Extension -eq '.sh')
         {
-            $text = $script:PowerShellEscape.Replace($text, '  ')
-            if ($Extension -eq '.sh')
-            {
-                $text = $script:Escape.Replace($text, $script:BlankEscape)
-            }
+            # printf reads an escape in single quotes too
+            $text = $script:Escape.Replace($text, $script:BlankEscape)
+        }
+        elseif ($text -cmatch '^@?"')
+        {
+            $text = $script:PowerShellEscape.Replace($text, $script:BlankPowerShellEscape)
         }
         New-SpellingSpan -Text (Clear-SpellingCodeSpan -Text $text) -LineNumber $message.Line -Kind message
     }

@@ -156,7 +156,7 @@ $contextRequest = @{
     Repeat = $repeat
 }
 $context = New-LocalCheckContext @contextRequest
-Remove-LocalCheckStamp -Root $root -Commit $before.Head
+Remove-LocalCheckStamp -GitDirectory $before.GitDirectory -Commit $before.Head
 Clear-LocalCheckRepeat -Context $context -StateBefore $before -Repeat $repeat
 $ended = $false
 try
@@ -174,7 +174,7 @@ finally
     # A cancelled run, an exit in an action and a break to a label pass every catch, and the last two would end the run with the exit code 0
     if (-not $ended)
     {
-        Remove-LocalCheckStamp -Root $root -Commit $before.Head
+        Remove-LocalCheckStamp -GitDirectory $before.GitDirectory -Commit $before.Head
         # Stopping of $PSCmdlet is false inside a finally, also in a cancelled run
         $reason = if ($PSCmdlet.PipelineStopToken.IsCancellationRequested)
         {
@@ -203,7 +203,7 @@ $failed = @(Get-LocalCheckFailure -Row $rows -Strict:$Strict)
 if ($failed.Count -gt 0)
 {
     # A run in another worktree can have written a stamp for the same commit in the meantime
-    Remove-LocalCheckStamp -Root $root -Commit $before.Head
+    Remove-LocalCheckStamp -GitDirectory $before.GitDirectory -Commit $before.Head
     Write-Host "Local check FAILED: $($failed.Count) step(s): $($failed.Step -join ', ')."
     exit 1
 }
