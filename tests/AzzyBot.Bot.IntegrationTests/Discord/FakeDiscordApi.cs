@@ -89,6 +89,8 @@ internal sealed class FakeDiscordApi
             ("GET", ["guilds", string id, "roles"]) => Json(FakeServer.CreateRoles(ulong.Parse(id, CultureInfo.InvariantCulture))),
             ("GET", ["channels", string id]) => Json(FakeServer.CreateChannel(ulong.Parse(id, CultureInfo.InvariantCulture))),
             ("POST", ["users", "@me", "channels"]) => Json(CreateDirectChannel($"{body!["recipient_id"]}")),
+            ("POST", ["channels", FakeServer.ClosedChannel, "messages"]) => Refuse(HttpStatusCode.Forbidden, 50013, "Missing Permissions"),
+            ("POST", ["channels", FakeServer.ClosedOwner, "messages"]) => Refuse(HttpStatusCode.Forbidden, 50007, "Cannot send messages to this user"),
             ("POST", ["channels", string id, "messages"]) => Json(Send(body!.AsObject(), id)),
             ("GET", ["channels", string id, "messages", string messageId]) => Json(CreateMessage([], id, messageId)),
             ("DELETE", ["channels", _, "messages", string messageId]) => DeleteMessage(messageId),

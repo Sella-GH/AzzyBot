@@ -43,8 +43,23 @@ internal sealed class AzuraPersistentNowPlayingJob(ILogger<AzuraPersistentNowPla
             foreach (AzuraCastStationEntity station in stationsToCheck)
             {
                 token.ThrowIfCancellationRequested();
-                await UpdateNowPlayingEmbedAsync(station, token);
+                await TryUpdateNowPlayingEmbedAsync(station, token);
             }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
+        {
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
+        }
+    }
+
+    /// <summary>
+    /// Reports an error of one station, so that the stations after it still get their message.
+    /// </summary>
+    private async Task TryUpdateNowPlayingEmbedAsync(AzuraCastStationEntity station, CancellationToken token)
+    {
+        try
+        {
+            await UpdateNowPlayingEmbedAsync(station, token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {

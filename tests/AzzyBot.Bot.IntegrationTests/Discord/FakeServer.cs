@@ -28,6 +28,12 @@ internal static class FakeServer
     public const ulong DjId = 1006;
 
     /// <summary>
+    /// The owner of another server, who takes no messages from the bot.
+    /// </summary>
+    public const ulong ClosedOwnerId = 1007;
+    public const string ClosedOwner = "1007";
+
+    /// <summary>
     /// The home server of the bot, and also its role that every member has.
     /// </summary>
     public const ulong ServerId = 2001;
@@ -48,6 +54,12 @@ internal static class FakeServer
     /// A voice channel in which the bot may speak, but which it may not join without the role of the admins.
     /// </summary>
     public const ulong VoiceChannelId = 3006;
+
+    /// <summary>
+    /// A channel for which Discord refuses every message of the bot.
+    /// </summary>
+    public const ulong ClosedChannelId = 3007;
+    public const string ClosedChannel = "3007";
     private const string ServerName = "Trial server";
     private const int TextChannelType = 0;
     private const int VoiceChannelType = 2;
@@ -145,6 +157,15 @@ internal static class FakeServer
     public static JsonArray CreateRoles(ulong serverId)
         => [CreateRole(serverId), CreateRole(AdminRoleId), CreateRole(StationAdminRoleId), CreateRole(DjRoleId)];
 
+    public static JsonObject CreateServerWithClosedOwner(ulong serverId)
+    {
+        JsonObject server = CreateServer(serverId);
+        server["owner_id"] = ClosedOwner;
+        server["members"]!.AsArray().Add(CreateMember(ClosedOwnerId));
+
+        return server;
+    }
+
     /// <summary>
     /// Creates a server on which the bot has no role, and a listener who is in the voice channel.
     /// </summary>
@@ -204,6 +225,7 @@ internal static class FakeServer
             MutedListenerId => "muted-listener",
             StationAdminId => "station-admin",
             DjId => "dj",
+            ClosedOwnerId => "closed-owner",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, "The server has no such member.")
         };
 
