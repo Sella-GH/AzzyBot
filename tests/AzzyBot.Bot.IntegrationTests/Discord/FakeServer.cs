@@ -25,6 +25,7 @@ internal static class FakeServer
     /// </summary>
     public const ulong MutedListenerId = 1004;
     public const ulong StationAdminId = 1005;
+    public const ulong DjId = 1006;
 
     /// <summary>
     /// The home server of the bot, and also its role that every member has.
@@ -32,6 +33,7 @@ internal static class FakeServer
     public const ulong ServerId = 2001;
     public const ulong AdminRoleId = 2002;
     public const ulong StationAdminRoleId = 2003;
+    public const ulong DjRoleId = 2004;
     public const ulong GeneralChannelId = 3001;
     public const ulong UploadChannelId = 3002;
     public const ulong NotificationChannelId = 3003;
@@ -103,11 +105,11 @@ internal static class FakeServer
             ["name"] = ServerName,
             ["owner_id"] = ToText(OwnerId),
             ["joined_at"] = JoinedAt,
-            ["member_count"] = 5,
+            ["member_count"] = 6,
             ["premium_tier"] = 0,
             ["roles"] = CreateRoles(serverId),
             ["channels"] = new JsonArray(CreateChannel(GeneralChannelId, serverId), CreateChannel(UploadChannelId, serverId), CreateChannel(NotificationChannelId, serverId), CreateChannel(ErrorChannelId, serverId)),
-            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId), CreateMember(MutedListenerId), CreateMember(StationAdminId)),
+            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId), CreateMember(MutedListenerId), CreateMember(StationAdminId), CreateMember(DjId)),
             ["presences"] = new JsonArray(),
             ["threads"] = new JsonArray(),
             ["emojis"] = new JsonArray(),
@@ -119,7 +121,7 @@ internal static class FakeServer
         };
 
     public static JsonArray CreateRoles(ulong serverId)
-        => [CreateRole(serverId), CreateRole(AdminRoleId), CreateRole(StationAdminRoleId)];
+        => [CreateRole(serverId), CreateRole(AdminRoleId), CreateRole(StationAdminRoleId), CreateRole(DjRoleId)];
 
     private static JsonObject CreateUploadDenial()
         => new()
@@ -154,6 +156,7 @@ internal static class FakeServer
             ListenerId => "listener",
             MutedListenerId => "muted-listener",
             StationAdminId => "station-admin",
+            DjId => "dj",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, "The server has no such member.")
         };
 
@@ -162,6 +165,7 @@ internal static class FakeServer
         {
             BotId or OwnerId => [AdminRoleId],
             StationAdminId => [StationAdminRoleId],
+            DjId => [DjRoleId],
             _ => []
         };
 
@@ -172,7 +176,7 @@ internal static class FakeServer
         => roleId switch
         {
             AdminRoleId => [DiscordPermission.Administrator],
-            StationAdminRoleId => [],
+            StationAdminRoleId or DjRoleId => [],
             _ => [DiscordPermission.ViewChannel, DiscordPermission.UseApplicationCommands, DiscordPermission.AttachFiles]
         };
 }
