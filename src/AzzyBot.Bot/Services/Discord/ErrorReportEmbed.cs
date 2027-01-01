@@ -18,10 +18,14 @@ namespace AzzyBot.Bot.Services.Discord;
 /// </summary>
 internal static class ErrorReportEmbed
 {
-    public static DiscordEmbed BuildAzzyExceptionEmbed(AzzyExceptionEmbed values, DiscordUser bot)
+    /// <summary>
+    /// Builds the embed of one exception.
+    /// </summary>
+    /// <param name="values">The exception and what is known about its command.</param>
+    /// <param name="bot">The user of the bot, or <see langword="null"/> before its first connection to Discord.</param>
+    public static DiscordEmbed BuildAzzyExceptionEmbed(AzzyExceptionEmbed values, DiscordUser? bot)
     {
         ArgumentNullException.ThrowIfNull(values);
-        ArgumentNullException.ThrowIfNull(bot);
 
         string os = HardwareSharedUtils.GetSystemOs;
         string architecture = HardwareSharedUtils.GetSystemOsArchitecture;
@@ -72,7 +76,7 @@ internal static class ErrorReportEmbed
 
         builder.AddField("OS", os);
         builder.AddField("Arch", architecture);
-        builder.WithAuthor(botName, UriStrings.BugReportUri, bot.AvatarUrl);
+        builder.WithAuthor(botName, UriStrings.BugReportUri, bot?.AvatarUrl);
 #if DEBUG
         builder.WithFooter($"Version: {botVersion} / {Environments.Development.ToUpperInvariant()}");
 #else

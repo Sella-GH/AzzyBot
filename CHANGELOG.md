@@ -105,6 +105,7 @@
 - `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
 - The hardware statistics of the bot no longer count memory that the system can release as used
 - `music upload-files` asks for the Discord permission Attach Files in the upload channel, and its answer names the permission when you lack it
+- The bot also starts when Discord does not give it the list of its servers, and writes the error to its log
 
 ## 2.11.3 - 2026-12-28
 ### Before you update
