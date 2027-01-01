@@ -348,6 +348,7 @@ public sealed class BotFixture : IAsyncLifetime
             StationId = id,
             ApiKey = apiKey,
             StationAdminGroup = FakeServer.StationAdminRoleId,
+            StationDjGroup = FakeServer.DjRoleId,
             RequestsId = FakeServer.GeneralChannelId,
             ShowPlaylist = false,
             FileChanges = false,

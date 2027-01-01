@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -32,6 +33,7 @@ internal sealed class FakeAzuraCast
     private const string KeyHeader = "X-API-Key";
     private readonly ConcurrentDictionary<string, byte[]> _uploads = [with(StringComparer.Ordinal)];
     private readonly ConcurrentDictionary<int, JsonObject> _stations = [];
+    private readonly ConcurrentQueue<AzuraCastChange> _changes = [];
     private readonly TaskCompletionSource _update = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
@@ -39,6 +41,12 @@ internal sealed class FakeAzuraCast
     /// </summary>
     public IReadOnlyDictionary<string, byte[]> Uploads
         => _uploads;
+
+    /// <summary>
+    /// Gets every request of the bot that changes something.
+    /// </summary>
+    public IReadOnlyCollection<AzuraCastChange> Changes
+        => _changes;
 
     /// <summary>
     /// Gets a task that ends when the bot starts the update of an instance.
@@ -52,6 +60,7 @@ internal sealed class FakeAzuraCast
     public JsonObject ReadStation(int id)
         => _stations.GetOrAdd(id, AzuraCastData.CreateStationConfig);
 
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client that sent the request owns the response (2027-01-01).")]
     public async Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         string path = request.RequestUri?.AbsolutePath ?? string.Empty;
@@ -67,10 +76,14 @@ internal sealed class FakeAzuraCast
             ? string.Empty
             : await request.Content.ReadAsStringAsync(cancellationToken);
 
+        if (request.Method != HttpMethod.Get)
+            _changes.Enqueue(new(request.Method.Method, path, body));
+
         return parts.FirstOrDefault() switch
         {
             "admin" => AnswerAdmin(request.Method.Method, parts[1..], body, string.Equals(request.RequestUri?.Host, OtherHost, StringComparison.Ordinal)),
-            "station" => AnswerStation(request.Method.Method, parts[1..], body),
+            "station" => AnswerStation(request.Method.Method, parts[1..], body, request.RequestUri?.Query ?? string.Empty),
+            "nowplaying" => Json(AzuraCastData.CreateNowPlaying(ReadStation(ToNumber(parts[1])))),
             _ => new(HttpStatusCode.NotFound)
         };
     }
@@ -87,15 +100,29 @@ internal sealed class FakeAzuraCast
             _ => new(HttpStatusCode.NotFound)
         };
 
-    private HttpResponseMessage AnswerStation(string method, string[] parts, string body)
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client that sent the request owns the response (2027-01-01).")]
+    private HttpResponseMessage AnswerStation(string method, string[] parts, string body, string query)
         => (method, parts) switch
         {
-            ("GET", [string id]) => Json(AzuraCastData.CreateStation(ToNumber(id))),
+            ("GET", [string id]) => Json(AzuraCastData.CreateStation(ReadStation(ToNumber(id)))),
             ("GET", [_, "status"]) => Json(AzuraCastData.CreateStationStatus()),
             ("GET", [_, "logs"]) => Json(AzuraCastData.CreateLogs()),
             ("GET", [_, "log", string name]) => Json(AzuraCastData.CreateLog(name)),
             ("GET", [_, "playlists"]) => Json(AzuraCastData.CreatePlaylists()),
             ("GET", [_, "playlist", string id, "export", string format]) => Text(AzuraCastData.CreateExport(id, format)),
+            ("GET", [_, "playlist", string id]) => FindPlaylist(ToNumber(id)),
+            ("PUT", [_, "playlist", _, "toggle"]) => new(HttpStatusCode.OK),
+            ("GET", [_, "files"]) => Json(AzuraCastData.CreateFiles()),
+            ("GET", [_, "files", "list"]) => Json(AzuraCastData.CreateMediaItems()),
+            ("PUT", [_, "files", "batch"]) => new(HttpStatusCode.OK),
+            ("GET", [string id, "requests"]) => Json(AzuraCastData.CreateRequestableSongs(ToNumber(id))),
+            ("GET", [string id, "queue"]) => Json(AzuraCastData.CreateQueue(ToNumber(id))),
+            ("GET", [_, "reports", "requests"]) => Json(new JsonArray()),
+            ("POST", [_, "reports", "requests", "clear"]) => new(HttpStatusCode.OK),
+            ("DELETE", [_, "reports", "requests", _]) => new(HttpStatusCode.OK),
+            ("GET", [string id, "history"]) => Json(AzuraCastData.CreateHistory(ToNumber(id), query)),
+            ("GET", [_, "art", _]) => Picture(),
+            ("POST", [_, "backend", "skip"]) => new(HttpStatusCode.OK),
             ("POST", [_, "files"]) => Json(Upload(body)),
             _ => new(HttpStatusCode.NotFound)
         };
@@ -119,6 +146,13 @@ internal sealed class FakeAzuraCast
         return new(HttpStatusCode.OK);
     }
 
+    private static HttpResponseMessage FindPlaylist(int id)
+    {
+        JsonNode? playlist = AzuraCastData.CreatePlaylists().FirstOrDefault(playlist => (int)playlist!["id"]! == id);
+
+        return (playlist is null) ? new(HttpStatusCode.NotFound) : Json(playlist);
+    }
+
     private HttpResponseMessage StartUpdate()
     {
         _update.TrySetResult();
@@ -137,6 +171,14 @@ internal sealed class FakeAzuraCast
 
     private static HttpResponseMessage Json(JsonNode content)
         => new(HttpStatusCode.OK) { Content = new StringContent(content.ToJsonString(), Encoding.UTF8, MediaTypeNames.Application.Json) };
+
+    private static HttpResponseMessage Picture()
+    {
+        ByteArrayContent content = new(AzuraCastData.Picture);
+        content.Headers.ContentType = new(MediaTypeNames.Image.Png);
+
+        return new(HttpStatusCode.OK) { Content = content };
+    }
 
     private static HttpResponseMessage Text(string content)
         => new(HttpStatusCode.OK) { Content = new StringContent(content, Encoding.UTF8, MediaTypeNames.Text.Plain) };
