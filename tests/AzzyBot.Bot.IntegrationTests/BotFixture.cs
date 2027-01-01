@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -60,6 +62,22 @@ public sealed class BotFixture : IAsyncLifetime
 
     internal FakeAzuraCast AzuraCast { get; } = new();
 
+    /// <summary>
+    /// Gets what the bot stored, for the tests of the commands that change it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The bot has not started yet.</exception>
+    internal IDbActions DbActions
+    {
+        get => field ?? throw new InvalidOperationException("The bot has not started yet.");
+        private set;
+    }
+
+    /// <summary>
+    /// Gets the messages that the bot sent to single members.
+    /// </summary>
+    internal IReadOnlyCollection<JsonObject> DirectMessages
+        => _discord.DirectMessages;
+
     public async ValueTask InitializeAsync()
     {
         string connection = Environment.GetEnvironmentVariable(DatabaseVariable)
@@ -86,7 +104,9 @@ public sealed class BotFixture : IAsyncLifetime
         IHost host = await observer.Host;
         _lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
         await WaitForCommandsAsync(host, limit.Token);
-        await SetUpServerAsync(host.Services.GetRequiredService<IDbActions>(), limit.Token);
+        DbActions = host.Services.GetRequiredService<IDbActions>();
+        await AcceptLegalTermsAsync(FakeServer.ServerId, limit.Token);
+        await AddInstanceAsync(FakeServer.ServerId, limit.Token);
     }
 
     public async ValueTask DisposeAsync()
@@ -106,11 +126,46 @@ public sealed class BotFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Brings the bot to a new server that accepted the legal terms, for a test that changes the settings of its server.
+    /// </summary>
+    internal async Task<ulong> AddServerAsync(CancellationToken cancellationToken)
+    {
+        ulong serverId = ulong.Parse(_discord.CreateId(), CultureInfo.InvariantCulture);
+        await _gateway.DispatchAsync("GUILD_CREATE", FakeServer.CreateServer(serverId), cancellationToken);
+        await AcceptLegalTermsAsync(serverId, cancellationToken);
+
+        return serverId;
+    }
+
+    /// <summary>
+    /// Brings the bot to a new server that has an instance with two stations.
+    /// </summary>
+    internal async Task<ulong> AddServerWithInstanceAsync(CancellationToken cancellationToken)
+    {
+        ulong serverId = await AddServerAsync(cancellationToken);
+        await AddInstanceAsync(serverId, cancellationToken);
+
+        return serverId;
+    }
+
+    /// <summary>
     /// Sends a slash command to the bot and returns the message with which it answers.
     /// </summary>
     /// <exception cref="ArgumentException">The bot registered no such command.</exception>
     /// <exception cref="TimeoutException">The bot did not answer.</exception>
     internal async Task<JsonObject> RunAsync(SlashCommandCall call, CancellationToken cancellationToken)
+    {
+        FakeInteraction interaction = await SendAsync(call, cancellationToken);
+
+        return await interaction.WaitForAnswerAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a slash command to the bot and returns what happened with it once the bot has answered.
+    /// </summary>
+    /// <exception cref="ArgumentException">The bot registered no such command.</exception>
+    /// <exception cref="TimeoutException">The bot did not answer.</exception>
+    internal async Task<FakeInteraction> SendAsync(SlashCommandCall call, CancellationToken cancellationToken)
     {
         string group = call.Name.Split(' ')[0];
         JsonObject command = _discord.FindCommand(group) ?? throw new ArgumentException($"The bot registered no command {group}.", nameof(call));
@@ -125,7 +180,9 @@ public sealed class BotFixture : IAsyncLifetime
         limit.CancelAfter(AnswerLimit);
         try
         {
-            return await interaction.WaitForAnswerAsync(limit.Token);
+            await interaction.WaitForAnswerAsync(limit.Token);
+
+            return interaction;
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -157,7 +214,8 @@ public sealed class BotFixture : IAsyncLifetime
                 ["BotToken"] = "no-real-token",
                 ["ServerId"] = FakeServer.ServerId,
                 ["ErrorChannelId"] = FakeServer.ErrorChannelId,
-                ["NotificationChannelId"] = FakeServer.NotificationChannelId
+                ["NotificationChannelId"] = FakeServer.NotificationChannelId,
+                ["AllowedPrivateHosts"] = new JsonArray(FakeAzuraCast.OtherHost)
             },
             ["DatabaseSettings"] = new JsonObject()
             {
@@ -209,13 +267,16 @@ public sealed class BotFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync(CancellationToken.None);
     }
 
-    private static async Task SetUpServerAsync(IDbActions dbActions, CancellationToken cancellationToken)
+    private async Task AcceptLegalTermsAsync(ulong serverId, CancellationToken cancellationToken)
     {
         // The bot creates the same record when it finds the server, and whoever comes second changes nothing.
-        await dbActions.CreateGuildAsync(FakeServer.ServerId, cancellationToken);
+        await DbActions.CreateGuildAsync(serverId, cancellationToken);
         GuildUpdate acceptance = new() { LegalsAccepted = true };
-        await dbActions.UpdateGuildAsync(FakeServer.ServerId, acceptance, cancellationToken);
+        await DbActions.UpdateGuildAsync(serverId, acceptance, cancellationToken);
+    }
 
+    private async Task AddInstanceAsync(ulong serverId, CancellationToken cancellationToken)
+    {
         AzuraCastSetup instance = new()
         {
             BaseUrl = new($"https://{FakeAzuraCast.Host}/"),
@@ -227,10 +288,10 @@ public sealed class BotFixture : IAsyncLifetime
             Updates = false,
             Changelog = false
         };
-        await dbActions.CreateAzuraCastAsync(FakeServer.ServerId, instance, cancellationToken);
-        await dbActions.UpdateAzuraCastAsync(FakeServer.ServerId, isOnline: true, cancellationToken: cancellationToken);
-        await dbActions.CreateAzuraCastStationAsync(FakeServer.ServerId, CreateStation(UploadStationId, FakeServer.UploadChannelId), cancellationToken);
-        await dbActions.CreateAzuraCastStationAsync(FakeServer.ServerId, CreateStation(ReadOnlyStationId, uploadChannelId: null), cancellationToken);
+        await DbActions.CreateAzuraCastAsync(serverId, instance, cancellationToken);
+        await DbActions.UpdateAzuraCastAsync(serverId, isOnline: true, cancellationToken: cancellationToken);
+        await DbActions.CreateAzuraCastStationAsync(serverId, CreateStation(UploadStationId, FakeServer.UploadChannelId), cancellationToken);
+        await DbActions.CreateAzuraCastStationAsync(serverId, CreateStation(ReadOnlyStationId, uploadChannelId: null), cancellationToken);
     }
 
     private static AzuraCastStationSetup CreateStation(int id, ulong? uploadChannelId)

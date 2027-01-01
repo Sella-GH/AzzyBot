@@ -13,6 +13,7 @@ internal sealed record class SlashCommandCall
     /// Gets the command as Discord shows it, with its groups and without the slash.
     /// </summary>
     public required string Name { get; init; }
+    public ulong ServerId { get; init; } = FakeServer.ServerId;
     public required ulong UserId { get; init; }
     public required ulong ChannelId { get; init; }
     public IReadOnlyDictionary<string, JsonNode> Options { get; init; } = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
