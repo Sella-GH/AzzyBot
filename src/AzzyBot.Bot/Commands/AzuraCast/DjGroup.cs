@@ -113,7 +113,16 @@ internal sealed class DjGroup(ILogger<DjGroup> logger, IAzuraCastApiService azur
 
     private async Task AnswerWithRequestedSongAsync(SlashCommandContext context, Uri baseUrl, string apiKey, int station, AzuraFile songData)
     {
-        AzuraRequest? request = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
+        AzuraRequest? request = null;
+        try
+        {
+            request = await _azuraCastApi.GetRequestableSongAsync(baseUrl, apiKey, station, songData.SongId);
+        }
+        catch (AzuraCastReadException)
+        {
+            // AzuraCast already took the song, so the answer only leaves out the details.
+        }
+
         if (request is not null)
         {
             SongRequestState songState = new() { IsQueued = false, IsPlayed = false };

@@ -88,11 +88,17 @@ public sealed class AzuraCastStationNamesTests
         Assert.Equal([nameof(ICronJobManager.RunAzuraStatusPingJob)], Fake(_mockJobs).Calls);
     }
 
-    [Fact]
-    public async Task AStationWithoutPermissionIsReportedAndLeavesTheOthersTheirNamesAsync()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStationThatIsMissingOrRefusesTheKeyIsReportedAndLeavesTheOthersTheirNamesAsync(bool isMissing)
     {
         Fake(_mockBot).Answer(nameof(IDiscordBotService.SendMessageAsync), static _ => Task.FromResult(true));
-        AnswerStations(Task.FromResult<AzuraStation?>(null));
+        Task<AzuraStation?> answer = (isMissing)
+            ? Task.FromException<AzuraStation?>(new AzuraCastReadException())
+            : Task.FromResult<AzuraStation?>(null);
+
+        AnswerStations(answer);
 
         IReadOnlyDictionary<int, string> names = await ReadAsync(isOnline: true);
 

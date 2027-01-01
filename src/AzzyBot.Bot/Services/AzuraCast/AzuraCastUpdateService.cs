@@ -44,6 +44,11 @@ internal sealed class AzuraCastUpdateService(IAzuraCastApiService azuraCastApiSe
         {
             body = await _azuraCastApiService.GetUpdatesAsync(baseUrl, apiKey, cancellationToken);
         }
+        catch (AzuraCastReadException exception)
+        {
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, $"Failed to check for updates: {exception.DescribeForUser()}");
+            return;
+        }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or NotSupportedException or FormatException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             // The server is probably down or something, check if user has uptime monitoring enabled.

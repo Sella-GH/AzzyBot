@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -191,7 +192,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
                 return;
             }
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or AzuraCastReadException { StatusCode: HttpStatusCode.NotFound })
         {
             await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
             return;
@@ -355,7 +356,17 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
             return;
         }
 
-        AzuraRequest? songRequest = await FindSongAsync(context, station, stationConfig, baseUrl, apiKey, song);
+        AzuraRequest? songRequest;
+        try
+        {
+            songRequest = await FindSongAsync(context, station, stationConfig, baseUrl, apiKey, song);
+        }
+        catch (AzuraCastReadException exception) when (exception.StatusCode is HttpStatusCode.NotFound)
+        {
+            await context.EditResponseAsync(GeneralTextConstants.SongRequestNotFound);
+            return;
+        }
+
         if (songRequest is null)
             return;
 

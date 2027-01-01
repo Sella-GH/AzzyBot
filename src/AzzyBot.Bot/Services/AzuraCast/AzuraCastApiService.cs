@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -113,7 +114,17 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         string apiUrl = $"{baseUrl}api";
         int stationId = station.StationId;
         string adminApiKey = Crypto.Decrypt(station.AzuraCast.AdminApiKey);
-        AzuraAdminStationConfig? config = await GetStationAdminConfigAsync(baseUrl, adminApiKey, stationId, cancellationToken);
+        AzuraAdminStationConfig? config;
+        try
+        {
+            config = await GetStationAdminConfigAsync(baseUrl, adminApiKey, stationId, cancellationToken);
+        }
+        catch (AzuraCastReadException)
+        {
+            // This check reports only missing permissions, and the log already holds the failed request.
+            return;
+        }
+
         if (config is null)
             return;
 
@@ -186,27 +197,35 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         }
     }
 
-    private Task<string?> GetFromApiAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Reads an endpoint and returns <see langword="null"/> when it refuses the API key.
+    /// A request that is not required also returns <see langword="null"/> after the errors that throw an <see cref="AzuraCastReadException"/> otherwise.
+    /// </summary>
+    private Task<string?> GetFromApiAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers = null, bool isRequired = true, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
 
-        return GetFromApiCoreAsync(baseUrl, endpoint, headers, cancellationToken);
+        return GetFromApiCoreAsync(baseUrl, endpoint, headers, isRequired, cancellationToken);
     }
 
-    private Task<T?> GetFromApiAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers = null, bool logFailure = true, CancellationToken cancellationToken = default)
+    private Task<T?> GetFromApiAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers = null, bool logFailure = true, bool isRequired = true, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
 
-        return GetFromApiCoreAsync<T>(baseUrl, endpoint, jsonType, headers, logFailure, cancellationToken);
+        return GetFromApiCoreAsync<T>(baseUrl, endpoint, jsonType, headers, logFailure, isRequired, cancellationToken);
     }
 
-    private async Task<string?> GetFromApiCoreAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers, CancellationToken cancellationToken)
+    private async Task<string?> GetFromApiCoreAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers, bool isRequired, CancellationToken cancellationToken)
     {
         Uri url = new($"{baseUrl}api/{endpoint}");
         try
         {
-            WebRequestOptions options = new() { AcceptJson = true };
+            WebRequestOptions options = new() { AcceptJson = true, ThrowsOnClientError = isRequired };
             return await _webService.GetWebAsync(url, headers, options, cancellationToken);
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode status and >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
+        {
+            throw AzuraCastReadException.ForStatus(endpoint, status, exception);
         }
         catch (HttpRequestException exception)
         {
@@ -214,11 +233,20 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         }
     }
 
-    private async Task<T?> GetFromApiCoreAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers, bool logFailure, CancellationToken cancellationToken)
+    private async Task<T?> GetFromApiCoreAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<T> jsonType, Dictionary<string, string>? headers, bool logFailure, bool isRequired, CancellationToken cancellationToken)
     {
         Uri uri = new($"{baseUrl}api/{endpoint}");
-        WebRequestOptions options = new() { AcceptJson = true, LogFailure = logFailure };
-        string? body = await _webService.GetWebAsync(uri, headers, options, cancellationToken);
+        WebRequestOptions options = new() { AcceptJson = true, LogFailure = logFailure, ThrowsOnClientError = isRequired };
+        string? body;
+        try
+        {
+            body = await _webService.GetWebAsync(uri, headers, options, cancellationToken);
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode status and >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError)
+        {
+            throw AzuraCastReadException.ForStatus(endpoint, status, exception);
+        }
+
         if (body is null)
             return default;
 
@@ -251,16 +279,16 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
         }
     }
 
-    private Task<IEnumerable<T>?> GetFromApiListAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<IEnumerable<T>> jsonType, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
+    private Task<IEnumerable<T>?> GetFromApiListAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<IEnumerable<T>> jsonType, Dictionary<string, string>? headers = null, bool isRequired = true, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
 
-        return GetFromApiListCoreAsync<T>(baseUrl, endpoint, jsonType, headers, cancellationToken);
+        return GetFromApiListCoreAsync<T>(baseUrl, endpoint, jsonType, headers, isRequired, cancellationToken);
     }
 
-    private async Task<IEnumerable<T>?> GetFromApiListCoreAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<IEnumerable<T>> jsonType, Dictionary<string, string>? headers, CancellationToken cancellationToken)
+    private async Task<IEnumerable<T>?> GetFromApiListCoreAsync<T>(Uri baseUrl, string endpoint, JsonTypeInfo<IEnumerable<T>> jsonType, Dictionary<string, string>? headers, bool isRequired, CancellationToken cancellationToken)
     {
-        string? body = await GetFromApiAsync(baseUrl, endpoint, headers, cancellationToken);
+        string? body = await GetFromApiAsync(baseUrl, endpoint, headers, isRequired, cancellationToken);
         if (body is null)
             return default;
 
@@ -514,7 +542,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         const string Endpoint = AzuraCastEndpointConstants.Status;
 
-        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatus, logFailure: false, cancellationToken: cancellationToken);
+        return await GetFromApiAsync(baseUrl, Endpoint, JsonSourceGen.Default.AzuraStatus, logFailure: false, isRequired: false, cancellationToken: cancellationToken);
     }
 
     public Task<AzuraNowPlayingData?> GetNowPlayingAsync(Uri baseUrl, string apiKey, int stationId, bool logFailure = true, CancellationToken cancellationToken = default)
@@ -528,7 +556,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.NowPlaying}/{stationId}");
 
-        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingData, CreateHeader(apiKey), logFailure, cancellationToken);
+        return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingData, CreateHeader(apiKey), logFailure, isRequired: false, cancellationToken);
     }
 
     public Task<AzuraPlaylist?> GetPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId, CancellationToken cancellationToken = default)
@@ -695,7 +723,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = $"{AzuraCastEndpointConstants.Admin}/{AzuraCastEndpointConstants.Stations}";
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraAdminStationConfig, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraAdminStationConfig, CreateHeader(apiKey), isRequired: false, cancellationToken);
     }
 
     public Task<AzuraAdminStationConfig?> GetStationAdminConfigAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -740,7 +768,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.Listeners}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationListener, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraStationListener, CreateHeader(apiKey), isRequired: false, cancellationToken);
     }
 
     public Task<AzuraSystemLog?> GetStationLogAsync(Uri baseUrl, string apiKey, int stationId, string logName, CancellationToken cancellationToken = default)
@@ -758,7 +786,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
 
         try
         {
-            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLog, CreateHeader(apiKey), cancellationToken: cancellationToken);
+            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLog, CreateHeader(apiKey), isRequired: false, cancellationToken: cancellationToken);
         }
         catch (HttpRequestException)
         {
@@ -793,7 +821,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
     {
         string endpoint = string.Create(CultureInfo.InvariantCulture, $"{AzuraCastEndpointConstants.Station}/{stationId}/{AzuraCastEndpointConstants.HlsStreams}");
 
-        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraHlsMount, CreateHeader(apiKey), cancellationToken);
+        return await GetFromApiListAsync(baseUrl, endpoint, JsonSourceGen.Default.IEnumerableAzuraHlsMount, CreateHeader(apiKey), isRequired: false, cancellationToken);
     }
 
     public Task<IEnumerable<AzuraStationQueueItemDetailed>?> GetStationQueueAsync(Uri baseUrl, string apiKey, int stationId, CancellationToken cancellationToken = default)
@@ -843,7 +871,7 @@ internal sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, I
 
         try
         {
-            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLog, CreateHeader(apiKey), cancellationToken: cancellationToken);
+            return await GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraSystemLog, CreateHeader(apiKey), isRequired: false, cancellationToken: cancellationToken);
         }
         catch (HttpRequestException)
         {

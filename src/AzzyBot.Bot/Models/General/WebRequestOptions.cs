@@ -9,4 +9,9 @@ internal sealed record class WebRequestOptions
     public bool AcceptImage { get; init; }
     public bool UseCache { get; init; }
     public bool LogFailure { get; init; } = true;
+
+    /// <summary>
+    /// Gets whether a read throws after a status from 400 to 499 that does not refuse the key, instead of giving <see langword="null"/>.
+    /// </summary>
+    public bool ThrowsOnClientError { get; init; }
 }

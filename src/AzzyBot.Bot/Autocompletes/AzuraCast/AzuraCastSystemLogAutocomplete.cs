@@ -58,6 +58,11 @@ internal sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogA
                 return [];
             }
         }
+        catch (AzuraCastReadException exception)
+        {
+            await _botService.SendMessageAsync(azuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
+            return [];
+        }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException)
         {
             _cronJobManager.RunAzuraStatusPingJob(azuraCast);

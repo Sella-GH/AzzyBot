@@ -61,6 +61,19 @@ internal sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutoc
         if (!station.AzuraCast.IsOnline)
             return [];
 
+        try
+        {
+            return await ReadChoicesAsync(context, station, stationId);
+        }
+        catch (AzuraCastReadException exception)
+        {
+            await _botService.SendMessageAsync(station.AzuraCast.Preferences.NotificationChannelId, exception.DescribeForUser());
+            return [];
+        }
+    }
+
+    private async Task<IEnumerable<DiscordAutoCompleteChoice>> ReadChoicesAsync(AutoCompleteContext context, AzuraCastStationEntity station, int stationId)
+    {
         string? search = context.UserInput;
         (Uri baseUrl, string apiKey) = AzuraCastAccess.ForStation(station.AzuraCast, station);
         List<DiscordAutoCompleteChoice> results = [with(25)];

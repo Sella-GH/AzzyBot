@@ -37,6 +37,11 @@ public sealed class AzuraCastApiServiceTests
         {
             nameof(AzuraCastApiService.GetStationAsync) => service.GetStationAsync(BaseUrl, "key", 7, cancellationToken),
             nameof(AzuraCastApiService.GetPlaylistsAsync) => service.GetPlaylistsAsync(BaseUrl, "key", 7, cancellationToken),
+            nameof(AzuraCastApiService.GetInstanceStatusAsync) => service.GetInstanceStatusAsync(BaseUrl, cancellationToken),
+            nameof(AzuraCastApiService.GetNowPlayingAsync) => service.GetNowPlayingAsync(BaseUrl, "key", 7, cancellationToken: cancellationToken),
+            nameof(AzuraCastApiService.GetStationHlsMountPointsAsync) => service.GetStationHlsMountPointsAsync(BaseUrl, "key", 7, cancellationToken),
+            nameof(AzuraCastApiService.GetStationListenersAsync) => service.GetStationListenersAsync(BaseUrl, "key", 7, cancellationToken),
+            nameof(AzuraCastApiService.GetStationsAdminConfigAsync) => service.GetStationsAdminConfigAsync(BaseUrl, "key", cancellationToken),
             nameof(AzuraCastApiService.UploadFileAsync) => service.UploadFileAsync(BaseUrl, "key", 7, uploadedFile, "song.mp3", "/", JsonSourceGen.Default.AzuraFileDetails, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(method), method, message: null)
         };
@@ -74,10 +79,66 @@ public sealed class AzuraCastApiServiceTests
         Assert.Equal(expectedMessages, messages.Count);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task ARefusedKeyGivesNoAnswerAsync(HttpStatusCode status)
+    {
+        using FakeHttpMessageHandler stubHandler = new([new(status), new(status)]);
+        AzuraCastApiService service = CreateService(stubHandler);
+
+        Assert.Null(await service.GetStationAsync(BaseUrl, "key", 7, TestContext.Current.CancellationToken));
+        Assert.Null(await service.GetPlaylistsAsync(BaseUrl, "key", 7, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(nameof(AzuraCastApiService.GetStationAsync), HttpStatusCode.NotFound, "did not find `/api/station/7`")]
+    [InlineData(nameof(AzuraCastApiService.GetPlaylistsAsync), HttpStatusCode.TooManyRequests, "try again later")]
+    public async Task AnotherErrorIsNoMissingPermissionAsync(string method, HttpStatusCode status, string expectedText)
+    {
+        // A date in the past lets the next attempt start at once.
+        FakeResponse answer = new(status, new(DateTimeOffset.UnixEpoch));
+        using FakeHttpMessageHandler stubHandler = new(Enumerable.Repeat(answer, 8));
+        AzuraCastApiService service = CreateService(stubHandler);
+
+        AzuraCastReadException exception = await Assert.ThrowsAsync<AzuraCastReadException>(async () => await ReadAsync(service, method, "no-file", TestContext.Current.CancellationToken));
+
+        Assert.Equal(status, exception.StatusCode);
+        Assert.Contains(expectedText, exception.DescribeForUser(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(nameof(AzuraCastApiService.GetInstanceStatusAsync))]
+    [InlineData(nameof(AzuraCastApiService.GetNowPlayingAsync))]
+    [InlineData(nameof(AzuraCastApiService.GetStationHlsMountPointsAsync))]
+    [InlineData(nameof(AzuraCastApiService.GetStationListenersAsync))]
+    [InlineData(nameof(AzuraCastApiService.GetStationsAdminConfigAsync))]
+    public async Task AReadWhoseCallerNeedsNoAnswerDoesNotFailAsync(string method)
+    {
+        using FakeHttpMessageHandler mockHandler = new([new(HttpStatusCode.NotFound)]);
+
+        await ReadAsync(CreateService(mockHandler), method, "no-file", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, mockHandler.RequestCount);
+    }
+
+    [Fact]
+    public async Task ThePermissionCheckOfAMissingStationEndsWithoutAnErrorAsync()
+    {
+        using FakeHttpMessageHandler mockHandler = new([new(HttpStatusCode.NotFound)]);
+        AzuraCastEntity azuraCast = new() { BaseUrl = Crypto.Encrypt("https://example.com/"), AdminApiKey = Crypto.Encrypt("key") };
+        AzuraCastStationEntity station = new() { StationId = 7, AzuraCast = azuraCast };
+
+        await CreateService(mockHandler).CheckForApiPermissionsAsync(station, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, mockHandler.RequestCount);
+    }
+
     [Fact]
     public async Task ATextOfAUserStaysOnePartOfTheAddressAsync()
     {
-        using FakeHttpMessageHandler mockHandler = new(Enumerable.Repeat(new FakeResponse(HttpStatusCode.NotFound), 3));
+        FakeResponse songs = new(HttpStatusCode.OK) { Content = "[]" };
+        using FakeHttpMessageHandler mockHandler = new([new(HttpStatusCode.NotFound), new(HttpStatusCode.NotFound), songs]);
         AzuraCastApiService service = CreateService(mockHandler);
         AzuraPlaylist playlist = new() { ShortName = "rock&roll#1" };
 
