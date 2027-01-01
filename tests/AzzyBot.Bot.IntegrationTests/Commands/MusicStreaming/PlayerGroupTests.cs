@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,5 +40,14 @@ public sealed class PlayerGroupTests(BotFixture bot)
         JsonObject answer = await bot.RunAsync(call, token);
 
         Assert.Equal("I don't have permission to connect to the voice channel.", $"{answer["content"]}");
+    }
+
+    [Fact]
+    public async Task AForumIsNotOfferedForTheNowPlayingEmbedAsync()
+    {
+        Dictionary<string, JsonNode> options = new(StringComparer.Ordinal) { ["channel"] = FakeServer.ToText(FakeServer.ForumChannelId) };
+        SlashCommandCall call = new() { Name = "player streaming-nowplaying-embed", UserId = FakeServer.OwnerId, ChannelId = FakeServer.GeneralChannelId, Options = options };
+
+        await Assert.ThrowsAsync<ArgumentException>(async () => await bot.RunAsync(call, TestContext.Current.CancellationToken));
     }
 }

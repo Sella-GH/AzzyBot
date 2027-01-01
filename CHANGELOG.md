@@ -40,10 +40,10 @@
 - A song with a very long title, or without a title and artist, no longer takes away all the song suggestions, and every long name in the suggestions is shortened
 - The command `dj delete-song-request` gets the number of a suggested request as a number
 - A file that is too big for Discord, such as a log, a playlist export or a song list, gets an answer that says so, and the now playing message comes without an artwork that is too big
-- The command `azuracast station-nowplaying-embed` offers only channels that can hold messages
+- The commands `azuracast station-nowplaying-embed` and `player streaming-nowplaying-embed` offer only channels that can hold messages
 - The `player` commands name the permissions that the bot misses, and say so when the bot may not connect to the voice channel
 - An address that does not start with `http://` or `https://` gets an answer that says so instead of an unexpected error
-- The command `core help` says when a command is only for administrators instead of reporting an unexpected error
+- The command `core help` says when a command is only for administrators or does not exist instead of reporting an unexpected error
 - A station whose now playing message fails no longer stops the messages of the other stations
 - Deleting a station or an AzuraCast instance works before the bot has created its folder `Modules/AzuraCast/Files`
 - An error while the bot joins or leaves a server, such as an owner who takes no direct messages, no longer stops the steps after it and is reported in the error channel

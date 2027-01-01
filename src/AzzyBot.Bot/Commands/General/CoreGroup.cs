@@ -123,7 +123,13 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
                 return;
             }
 
-            CommandHelp helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, viewer);
+            CommandHelp? helpCommand = AzzyHelp.FindCommand(context.Extension.Commands, command, viewer);
+            if (helpCommand is null)
+            {
+                await context.EditResponseAsync(GeneralTextConstants.CommandNotFound);
+                return;
+            }
+
             DiscordEmbed embed = HelpEmbeds.BuildAzzyHelpEmbed(helpCommand);
             embeds.Add(embed);
         }
