@@ -22,6 +22,7 @@ How a script itself is written is in the [PowerShell rules](170-powershell.md).
    [The local check](../500-operations/080-script-tests-on-linux.md) runs the tests on Linux too, each file in a process of its own.
 3. **A test that needs a folder uses `$TestDrive`,** which Pester removes.
 4. **A stand-in for a native program is a real file,** because a mock of Pester does not reach into a child process.
+   It reads its options and refuses what the real program refuses, because a missing option otherwise passes the test.
 5. **A test file runs beside every other one,** because the local check runs several at once.
    It writes only to `$TestDrive` or to a folder of a new name, and never to the repository, a shared folder or a setting of the user.
 6. **A long test file is split by subject into files of the same folder,** each named `<name>.<Subject>.Tests.ps1`, because a run takes at least as long as its longest file.
@@ -68,5 +69,8 @@ How a script itself is written is in the [PowerShell rules](170-powershell.md).
 1. **A mock for a module has `-ModuleName`.**
    `InModuleScope` stands inside a block of a test and only for something that the module does not export, because a test inside the module still passes when nobody can call the function from outside.
    A mock looks into `$PesterBoundParameters` for a parameter that not every call passes, because the variable does not exist in the other calls.
-2. **A test is skipped with `-Skip:` and a condition, never without one and never as a comment,** because a test that is switched off for good never comes back.
+   A mock does not reach into a parallel runspace either, such as `ForEach-Object -Parallel`, so the test gives the code something real there, for example a small server on the computer itself.
+2. **In a mock that a started script calls, `$script:` is the scope of that script and not of the test file,** so the two share a value through a list or a hashtable.
+   A variable in `BeforeEach` overwrites a key of `-ForEach` with the same name, also with other capital letters.
+3. **A test is skipped with `-Skip:` and a condition, never without one and never as a comment,** because a test that is switched off for good never comes back.
    `Set-ItResult` is for a condition that only the test finds out, and has `-Because`.

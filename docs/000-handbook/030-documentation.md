@@ -131,6 +131,7 @@ status: current
 
 1. **A value is a plain or a quoted YAML scalar.**
    A plain one holds no `: ` and no ` #` and starts with no YAML indicator such as `*`, so that every parser reads it.
+   A `-` may start it when no space follows, as in `-Push`.
    Quote or rephrase a value that does.
 2. **No other keys,** because no check reads them.
    The one exception is a page in `docs/site/`, which may also carry `uid` and keys that start with an underscore, because the site generator reads them.

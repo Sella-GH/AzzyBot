@@ -11,7 +11,6 @@ Import-Module (Join-Path $PSScriptRoot 'LanguageFile.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PathGlob.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentSemicolonRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckLineKind.psm1')
-Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
 # The type arguments of a name and the parameters of a method, which can hold a pair of their own, such as <List<int>> and ((int, int) a)
 $script:TypeArgument = '<(?>[^<>]+|<[^<>]*>)*>'
@@ -293,7 +292,7 @@ function Find-ChangelogUserTextFinding
             }
         }
         # A semicolon in a code span or an entity is no punctuation of the text
-        if ($section -gt 0 -and (Clear-CommentException -Comment (Hide-MarkdownCode -Line $Lines[$n])).Contains(';'))
+        if ($section -gt 0 -and (Clear-CommentException -Comment $Lines[$n]).Contains(';'))
         {
             $found.Add((New-ConventionFinding -LineNumber ($n + 1) -Rule 'user-text-semicolon' -Message 'A semicolon in the unreleased changelog: write two sentences, or use a comma or a colon.'))
         }

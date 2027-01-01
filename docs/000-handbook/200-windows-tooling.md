@@ -3,7 +3,7 @@ title: Working on Windows
 type: reference
 summary: Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots.
 audience: [agent, human]
-last_reviewed: 2026-12-26
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -39,6 +39,8 @@ Each entry names what goes wrong and what to do instead.
   Write it into a file and run the file.
 - **A command that waits for input hangs without a message.**
   Close its input with `< /dev/null`.
+- **Git Bash puts its own folders in front of the `PATH` that it gets,** except when `usr\bin\bash.exe` is started directly without `-l`.
+  Set the `PATH` inside Bash for a stand-in of a program that it has itself, such as `chown`, because that works with every start.
 - **A heredoc and `< /dev/null` on one command leave the input empty,** because the last redirection wins.
 
 ## Git and GitHub

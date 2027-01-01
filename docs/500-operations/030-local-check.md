@@ -1,10 +1,10 @@
 ---
 title: The local check
 type: reference
-summary: The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status and the folders.
+summary: The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the repeat, the stamp, the push, the commit status and the folders.
 audience: [agent, human]
-covers: [scripts/Invoke-LocalCheck.ps1, scripts/GitBase.psm1, scripts/GitOrigin.psm1, scripts/LocalCheckActionlint.psm1, scripts/LocalCheckCommon.psm1, scripts/LocalCheckDefinition.psm1, scripts/LocalCheckDocker.psm1, scripts/LocalCheckDockerfile.psm1, scripts/LocalCheckLineEnding.psm1, scripts/LocalCheckLocation.psm1, scripts/LocalCheckParts.psm1, scripts/LocalCheckPush.psm1, scripts/LocalCheckRun.psm1, scripts/LocalCheckStamp.psm1, scripts/LocalCheckStatus.psm1, scripts/LocalCheckSteps.psm1, scripts/LocalCheckStorage.psm1]
-last_reviewed: 2026-12-25
+covers: [scripts/Invoke-LocalCheck.ps1, scripts/GitBase.psm1, scripts/GitOrigin.psm1, scripts/LocalCheckActionlint.psm1, scripts/LocalCheckCommon.psm1, scripts/LocalCheckDefinition.psm1, scripts/LocalCheckDocker.psm1, scripts/LocalCheckDockerfile.psm1, scripts/LocalCheckLineEnding.psm1, scripts/LocalCheckLocation.psm1, scripts/LocalCheckParts.psm1, scripts/LocalCheckPush.psm1, scripts/LocalCheckRepeat.psm1, scripts/LocalCheckResult.psm1, scripts/LocalCheckRun.psm1, scripts/LocalCheckStamp.psm1, scripts/LocalCheckStatus.psm1, scripts/LocalCheckSteps.psm1, scripts/LocalCheckStorage.psm1]
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -21,7 +21,7 @@ It needs git and PowerShell 7.6 or later.
 `-PostStatus` and a change of [a pinned action](120-pins-of-the-actions.md) also need [gh](https://cli.github.com/) with a login.
 It downloads [its other tools](170-pinned-tools.md).
 It checks the repository that it lies in, and refuses to start from a folder of another one.
-After an earlier run on the branch it [repeats only what is needed](100-repeat-of-the-local-check.md).
+After an earlier run on the branch it [repeats only what is needed](#the-repeat).
 Every step runs, also after a failure, and a table at the end shows each one as `PASS`, `FAIL` or `SKIP`.
 A failed step prints the end of its log and the path of the whole log.
 With the variable `CI`, which CI systems set, it prints up to 2,000 lines, because nobody can open the log there afterwards.
@@ -33,7 +33,7 @@ With the variable `CI`, which CI systems set, it prints up to 2,000 lines, becau
 | `-Part` | The [parts](#the-parts) to run, `auto` by default. A list has no spaces, such as `-Part docs,shell`, because `pwsh -File` passes it as one string. A named part always runs |
 | `-Base` | The branch that the pull request targets, `main` by default, and the change is measured against [the base](#the-base) that it names. For a layer of a stack it is the branch below |
 | `-Strict` | A skipped step fails the run, also one that [may be skipped](#skipped-steps) |
-| `-Full` | Keeps [no result of an earlier run](100-repeat-of-the-local-check.md#when-everything-runs) |
+| `-Full` | Keeps [no result of an earlier run](#the-repeat) |
 | `-Push` | [Pushes](#the-push) the branch after a run that wrote a stamp |
 | `-PostStatus` | Runs no step and [posts the commit status](#the-status). It takes no other parameter |
 
@@ -64,7 +64,7 @@ Two names stand for several parts:
   `-Part auto,<name>` runs those and the part `<name>` of the project.
 - `all` stands for every part that does not wait for its name.
 
-The first line of a run names the parts that run and where they came from, and the next ones what [keeps its result](100-repeat-of-the-local-check.md).
+The first line of a run names the parts that run and where they came from, and the next ones what [keeps its result](#the-repeat).
 
 ### The base
 
@@ -110,6 +110,16 @@ A pattern is matched with `-like`, which ignores the case and lets `*` span a `/
 The steps Pester and Documentation check tests run only the folders of [tests/scripts/](../../tests/scripts/) that the change can reach.
 [The choice of the script tests](090-choice-of-the-script-tests.md) says how the local check finds them and how they run.
 
+### The repeat
+
+After a run on a branch, also a failed one, the next run repeats only the parts and the test folders that did not pass or that the commits since then touch.
+The steps without a part always run.
+Such a run counts like a full one, and the table at the end shows a kept step with `kept from <commit>`.
+
+- A result counts for 24 hours, because a step that asks the web can get another answer without a change of a file.
+- Everything runs when the base, the check itself, one of its tools or a path without a rule changed, with uncommitted changes, on a detached `HEAD` and with the variable `CI`.
+- A path whose rule lacks a part hides a fault of that part, so start from nothing with `-Full` when a kept result looks wrong.
+
 ## The general steps
 
 | Step | Fails when |
@@ -125,7 +135,7 @@ The steps Pester and Documentation check tests run only the folders of [tests/sc
 | Workflow pins | An action that the change pins anew has a wrong version or a known vulnerability, or GitHub gives no answer about it. [The page on the pins](120-pins-of-the-actions.md) says what it asks |
 | Line endings | A tracked file has other line endings than `.gitattributes` says, in the repository or in the working copy. A file with `-text` and one without an attribute pass |
 | Conventions check | A changed line breaks a rule of the [conventions check](010-text-checks.md#the-conventions-check) |
-| British spelling | A changed file holds an American word that the [spelling check](200-spelling-check.md) reports |
+| British spelling | A changed file holds an American word that the [spelling check](010-text-checks.md#the-spelling-check) reports |
 | PSScriptAnalyzer | The [check of the PowerShell scripts](020-powershell-check.md) finds something in a changed script, or in any when it cannot tell what changed |
 | ShellCheck | [ShellCheck](https://www.shellcheck.net/) finds something in a `*.sh` file or a file of [.githooks/](../../.githooks/), with [all its optional checks](../000-handbook/330-shell.md#shellcheck). Settings of the machine do not count |
 | Shell form | [shfmt](https://github.com/mvdan/sh) would format one of those files differently, or `scripts/Test-Shell.ps1` finds an `echo` or [a line that is too long](../000-handbook/330-shell.md#form). `scripts/Test-Shell.ps1 -Fix` corrects the form. The step leaves out the files of `shell.exclude` in the [configuration](010-text-checks.md#the-configuration) |
@@ -133,7 +143,7 @@ The steps Pester and Documentation check tests run only the folders of [tests/sc
 | Dockerfile check | [`docker build --check`](https://docs.docker.com/build/checks/) reports a warning or an error for a tracked `Dockerfile` or `<name>.Dockerfile`. It builds nothing, and the root of the repository is its context. It asks the registry for the syntax and the base images that the file names, so it needs Docker and a network. Without a Dockerfile it passes |
 | Git hook tests | A test of [the hooks](050-hooks.md) fails |
 | Script tests on Linux | A test fails in [the Linux container](080-script-tests-on-linux.md). It passes without a test folder, and on Linux itself, where the tests ran there already |
-| Clean working tree | The run changed or left a file that `.gitignore` does not cover |
+| Clean working tree | The run changed or left a file that `.gitignore` does not cover, also one that was changed before the run already |
 
 ### Skipped steps
 
@@ -201,7 +211,7 @@ function Get-LocalCheckProject
 
 The first three are in [LocalCheckCommon.psm1](../../scripts/LocalCheckCommon.psm1).
 The context has the properties `Root`, `Base`, `Part`, `Step`, `StepName`, `LogDirectory`, `RunStart`, `Pester`, `Covered`, `Kept` and `Definition`.
-`Part` and `Step` hold what runs, and `Covered` also what [keeps its result](100-repeat-of-the-local-check.md).
+`Part` and `Step` hold what runs, and `Covered` also what [keeps its result](#the-repeat).
 A step runs from the root of the repository.
 An action returns exactly one result with the status `PASS`, `FAIL` or `SKIP`.
 A step with no result, several of them or another status has failed, and so has one that leaves its action with `break` or `continue`.
@@ -214,7 +224,7 @@ Every action declares both parameters, so `Get-LocalCheckProject` suppresses `PS
 ## The stamp
 
 A run deletes the stamp of `HEAD` first, and again when it fails.
-It writes a new one when every step of its parts passed or was allowed to be skipped, in this run or in [an earlier one whose result it keeps](100-repeat-of-the-local-check.md), the working tree was clean before and after, and `HEAD` did not move.
+It writes a new one when every step of its parts passed or was allowed to be skipped, in this run or in [an earlier one whose result it keeps](#the-repeat), the working tree was clean before and after, and `HEAD` did not move.
 
 | Subject | Fact |
 |---|---|
@@ -257,7 +267,7 @@ It posts nothing, and says why, in these cases:
 - The run compared the change with another branch than the base of the pull request, or it did not cover that change.
 - A check of [the title, the text or the commits](010-text-checks.md#the-checks-of-the-pull-request-text) fails.
 
-A new commit needs a new run, which [repeats only what is needed](100-repeat-of-the-local-check.md), and a new status.
+A new commit needs a new run, which [repeats only what is needed](#the-repeat), and a new status.
 After a change of the text alone, only `-PostStatus` runs again.
 
 ## The folders

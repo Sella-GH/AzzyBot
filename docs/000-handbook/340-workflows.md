@@ -62,6 +62,7 @@ The local check refuses what breaks the [form](../500-operations/110-form-of-a-w
 1. **Give each job only the permissions that it needs,** so a compromised step can do little.
    The top of a workflow gives only read permissions, and a write permission stands at the job that uses it, because one at the top reaches every job.
    Each write permission has a comment that says what the job does with it, so a reader sees which one is no longer needed.
+   A job that calls a workflow passes every permission that the called one asks for, also the read ones at its top, because GitHub otherwise does not start the run.
 2. **A checkout stores no credentials** (`persist-credentials: false`), because every later step could read the token.
 3. **A job that reads a stored secret names an `environment`, and the secret is stored in that environment,** also when the job only scans, and also when the value is an address and no key, because a secret of the repository is open to every job of every workflow.
    A job that is no deployment sets `deployment: false` there, so that the page of the repository shows none.

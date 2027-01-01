@@ -4,7 +4,7 @@ type: reference
 summary: What the pin of a tool holds, in which file it stands, where the local check takes the tool from, and what to look at when a pin moves.
 audience: [agent, human]
 covers: [scripts/LocalCheckTools.psm1, scripts/Pinned*.psm1, scripts/ToolPin.psm1, scripts/Update-ToolPin.ps1, scripts/tool-pins*.json]
-last_reviewed: 2026-12-25
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -22,6 +22,9 @@ The image of [the script tests on Linux](080-script-tests-on-linux.md) is pinned
 A pin with `line` stays on that line of versions, as `oldest-powershell` does for [the script tests on Linux](080-script-tests-on-linux.md#the-oldest-powershell).
 The tools of one profile are in `scripts/tool-pins-<profile>.json`, a tool that two profiles need has a file with its own name, and a project adds its own in `scripts/tool-pins-project.json`, both in the same form.
 A name in two of these files is an error.
+
+A pin that no step of the local check uses, such as the image of a trial that somebody starts by hand, has `localCheck` set to `false`.
+A machine that prepares the tools and images of the local check then leaves it out, because it would only take up space there, or does not exist for the processor of that machine.
 
 ## Where a tool comes from
 

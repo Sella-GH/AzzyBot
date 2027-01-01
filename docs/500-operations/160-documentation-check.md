@@ -12,6 +12,7 @@ status: current
 
 [scripts/Test-Documentation.ps1](../../scripts/Test-Documentation.ps1) enforces the [documentation standard](../000-handbook/030-documentation.md) on every tracked or untracked, not ignored Markdown file.
 A finding is printed as `<path>:<line>: [<rule>] <message>`.
+It reads the headings, the code, the tables and the raw HTML of a file with Markdig, the Markdown parser that PowerShell ships, also inside a quote and a list.
 It exits with 0 when it is clean, with 1 when it has findings and with 2 when it was called wrongly or could not run.
 
 ## The parameters
@@ -69,7 +70,7 @@ pwsh scripts/Test-Documentation.ps1 -Neighbours -NeighbourPath shop-api=../workt
 | It follows | In the form |
 |---|---|
 | A link | `https://github.com/<owner>/<name>/blob/main/<path>` or `/tree/main/`, with its heading. A link to another branch or a commit is not followed, because it does not move with the page |
-| A path in inline code or a code block | `../<name>/<path>`, `<owner>/<name>/<path>` with or without `@<commit>`, and `<name>/<path>` when the root of this repository has no entry of that name. A path with a placeholder such as `<file>`, `*` or `$FILE` is skipped |
+| A path in inline code or a code block | `../<name>/<path>`, `<owner>/<name>/<path>` with or without `@<commit>`, and `<name>/<path>` when the root of this repository has no entry of that name. The lines behind a path, such as `:12` or `:3-5`, and the text that a search prints there do not count. A path with a placeholder such as `<file>`, `*` or `$FILE` is skipped |
 
 - **A neighbour is read from the folder beside this repository** that has its name, and from a linked worktree beside the clone that it belongs to.
   The files count as they lie there, so pull the neighbour first.

@@ -6,7 +6,6 @@ Import-Module (Join-Path $PSScriptRoot 'DocsCheckLineKind.psm1')
 Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
 $script:LineBreak = [regex]::new('\r?\n', 'CultureInvariant')
-$script:Heading = [regex]::new('^ {0,3}(#{1,6})[ \t]+([^\r\n\u2028\u2029]*?)(?:[ \t]+#+)?[ \t]*\z', 'CultureInvariant')
 # The id of any tag is an anchor, and the name only of the tag a, which can have both
 $script:AnchorAttribute = [regex]::new(
     '(?<![a-z0-9_-])(?:id\s*=(?<=<[a-z][a-z0-9]*\s[^>]*)|name\s*=(?<=<a\s[^>]*))\s*["'']([^"'']+)["'']',
@@ -123,11 +122,11 @@ function ConvertTo-DocsCheckDocument
     ByteCount is the size of the file, and the size of the text in UTF-8 when omitted.
     Folders are the folders of documents beside docs/.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Path, Folder, Lines, Kind, Html, BodyStart, HasFrontMatter, FrontMatterEnd, Headings, Anchors and Bytes.
+    System.Management.Automation.PSCustomObject with Path, Folder, Lines, Kind, Html, HtmlStart, Table, BodyStart, HasFrontMatter, FrontMatterEnd, Headings, Anchors and Bytes.
     Folder is the folder of documents that holds the file, or an empty text.
-    Kind and Html are the arrays of Get-DocsCheckLineKind, one entry for each line.
+    Kind, Html, HtmlStart, Table and Headings are what Get-DocsCheckLineKind gives.
     FrontMatterEnd is the index of the closing line, and -1 when the front matter is absent or not closed.
-    Headings have Line, Level and Text, and Bytes is the size of the file.
+    Bytes is the size of the file.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -173,31 +172,24 @@ function ConvertTo-DocsCheckDocument
 
     $scanned = Get-DocsCheckLineKind -Lines $lines -BodyStart $bodyStart
 
-    $headings = [System.Collections.Generic.List[object]]::new()
     $anchors = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $used = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($heading in $scanned.Headings)
+    {
+        $slug = ConvertTo-DocsCheckSlug -Heading $heading.Text
+        $unique = $slug
+        for ($n = 1; $used.Contains($unique); $n++)
+        {
+            $unique = "$slug-$n"
+        }
+        $null = $used.Add($unique)
+        $null = $anchors.Add($unique)
+    }
     for ($i = $bodyStart; $i -lt $lines.Length; $i++)
     {
         if ($scanned.Kind[$i] -ceq 'fence')
         {
             continue
-        }
-        $heading = if ($lines[$i].Contains('#')) { $script:Heading.Match($lines[$i]) } else { $null }
-        if ($null -ne $heading -and $heading.Success)
-        {
-            $slug = ConvertTo-DocsCheckSlug -Heading $heading.Groups[2].Value
-            $unique = $slug
-            for ($n = 1; $used.Contains($unique); $n++)
-            {
-                $unique = "$slug-$n"
-            }
-            $null = $used.Add($unique)
-            $null = $anchors.Add($unique)
-            $headings.Add([pscustomobject]@{
-                    Line = $i + 1
-                    Level = $heading.Groups[1].Length
-                    Text = $heading.Groups[2].Value.Trim()
-                })
         }
         if ($lines[$i].Contains('<'))
         {
@@ -214,10 +206,12 @@ function ConvertTo-DocsCheckDocument
         Lines = $lines
         Kind = $scanned.Kind
         Html = $scanned.Html
+        HtmlStart = $scanned.HtmlStart
+        Table = $scanned.Table
         BodyStart = $bodyStart
         HasFrontMatter = $hasFrontMatter
         FrontMatterEnd = $frontMatterEnd
-        Headings = $headings.ToArray()
+        Headings = $scanned.Headings
         Anchors = $anchors
         Bytes = $ByteCount
     }

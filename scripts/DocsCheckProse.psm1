@@ -7,7 +7,6 @@ Import-Module (Join-Path $PSScriptRoot 'DocsCheckFinding.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckFrontMatterParser.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckIndex.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckMarkdown.psm1')
-Import-Module (Join-Path $PSScriptRoot 'DocsCheckSentenceLine.psm1')
 
 $script:MaximumLine = 400
 $script:MaximumBytes = 25600
@@ -107,7 +106,6 @@ function Get-DocsCheckProseFinding
             $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber 1 -Rule 'size' -Message "$($size.ByteCount) bytes exceed the limit of $($size.Limit)"))
         }
 
-        $table = $null
         for ($i = 0; $i -lt $doc.Lines.Length; $i++)
         {
             $text = $doc.Lines[$i]
@@ -116,13 +114,7 @@ function Get-DocsCheckProseFinding
                 $text.TrimStart() -cnotmatch '^\|')
             {
                 $length = Measure-DocsCheckCharacter -Text $text
-                # Only a long line needs the rows of the tables, and most documents have none
-                if ($length -gt $script:MaximumLine -and $null -eq $table)
-                {
-                    $table = [System.Collections.Generic.HashSet[int]]::new(
-                        [int[]]@(Get-DocsCheckTableRow -Lines $doc.Lines -Kinds $doc.Kind))
-                }
-                if ($length -gt $script:MaximumLine -and -not $table.Contains($i))
+                if ($length -gt $script:MaximumLine -and -not $doc.Table[$i])
                 {
                     $finding = @{
                         Path = $doc.Path

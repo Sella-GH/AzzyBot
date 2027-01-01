@@ -12,7 +12,7 @@ An identifier keeps its spelling, so code, paths, addresses and names are left o
 Each file that differs from the base is read as a whole.
 The section spelling of scripts/checks.json excludes files and allows words, and a comment "conventions-check: allow british-spelling - <reason>" on the line or the line above silences one line.
 Exit code 0 for no findings, 1 for findings, 2 for a usage or git error.
-docs/500-operations/200-spelling-check.md describes what it reads.
+docs/500-operations/010-text-checks.md describes what it reads and how a text gets an exception.
 
 .PARAMETER Path
 A checkout of a repository. The current directory when omitted.

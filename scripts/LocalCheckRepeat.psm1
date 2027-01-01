@@ -1,5 +1,5 @@
 # The repeat of a run: which results of the earlier runs on a branch still count, what is left to run, and what the next run may keep of this one.
-# LocalCheckResult.psm1 holds the file of the results, and docs/500-operations/100-repeat-of-the-local-check.md describes the rules.
+# LocalCheckResult.psm1 holds the file of the results, and docs/500-operations/030-local-check.md describes the rules.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 

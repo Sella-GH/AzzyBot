@@ -69,11 +69,26 @@ function Find-SmallText
     )
 
     $elements = [regex]::Matches($Text, "<(?!Setter\s|(?:\w+:)?\w*Icon(?:Source)?\s)[\w.:]+\s$script:Attributes>")
-    $styles = [regex]::Matches($Text, "<(?:Style|ControlTheme)\s$script:Attributes>")
+    # The start of each style, with whether it is one for icons, and its end, because a style can stand in another one
+    $open = [System.Collections.Generic.Stack[bool]]::new()
+    $styles = foreach ($tag in [regex]::Matches($Text, "<(?:Style|ControlTheme)\s$script:Attributes(?<!/)>|</(?:Style|ControlTheme)>"))
+    {
+        if ($tag.Value -cmatch '^</')
+        {
+            $null = $open.Count -gt 0 -and $open.Pop()
+        }
+        else
+        {
+            # A selector such as "^:pointerover" is for the control of the outer style, and one with a space for an element in it
+            $inherits = $open.Count -gt 0 -and $open.Peek() -and $tag.Value -match '\bSelector="\^[^\s">]*"'
+            $open.Push($inherits -or $tag.Value -match '\b(?:TargetType|Selector)="[^"]*Icon(?:Source)?\b')
+        }
+        [pscustomobject]@{ Index = $tag.Index; IsIcon = $open.Count -gt 0 -and $open.Peek() }
+    }
     $setters = foreach ($match in [regex]::Matches($Text, "(?:<Setter\s$script:Attributes/>\s*)+"))
     {
         $style = $styles | Where-Object { $_.Index -lt $match.Index } | Select-Object -Last 1
-        if (-not $style -or $style.Value -notmatch '\b(?:TargetType|Selector)="[^"]*Icon(?:Source)?\b')
+        if (-not $style -or -not $style.IsIcon)
         {
             $match
         }

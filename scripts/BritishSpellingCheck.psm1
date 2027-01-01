@@ -1,5 +1,5 @@
 # The logic of scripts/Test-BritishSpelling.ps1: the files that the run reads, the exceptions and the findings.
-# docs/500-operations/200-spelling-check.md describes them.
+# docs/500-operations/010-text-checks.md describes them.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 

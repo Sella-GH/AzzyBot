@@ -1,5 +1,5 @@
 # The file of the results that a branch has: each part and each test folder that passed, with the commit on which it ran.
-# LocalCheckRepeat.psm1 decides which of them still count, and docs/500-operations/100-repeat-of-the-local-check.md describes the file.
+# LocalCheckRepeat.psm1 decides which of them still count.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 

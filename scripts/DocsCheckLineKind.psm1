@@ -1,256 +1,52 @@
-# The kind of every line of a document: front matter, code or text, and which text lines belong to a raw HTML block.
+# What every line of a document is, as Markdig reads it: front matter, code, raw HTML, a table, a heading or other text.
+# PowerShell ships Markdig for ConvertFrom-Markdown, which itself returns only HTML and no lines.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot 'DocsCheckHtmlBlock.psm1')
+$builder = [Markdig.MarkdownPipelineBuilder, Markdig.Signed]::new()
+$null = [Markdig.MarkdownExtensions, Markdig.Signed]::UsePipeTables($builder)
+$script:Pipeline = $builder.Build()
 
-$script:Quote = [regex]::new('^(?: {0,3}>[ \t]?)+', 'CultureInvariant')
-$script:FenceOpening = [regex]::new('^ {0,3}(`{3,}|~{3,})(.*)\z', 'CultureInvariant')
-$script:FenceClosing = [regex]::new('^(`{3,}|~{3,})\s*\z', 'CultureInvariant')
-# A line that starts with a letter and holds no "<" is plain text of a paragraph, which most lines are
-$script:Paragraph = [regex]::new('^\p{L}[^<]*\z', 'CultureInvariant')
-$script:IndentedCode = [regex]::new('^(?: {4}| {0,3}\t)', 'CultureInvariant')
-$script:Heading = [regex]::new('^ {0,3}#{1,6}(?:[ \t]|\z)', 'CultureInvariant')
-# A line such as "* * *", which starts like a list item and is none
-$script:Break = '(?!(?<Break>[-*])[ \t]*(?:\k<Break>[ \t]*){2,}\z)'
-$script:Rule = [regex]::new('^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}\z', 'CultureInvariant')
-$script:ListItem = [regex]::new("^ {0,3}$script:Break(?:[-*+]|[0-9]{1,9}[.)])(?:[ \t]|\z)", 'CultureInvariant')
-# A list item at any depth, with its indentation, its marker and the space before its text
-$script:AnyListItem = [regex]::new(
-    "^([ \t]*)$script:Break([-*+]|[0-9]{1,9}[.)])([ \t]+(?=\S)|[ \t]*\z)", 'CultureInvariant')
-$script:FenceBehindMarker = [regex]::new(
-    '^[ \t]*(?:[-*+]|[0-9]{1,9}[.)])[ \t]+(?:>[ \t]?|(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)*(?:`{3,}|~{3,})',
-    'CultureInvariant')
-$script:BlockStart = [regex]::new('^ {0,3}(?:#{1,6}(?:[ \t]|\z)|>|`{3,}|~{3,}|([-*_])[ \t]*(?:\1[ \t]*){2,}\z)', 'CultureInvariant')
+$script:HeadingText = [regex]::new('^#{1,6}(?:[ \t]+|\z)(.*?)(?:(?:^|[ \t]+)#+)?[ \t]*\z', 'CultureInvariant, Singleline')
+# The line below an underlined heading, and what a quote puts in front of its further lines
+$script:Underline = [regex]::new('\n[^\n]*\z', 'CultureInvariant')
+$script:LineStart = [regex]::new('\s*\n(?:[ \t]*>)*\s*', 'CultureInvariant')
 
-function Get-IndentationWidth
+function Get-LineIndex
 {
     <#
     .SYNOPSIS
-    The number of columns before the first character of a line that is no space.
+    The index of the line that holds a position of the text.
     #>
     [OutputType([int])]
     [CmdletBinding()]
     param(
+        # The position at which each line starts
         [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [string]$Text
+        [int[]]$Starts,
+
+        [Parameter(Mandatory)]
+        [int]$Position
     )
 
-    return Get-DocsCheckColumn -Prefix $Text.Substring(0, $Text.Length - $Text.TrimStart().Length)
-}
+    $index = [System.Array]::BinarySearch($Starts, $Position)
 
-function Get-ItemContentColumn
-{
-    <#
-    .SYNOPSIS
-    The column at which the text of the list item that holds a line starts, or 0 when no item holds it.
-    #>
-    [OutputType([int])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [string[]]$Lines,
-
-        # The kinds of the lines before the line
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [AllowNull()]
-        [string[]]$Kinds,
-
-        # The index of the line that the item holds
-        [Parameter(Mandatory)]
-        [int]$Index,
-
-        # The columns of the lines that are known by their index, to which the call adds its own
-        [Parameter(Mandatory)]
-        [hashtable]$Known
-    )
-
-    # The smallest indentation between the item and the line, because a line that is indented less ends the item
-    $limit = Get-IndentationWidth -Text $Lines[$Index]
-    $column = 0
-    for ($i = $Index - 1; $i -ge 0 -and $limit -gt 0 -and $Kinds[$i] -cne 'fm'; $i--)
-    {
-        $text = $Lines[$i]
-        if ($text.Trim() -eq '')
-        {
-            continue
-        }
-
-        $width = Get-IndentationWidth -Text $text
-        if ($Kinds[$i] -ceq 'fence' -and -not $script:FenceBehindMarker.IsMatch($text))
-        {
-            $limit = [Math]::Min($limit, $width)
-            continue
-        }
-        $item = $script:AnyListItem.Match($text)
-        if ($item.Success)
-        {
-            $markerEnd = $width + $item.Groups[2].Length
-            $content = Get-DocsCheckColumn -Prefix $item.Value
-            # Five columns or more start indented code in the item, whose text then starts one column after the marker
-            if ($content -eq $markerEnd -or $content -gt $markerEnd + 4)
-            {
-                $content = $markerEnd + 1
-            }
-            if ($content -le $limit)
-            {
-                $column = $content
-                break
-            }
-            $limit = [Math]::Min($limit, $width)
-            continue
-        }
-
-        # A line that continues a paragraph keeps the item, however little it is indented
-        $lazy = $i -gt 0 -and $Kinds[$i - 1] -ceq 'text' -and $Lines[$i - 1].Trim() -ne '' -and
-        -not $script:BlockStart.IsMatch($text)
-        if (-not $lazy)
-        {
-            # From here on the search is the one of that line, and without its result a long item takes quadratic time
-            if ($limit -ge $width -and $Known.ContainsKey($i))
-            {
-                $column = $Known[$i]
-                break
-            }
-            $limit = [Math]::Min($limit, $width)
-        }
-    }
-
-    $Known[$Index] = $column
-    return $column
-}
-
-function Test-DocsCheckHeading
-{
-    <#
-    .SYNOPSIS
-    Whether a line is a heading, also in a list item or a block quote, and no text of a paragraph that is indented too far for one.
-    #>
-    [OutputType([bool])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [string[]]$Lines,
-
-        # The kinds of the lines before the line
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [AllowNull()]
-        [string[]]$Kinds,
-
-        [Parameter(Mandatory)]
-        [int]$Index,
-
-        # Whether the line is in a list
-        [Parameter(Mandatory)]
-        [bool]$InList,
-
-        # The known columns of Get-ItemContentColumn
-        [Parameter(Mandatory)]
-        [hashtable]$Known
-    )
-
-    if (-not $script:Heading.IsMatch((Remove-DocsCheckContainer -Line $Lines[$Index].TrimStart())))
-    {
-        return $false
-    }
-
-    $column = if ($InList) { Get-ItemContentColumn -Lines $Lines -Kinds $Kinds -Index $Index -Known $Known } else { 0 }
-    return (Get-IndentationWidth -Text $Lines[$Index]) -le $column + 3
-}
-
-function Open-DocsCheckFence
-{
-    <#
-    .SYNOPSIS
-    The code block that a line with a run of fence characters opens, or $null when the run is text.
-    .DESCRIPTION
-    The block has the Character and the Length of its opening run, the Indent of the text around it and the Floor, the indentation below which it ends.
-    Quoted says that its lines carry a quote prefix, and InList that a list item holds it.
-    #>
-    [OutputType([pscustomobject])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [string[]]$Lines,
-
-        # The kinds of the lines before the line
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [AllowNull()]
-        [string[]]$Kinds,
-
-        [Parameter(Mandatory)]
-        [int]$Index,
-
-        # Whether the lines before the line are in a list
-        [Parameter(Mandatory)]
-        [bool]$InList,
-
-        # The known columns of Get-ItemContentColumn
-        [Parameter(Mandatory)]
-        [hashtable]$Known
-    )
-
-    $text = $Lines[$Index]
-    $column = if ($InList) { Get-ItemContentColumn -Lines $Lines -Kinds $Kinds -Index $Index -Known $Known } else { 0 }
-    if ((Get-IndentationWidth -Text $text) -ge $column + 4)
-    {
-        # The caller reads the indented code
-        return $null
-    }
-
-    $bare = $text.TrimStart()
-    $inner = Remove-DocsCheckContainer -Line $bare
-    $open = $script:FenceOpening.Match($inner)
-    if (-not $open.Success -or ($open.Groups[1].Value[0] -ceq '`' -and $open.Groups[2].Value.Contains('`')))
-    {
-        return $null
-    }
-
-    $prefix = $bare.Substring(0, $bare.Length - $inner.Length)
-    $quoted = $prefix.Contains('>')
-    $width = if ($quoted)
-    {
-        Get-DocsCheckColumn -Prefix ($prefix.Substring(
-                $prefix.LastIndexOf('>', [System.StringComparison]::Ordinal) + 1) -creplace '^[ \t]', '')
-    }
-    elseif ($prefix -cne '')
-    {
-        Get-DocsCheckColumn -Prefix $text.Substring(0, $text.Length - $inner.Length)
-    }
-    else
-    {
-        $column
-    }
-
-    return [pscustomobject]@{
-        Character = $open.Groups[1].Value[0]
-        Length = $open.Groups[1].Length
-        Quoted = $quoted
-        Indent = $width
-        Floor = $width
-        InList = $script:ListItem.IsMatch($bare) -or $column -gt 0
-    }
+    # Between two starts the search returns the complement of the next one
+    return $index -ge 0 ? $index : (-bnot $index) - 1
 }
 
 function Get-DocsCheckLineKind
 {
     <#
     .SYNOPSIS
-    The kind of every line, and whether it belongs to a raw HTML block.
+    The kind of every line, and the headings.
     .DESCRIPTION
-    A fence that opens behind a block quote or list marker is code too: it holds the lines that carry the quote prefix, or the indented and blank lines of the item.
-    Such a fence ends at the latest at a line that is indented less than the text of the item.
-    Indented code opens after a blank line, a heading, a fence or the front matter, at four columns more than the text of the item that holds the line.
+    A heading, a table and a block count inside a quote and a list item too.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Kind and Html, one entry for each line.
-    Kind is fm, fence or text, and Html says whether a text line belongs to a raw HTML block.
+    System.Management.Automation.PSCustomObject with Kind, Html, HtmlStart and Table, one entry for each line, and Headings.
+    Kind is fm, fence, also for indented code, or text.
+    Html says whether a text line belongs to a block of raw HTML, HtmlStart whether it is the first one of the block, and Table whether it belongs to a table.
+    Headings have Line, counted from 1, LineCount, Level and Text.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -265,133 +61,73 @@ function Get-DocsCheckLineKind
 
     $kind = [string[]]::new($Lines.Length)
     $isHtml = [bool[]]::new($Lines.Length)
-    for ($i = 0; $i -lt $BodyStart; $i++)
+    $isHtmlStart = [bool[]]::new($Lines.Length)
+    $isTable = [bool[]]::new($Lines.Length)
+    $headings = [System.Collections.Generic.List[object]]::new()
+    $starts = [int[]]::new($Lines.Length)
+    $body = [System.Text.StringBuilder]::new()
+    for ($i = 0; $i -lt $Lines.Length; $i++)
     {
-        $kind[$i] = 'fm'
+        $kind[$i] = $i -lt $BodyStart ? 'fm' : 'text'
+        $starts[$i] = $body.Length
+        # The front matter is no Markdown, and its empty lines keep the numbers of the others
+        $null = $body.Append($i -lt $BodyStart ? '' : $Lines[$i]).Append("`n")
     }
 
-    $fence = $null
-    $indentedCode = $false
-    $inList = $false
-    $known = @{}
-    $block = New-DocsCheckHtmlBlock
-    for ($i = $BodyStart; $i -lt $Lines.Length; $i++)
+    $text = $body.ToString()
+    $document = [Markdig.Markdown, Markdig.Signed]::Parse($text, $script:Pipeline)
+    foreach ($block in [Markdig.Syntax.MarkdownObjectExtensions, Markdig.Signed]::Descendants($document))
     {
-        $text = $Lines[$i]
-        $kind[$i] = 'text'
-        # Such a line outside every block changes no state but the list, so the other tests are left out
-        if ($null -eq $fence -and $null -eq $block.Close -and $script:Paragraph.IsMatch($text))
+        $isCode = $block -is [Markdig.Syntax.CodeBlock, Markdig.Signed]
+        if (-not $isCode -and $block -isnot [Markdig.Syntax.HtmlBlock, Markdig.Signed] -and
+            $block -isnot [Markdig.Syntax.HeadingBlock, Markdig.Signed] -and
+            $block -isnot [Markdig.Extensions.Tables.Table, Markdig.Signed])
         {
-            $indentedCode = $false
-            $inList = $inList -and $i -gt $BodyStart -and $kind[$i - 1] -ceq 'text' -and $Lines[$i - 1].Trim() -ne ''
             continue
         }
-        # A raw HTML block holds HTML up to its end, even a line that looks like code
-        if ($null -ne $block.Close -and (Test-DocsCheckHtmlBlock -Block $block -Line $text))
+
+        $first = Get-LineIndex -Starts $starts -Position $block.Span.Start
+        $last = Get-LineIndex -Starts $starts -Position ([Math]::Max($block.Span.Start, $block.Span.End))
+        if ($isCode)
         {
-            Step-DocsCheckHtmlBlock -Block $block -Line $text
-            $isHtml[$i] = $true
-            continue
-        }
-        if ($null -ne $fence)
-        {
-            $bare = $text.TrimStart()
-            $inside = if ($fence.Quoted) { $script:Quote.IsMatch($bare) }
-            else { $bare -eq '' -or (Get-IndentationWidth -Text $text) -ge $fence.Floor }
-            if ($inside)
+            # The span of a fence that no line closes ends with its first line
+            if ($block.Lines.Count -gt 0)
             {
-                # The quote prefix goes first, then the indentation of the item, up to its content column and three more spaces
-                $rest = if ($fence.Quoted) { $script:Quote.Replace($bare, '') } else { $text }
-                $closing = $script:FenceClosing.Match($rest.TrimStart())
-                if ($closing.Success -and (Get-IndentationWidth -Text $rest) -le $fence.Indent + 3 -and
-                    $closing.Groups[1].Value[0] -ceq $fence.Character -and $closing.Groups[1].Length -ge $fence.Length)
-                {
-                    $fence = $null
-                }
-                $kind[$i] = 'fence'
-                continue
+                $end = Get-LineIndex -Starts $starts -Position $block.Lines.Lines[$block.Lines.Count - 1].Position
+                $last = [Math]::Max($last, $end)
             }
-            $fence = $null
+            [System.Array]::Fill($kind, 'fence', $first, $last - $first + 1)
         }
-        # Only a line with such a run can open a fence
-        if ($text.Contains('```') -or $text.Contains('~~~'))
+        elseif ($block -is [Markdig.Syntax.HtmlBlock, Markdig.Signed])
         {
-            $fence = Open-DocsCheckFence -Lines $Lines -Kinds $kind -Index $i -InList $inList -Known $known
-            if ($null -ne $fence)
-            {
-                $inList = $fence.InList
-                $indentedCode = $false
-                $kind[$i] = 'fence'
-                continue
-            }
+            [System.Array]::Fill($isHtml, $true, $first, $last - $first + 1)
+            $isHtmlStart[$first] = $true
         }
-        $indented = $script:IndentedCode.IsMatch($text)
-        $blank = $text.Trim() -eq ''
-        if ($indentedCode -and ($indented -or $blank))
+        elseif ($block -is [Markdig.Syntax.HeadingBlock, Markdig.Signed])
         {
-            if (-not $blank)
-            {
-                $kind[$i] = 'fence'
-            }
-            continue
+            $source = $text.Substring($block.Span.Start, $block.Span.Length)
+            $headings.Add([pscustomobject]@{
+                    Line = $first + 1
+                    LineCount = $last - $first + 1
+                    Level = $block.Level
+                    Text = $block.IsSetext ?
+                    $script:LineStart.Replace($script:Underline.Replace($source, ''), ' ').Trim() :
+                    $script:HeadingText.Match($source).Groups[1].Value
+                })
         }
-        $indentedCode = $false
-        $before = $i - 1
-        if ($indented -and -not $blank -and
-            ($before -lt 0 -or $kind[$before] -cne 'text' -or $Lines[$before].Trim() -eq '' -or
-            $script:Rule.IsMatch($Lines[$before]) -or
-            (Test-DocsCheckHeading -Lines $Lines -Kinds $kind -Index $before -InList $inList -Known $known)))
+        else
         {
-            $column = if ($inList) { Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known } else { 0 }
-            $inList = $column -gt 0
-            if ((Get-IndentationWidth -Text $text) -ge $column + 4)
-            {
-                $kind[$i] = 'fence'
-                $indentedCode = -not $inList
-                if ($inList)
-                {
-                    # Indented code has no closing run, so no character closes it
-                    $fence = [pscustomobject]@{
-                        Character = [char]0
-                        Length = 0
-                        Quoted = $false
-                        Indent = $column
-                        Floor = $column + 4
-                        InList = $true
-                    }
-                }
-                continue
-            }
-        }
-        if (-not $blank -and -not $indented)
-        {
-            # A line without a marker after a text line continues the paragraph lazily and keeps the item, unless it starts a block
-            $lazy = $before -ge 0 -and $kind[$before] -ceq 'text' -and $Lines[$before].Trim() -ne '' -and
-            -not $script:BlockStart.IsMatch($text)
-            $inList = $script:ListItem.IsMatch($text) -or
-            ($inList -and ($lazy -or
-                (Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known) -gt 0))
-        }
-        if ($text.Contains('<'))
-        {
-            $column = if ($inList) { Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known } else { 0 }
-            # A tag that is indented further than that continues a paragraph
-            if ((Get-IndentationWidth -Text $text) -le $column + 3)
-            {
-                $isText = $before -ge 0 -and $kind[$before] -ceq 'text' -and -not $isHtml[$before]
-                $previous = if ($isText) { $Lines[$before] } else { $null }
-                $isHtml[$i] = Open-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous
-                # Without a marker of its own the line stands in the item of an earlier one, and the block ends with that item
-                if ($column -gt 0 -and -not $block.ItemOutside)
-                {
-                    $block.Column = $column
-                    $block.ItemOutside = $true
-                }
-            }
+            [System.Array]::Fill($isTable, $true, $first, $last - $first + 1)
         }
     }
 
-    return [pscustomobject]@{ Kind = $kind; Html = $isHtml }
+    return [pscustomobject]@{
+        Kind = $kind
+        Html = $isHtml
+        HtmlStart = $isHtmlStart
+        Table = $isTable
+        Headings = $headings.ToArray()
+    }
 }
 
 Export-ModuleMember -Function Get-DocsCheckLineKind

@@ -14,7 +14,7 @@ The step *Script tests on Linux* of [the local check](030-local-check.md) runs [
 It finds what fails only on Linux, such as a file name in other capital letters than on the disk.
 A change that asks for test folders only through documents, `docs/*` and `*.md`, does not start it, because a text runs nothing that differs between the systems.
 A script, a test, a setting or a list in the same change starts it for all folders of the change.
-[A repeat](100-repeat-of-the-local-check.md#the-test-folders) takes only the folders that have no result on Linux yet, which can be others than those of the Pester steps.
+[A repeat](030-local-check.md#the-repeat) takes only the folders that have no result on Linux yet, which can be others than those of the Pester steps.
 
 ## The container
 

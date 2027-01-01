@@ -3,7 +3,20 @@
 # It reads the tool call as JSON from standard input and answers in the form of a PreToolUse hook of Claude Code (https://code.claude.com/docs/en/hooks).
 # docs/500-operations/050-hooks.md#the-hook-of-a-coding-agent describes it. It stops a shortcut and no attack: a command that a script builds is not seen.
 set -euo pipefail
-shopt -s inherit_errexit
+
+#######################################
+# Refuses the command when the hook itself fails, because Claude Code runs a command after every exit code other than 2.
+# Outputs:
+#   The reason to standard error, which Claude Code gives to the agent
+#######################################
+refuse_after_failure() {
+  local status=$?
+  if ((status != 0)); then
+    printf 'The command is refused, because %s failed with exit code %s and cannot tell whether the command gets past the Git hooks. Repair the hook, or ask the owner.\n' \
+      '.claude/hooks/refuse-check-bypass.sh' "${status}" >&2
+    exit 2
+  fi
+}
 
 input="$(cat)"
 
@@ -13,6 +26,9 @@ case "${input}" in
     *[Gg][Ii][Tt]_[Cc][Oo][Nn][Ff][Ii][Gg]* | *remove-section* | *git*am*) ;;
   *) exit 0 ;;
 esac
+trap refuse_after_failure EXIT
+# Behind the trap, because a Bash that is too old fails here
+shopt -s inherit_errexit
 
 # Bytes are enough here, and awk reads a long command much faster without characters
 reason="$(printf '%s' "${input}" | LC_ALL=C awk '
@@ -102,7 +118,8 @@ function program_position(word, first, last,    i, name, lower, values) {
             values = value_options(name)
             while (i < last && word[i + 1] ~ /^-/) {
                 i++
-                if (values != "" && word[i] ~ ("^-[^-]*[" values "]$")) i++
+                # The first letter with a value takes the rest of its word as the value, so the next word is one only behind the last letter
+                if (values != "" && word[i] ~ ("^-[^-" values "]*[" values "]$")) i++
                 # Such a program also takes the start of the name of a long option
                 else if (word[i] ~ /^--[a-z]/ && index(long_value_options(name), " " word[i])) i++
             }

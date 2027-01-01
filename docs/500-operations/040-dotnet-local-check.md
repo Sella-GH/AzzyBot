@@ -140,8 +140,11 @@ A test run in which no test starts or ends for the time of `-HangTimeout` is sto
 - The limit counts the time in which no test starts or ends, so a long run of short tests passes, and one test that takes longer is stopped even when it works.
   Choose about four times what the slowest test needs, because a slow machine must not end a run that works.
 - The run leaves [a dump](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-crash-hang-dumps) of the process and the names of the tests that were still running, also after a crash.
-  They are in the folder `TestResults` beside the test program, or in the results folder of the coverage.
-- Delete the dumps that you have read, because each one takes more than 100 MB.
+  They are in the folder `TestResults` beside the test program, in `artifacts/test/` when the project uses the artifacts folder, or in the results folder of the coverage.
+- Delete the dumps that you have read, because each one takes more than 100 MB, and on macOS several GB.
+- On a Mac whose developer mode is off, the dump opens a prompt of the system for Touch ID or the password, because one program then reads the memory of another.
+  The run goes on after the answer (2027-01-01).
+  Whether it also ends when nobody answers is not tried yet.
 - A dump holds the memory of the process and with it the secrets of a test, so it stays on the machine, and no workflow of a public repository uploads it.
 
 ## The coverage
