@@ -3,7 +3,7 @@ title: Code rules of AzzyBot
 type: rules
 summary: The rules that only AzzyBot has, for its DSharpPlus packages, AzuraCast, start and stop, commands, names that others depend on, stored values, the culture of texts, the changelog and branches.
 audience: [agent, human]
-covers: [Directory.Packages.props, src/AzzyBot.Core/Utilities/General/FileNameUtils.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
+covers: [Directory.Packages.props, src/AzzyBot.Core/Utilities/General/FileNameUtils.cs, src/AzzyBot.Bot/Extensions/General/IServiceCollectionExtensions.cs, src/AzzyBot.Bot/Services/Discord/DiscordBotServiceHost.cs, src/AzzyBot.Bot/Serialization/General/JsonSourceGen.cs, src/AzzyBot.Bot/Services/General/AzzyHelp.cs, src/AzzyBot.Bot/Checks/**, src/AzzyBot.Bot/Settings/*.cs, src/AzzyBot.Bot/Settings/*.json, src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml, src/AzzyBot.Data/Settings/DatabaseSettings.cs, src/AzzyBot.Core/Constants/CultureConstants.cs, ubuntu.Dockerfile, alpine.Dockerfile, scripts/New-ReleasePlan.ps1, .github/workflows/images.yml]
 last_reviewed: 2026-12-28
 status: current
 ---
@@ -63,6 +63,9 @@ Where one of them differs from another page, it says which rule it changes and w
    Serialisation by reflection is switched off, so a missing type fails only at run time.
 2. **The address and the API keys of a user's AzuraCast instance are encrypted before they are stored,** with [Crypto](../../src/AzzyBot.Core/Services/General/Crypto.cs), and decrypted where they are used.
    They give access to the instance of somebody else.
+3. **The default password of Lavalink stays in the settings templates [AzzyBotSettings.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings.json) and [AzzyBotSettings-Docker.json](../../src/AzzyBot.Bot/Settings/AzzyBotSettings-Docker.json),** and in [application.yml](../../src/AzzyBot.Bot/Modules/MusicStreaming/Files/application.yml) of Lavalink.
+   It is the one accepted exception to the rule against [secrets in code](080-security.md#secrets-and-identifiers), so a review does not report it.
+   It is a well-known default for a server inside the network of the user, and [the settings guide](../300-guides/settings.md#music) says where to change it (`LavalinkPassword`).
 
 ## Culture
 
