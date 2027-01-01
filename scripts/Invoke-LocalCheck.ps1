@@ -14,7 +14,7 @@ Every step runs, also after a failure, and the table at the end shows each one a
 A passed run on a clean working tree writes a stamp for the commit, and -Push then pushes the branch.
 Exit code 0 when no step failed, and 1 when one did or when -Push or -PostStatus could not do its work.
 It checks the repository that it lies in, and refuses to start from a folder of another one.
-docs/500-operations/030-local-check.md describes the parts, the steps, the stamp and the project module, and docs/500-operations/100-repeat-of-the-local-check.md what a run keeps.
+docs/500-operations/030-local-check.md describes the parts, the steps, what a run keeps, the stamp and the project module.
 
 .PARAMETER Part
 Runs these parts, as a list without spaces such as -Part docs,shell, because pwsh -File passes the list as one string.

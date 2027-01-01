@@ -46,7 +46,7 @@ How a language is written stands on the page of that language, such as [shell sc
    ```
 
    It runs on the committed state, checks what the change needs and pushes only when everything passes, so a failure shows before the push and not after it ([the local check](../500-operations/030-local-check.md)).
-   A commit that is made later needs the command again, which then [repeats only what is needed](../500-operations/100-repeat-of-the-local-check.md).
+   A commit that is made later needs the command again, which then [repeats only what is needed](../500-operations/030-local-check.md#the-repeat).
    Open the pull request on the first push, so the review and the checks see the work early.
 
    In a public repository whose pull requests run the same checks on GitHub Actions, push with `git push` and leave the full local check out.

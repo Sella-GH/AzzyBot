@@ -3,7 +3,7 @@ title: Code layout
 type: rules
 summary: What one file holds and that it does one job, how folders and files are named, where tests and shared helpers live, how many tests a behaviour has, and how a resource is released.
 audience: [agent, human]
-last_reviewed: 2026-12-28
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -60,6 +60,7 @@ A test costs time in every run and work in every change of its code, so one that
 5. **A test is deleted when its behaviour is gone, or when another test fails for the same mistake.**
    Put the mistake into the code and see the other test fail, because two tests that look alike can still find different mistakes.
    Try a missing value, an empty one and one of the wrong kind as well as a wrong number, because these are the mistakes that a deleted case found alone most often.
+   Before a case about the comparison of two values goes, leave the value out on both sides and see whether another test still fails, because one mistake at a time never shows this.
    The pull request names each deleted test, except for a behaviour that is gone, with the test that finds its mistake now.
 6. **Each key feature keeps one plain test whose name says that the normal case works,** also when another test fails for the same mistake.
    When it passes and others fail, the reader sees at once that the feature works and only a special case is broken.

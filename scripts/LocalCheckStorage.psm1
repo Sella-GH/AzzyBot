@@ -128,10 +128,11 @@ function Remove-OldLocalCheckLog
     )
 
     $limit = [System.TimeProvider]::System.GetUtcNow() - $script:KeptLogAge
+    # Two repositories may differ only in capital letters
     $pattern = '^' + [regex]::Escape($Name) + '-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\z'
     # A folder that a parallel run removes first, or that has a file open, must not fail this run, and the next run tries again
     Get-ChildItem -LiteralPath $Path -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match $pattern } |
+        Where-Object { $_.Name -cmatch $pattern } |
         Sort-Object -Property LastWriteTimeUtc -Descending |
         Select-Object -Skip $script:KeptLogs |
         Where-Object { [System.DateTimeOffset]$_.LastWriteTimeUtc -lt $limit } |

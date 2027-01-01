@@ -189,16 +189,25 @@ function Get-TreeEntry
 {
     <#
     .SYNOPSIS
-    The changed, staged and untracked files of a repository that .gitignore does not cover, as lines of git status.
+    The changed, staged and untracked files of a repository that .gitignore does not cover.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line, the line of git status, and Hash, the SHA-256 of the file, which is empty for a deleted file and a submodule.
     #>
-    [OutputType([string[]])]
+    [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [string]$Root
     )
 
-    return [string[]]@(Get-GitStatusEntry -WorkingDirectory $Root | ForEach-Object { "$($_.Status) $($_.Path)" })
+    foreach ($entry in Get-GitStatusEntry -WorkingDirectory $Root)
+    {
+        $file = Join-Path $Root $entry.Path
+        [pscustomobject]@{
+            Line = "$($entry.Status) $($entry.Path)"
+            Hash = [System.IO.File]::Exists($file) ? (Get-FileHash -LiteralPath $file).Hash : ''
+        }
+    }
 }
 
 function Invoke-LocalCheckRun
@@ -223,7 +232,7 @@ function Invoke-LocalCheckRun
     Push-Location -LiteralPath $Context.Root
     try
     {
-        $before = @(Get-TreeEntry -Root $Context.Root)
+        $before = @(Get-TreeEntry -Root $Context.Root | ForEach-Object { "$($_.Hash) $($_.Line)" })
         Write-Host "Logs: $($Context.LogDirectory)"
         foreach ($step in $Context.Step)
         {
@@ -232,10 +241,10 @@ function Invoke-LocalCheckRun
 
         $cleanTree = {
             param($Context, $Log)
-            $new = @(Get-TreeEntry -Root $Context.Root | Where-Object { $_ -notin $before })
-            $new | Add-Content -LiteralPath $Log
+            $new = @(Get-TreeEntry -Root $Context.Root | Where-Object { "$($_.Hash) $($_.Line)" -cnotin $before })
             if ($new.Count -gt 0)
             {
+                Add-Content -LiteralPath $Log -Value $new.Line
                 return New-StepResult -Status FAIL -Detail "the run changed or left $($new.Count) file(s). Ignore or remove them"
             }
 

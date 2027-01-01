@@ -4,7 +4,7 @@ type: reference
 summary: What the Git hooks pre-commit and commit-msg and the hook of a coding agent refuse, what a computer needs for them, how they are switched on, and where the checks of a project go.
 audience: [agent, human]
 covers: [.githooks/pre-commit, .githooks/commit-msg, .claude/hooks/refuse-check-bypass.sh, scripts/Test-CommitMessage.ps1, scripts/CommitMessageCheck.psm1]
-last_reviewed: 2026-12-31
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -110,6 +110,7 @@ It runs in [Claude Code](https://code.claude.com/docs/en/hooks) after the projec
 }
 ```
 
+A hook that fails while it judges a command refuses it with exit code 2 and the reason, because Claude Code runs the command after every other exit code.
 A command runs unchecked when the hook takes longer than its `timeout`.
 The hook needs less than a second, but a busy computer can stretch that to more than ten, so the limit is 30 seconds, and the tests hold the hook to 3 seconds of processor time for a long command.
 That file belongs to the project, and a project with a stricter hook of its own leaves this one out.

@@ -13,6 +13,8 @@ function Get-WordStem
     <#
     .SYNOPSIS
     A lower-case word without its simple plural ending, so that "tokens" and "token" compare equal.
+    .DESCRIPTION
+    "Responses" and "boxes" look alike, although only one of them has an e in the singular, so both lose it.
     #>
     [OutputType([string])]
     [CmdletBinding()]
@@ -28,6 +30,10 @@ function Get-WordStem
     if ($Word.Length -gt 4 -and $Word -match '(?:s|x|ch|sh)es$')
     {
         return $Word.Substring(0, $Word.Length - 2)
+    }
+    if ($Word.Length -gt 3 -and $Word -cmatch '(?:s|x|ch|sh)e\z')
+    {
+        return $Word.Substring(0, $Word.Length - 1)
     }
     if ($Word.Length -gt 3 -and $Word -cmatch 's\z' -and $Word -cnotmatch 'ss\z')
     {

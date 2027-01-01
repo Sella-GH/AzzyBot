@@ -8,9 +8,10 @@ $ErrorActionPreference = 'Stop'
 
 # A full stop, question mark or exclamation mark, the closing marks that belong to it, white space, and an upper-case letter
 # after any opening marks, or else code, a link, bold text, a digit or a name that starts with a dot. 2018, 2019, 201C and 201D are the typographic quotation marks.
-# The character 1 is what Hide-DocsCheckSentenceText leaves of a code span.
+# The character 1 is what Hide-DocsCheckSentenceText leaves of a code span and of the target of a link, which belongs to the closing marks.
+# The target itself stands in the pattern for the quick test of a line that still has it.
 $script:Candidate = [regex]::new(
-    '([.?!]+)([)\]"''\u201D\u2019*_~]*)([ \t]+)(?=[("\u201C\u2018\[*_]*\p{Lu}|[`\[0-9\x01]|\*\*|\.\p{L})',
+    '([.?!]+)((?:[)\]"''\u201D\u2019*_~]|(?<=\])(?:\x01+|\(.*?\)))*)([ \t]+)(?=[("\u201C\u2018\[*_]*\p{Lu}|[`\[0-9\x01]|\*\*|\.\p{L})',
     'CultureInvariant')
 $script:UpperStart = [regex]::new('\G[("\u201C\u2018\[*_]*\p{Lu}', 'CultureInvariant')
 # What else starts a sentence, only after a single full stop: code, a link, bold text, a name such as .NET or .editorconfig, or a number that is no list number

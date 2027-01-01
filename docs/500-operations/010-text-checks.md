@@ -1,9 +1,9 @@
 ---
 title: The checks of the texts
 type: reference
-summary: The rules, parameters and exit codes of the conventions check and of the checks of the pull request text, and the configuration of a project for every check.
+summary: The rules, parameters and exit codes of the conventions check, of the spelling check and of the checks of the pull request text, and the configuration of a project for every check.
 audience: [agent, human]
-covers: [scripts/DocsCoverageCheck.psm1, scripts/Test-Conventions.ps1, scripts/Convention*.psm1, scripts/*Rule.psm1, scripts/JavaScriptLexeme.psm1, scripts/LanguageFile.psm1, scripts/SiteLabel.psm1, scripts/SiteMarkup.psm1, scripts/SiteScript.psm1, scripts/SiteText.psm1, scripts/CommentText.psm1, scripts/CSharpCodeView.psm1, scripts/CheckConfiguration.psm1, scripts/PathGlob.psm1, scripts/PullRequestCheck.psm1, scripts/AttributionCheck.psm1, scripts/FrameworkFirstCheck.psm1, scripts/TitleLengthCheck.psm1, scripts/Test-Attribution.ps1, scripts/Test-FrameworkFirst.ps1, scripts/Test-TitleLength.ps1, scripts/Test-DocumentationCoverage.ps1]
+covers: [scripts/DocsCoverageCheck.psm1, scripts/Test-Conventions.ps1, scripts/Convention*.psm1, scripts/*Rule.psm1, scripts/JavaScriptLexeme.psm1, scripts/LanguageFile.psm1, scripts/SiteLabel.psm1, scripts/SiteMarkup.psm1, scripts/SiteScript.psm1, scripts/SiteText.psm1, scripts/CommentText.psm1, scripts/CSharpCodeView.psm1, scripts/CheckConfiguration.psm1, scripts/PathGlob.psm1, scripts/PullRequestCheck.psm1, scripts/AttributionCheck.psm1, scripts/FrameworkFirstCheck.psm1, scripts/TitleLengthCheck.psm1, scripts/Test-Attribution.ps1, scripts/Test-BritishSpelling.ps1, scripts/BritishSpelling*.psm1, scripts/british-spelling.json, scripts/Test-FrameworkFirst.ps1, scripts/Test-TitleLength.ps1, scripts/Test-DocumentationCoverage.ps1]
 last_reviewed: 2027-01-01
 status: current
 ---
@@ -19,7 +19,7 @@ A parameter that the conventions check or the spelling check does not know ends 
 |---|---|---|
 | [Documentation](160-documentation-check.md) | Every Markdown file | `pwsh scripts/Test-Documentation.ps1` |
 | [Conventions](#the-conventions-check) | The changed lines of every text file | `pwsh scripts/Test-Conventions.ps1` |
-| [Spelling](200-spelling-check.md) | The prose of every changed file | `pwsh scripts/Test-BritishSpelling.ps1` |
+| [Spelling](#the-spelling-check) | The prose of every changed file | `pwsh scripts/Test-BritishSpelling.ps1` |
 | [Pull request text](#the-checks-of-the-pull-request-text) | The title, the text and the commits of a pull request | Four scripts |
 
 The scripts of these checks and their tests hold nothing particular to the project.
@@ -141,15 +141,35 @@ The rule does not read the texts in a `.js` or `.ts` file, those that a script a
 
 ## The spelling check
 
-[scripts/Test-BritishSpelling.ps1](../../scripts/Test-BritishSpelling.ps1) reports American spelling, and [a page of its own](200-spelling-check.md) describes it.
+[scripts/Test-BritishSpelling.ps1](../../scripts/Test-BritishSpelling.ps1) reports American spelling, against the rule to [write British English](../000-handbook/050-writing-style.md#language).
+It reads each file that differs from the base as a whole, so it also reports a word that was there before the change.
+`-All` reads every file, and `-Path` and `-Base` mean the same as for the conventions check.
+The words are in [scripts/british-spelling.json](../../scripts/british-spelling.json).
 
 ### What the spelling check reads
 
-The page lists [the texts of each kind of file](200-spelling-check.md#what-the-spelling-check-reads).
+It reads the texts for people: Markdown and plain text, the comments of code, the strings of compiled code, the messages of PowerShell scripts and Git hooks, and the texts of views, components, string resources and message files of British English.
+An identifier keeps its spelling, so code, a backtick span, a path, an address and an option are left out.
+Licences, generated files and the output of a build are left out too, because nobody here words them.
+
+### A name that the spelling check reports
+
+**Never apply the suggestions without reading each line.**
+A string of code can hold a name that another program reads: `"Authorization"` is a header of HTTP, `"center"` is a tag of HTML, and others name a folder or a key, alone or in a longer text such as an expected log line.
+With another spelling the request, the page or the path fails, and no compiler reports it.
+The check cannot tell such a name from a text for people, so its finding warns for every string of code in place of a plain suggestion.
+Such a name keeps its spelling and gets one of [the exceptions](#exceptions-of-the-spelling-check), with its reason.
 
 ### Exceptions of the spelling check
 
-The page says how [a file, a word or a line](200-spelling-check.md#exceptions-of-the-spelling-check) gets an exception.
+`spelling.exclude` of the [configuration](#the-configuration) takes whole files out, and `spelling.allow` keeps some words in some files.
+A single line carries a waiver, on the line itself or the one above it:
+
+```text
+conventions-check: allow british-spelling - <reason>
+```
+
+A waiver without a reason silences nothing, and the conventions check reports it.
 
 ## The checks of the pull request text
 
@@ -204,7 +224,7 @@ A list of files holds globs relative to the root, in which `*` stays inside a fo
 | `frameworkFirst.code` | The paths that count as code | `src/`, [tests/](../../tests/), `tools/`, `samples/`, [scripts/](../../scripts/) and the `Directory.*` files of a build <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
 | `pullRequest.exempt` | An object from a check of the pull request text, or `*` for every one, to the logins of the bots that it skips besides `dependabot[bot]`. The checks are `attribution-check`, `documentation-coverage-check`, `framework-first-check` and `title-length-check`. A login has to end in `[bot]`, which GitHub gives to no person | None |
 | `shell.exclude` | The shell scripts that another tool writes, such as the hooks of Git LFS. The step [Shell form](030-local-check.md#the-general-steps) skips them | None |
-| `spelling.exclude` | The files that the [spelling check](200-spelling-check.md) skips | None |
+| `spelling.exclude` | The files that the [spelling check](#the-spelling-check) skips | None |
 | `spelling.allow` | A list of objects with `path` (globs), `words` and `reason`: the words stay in those files. All three are required | None |
 | `workflowPins.advisories` | A list of objects with `address`, `reason` and `date`: the [advisories](120-pins-of-the-actions.md#an-advisory-without-a-fix) that the project accepts for a pinned action. All three are required | None |
 

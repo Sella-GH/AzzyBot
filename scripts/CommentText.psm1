@@ -2,6 +2,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Import-Module (Join-Path $PSScriptRoot 'JavaScriptLexeme.psm1')
+
 # The files whose comments the rules read, by extension, and the folder of the hooks, which are shell scripts without an extension
 $script:CommentExtension = @(
     '.cs', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.inc', '.inl', '.js', '.mjs', '.cjs', '.jsx',
@@ -13,6 +15,8 @@ $script:CommentExtension = @(
 )
 $script:ShellFolder = '.githooks/'
 # Docker reads # behind an instruction as an argument, and a line such as # check=error=true as a setting
+$script:JavaScriptLexeme = [regex]::new((Get-JavaScriptLexemePattern), 'CultureInvariant')
+$script:VueScript = [regex]::new('(?<=<script\b[^>]*>)[\s\S]*?(?=</script>)', 'CultureInvariant, IgnoreCase')
 $script:DockerComment = [regex]::new('^\s*#(?!\s*(?:syntax|escape|check)\s*=)', 'IgnoreCase, CultureInvariant')
 
 function Get-CommentExtension
@@ -99,6 +103,44 @@ function Get-PowerShellCommentText
     return $result
 }
 
+function Hide-TemplateText
+{
+    <#
+    .SYNOPSIS
+    The lines of JavaScript or TypeScript with the text of each template literal over several lines blanked out, but not the values in it, which are code and can hold a comment.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]]$Lines,
+
+        # Read only what stands in a script element, because a backtick in the text of a page starts no literal
+        [switch]$Vue
+    )
+
+    $hide = {
+        param($lexeme)
+        if (-not $lexeme.Groups['template'].Success -or -not $lexeme.Value.Contains("`n"))
+        {
+            return $lexeme.Value
+        }
+        $text = ($lexeme.Value -creplace '[^\n]', ' ').ToCharArray()
+        foreach ($hole in $lexeme.Groups['hole'].Captures)
+        {
+            $hole.Value.CopyTo(0, $text, $hole.Index - $lexeme.Index, $hole.Length)
+        }
+        return [string]::new($text)
+    }
+    $code = $Lines -join "`n"
+    $hideInPart = { param($part) $script:JavaScriptLexeme.Replace($part.Value, $hide) }
+    $hidden = $Vue ? $script:VueScript.Replace($code, $hideInPart) : $script:JavaScriptLexeme.Replace($code, $hide)
+
+    return $hidden.Split("`n")
+}
+
 function Get-CommentText
 {
     <#
@@ -111,7 +153,7 @@ function Get-CommentText
     In C++, a raw string runs over lines to its own end, and an apostrophe between the digits of a number starts no string.
     In a Dockerfile, # starts a comment only at the start of a line, with or without white space before it, and a line that sets the syntax, the escape character or the checks is no comment.
     In YAML, a quote after a letter or a digit starts no string, as in a plain value that holds an apostrophe, and in Vue an apostrophe there starts none, as in the text of a template.
-    A marker inside a string is not a comment, and PowerShell files are read by the tokeniser of PowerShell, which knows its here-strings.
+    A marker inside a string or the text of a template literal is not a comment, and PowerShell files are read by the tokeniser of PowerShell, which knows its here-strings.
     #>
     [OutputType([string[]])]
     [CmdletBinding()]
@@ -148,6 +190,11 @@ function Get-CommentText
     # A text file without strings has no quote that could hide a comment marker
     $quotes = if ($javaScript) { '"''`' } elseif ($xml -or $plain -or $view) { '' } else { '"''' }
     $closers = @{ c = '*/'; html = '-->'; doubleDoc = '"""'; singleDoc = "'''"; doubleText = '"""'; singleText = "'''" }
+
+    if ($javaScript -and "$Lines".Contains('`'))
+    {
+        $Lines = Hide-TemplateText -Lines $Lines -Vue:($Extension -eq '.vue')
+    }
 
     $result = [string[]]::new($Lines.Count)
     $block = ''

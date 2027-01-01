@@ -13,7 +13,7 @@ $script:Escape = [regex]::new('\\(["\\])', 'CultureInvariant')
 # An item of a list: a comma inside its quotes belongs to it
 $script:ListItem = [regex]::new('(?<=^|,)\s*(?:"(?:[^"\\]|\\.)*"|''(?:[^'']|'''')*'')?[^,]*', 'CultureInvariant')
 $script:ScalarBreak = [regex]::new(': |:$| #', 'CultureInvariant')
-$script:ScalarIndicator = [regex]::new('^[-?:,\[\]{}#&*!|>''"%@`]', 'CultureInvariant')
+$script:ScalarIndicator = [regex]::new('^(?:[?:,\[\]{}#&*!|>''"%@`]|-(?!\S))', 'CultureInvariant')
 $script:ListBreak = [regex]::new('[\[\]{}]', 'CultureInvariant')
 
 function Remove-DocsCheckQuote
@@ -50,7 +50,7 @@ function Test-DocsCheckYamlScalar
     .SYNOPSIS
     Whether a YAML parser such as the one of VS Code reads the text as a plain or quoted scalar.
     .DESCRIPTION
-    A plain scalar ends at ": " or " #" and must not start with an indicator.
+    A plain scalar ends at ": " or " #" and must not start with an indicator, which a hyphen is only in front of a space.
     In a list it also ends at a bracket or a brace.
     #>
     [OutputType([bool])]

@@ -120,6 +120,8 @@ GIT_CONFIG_GLOBAL=other git push
 timeout 60 git commit --no-verify
 timeout -k 5 --signal=KILL 60s git push --no-verify
 timeout --signal KILL --kill 5 60 git commit -n
+sudo -uroot git commit -n
+sudo -nu root git commit -n
 git --attr-source HEAD commit -n
 git commit -m $( (date) ) --no-verify
 echo $(case x in x) git commit --no-verify;; esac)
@@ -187,6 +189,7 @@ git config --remove-section remote.other
 ls -la
 npm run commit -n
 timeout 60 git commit -m "a text"
+sudo -uroot git commit -m text
 xargs -n 1 git commit -m
 nice -n 10 git push
 command -v git
@@ -212,6 +215,21 @@ if ((status != 0)) || [[ -n "${output}" ]]; then
   printf 'FAIL: a call without a command gets an answer (%s, exit code %s)\n' "${output}" "${status}" >&2
   failures=$((failures + 1))
 fi
+
+# A hook that fails refuses the command with exit code 2, because the agent runs it after every other one.
+# A Bash that is too old fails at shopt.
+for program in awk shopt; do
+  output="$(
+    eval "${program}() { return 3; }"
+    export -f "${program?}"
+    call 'git commit --no-verify' | bash "${hook}" 2>&1
+  )"
+  status=$?
+  if ((status != 2)) || [[ "${output}" != *'failed with exit code 3'* ]]; then
+    printf 'FAIL: a hook whose %s fails does not refuse the command (%s, exit code %s)\n' "${program}" "${output}" "${status}" >&2
+    failures=$((failures + 1))
+  fi
+done
 
 # A long command is judged in time, because an agent runs it unchecked when the hook takes longer than its limit.
 # The processor time counts and not the clock, because a busy computer stretches the clock without a fault in the hook.

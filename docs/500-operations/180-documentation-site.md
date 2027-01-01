@@ -145,5 +145,4 @@ A library compiles the C# blocks of its guides and of its readme, and the page *
 | Files | Job |
 |---|---|
 | `tests/CodeRules.GuideBlocks/` | Finds the blocks of a Markdown file and compiles each one. It knows nothing of the library <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
-| `tests/CodeRules.GuideBlocks.Tests/` | The tests of that code <!-- conventions-check: allow link-first-mention - The folder can be missing --> |
 | `tests/Documentation.Tests/` | Belongs to the project: the files to read, the frameworks with the ids of their tabs, and the placeholders |

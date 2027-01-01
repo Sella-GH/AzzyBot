@@ -4,7 +4,7 @@ type: rules
 summary: British English, no em or en dashes, no semicolons in user texts and comments, directions and versions, the capitals of interface text, the spellings an identifier keeps, and when to comment.
 audience: [agent, human]
 covers: [scripts/DashRule.psm1, scripts/CommentSemicolonRule.psm1, scripts/UserTextSemicolonRule.psm1, scripts/UserTextLanguageRule.psm1, scripts/UserTextScriptRule.psm1, scripts/SentenceCaseRule.psm1]
-last_reviewed: 2026-12-26
+last_reviewed: 2027-01-01
 status: current
 ---
 

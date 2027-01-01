@@ -16,8 +16,8 @@ $script:Address = [regex]::new(
 $script:CodeSpan = [regex]::new((Get-MarkdownCodeSpanPattern), 'CultureInvariant')
 $script:PathOption = [System.Text.RegularExpressions.RegexOptions]'CultureInvariant, IgnoreCase'
 $script:Space = [regex]::new('\s+', 'CultureInvariant')
-# What follows a path in code: the commit of an action, an anchor, or a line and its column
-$script:Suffix = [regex]::new('(?:[@#].*|(?::[0-9]+){1,2})\z', 'CultureInvariant')
+# What follows a path in code: the commit of an action, an anchor, or a line with its column, the end of its range or the text that a search found there
+$script:Suffix = [regex]::new('(?:[@#].*|:[0-9]+(?:[-,:].*)?)\z', 'CultureInvariant')
 $script:Placeholder = [regex]::new('[<>*?{}$%\u2026]|\.\.\.', 'CultureInvariant')
 # The anchor of a line of the source of a page, which is no heading
 $script:LineAnchor = [regex]::new('^L[0-9]+', 'CultureInvariant')
