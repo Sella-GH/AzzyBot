@@ -91,11 +91,11 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           AZZYBOT_TEST_DATABASE: Host=localhost;Port=5432;Username=postgres;Password=test
-        # The analysers for the code rules and their tests are no part of the bot.
+        # The analysers for the code rules are no part of the bot.
         # The integration tests are not in the solution, so the restore of it leaves them out.
         # The coverage report names the source files, so this build keeps their real paths instead of /_/.
         run: |
-          ./.sonar/scanner/dotnet-sonarscanner begin /k:"Sella-GH_AzzyBot" /o:"sella-gh" /d:sonar.token="${SONAR_TOKEN}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.exclusions="extern/**/*, src/AzzyBot.Data/Migrations/**/*, src/CodeRules.Analyzers/**/*, tests/CodeRules.Analyzers.Tests/**/*" /d:sonar.cs.vscoveragexml.reportsPaths="artifacts/coverage/*.xml"
+          ./.sonar/scanner/dotnet-sonarscanner begin /k:"Sella-GH_AzzyBot" /o:"sella-gh" /d:sonar.token="${SONAR_TOKEN}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.exclusions="extern/**/*, src/AzzyBot.Data/Migrations/**/*, src/CodeRules.Analyzers/**/*" /d:sonar.cs.vscoveragexml.reportsPaths="artifacts/coverage/*.xml"
 
           dotnet build ./tests/AzzyBot.Bot.Tests -c Release --no-incremental --no-restore -p:DeterministicSourcePaths=false
           dotnet build ./tests/AzzyBot.Core.Tests -c Release --no-restore -p:DeterministicSourcePaths=false

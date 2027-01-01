@@ -48,7 +48,7 @@ function Get-LocalCheckProject
             }
             @{
                 Pattern = @(
-                    'src/*', 'tests/AzzyBot.*', 'tests/CodeRules.Analyzers.Tests/*', '.config/dotnet-tools.json',
+                    'src/*', 'tests/AzzyBot.*', '.config/dotnet-tools.json',
                     '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'
                 )
                 Part = 'build'

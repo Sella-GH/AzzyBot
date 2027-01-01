@@ -21,9 +21,9 @@ This page says what each one reports and skips, and those pages give the reasons
 - They have the category `Style` and the severity warning, and the [.editorconfig](../../.editorconfig) makes RUL0007 an error.
 - They skip generated code, that is the output of source generators and of the SDK and every file that the `.editorconfig` marks as generated.
 - They run in the compiler of every SDK from 11.0.100 on.
-- The solution has to list the project and its tests, [tests/CodeRules.Analyzers.Tests](../../tests/CodeRules.Analyzers.Tests/), because the checks build and test only what it lists.
-- The two projects take only [Shared.Build.props](../../Shared.Build.props) from the root folder.
-  Their packages and versions stand in their own project files, and a central list of versions does not apply to them.
+- The solution has to list the project, because the checks build only what it lists.
+- The project takes only [Shared.Build.props](../../Shared.Build.props) from the root folder.
+  Its packages and versions stand in its own project file, and a central list of versions does not apply to it.
 
 ## Braces, patterns and collections
 
