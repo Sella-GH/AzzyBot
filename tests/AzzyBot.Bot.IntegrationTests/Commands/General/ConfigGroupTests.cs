@@ -287,4 +287,23 @@ public sealed class ConfigGroupTests(BotFixture bot)
         Assert.Null(await bot.DbActions.ReadAzuraCastAsync(serverId, cancellationToken: token));
         Assert.NotNull(await bot.DbActions.ReadGuildAsync(serverId, cancellationToken: token));
     }
+
+    [Fact]
+    public async Task TheSettingsAreResetAfterTheConfirmationAsync()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        ulong serverId = await bot.AddServerWithInstanceAsync(token);
+        SlashCommandCall call = CreateCall("reset-settings", serverId);
+
+        FakeInteraction interaction = await bot.SendAsync(call, token);
+        AzuraCastEntity? beforeClick = await bot.DbActions.ReadAzuraCastAsync(serverId, cancellationToken: token);
+        ButtonResult result = await bot.ClickAsync(call, interaction, [FakeServer.OwnerId], token);
+        AzuraCastEntity? afterClick = await bot.DbActions.ReadAzuraCastAsync(serverId, cancellationToken: token);
+        GuildEntity? guild = await bot.DbActions.ReadGuildAsync(serverId, cancellationToken: token);
+
+        Assert.NotNull(beforeClick);
+        Assert.Equal(GeneralTextConstants.ConfigReset, $"{result.Message["content"]}");
+        Assert.Null(afterClick);
+        Assert.False(guild?.LegalsAccepted);
+    }
 }

@@ -14,6 +14,9 @@ internal static class InteractionFactory
 {
     private const int SlashCommandType = 1;
     private const int CommandInteractionType = 2;
+    private const int ClickInteractionType = 3;
+    private const int SuggestionInteractionType = 4;
+    private const int ButtonType = 2;
     private const int ChannelOptionType = 7;
     private const int RoleOptionType = 8;
     private const int AttachmentOptionType = 11;
@@ -31,17 +34,40 @@ internal static class InteractionFactory
             ["resolved"] = resolved
         };
 
-        return new()
+        int type = (call.TypedOption is null) ? CommandInteractionType : SuggestionInteractionType;
+
+        return CreateEvent(call, type, call.UserId, data, id);
+    }
+
+    /// <summary>
+    /// Builds the event of a click on the first button of a message.
+    /// </summary>
+    public static JsonObject CreateClick(SlashCommandCall call, JsonObject message, ulong userId, string id)
+    {
+        JsonObject data = new()
+        {
+            ["custom_id"] = message["components"]![0]!["components"]![0]!["custom_id"]!.DeepClone(),
+            ["component_type"] = ButtonType
+        };
+
+        JsonObject click = CreateEvent(call, ClickInteractionType, userId, data, id);
+        click["message"] = message.DeepClone();
+
+        return click;
+    }
+
+    private static JsonObject CreateEvent(SlashCommandCall call, int type, ulong userId, JsonObject data, string id)
+        => new()
         {
             ["id"] = id,
             ["application_id"] = FakeServer.ToText(FakeServer.BotId),
-            ["type"] = CommandInteractionType,
+            ["type"] = type,
             ["token"] = id,
             ["version"] = 1,
             ["guild_id"] = FakeServer.ToText(call.ServerId),
             ["channel_id"] = FakeServer.ToText(call.ChannelId),
             ["channel"] = FakeServer.CreateChannel(call.ChannelId, call.ServerId),
-            ["member"] = FakeServer.CreateMember(call.UserId),
+            ["member"] = FakeServer.CreateMember(userId),
             ["locale"] = "en-GB",
             ["guild_locale"] = "en-GB",
             ["app_permissions"] = DiscordPermissions.All.ToString(),
@@ -49,7 +75,6 @@ internal static class InteractionFactory
             ["context"] = 0,
             ["data"] = data
         };
-    }
 
     private static JsonArray CreateOptions(SlashCommandCall call, JsonObject parent, ReadOnlySpan<string> names, string attachmentId, JsonObject resolved)
     {
@@ -74,6 +99,9 @@ internal static class InteractionFactory
         {
             int type = (int)FindOption(command, name)["type"]!;
             JsonObject option = new() { ["name"] = name, ["type"] = type, ["value"] = value.DeepClone() };
+            if (string.Equals(name, call.TypedOption, StringComparison.Ordinal))
+                option["focused"] = true;
+
             values.Add(option);
             Resolve(type, $"{value}", call.ServerId, resolved);
         }
@@ -91,7 +119,7 @@ internal static class InteractionFactory
             .Select(static option => $"{option["name"]}")
             .Except(values.Select(static value => $"{value!["name"]}"), StringComparer.Ordinal)];
 
-        return (missing.Length is 0)
+        return (missing.Length is 0 || call.TypedOption is not null)
             ? values
             : throw new ArgumentException($"Discord sends no command without its required options: {string.Join(", ", missing)}.", nameof(call));
     }

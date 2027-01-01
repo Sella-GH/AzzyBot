@@ -55,6 +55,28 @@ internal sealed class FakeAzuraCast
         => _update.Task;
 
     /// <summary>
+    /// Waits until the bot has changed something at the address, which a job does after the answer to the command.
+    /// </summary>
+    /// <exception cref="TimeoutException">The bot sent no such request.</exception>
+    public async Task WaitForChangeAsync(string path, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(15));
+        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(50));
+        try
+        {
+            while (!_changes.Any(change => string.Equals(change.Path, path, StringComparison.Ordinal)))
+            {
+                await timer.WaitForNextTickAsync(limit.Token);
+            }
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The bot changed nothing at {path}.", exception);
+        }
+    }
+
+    /// <summary>
     /// Returns the settings of a station as the bot left them.
     /// </summary>
     public JsonObject ReadStation(int id)
@@ -69,7 +91,9 @@ internal sealed class FakeAzuraCast
         if (parts is ["status"])
             return Json(AzuraCastData.CreateStatus());
 
-        if (!HasAccess(request))
+        // Everybody may request a song, so the bot sends no key with it.
+        bool isSongRequest = parts is ["station", _, "request", _];
+        if (!isSongRequest && !HasAccess(request))
             return new(HttpStatusCode.Forbidden);
 
         string body = (request.Content is null)
@@ -115,6 +139,7 @@ internal sealed class FakeAzuraCast
             ("GET", [_, "files"]) => Json(AzuraCastData.CreateFiles()),
             ("GET", [_, "files", "list"]) => Json(AzuraCastData.CreateMediaItems()),
             ("PUT", [_, "files", "batch"]) => new(HttpStatusCode.OK),
+            ("POST", [_, "request", _]) => new(HttpStatusCode.OK),
             ("GET", [string id, "requests"]) => Json(AzuraCastData.CreateRequestableSongs(ToNumber(id))),
             ("GET", [string id, "queue"]) => Json(AzuraCastData.CreateQueue(ToNumber(id))),
             ("GET", [_, "reports", "requests"]) => Json(new JsonArray()),

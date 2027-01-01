@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -153,6 +154,21 @@ public sealed class MusicGroupTests(BotFixture bot)
 
         Assert.Equal("Song Search", $"{answer["embeds"]?[0]?["title"]}");
         Assert.Equal("Request Song", $"{answer["components"]?[0]?["components"]?[0]?["label"]}");
+    }
+
+    [Fact]
+    public async Task OnlyTheMemberWhoSearchedRequestsTheSongAsync()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        int station = await bot.AddStationAsync(apiKey: null, token);
+        SlashCommandCall call = CreateCall("search-song", station, "song", AzuraCastData.SongId);
+
+        FakeInteraction interaction = await bot.SendAsync(call, token);
+        ButtonResult result = await bot.ClickAsync(call, interaction, [FakeServer.OwnerId, FakeServer.ListenerId], token);
+        await bot.AzuraCast.WaitForChangeAsync($"/api/station/{station.ToString(CultureInfo.InvariantCulture)}/request/request-{AzuraCastData.SongId}", token);
+
+        Assert.Equal([FakeServer.ListenerId], result.AnsweredUserIds);
+        Assert.Empty(result.Message["components"]?.AsArray() ?? []);
     }
 
     [Fact]
