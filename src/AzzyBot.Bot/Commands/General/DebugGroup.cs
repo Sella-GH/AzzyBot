@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Autocompletes.General;
+using AzzyBot.Bot.Checks.General;
 using AzzyBot.Bot.Choices.General;
 using AzzyBot.Bot.Constants;
 using AzzyBot.Bot.Logging.General;
@@ -36,6 +37,7 @@ namespace AzzyBot.Bot.Commands.General;
 [Command("debug")]
 [RequireGuild]
 [RequirePermissions(botPermissions: [], userPermissions: [DiscordPermission.Administrator])]
+[DiscordAdministratorCheck(DefersAnswer = false)]
 internal sealed class DebugGroup(ILogger<DebugGroup> logger, IDbActions dbActions, IWebRequestService webRequestService, TimeProvider timeProvider)
 {
     private readonly ILogger<DebugGroup> _logger = logger;
