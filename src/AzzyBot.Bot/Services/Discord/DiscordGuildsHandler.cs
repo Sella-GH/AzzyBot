@@ -63,8 +63,8 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
     {
         _logger.GuildCreated(eventArgs.Guild.Name);
 
-        await _dbActions.CreateGuildAsync(eventArgs.Guild.Id, CancellationToken.None);
-        await GuildCreatedHelperAsync([eventArgs.Guild]);
+        await RunStepAsync(async () => await _dbActions.CreateGuildAsync(eventArgs.Guild.Id, CancellationToken.None));
+        await WelcomeGuildAsync(eventArgs.Guild);
     }
 
     private async Task HandleEventCoreAsync(GuildDeletedEventArgs eventArgs)
@@ -85,10 +85,8 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
 
         _logger.GuildDeleted(eventArgs.Guild.Name);
 
-        await _dbActions.DeleteGuildAsync(eventArgs.Guild.Id, CancellationToken.None);
-
-        DiscordEmbed embed = GuildEmbeds.BuildGuildRemovedEmbed(eventArgs.Guild.Id, _timeProvider.GetLocalNow(), eventArgs.Guild);
-        await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
+        await RunStepAsync(async () => await _dbActions.DeleteGuildAsync(eventArgs.Guild.Id, CancellationToken.None));
+        await RunStepAsync(async () => await ReportRemovedGuildAsync(eventArgs.Guild.Id, eventArgs.Guild));
     }
 
     private async Task HandleEventCoreAsync(GuildDownloadCompletedEventArgs eventArgs)
@@ -101,24 +99,54 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
             return;
         }
 
-        IEnumerable<DiscordGuild> addedGuilds = await _dbActions.CreateGuildsAsync(eventArgs.Guilds, CancellationToken.None);
-        if (addedGuilds.Any())
-            await GuildCreatedHelperAsync(addedGuilds);
+        await RunStepAsync(async () => await AddNewGuildsAsync(eventArgs.Guilds));
+        await RunStepAsync(async () => await RemoveLeftGuildsAsync(eventArgs.Guilds));
+        await RunStepAsync(CheckPermissionsAsync);
+        await RunStepAsync(StartReminderAsync);
+    }
 
-        DiscordEmbed embed;
-        IEnumerable<ulong> removedGuilds = await _dbActions.DeleteGuildsAsync(eventArgs.Guilds.Values.ToAsyncEnumerable(), CancellationToken.None);
-        if (removedGuilds.Any())
+    /// <summary>
+    /// Reports an error of one step to the error channel, so that the steps after it still run.
+    /// </summary>
+    private async Task RunStepAsync(Func<Task> step)
+    {
+        try
         {
-            foreach (ulong removedGuild in removedGuilds)
-            {
-                embed = GuildEmbeds.BuildGuildRemovedEmbed(removedGuild, _timeProvider.GetLocalNow());
-                await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
-            }
+            await step();
         }
+        catch (Exception exception) when (exception is not OperationCanceledException || !_lifetime.ApplicationStopping.IsCancellationRequested)
+        {
+            await _botService.LogExceptionAsync(exception, _timeProvider.GetLocalNow());
+        }
+    }
 
+    private async Task AddNewGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds)
+    {
+        foreach (DiscordGuild guild in await _dbActions.CreateGuildsAsync(guilds, CancellationToken.None))
+        {
+            await WelcomeGuildAsync(guild);
+        }
+    }
+
+    private async Task RemoveLeftGuildsAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds)
+    {
+        foreach (ulong removedGuild in await _dbActions.DeleteGuildsAsync(guilds.Values.ToAsyncEnumerable(), CancellationToken.None))
+        {
+            await RunStepAsync(async () => await ReportRemovedGuildAsync(removedGuild));
+        }
+    }
+
+    private async Task CheckPermissionsAsync()
+    {
         IReadOnlyList<GuildEntity> guilds = await _dbActions.ReadGuildsAsync(GuildIncludes.Everything, CancellationToken.None);
         await _botService.CheckPermissionsAsync(guilds, CancellationToken.None);
+    }
 
+    /// <summary>
+    /// Starts the job that reminds the servers without settings, which also stores when it ran.
+    /// </summary>
+    private async Task StartReminderAsync()
+    {
         AzzyBotEntity? azzyBot = await _dbActions.ReadAzzyBotAsync(CancellationToken.None);
 #if DEBUG
         if (azzyBot is null)
@@ -128,32 +156,43 @@ internal sealed class DiscordGuildsHandler(ILogger<DiscordGuildsHandler> logger,
             return;
 
         _cron.RunAzzyBotInactiveGuildJob();
-        azzyBot.LastGuildReminderCheck = _timeProvider.GetUtcNow();
-        await _dbActions.UpdateAzzyBotLastGuildReminderCheckAsync(CancellationToken.None);
     }
 
-    private async Task GuildCreatedHelperAsync(IEnumerable<DiscordGuild> guilds)
+    private async Task ReportRemovedGuildAsync(ulong guildId, DiscordGuild? guild = null)
     {
-        DiscordChannel? channel;
+        DiscordEmbed embed = GuildEmbeds.BuildGuildRemovedEmbed(guildId, _timeProvider.GetLocalNow(), guild);
+        await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [embed]);
+    }
+
+    private async Task WelcomeGuildAsync(DiscordGuild guild)
+    {
         DiscordEmbed welcomeEmbed = GuildEmbeds.BuildAzzyAddedEmbed();
-        DiscordMember owner;
-        foreach (DiscordGuild guild in guilds)
+        await RunStepAsync(async () => await WelcomeOwnerAsync(guild, welcomeEmbed));
+        await RunStepAsync(async () => await WelcomeMembersAsync(guild, welcomeEmbed));
+        await RunStepAsync(async () => await ReportAddedGuildAsync(guild));
+    }
+
+    private static async Task WelcomeOwnerAsync(DiscordGuild guild, DiscordEmbed welcomeEmbed)
+    {
+        DiscordMember owner = await guild.GetGuildOwnerAsync();
+        await owner.SendMessageAsync(welcomeEmbed);
+    }
+
+    private async Task WelcomeMembersAsync(DiscordGuild guild, DiscordEmbed welcomeEmbed)
+    {
+        DiscordChannel? channel = guild.GetDefaultChannel();
+        if (channel is null)
         {
-            owner = await guild.GetGuildOwnerAsync();
-            await owner.SendMessageAsync(welcomeEmbed);
-
-            channel = guild.GetDefaultChannel();
-            if (channel is not null)
-            {
-                await channel.SendMessageAsync(welcomeEmbed);
-            }
-            else
-            {
-                _logger.UnableToNotifyGuildCreated(guild.Id);
-            }
-
-            DiscordEmbed addedEmbed = await GuildEmbeds.BuildGuildAddedEmbedAsync(guild);
-            await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [addedEmbed]);
+            _logger.UnableToNotifyGuildCreated(guild.Id);
+            return;
         }
+
+        await channel.SendMessageAsync(welcomeEmbed);
+    }
+
+    private async Task ReportAddedGuildAsync(DiscordGuild guild)
+    {
+        DiscordEmbed addedEmbed = await GuildEmbeds.BuildGuildAddedEmbedAsync(guild);
+        await _botService.SendMessageAsync(_settings.NotificationChannelId, embeds: [addedEmbed]);
     }
 }

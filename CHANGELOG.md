@@ -43,6 +43,8 @@
 - The `player` commands name the permissions that the bot misses, and say so when the bot may not connect to the voice channel
 - An address that does not start with `http://` or `https://` gets an answer that says so instead of an unexpected error
 - The command `core help` says when a command is only for administrators instead of reporting an unexpected error
+- A station whose now playing message fails no longer stops the messages of the other stations
+- An error while the bot joins or leaves a server, such as an owner who takes no direct messages, no longer stops the steps after it and is reported in the error channel
 - The buttons of `legals accept-legals` and `config reset-settings` answer the click, so Discord no longer shows it as failed
 - The command `azuracast stop-station` stops the music only when it plays that station, not one whose name starts the same
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path

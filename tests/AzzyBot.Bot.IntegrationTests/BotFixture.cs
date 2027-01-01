@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
+using AzzyBot.Bot.CronJobs.AzuraCast;
 using AzzyBot.Bot.IntegrationTests;
 using AzzyBot.Bot.IntegrationTests.AzuraCast;
 using AzzyBot.Bot.IntegrationTests.Discord;
@@ -22,6 +23,8 @@ using DSharpPlus.Net.Gateway;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http;
+
+using NCronJob;
 
 using Npgsql;
 
@@ -56,6 +59,7 @@ public sealed class BotFixture : IAsyncLifetime
     private readonly FakeInternet _internet;
     private NpgsqlConnectionStringBuilder? _server;
     private IHostApplicationLifetime? _lifetime;
+    private IInstantJobRegistry? _jobs;
     private Task _program = Task.CompletedTask;
 
     public BotFixture()
@@ -112,6 +116,7 @@ public sealed class BotFixture : IAsyncLifetime
 
         IHost host = await observer.Host;
         _lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        _jobs = host.Services.GetRequiredService<IInstantJobRegistry>();
         await WaitForCommandsAsync(host, limit.Token);
         DbActions = host.Services.GetRequiredService<IDbActions>();
         await AcceptLegalTermsAsync(FakeServer.ServerId, limit.Token);
@@ -161,6 +166,12 @@ public sealed class BotFixture : IAsyncLifetime
 
         return serverId;
     }
+
+    /// <summary>
+    /// Brings the bot to a new server whose owner takes no messages from it.
+    /// </summary>
+    internal async Task<ulong> AddServerWithClosedOwnerAsync(CancellationToken cancellationToken)
+        => await AddServerAsync(FakeServer.CreateServerWithClosedOwner, cancellationToken);
 
     private async Task<ulong> AddServerAsync(Func<ulong, JsonObject> create, CancellationToken cancellationToken)
     {
@@ -244,6 +255,12 @@ public sealed class BotFixture : IAsyncLifetime
             throw new TimeoutException($"The bot did not answer /{call.Name}. It acknowledged the command: {interaction.IsAcknowledged}. Requests without a stand-in: {string.Join(", ", _discord.UnknownRequests)}.", exception);
         }
     }
+
+    /// <summary>
+    /// Starts the job that renews the now playing messages of the stations, without waiting for the next minute.
+    /// </summary>
+    internal void RunNowPlayingJob()
+        => _jobs!.RunInstantJob<AzuraPersistentNowPlayingJob>(token: CancellationToken.None);
 
     /// <summary>
     /// Returns what the bot suggests to a person who is typing in an option.
