@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AzzyBot.Bot/AzzyBot.Bot.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lifts Entity Framework Core to the version that the bot builds against, which its private design package brings there. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <!-- The local check ends a run that hangs and leaves a dump of it, and one of a crash. -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

@@ -70,6 +70,20 @@ The `dotnet test` commands read the build of the same configuration.
 
 [SonarQube Cloud](../500-operations/005-ci.md) measures which lines of the bot the unit tests run.
 
+### Commands against a stand-in for Discord
+
+[tests/AzzyBot.Bot.IntegrationTests](../../tests/AzzyBot.Bot.IntegrationTests) starts the whole bot with a stand-in for Discord and for AzuraCast, sends it slash commands and reads its answers.
+No request leaves the computer, and the tests write their own settings, so they need no token.
+They need a PostgreSQL server on which they may create a database, and they fail without one.
+The project is not in [AzzyBot.slnx](../../AzzyBot.slnx) for that reason, so name it in the command:
+
+```bash
+docker run -d --rm --name azzybot-test-database -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine
+export AZZYBOT_TEST_DATABASE='Host=localhost;Port=55432;Username=postgres;Password=test'
+dotnet test --project tests/AzzyBot.Bot.IntegrationTests -c Debug
+docker stop azzybot-test-database
+```
+
 ## When a build fails
 
 | What you see | What to do |

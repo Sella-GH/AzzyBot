@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+using DSharpPlus.Entities;
+
+namespace AzzyBot.Bot.IntegrationTests.Discord;
+
+/// <summary>
+/// The one Discord server that exists, with its channels, roles and members in the form in which Discord sends them.
+/// </summary>
+internal static class FakeServer
+{
+    public const ulong BotId = 1001;
+    public const ulong OwnerId = 1002;
+    public const ulong ListenerId = 1003;
+
+    /// <summary>
+    /// The server, and also its role that every member has.
+    /// </summary>
+    public const ulong ServerId = 2001;
+    public const ulong AdminRoleId = 2002;
+    public const ulong StationAdminRoleId = 2003;
+    public const ulong GeneralChannelId = 3001;
+    public const ulong UploadChannelId = 3002;
+    public const ulong NotificationChannelId = 3003;
+    public const ulong ErrorChannelId = 3004;
+    private const string ServerName = "Trial server";
+    private const int TextChannelType = 0;
+    private const string JoinedAt = "2026-01-01T00:00:00.000000+00:00";
+
+    public static string ToText(ulong id)
+        => id.ToString(CultureInfo.InvariantCulture);
+
+    public static JsonObject CreateUser(ulong id)
+        => new()
+        {
+            ["id"] = ToText(id),
+            ["username"] = NameOf(id),
+            ["global_name"] = NameOf(id),
+            ["discriminator"] = "0",
+            ["avatar"] = null,
+            ["bot"] = id is BotId,
+            ["flags"] = 0
+        };
+
+    public static JsonObject CreateMember(ulong id)
+        => new()
+        {
+            ["user"] = CreateUser(id),
+            ["roles"] = new JsonArray([.. RolesOf(id).Select(static role => JsonValue.Create(ToText(role)))]),
+            ["joined_at"] = JoinedAt,
+            ["deaf"] = false,
+            ["mute"] = false,
+            ["flags"] = 0
+        };
+
+    public static JsonObject CreateChannel(ulong id)
+        => new()
+        {
+            ["id"] = ToText(id),
+            ["guild_id"] = ToText(ServerId),
+            ["type"] = TextChannelType,
+            ["name"] = $"channel-{ToText(id)}",
+            ["position"] = 0,
+            ["permission_overwrites"] = new JsonArray(),
+            ["nsfw"] = false
+        };
+
+    /// <summary>
+    /// Creates the short form that a list of servers has.
+    /// </summary>
+    public static JsonObject CreateSummary()
+        => new()
+        {
+            ["id"] = ToText(ServerId),
+            ["name"] = ServerName,
+            ["owner"] = false,
+            ["permissions"] = CreatePermissions(DiscordPermission.Administrator),
+            ["features"] = new JsonArray()
+        };
+
+    public static JsonObject CreateServer()
+        => new()
+        {
+            ["id"] = ToText(ServerId),
+            ["name"] = ServerName,
+            ["owner_id"] = ToText(OwnerId),
+            ["joined_at"] = JoinedAt,
+            ["member_count"] = 3,
+            ["premium_tier"] = 0,
+            ["roles"] = new JsonArray
+            (
+                CreateRole(ServerId, DiscordPermission.ViewChannel, DiscordPermission.UseApplicationCommands),
+                CreateRole(AdminRoleId, DiscordPermission.Administrator),
+                CreateRole(StationAdminRoleId)
+            ),
+            ["channels"] = new JsonArray(CreateChannel(GeneralChannelId), CreateChannel(UploadChannelId), CreateChannel(NotificationChannelId), CreateChannel(ErrorChannelId)),
+            ["members"] = new JsonArray(CreateMember(BotId), CreateMember(OwnerId), CreateMember(ListenerId)),
+            ["presences"] = new JsonArray(),
+            ["threads"] = new JsonArray(),
+            ["emojis"] = new JsonArray(),
+            ["stickers"] = new JsonArray(),
+            ["voice_states"] = new JsonArray(),
+            ["stage_instances"] = new JsonArray(),
+            ["guild_scheduled_events"] = new JsonArray(),
+            ["features"] = new JsonArray()
+        };
+
+    private static JsonObject CreateRole(ulong id, params DiscordPermission[] permissions)
+        => new()
+        {
+            ["id"] = ToText(id),
+            ["name"] = $"role-{ToText(id)}",
+            ["permissions"] = CreatePermissions(permissions),
+            ["position"] = 0,
+            ["hoist"] = false,
+            ["managed"] = false,
+            ["mentionable"] = false,
+            ["flags"] = 0
+        };
+
+    private static string CreatePermissions(params DiscordPermission[] permissions)
+        => new DiscordPermissions(permissions).ToString();
+
+    private static string NameOf(ulong id)
+        => id switch
+        {
+            BotId => "azzybot",
+            OwnerId => "owner",
+            ListenerId => "listener",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, "The server has no such member.")
+        };
+
+    private static IReadOnlyList<ulong> RolesOf(ulong id)
+        => (id is BotId) ? [AdminRoleId] : [];
+}
