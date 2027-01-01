@@ -19,6 +19,19 @@ jobs:
     # Docker, and more speed than ubuntu-slim has: the solution is built twice and its tests run
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      # The integration tests create their databases on it. No other machine reaches it, so its password is no secret
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # 17.12-alpine3.25
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,6 +48,7 @@ jobs:
       - name: Run the local check
         shell: pwsh
         env:
+          AZZYBOT_TEST_DATABASE: Host=localhost;Port=5432;Username=postgres;Password=test
           # gh asks about each changed pin of an action (docs/500-operations/120-pins-of-the-actions.md). This token only reads
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_BASE_REF -Part auto -Strict
