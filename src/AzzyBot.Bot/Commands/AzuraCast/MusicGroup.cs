@@ -192,7 +192,7 @@ internal sealed class MusicGroup(ILogger<MusicGroup> logger, IAzuraCastApiServic
                 return;
             }
         }
-        catch (Exception exception) when (exception is HttpRequestException or AzuraCastReadException { StatusCode: HttpStatusCode.NotFound })
+        catch (HttpRequestException exception) when (exception is not AzuraCastReadException || exception.StatusCode is HttpStatusCode.NotFound)
         {
             await context.EditResponseAsync(GeneralTextConstants.PlaylistNotFound);
             return;
