@@ -6,9 +6,8 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckFinding.psm1')
 
 $script:MaximumHardRules = 12
-$script:HardRulesHeading = [regex]::new('^## Hard rules\s*\z', 'CultureInvariant')
-$script:AnyHeading = [regex]::new('^#{1,2} ', 'CultureInvariant')
-$script:ListItem = [regex]::new('^(?:[-*+]|[0-9]+\.) ', 'CultureInvariant')
+# An indented item belongs to the rule above it
+$script:ListItem = [regex]::new('^(?:[-*+]|[0-9]{1,9}[.)])[ \t]', 'CultureInvariant')
 
 function Get-DocsCheckEntryPointFinding
 {
@@ -32,38 +31,25 @@ function Get-DocsCheckEntryPointFinding
         return
     }
 
-    $start = -1
-    for ($i = 0; $i -lt $doc.Lines.Length -and $start -lt 0; $i++)
-    {
-        if ($doc.Kind[$i] -cne 'fence' -and $script:HardRulesHeading.IsMatch($doc.Lines[$i]))
-        {
-            $start = $i
-        }
-    }
-    if ($start -lt 0)
+    $start = $doc.Headings | Where-Object { $_.Level -eq 2 -and $_.Text -ceq 'Hard rules' } | Select-Object -First 1
+    if ($null -eq $start)
     {
         return
     }
+    $next = $doc.Headings | Where-Object { $_.Line -gt $start.Line -and $_.Level -le 2 } | Select-Object -First 1
+    $end = if ($null -eq $next) { $doc.Lines.Length } else { $next.Line - 1 }
 
     $items = 0
-    for ($i = $start + 1; $i -lt $doc.Lines.Length; $i++)
+    for ($i = $start.Line; $i -lt $end; $i++)
     {
-        if ($doc.Kind[$i] -ceq 'fence')
-        {
-            continue
-        }
-        if ($script:AnyHeading.IsMatch($doc.Lines[$i]))
-        {
-            break
-        }
-        if ($script:ListItem.IsMatch($doc.Lines[$i]))
+        if ($doc.Kind[$i] -cne 'fence' -and $script:ListItem.IsMatch($doc.Lines[$i]))
         {
             $items++
         }
     }
     if ($items -gt $script:MaximumHardRules)
     {
-        New-DocsCheckFinding -Path $doc.Path -LineNumber ($start + 1) -Rule 'hard-rules' -Message "*Hard rules* has $items items, the limit is $script:MaximumHardRules"
+        New-DocsCheckFinding -Path $doc.Path -LineNumber $start.Line -Rule 'hard-rules' -Message "*Hard rules* has $items items, the limit is $script:MaximumHardRules"
     }
 }
 

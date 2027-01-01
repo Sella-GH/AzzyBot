@@ -25,7 +25,8 @@ function Get-StepShell
         [string]$StepPath
     )
 
-    $job = $StepPath -creplace '/steps/.*\z', ''
+    # A job can have the name steps itself
+    $job = $StepPath -creplace '(?<=^(?:jobs/[^/]+|runs))/steps/.*\z', ''
     foreach ($path in "$StepPath/shell", "$job/defaults/run/shell", 'defaults/run/shell')
     {
         $shell = Get-WorkflowEntry -Document $Document -Path $path
@@ -34,9 +35,11 @@ function Get-StepShell
             return $shell.Value
         }
     }
-    $runner = Get-WorkflowEntry -Document $Document -Path "$job/runs-on"
+    # The labels stand behind the key, in a list below it or below labels
+    $runner = "^$([regex]::Escape("$job/runs-on"))(?:/|\z)"
+    $labels = @($Document.Entry | Where-Object Path -CMatch $runner | ForEach-Object Value)
 
-    return $runner -and $runner.Value -match 'windows' ? 'pwsh' : 'bash'
+    return $labels -match 'windows' ? 'pwsh' : 'bash'
 }
 
 function Get-WorkflowShellFinding

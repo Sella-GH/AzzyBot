@@ -3,18 +3,21 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckHtmlBlock.psm1')
-Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
 $script:Quote = [regex]::new('^(?: {0,3}>[ \t]?)+', 'CultureInvariant')
 $script:FenceOpening = [regex]::new('^ {0,3}(`{3,}|~{3,})(.*)\z', 'CultureInvariant')
 $script:FenceClosing = [regex]::new('^(`{3,}|~{3,})\s*\z', 'CultureInvariant')
 # A line that starts with a letter and holds no "<" is plain text of a paragraph, which most lines are
 $script:Paragraph = [regex]::new('^\p{L}[^<]*\z', 'CultureInvariant')
-$script:IndentedCode = [regex]::new('^(?: {4}|\t)', 'CultureInvariant')
+$script:IndentedCode = [regex]::new('^(?: {4}| {0,3}\t)', 'CultureInvariant')
 $script:Heading = [regex]::new('^ {0,3}#{1,6}(?:[ \t]|\z)', 'CultureInvariant')
-$script:ListItem = [regex]::new('^ {0,3}(?:[-*+]|[0-9]{1,9}[.)])(?:[ \t]|\z)', 'CultureInvariant')
+# A line such as "* * *", which starts like a list item and is none
+$script:Break = '(?!(?<Break>[-*])[ \t]*(?:\k<Break>[ \t]*){2,}\z)'
+$script:Rule = [regex]::new('^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}\z', 'CultureInvariant')
+$script:ListItem = [regex]::new("^ {0,3}$script:Break(?:[-*+]|[0-9]{1,9}[.)])(?:[ \t]|\z)", 'CultureInvariant')
 # A list item at any depth, with its indentation, its marker and the space before its text
-$script:AnyListItem = [regex]::new('^([ \t]*)([-*+]|[0-9]{1,9}[.)])([ \t]+(?=\S)|[ \t]*\z)', 'CultureInvariant')
+$script:AnyListItem = [regex]::new(
+    "^([ \t]*)$script:Break([-*+]|[0-9]{1,9}[.)])([ \t]+(?=\S)|[ \t]*\z)", 'CultureInvariant')
 $script:FenceBehindMarker = [regex]::new(
     '^[ \t]*(?:[-*+]|[0-9]{1,9}[.)])[ \t]+(?:>[ \t]?|(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)*(?:`{3,}|~{3,})',
     'CultureInvariant')
@@ -236,40 +239,6 @@ function Open-DocsCheckFence
     }
 }
 
-function Test-DocsCheckCommentOpen
-{
-    <#
-    .SYNOPSIS
-    Whether an HTML comment is open after the line, when it was Open before it. A comment mark inside a code span is text.
-    #>
-    [OutputType([bool])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [string]$Line,
-
-        [Parameter(Mandatory)]
-        [bool]$Open
-    )
-
-    $spans = Hide-MarkdownCode -Line $Line
-    $from = 0
-    while ($from -le $Line.Length)
-    {
-        $edge = if ($Open) { $Line.IndexOf('-->', $from, [System.StringComparison]::Ordinal) }
-        else { $spans.IndexOf('<!--', $from, [System.StringComparison]::Ordinal) }
-        if ($edge -lt 0)
-        {
-            break
-        }
-        $from = $edge + $(if ($Open) { 3 } else { 4 })
-        $Open = -not $Open
-    }
-
-    return $Open
-}
-
 function Get-DocsCheckLineKind
 {
     <#
@@ -305,21 +274,13 @@ function Get-DocsCheckLineKind
     $indentedCode = $false
     $inList = $false
     $known = @{}
-    $comment = $false
-    $inlineComment = $false
     $block = New-DocsCheckHtmlBlock
     for ($i = $BodyStart; $i -lt $Lines.Length; $i++)
     {
         $text = $Lines[$i]
         $kind[$i] = 'text'
-        # A comment that opens inside a paragraph ends with it at the latest, so an unclosed one is text
-        if ($comment -and $inlineComment -and
-            ($text.Trim() -eq '' -or $script:BlockStart.IsMatch($text) -or $script:ListItem.IsMatch($text)))
-        {
-            $comment = $false
-        }
-        # Such a line outside every block changes no state but the list, so the tests below are left out
-        if ($null -eq $fence -and $null -eq $block.Close -and -not $comment -and $script:Paragraph.IsMatch($text))
+        # Such a line outside every block changes no state but the list, so the other tests are left out
+        if ($null -eq $fence -and $null -eq $block.Close -and $script:Paragraph.IsMatch($text))
         {
             $indentedCode = $false
             $inList = $inList -and $i -gt $BodyStart -and $kind[$i - 1] -ceq 'text' -and $Lines[$i - 1].Trim() -ne ''
@@ -329,16 +290,7 @@ function Get-DocsCheckLineKind
         if ($null -ne $block.Close -and (Test-DocsCheckHtmlBlock -Block $block -Line $text))
         {
             Step-DocsCheckHtmlBlock -Block $block -Line $text
-            if ($comment -or $text.Contains('<!--'))
-            {
-                $comment = Test-DocsCheckCommentOpen -Line $text -Open $comment
-            }
             $isHtml[$i] = $true
-            continue
-        }
-        if ($comment)
-        {
-            $comment = Test-DocsCheckCommentOpen -Line $text -Open $true
             continue
         }
         if ($null -ne $fence)
@@ -387,6 +339,7 @@ function Get-DocsCheckLineKind
         $before = $i - 1
         if ($indented -and -not $blank -and
             ($before -lt 0 -or $kind[$before] -cne 'text' -or $Lines[$before].Trim() -eq '' -or
+            $script:Rule.IsMatch($Lines[$before]) -or
             (Test-DocsCheckHeading -Lines $Lines -Kinds $kind -Index $before -InList $inList -Known $known)))
         {
             $column = if ($inList) { Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known } else { 0 }
@@ -419,16 +372,22 @@ function Get-DocsCheckLineKind
             ($inList -and ($lazy -or
                 (Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known) -gt 0))
         }
-        if ($text.Contains('<!--'))
-        {
-            $comment = Test-DocsCheckCommentOpen -Line $text -Open $false
-            $inlineComment = (Remove-DocsCheckContainer -Line $text).TrimStart() -cnotmatch '^<!--'
-        }
         if ($text.Contains('<'))
         {
-            $previous = if ($before -ge 0 -and $kind[$before] -ceq 'text' -and -not $isHtml[$before]) { $Lines[$before] }
-            else { $null }
-            $isHtml[$i] = Open-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous
+            $column = if ($inList) { Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known } else { 0 }
+            # A tag that is indented further than that continues a paragraph
+            if ((Get-IndentationWidth -Text $text) -le $column + 3)
+            {
+                $isText = $before -ge 0 -and $kind[$before] -ceq 'text' -and -not $isHtml[$before]
+                $previous = if ($isText) { $Lines[$before] } else { $null }
+                $isHtml[$i] = Open-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous
+                # Without a marker of its own the line stands in the item of an earlier one, and the block ends with that item
+                if ($column -gt 0 -and -not $block.ItemOutside)
+                {
+                    $block.Column = $column
+                    $block.ItemOutside = $true
+                }
+            }
         }
     }
 

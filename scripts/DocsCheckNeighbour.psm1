@@ -192,7 +192,9 @@ function Get-DocsCheckNeighbourPath
         {
             $raw = $token.TrimStart('(', '"', "'", '[').TrimEnd(')', '"', "'", ',', ';', '.', ':', ']')
             $path = $script:Suffix.Replace($raw, '')
-            foreach ($neighbour in $Repositories)
+            # owner/name goes first, because an owner can have a repository of the same name as its own
+            $named = @($Repositories | Where-Object { $path -match "^$([regex]::Escape($_.FullName))/" })
+            foreach ($neighbour in $named + $Repositories)
             {
                 $owner, $name = $neighbour.FullName.Split('/')
                 $form = "^(?<Prefix>\.\./|$([regex]::Escape($owner))/)?$([regex]::Escape($name))/(?<File>.+)\z"

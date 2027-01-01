@@ -1,5 +1,5 @@
 # The logic of scripts/Test-BritishSpelling.ps1: the files that the run reads, the exceptions and the findings.
-# docs/500-operations/010-text-checks.md#the-spelling-check describes them.
+# docs/500-operations/200-spelling-check.md describes them.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -59,7 +59,8 @@ function Find-SpellingFinding
 
     # Most files hold none of the words, and only those that do are taken apart
     $pattern = (Get-SpellingDictionary).Pattern
-    if (-not $pattern.IsMatch($script:Escape.Replace(($Lines -join "`n"), ' ')))
+    $text = $Lines -join "`n"
+    if (-not $pattern.IsMatch($text) -and -not $pattern.IsMatch($script:Escape.Replace($text, ' ')))
     {
         return
     }

@@ -9,7 +9,8 @@ $script:TurnedOff = [regex]::new(
     'IgnoreCase')
 # A reason that says the rule is doubled without naming the rule that stays on, such as "This one is doubled"
 $script:DoubledWithoutName = [regex]::new('\bdoubled\b(?!\s*\()', 'IgnoreCase')
-$script:RuleId = [regex]::new('\b(?:[A-Za-z]*[A-Z]|xUnit)[0-9]{3,}\b')
+# The ID of a rule ends in a capital before its number, except in these analysers. A platform such as net472 is none
+$script:RuleId = [regex]::new('\b(?:[A-Za-z]*[A-Z]|[NTx]Unit|Moq)[0-9]{3,}\b')
 
 function Find-EditorconfigReasonFinding
 {

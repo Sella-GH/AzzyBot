@@ -109,7 +109,7 @@ It ends with 0 when the pull request is ready, 1 when it is not and 2 when the c
 Give the head that it prints to `gh pr merge --match-head-commit`, so that a later push is not merged unseen.
 It asks for no check run where no workflow file starts for a pull request, because the run would never come.
 `-WithoutCheckRuns` is for a pull request that every workflow leaves out, for example by its paths, `-WithoutCodex` for a project where Codex does not review and for a review of our own, and `-WithoutLocalCheck` for one where no status is posted.
-A ready pull request still waits for [the owner's decision](010-working-rules.md#reviews-and-merges).
+[The rules for merges](010-working-rules.md#reviews-and-merges) say what else has to hold before a ready pull request merges.
 
 ## Waiting for a person
 

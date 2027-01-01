@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-Checks the commit messages, the title and the text of a pull request for AI attribution: a Co-Authored-By trailer or a "Generated with" line of an AI tool.
+Checks the commits, the title and the text of a pull request for AI attribution: an AI tool as the author or the committer of a commit, in a Co-Authored-By trailer or in a "Generated with" line.
 
 .DESCRIPTION
 The flags, each with a value: --base <commit>, --head <commit>, --title <text>, --body <text> or --body-file <file>, --author <login>, --root <dir>.

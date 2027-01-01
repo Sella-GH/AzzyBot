@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 # No backtick follows an opening run of backticks, or the run starts a code span
 $script:Fence = [regex]::new('^ {0,3}(`{3,}(?!.*`)|~{3,})', 'CultureInvariant')
 $script:LineEnd = [regex]::new('\r\n|\r|\n')
-$script:CodeSpan = [regex]::new('(`+)(?:(?!\1)[\s\S])*?\1(?!`)', 'CultureInvariant')
+$script:CodeSpan = [regex]::new('(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)', 'CultureInvariant')
 # A link definition from its label on: a footnote and prose after a label in brackets are none, because only a title may follow the target. A title can end on a later line
 $script:Definition = '\[(?!\^)[^\]]+\]:\s*(<[^>]*>|\S+)(?=(?:\s+(?:"(?:\\.|[^"\\])*"?|''(?:\\.|[^''\\])*''?|\((?:\\.|[^()\\])*\)?))?\s*$)'
 $script:BlankSpan = [System.Text.RegularExpressions.MatchEvaluator] { param($match) [string]::new(' ', $match.Length) }

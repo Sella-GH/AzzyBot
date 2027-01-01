@@ -13,8 +13,8 @@ $script:PlainElement = @(
 
 # The attributes of an element, whose values may hold an angle bracket
 $script:Attributes = '(?:[^>"]|"[^"]*")*'
-# What stands before the value of a property: its attribute, or the setter of a style
-$script:PropertyStart = '\b(?:{0}=|Property="(?:[\w.]+\.)?{0}"\s+Value=)'
+# What stands before the value of a property: its attribute, or the setter of a style with its two attributes in any order
+$script:PropertyStart = '\b(?:{0}=|Property="(?:[\w.]+\.)?{0}"\s+Value=|Value=(?="[^"]*"\s+Property="(?:[\w.]+\.)?{0}"))'
 $script:FontSize = "$($script:PropertyStart -f 'FontSize')`"(?<value>\d+(?:\.\d+)?)`""
 $script:SemiBold = "$($script:PropertyStart -f 'FontWeight')`"(?:SemiBold|DemiBold)`""
 

@@ -4,7 +4,7 @@ type: rules
 summary: How commit subjects and pull requests are written, which changes get a report with screenshots or numbers, how pull requests merge, and why no text names a coding assistant.
 audience: [agent, human]
 covers: [.github/PULL_REQUEST_TEMPLATE.md, scripts/AttributionCheck.psm1, scripts/TitleLengthCheck.psm1]
-last_reviewed: 2026-12-30
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -83,12 +83,13 @@ gh pr-artifact publish <number> --name screenshots --body-file <report>.md --com
 ## Attribution
 
 1. **Commits and pull requests name only human authors.**
-   They carry no `Co-Authored-By` trailer for an AI model, no "Generated with" line and no other note that a coding assistant wrote them.
+   No AI tool is the author or the committer of a commit.
+   The texts carry no `Co-Authored-By` trailer for an AI model, no "Generated with" line and no other note that a coding assistant wrote them.
    There is no exception, also not for a footer that a tool adds by itself: remove it.
    The history then shows who is responsible for a change, and a footer of a tool adds nothing to that.
 2. **Read the message of a squash merge before you confirm it.**
    GitHub adds a `Co-authored-by` trailer for every author of the branch other than the one who merges.
    A stack merges without showing the message, so look at the authors and messages of its commits before.
 3. **The review looks for every form,** because a check cannot read intent.
-   A sentence that only talks about attribution is no finding, because the check looks for a trailer or for a line of its own.
+   A sentence that only talks about attribution is no finding, because the check reads the author and the committer of each commit, and in a text only a trailer or a line of its own.
    Where the check of the pull request text runs, it refuses the known forms, except in a pull request of Dependabot and of a bot that the [configuration](../500-operations/010-text-checks.md#the-configuration) exempts.

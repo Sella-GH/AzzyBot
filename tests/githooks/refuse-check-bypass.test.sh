@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests .claude/hooks/refuse-check-bypass.sh with the tool calls that an agent sends: the ways past the Git hooks are refused, and everything else passes without an answer.
-# Every single-quoted text below is a command for the hook and nothing for this shell to expand.
+# Every single-quoted text that the test judges is a command for the hook and nothing for this shell to expand.
 # shellcheck disable=SC2016
 set -uo pipefail
 
@@ -125,6 +125,22 @@ git commit -m $( (date) ) --no-verify
 echo $(case x in x) git commit --no-verify;; esac)
 git commit -m $( (if true; then case x in x) date;; esac; fi) ) --no-verify
 git commit -m `date` --no-verify
+git commit -m (Get-Date) --no-verify
+git commit -m ((Get-Date).ToString('d')) --no-verify
+git commit -m (Get-Date).ToString() --no-verify
+git commit -m @(Get-Date) --no-verify
+git commit -F <(date) --no-verify
+git commit -m (git commit --no-verify)
+git (Get-Verb) --no-verify; git commit -n
+pwsh -File (Get-Item a.ps1) -Command "git commit -n"
+if (git diff --quiet) then git commit -n; fi
+if (Test-Path a) { git commit -n }
+foreach ($a in $b) { git commit -n }
+! (git commit -n)
+time (git commit -n)
+git() { command git commit -n; }
+git () { command git commit -n; }
+case git in (git) git commit -n;; esac
 nice git commit -n
 nice -n 10 git commit -n
 nohup nice -n10 git commit -n
@@ -140,6 +156,8 @@ while IFS= read -r command; do
   answer pass "${command}"
 done << 'EOF'
 git commit -m "a text"
+git commit -m (Get-Date) -m "--no-verify"
+git commit -m (echo --no-verify)
 git commit -m "never use --no-verify"
 git commit -m "--no-verify"
 git commit -m '-n is --no-verify'

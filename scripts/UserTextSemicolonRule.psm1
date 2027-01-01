@@ -13,11 +13,17 @@ Import-Module (Join-Path $PSScriptRoot 'CommentSemicolonRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckLineKind.psm1')
 Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
-$script:ExceptionStart = [regex]::new('\bnew\s+(?:[\w.]+\.)?\w*Exception\s*(?:<[^>]*>)?\s*\(')
+# The type arguments of a name and the parameters of a method, which can hold a pair of their own, such as <List<int>> and ((int, int) a)
+$script:TypeArgument = '<(?>[^<>]+|<[^<>]*>)*>'
+$script:ParameterList = '\((?>[^()]+|\([^()]*\))*\)'
+$script:ExceptionStart = [regex]::new("\bnew\s+(?:[\w.]+\.)?\w*Exception\s*(?:$script:TypeArgument)?\s*\(")
 # The same without the name of the type, which the declaration in front or the throw gives
-$script:TargetTyped = [regex]::new('(?:\b\w*Exception(?:\s*<[^<>]*>)?\??\s+\w+\s*(?:\{[^{}]*\}\s*=|(?:<[^<>]*>\s*)?\([^()]*\)\s*=>|=>?)|\bthrow)\s*new\s*\(')
+$script:TargetTyped = [regex]::new(
+    "(?:\b\w*Exception(?:\s*$script:TypeArgument)?\??\s+\w+\s*(?:\{[^{}]*\}\s*=|" +
+    "(?:$script:TypeArgument\s*)?$script:ParameterList\s*=>|=>?)|\bthrow)\s*new\s*\(")
 # The message that an exception class passes on to its base type, by a primary constructor or by a constructor initialiser
-$script:PrimaryBase = [regex]::new('\bclass\s+\w*Exception\b[^{;]*?:\s*(?:[\w.]+\.)?\w*Exception\s*(?:<[^>]*>)?\s*\(')
+$script:PrimaryBase = [regex]::new(
+    '\bclass\s+\w*Exception\b[^{;]*?:\s*(?:[\w.]+\.)?\w*Exception\s*(?:' + $script:TypeArgument + ')?\s*\(')
 $script:ClassName = [regex]::new('\bclass\s+(?!where\b)(?<name>\w+)')
 $script:Initializer = [regex]::new(':\s*(?:base|this)\s*\(')
 $script:LoggerMessageStart = [regex]::new('\[LoggerMessage\s*\(')

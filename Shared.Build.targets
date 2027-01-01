@@ -80,13 +80,13 @@
     <PropertyGroup>
       <SourceDateEpoch Condition="'$(SourceDateEpoch)' == ''">$(SOURCE_DATE_EPOCH)</SourceDateEpoch>
     </PropertyGroup>
-    <!-- rev-list prints "<seconds> <hash>" and needs no format with a percent sign, which the shells of Windows and Linux escape differently -->
+    <!-- rev-list prints "<seconds> <hash>" and needs no format with a percent sign, which the shells of Windows and Linux escape differently. The output also holds what git writes to the standard error, such as a warning about its settings, so the seconds are the number in front of a hash. -->
     <Exec Condition="'$(SourceDateEpoch)' == ''" Command="git rev-list --timestamp --max-count=1 HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="_SourceCommit" />
       <Output TaskParameter="ExitCode" PropertyName="_SourceCommitExitCode" />
     </Exec>
     <PropertyGroup>
-      <SourceDateEpoch Condition="'$(SourceDateEpoch)' == '' And '$(_SourceCommitExitCode)' == '0'">$(_SourceCommit.Split(' ')[0])</SourceDateEpoch>
+      <SourceDateEpoch Condition="'$(SourceDateEpoch)' == '' And '$(_SourceCommitExitCode)' == '0'">$([System.Text.RegularExpressions.Regex]::Match($(_SourceCommit), `[0-9]+(?= [0-9a-f]{40})`))</SourceDateEpoch>
       <SourceDateEpoch Condition="'$(SourceDateEpoch)' == ''">1767225600</SourceDateEpoch>
       <SourceDateTime>$([System.DateTimeOffset]::FromUnixTimeSeconds($(SourceDateEpoch)).UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss'))</SourceDateTime>
       <SourceYear>$(SourceDateTime.Substring(0, 4))</SourceYear>

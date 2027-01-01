@@ -155,7 +155,9 @@ function Get-DocsCheckIndexText
         $folder = $group.Substring($group.LastIndexOf('/', [System.StringComparison]::Ordinal) + 1).TrimStart([char]1)
         $rows = foreach ($entry in $groups[$group].Values)
         {
-            $target = $entry.Path.Replace(' ', '%20').Replace('(', '%28').Replace(')', '%29')
+            # A percent sign goes first, because the others add one
+            $target = $entry.Path.Replace('%', '%25').Replace('#', '%23').Replace(' ', '%20').
+            Replace('(', '%28').Replace(')', '%29')
             $suffix = if ($entry.Status -cin 'deprecated', 'superseded', 'draft') { " ($($entry.Status))" } else { '' }
             "| [$($entry.Title.Replace('|', '\|'))]($target)$suffix | $($entry.Summary.Replace('|', '\|')) |"
         }
@@ -269,7 +271,12 @@ function Get-DocsCheckIndexDifference
 
     $parts = foreach ($group in @(
             @{ Name = 'missing'; Path = @($want.Keys | Where-Object { -not $have.Contains($_) }) }
-            @{ Name = 'changed'; Path = @($want.Keys | Where-Object { $have.Contains($_) -and $have[$_] -cne $want[$_] }) }
+            @{
+                Name = 'changed'
+                Path = @($want.Keys | Where-Object {
+                        $have.Contains($_) -and -not [string]::Equals($have[$_], $want[$_])
+                    })
+            }
             @{ Name = 'no longer listed'; Path = @($have.Keys | Where-Object { -not $want.Contains($_) }) }))
     {
         if ($group.Path.Count -gt 0)
@@ -328,7 +335,8 @@ function Get-DocsCheckIndexFinding
     $current = [string[]]@(for ($i = $marker.Start + 1; $i -lt $marker.End; $i++) { $index.Lines[$i] })
     $expected = Get-DocsCheckIndexText -Documents $Documents
     $wanted = [string[]]@(if ($expected -cne '') { $expected.Split("`n") })
-    if (($current -join "`n") -cne ($wanted -join "`n") -or $current.Count -ne $wanted.Count)
+    # Character by character, because -cne takes a letter and its composed form for the same
+    if (-not [string]::Equals(($current -join "`n"), ($wanted -join "`n")) -or $current.Count -ne $wanted.Count)
     {
         $difference = Get-DocsCheckIndexDifference -Current $current -Expected $expected
         New-DocsCheckFinding -Path $script:IndexPath -LineNumber ($marker.Start + 1) -Rule 'index' -Message "the index is out of date, run $script:Command ($difference)"
@@ -376,7 +384,7 @@ function Write-DocsCheckIndex
     $head = [string]::Concat([string[]]$pieces[0..(2 * $marker.Start + 1)])
     $tail = [string]::Concat([string[]]$pieces[(2 * $marker.End)..($pieces.Length - 1)])
     $new = "$head$block$tail"
-    if ($new -ceq $old)
+    if ([string]::Equals($new, $old))
     {
         return $false
     }

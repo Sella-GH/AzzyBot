@@ -27,7 +27,7 @@ function Get-WorkflowShapeFinding
     }
     foreach ($entry in $Document.Entry)
     {
-        $isStepList = $entry.Key -cin 'steps', 'parallel'
+        $isStepList = Test-WorkflowStepList -Path $entry.Path
         $isJob = $entry.Path -ceq 'jobs' -or ($Document.IsWorkflow -and $entry.Parent -ceq 'jobs')
         # What stands in braces itself is part of a place that is reported already
         if ($entry.Kind -ceq 'Flow' -and -not $entry.InFlow -and

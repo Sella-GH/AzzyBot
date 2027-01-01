@@ -27,6 +27,7 @@ function Test-WorkflowWaiver
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
         [AllowEmptyString()]
         [string[]]$Lines,
 

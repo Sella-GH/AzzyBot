@@ -360,7 +360,7 @@ function New-LocalCheckDefinition
         Stop-LocalCheckDefinition 'needs a hashtable from the file name of a workflow to its events in Trigger.'
     }
     $publish = @(Get-DefinitionValue -Entry $InputObject -Name 'Publish')
-    if (@($publish | Where-Object { $_ -isnot [string] -or $_ -cnotmatch '^[^/\\]+\.ya?ml\z' }).Count -gt 0)
+    if (@($publish | Where-Object { $_ -isnot [string] -or $_ -cnotmatch '^[^/\\,\s]+\.ya?ml\z' }).Count -gt 0)
     {
         Stop-LocalCheckDefinition 'needs the file names of the workflows that publish or deploy in Publish, such as release.yml.'
     }

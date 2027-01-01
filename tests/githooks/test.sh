@@ -8,7 +8,7 @@ set -uo pipefail
 
 test_folder="$(dirname "${BASH_SOURCE[0]}")"
 root="$(cd "${test_folder}/../.." && pwd)" || exit 1
-# Without set -e a failed mktemp or cd would run every git command below in the checkout that started the test
+# Without set -e a failed mktemp or cd would run every git command of this test in the checkout that started the test
 work="$(mktemp -d)" || exit 1
 trap 'rm -rf -- "${work}"' EXIT
 failures=0

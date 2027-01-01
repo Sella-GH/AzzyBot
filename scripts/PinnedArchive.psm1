@@ -81,7 +81,7 @@ function Expand-PinnedArchive
         [switch]$WholeArchive
     )
 
-    # The exit code of tar is checked below, with a message that names the archive
+    # The exit code of tar is checked by hand, with a message that names the archive
     $PSNativeCommandUseErrorActionPreference = $false
     if ($Path -cmatch '\.zip\z')
     {

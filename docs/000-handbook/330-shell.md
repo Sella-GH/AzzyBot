@@ -113,10 +113,13 @@ A rule with neither is for the reviewer.
 1. **`printf` writes every text, and `echo` none,** because `echo` prints nothing for the text `-n`, and shells disagree about a backslash (checked).
    The format stands in single quotes and a value goes in through `%s` (SC2059).
 2. **`rm`, `mv`, `cp` and `ln` get `--` in front of a path from a variable,** because they read a name such as `-rf` as an option, and what they delete or replace is gone.
-3. **A list of file names is separated by the zero byte,** because a name may hold a space and even a line break.
+3. **`/dev/null` is never the target of a command that copies, moves or sets rights,** such as `cp`, `mv`, `install`, `chmod` or `chown`, also in a command that is typed by hand.
+   Run as root, such a command changes the device for every account: after `sudo cp -p` onto it, no other account could write to it.
+   Send output that nobody needs there with `> /dev/null`, and try such a command on a file from `mktemp`.
+4. **A list of file names is separated by the zero byte,** because a name may hold a space and even a line break.
    `find -print0`, `git ... -z`, `sort -z` and `comm -z` write such a list, and `mapfile -d ''` or `read -r -d ''` reads it.
-4. **`sort` of texts and `comm` run with `LC_ALL=C`,** because the order of letters otherwise depends on the language of the system, and `comm` needs both lists in the same one.
-5. **A command reads a single file itself or through `<`,** and not from `cat`, which starts a program for nothing (SC2002).
+5. **`sort` of texts and `comm` run with `LC_ALL=C`,** because the order of letters otherwise depends on the language of the system, and `comm` needs both lists in the same one.
+6. **A command reads a single file itself or through `<`,** and not from `cat`, which starts a program for nothing (SC2002).
 
 ## Functions
 

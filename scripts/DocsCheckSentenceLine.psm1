@@ -18,8 +18,8 @@ $script:Delimiter = [regex]::new('^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*\z
 $script:QuotePrefix = [regex]::new('^(?:[ \t]*>)+[ \t]?', 'CultureInvariant')
 # A line that starts with a letter and holds no "<" is plain text of a paragraph, which most lines are
 $script:Paragraph = [regex]::new('^\p{L}[^<]*\z', 'CultureInvariant')
-# A declaration, such as <!DOCTYPE>, and a processing instruction are raw HTML too, while a line that starts with an inline tag is prose
-$script:NoProse = [regex]::new('^ {0,3}#{1,6}(?:\s|\z)|^\s*\||^\s*<[!?]', 'CultureInvariant')
+# A heading can follow the marker of a list item. A declaration, such as <!DOCTYPE>, and a processing instruction are raw HTML too, while a line that starts with an inline tag is prose
+$script:NoProse = [regex]::new('^ {0,3}(?:(?:[-*+]|[0-9]+[.)])\s+)*#{1,6}(?:\s|\z)|^\s*\||^\s*<[!?]', 'CultureInvariant')
 
 function Get-DocsCheckTableRow
 {
@@ -109,6 +109,11 @@ function Get-DocsCheckProseLine
                 Reset-DocsCheckHtmlBlock -Block $block
                 break
             }
+            # The kinds of the lines tell where a block ends
+            if (-not $Document.Html[$i])
+            {
+                $block.Close = $null
+            }
             if ($inTable.Contains($i) -and $null -eq $block.Close)
             {
                 break
@@ -136,16 +141,11 @@ function Get-DocsCheckProseLine
                     break
                 }
             }
-            if ($text.Contains('<'))
+            if ($Document.Html[$i] -and (Open-DocsCheckHtmlBlock -Block $block -Line $text))
             {
-                $previous = if ($i -gt 0 -and $kind[$i - 1] -ceq 'text' -and -not $Document.Html[$i - 1]) { $line[$i - 1] }
-                else { $null }
-                if (Open-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous)
-                {
-                    break
-                }
+                break
             }
-            $isProse = -not $script:NoProse.IsMatch($inner) -and -not $script:LinkOnly.IsMatch($text)
+            $isProse = -not $script:NoProse.IsMatch($inner) -and -not $script:LinkOnly.IsMatch($inner)
             break
         }
         if ($waiver -ge 0)

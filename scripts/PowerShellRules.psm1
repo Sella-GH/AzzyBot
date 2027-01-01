@@ -14,7 +14,7 @@ Import-Module (Join-Path $PSScriptRoot 'PowerShellRuleScript.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PowerShellRuleTest.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PowerShellRuleText.psm1')
 
-# The rule X is the function Find-XFinding of one of the modules above
+# The rule X is the function Find-XFinding of one of the imported modules
 $script:Rules = @(
     'AvoidCommaReturn'
     'AvoidConsoleOutput'

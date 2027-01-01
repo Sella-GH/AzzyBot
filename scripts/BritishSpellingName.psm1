@@ -11,7 +11,7 @@ $script:Noun = [regex]::new('(?<![\w-])\p{Lu}\p{Ll}+-\z', 'CultureInvariant')
 $script:After = [regex]::new('\G(?:\.\w|\(\)|=["''\w{]|:[\w#{$-]|::|\}|%(?!\s))', 'CultureInvariant')
 # A separator of a path, together with a sign that the run of characters is one: a file extension, a second separator or a root
 $script:Path = [regex]::new(
-    '^[(\["''<]*(?:~|\.{1,2})?[\\/]|[\\/][^\\/]*[\\/]|[\\/].*\.[A-Za-z0-9]{1,8}(?![A-Za-z0-9])|\.[A-Za-z0-9]{1,8}[\\/]',
+    '^[(\["''<]*(?:~|\.{1,2})?[\\/]|[\\/][^\\/]*[\\/]|[\\/].*\.[A-Za-z0-9]|\.[A-Za-z0-9]+[\\/]',
     'CultureInvariant')
 $script:Address = [regex]::new('[a-z][a-z0-9+.-]*://|^[(\["''<]*www\.|[\w.+-]+@[\w-]+\.\w', 'IgnoreCase, CultureInvariant')
 

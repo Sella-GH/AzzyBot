@@ -95,7 +95,8 @@ function Find-LinkFirstMentionFinding
     $null = $seen.Add($full)
     $found = [System.Collections.Generic.List[object]]::new()
     $linkPattern = [regex]::new('!?\[(?<text>(?:[^\[\]]|\[[^\]]*\])*)\](?:\((?<target>[^)\s]*)(?:\s+"[^"]*")?\)|\[[^\]]*\])')
-    $spanPattern = [regex]::new('(?<!`)`(?<code>[^`]+)`(?!`)')
+    # A span between more than one backtick shows how something is written, and what stands in it is no mention
+    $spanPattern = [regex]::new('(?<!`)(?<ticks>`+)(?!`)(?<code>.+?)(?<!`)\k<ticks>(?!`)')
 
     $start = 0
     if ($Lines.Count -gt 0 -and $Lines[0].TrimEnd() -eq '---')
@@ -141,6 +142,10 @@ function Find-LinkFirstMentionFinding
         }
         foreach ($span in $spanPattern.Matches($text))
         {
+            if ($span.Groups['ticks'].Length -gt 1)
+            {
+                continue
+            }
             $inside = $false
             foreach ($range in $ranges)
             {

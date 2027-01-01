@@ -125,7 +125,7 @@ The steps Pester and Documentation check tests run only the folders of [tests/sc
 | Workflow pins | An action that the change pins anew has a wrong version or a known vulnerability, or GitHub gives no answer about it. [The page on the pins](120-pins-of-the-actions.md) says what it asks |
 | Line endings | A tracked file has other line endings than `.gitattributes` says, in the repository or in the working copy. A file with `-text` and one without an attribute pass |
 | Conventions check | A changed line breaks a rule of the [conventions check](010-text-checks.md#the-conventions-check) |
-| British spelling | A changed file holds an American word that the [spelling check](010-text-checks.md#the-spelling-check) reports |
+| British spelling | A changed file holds an American word that the [spelling check](200-spelling-check.md) reports |
 | PSScriptAnalyzer | The [check of the PowerShell scripts](020-powershell-check.md) finds something in a changed script, or in any when it cannot tell what changed |
 | ShellCheck | [ShellCheck](https://www.shellcheck.net/) finds something in a `*.sh` file or a file of [.githooks/](../../.githooks/), with [all its optional checks](../000-handbook/330-shell.md#shellcheck). Settings of the machine do not count |
 | Shell form | [shfmt](https://github.com/mvdan/sh) would format one of those files differently, or `scripts/Test-Shell.ps1` finds an `echo` or [a line that is too long](../000-handbook/330-shell.md#form). `scripts/Test-Shell.ps1 -Fix` corrects the form. The step leaves out the files of `shell.exclude` in the [configuration](010-text-checks.md#the-configuration) |

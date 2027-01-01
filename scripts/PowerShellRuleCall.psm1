@@ -20,12 +20,13 @@ $script:PathByPosition = @(
 $script:PathByName = 'Add-Type', 'Get-CmsMessage', 'Protect-CmsMessage', 'Select-Xml', 'Start-Job', 'Test-Json', 'Unprotect-CmsMessage'
 # The switches of these cmdlets, because every other parameter takes the value behind it
 $script:PathCommandSwitches = @(
-    'AllMatches', 'Append', 'AsByteStream', 'Audit', 'CaseSensitive', 'Confirm', 'Container', 'Debug', 'Directory',
-    'Extension', 'File', 'FollowSymlink', 'Force', 'Hidden', 'IncludeInvocationHeader', 'IncludeTypeInformation',
+    'AllMatches', 'Append', 'AsByteStream', 'AsVT100EncodedString', 'Audit', 'CaseSensitive', 'Confirm', 'Container',
+    'Debug', 'Directory', 'Extension', 'FetchExternalReference', 'File', 'FollowSymlink', 'Force', 'Hidden',
+    'IgnoreWarnings', 'IncludeContext', 'IncludeInvocationHeader', 'IncludeTotalCount', 'IncludeTypeInformation',
     'IsAbsolute', 'IsValid', 'Leaf', 'LeafBase', 'List', 'NoClobber', 'NoEmphasis', 'NoHeader', 'NoNewline',
-    'NoQualifier', 'NotMatch', 'NoTypeInformation', 'Parent', 'PassThru', 'Qualifier', 'Quiet', 'Raw', 'ReadOnly',
-    'Recurse', 'Relative', 'Resolve', 'SimpleMatch', 'System', 'UseCulture', 'UseMinimalHeader', 'Verbose', 'Wait',
-    'WhatIf'
+    'NoPromptForPassword', 'NoQualifier', 'NotMatch', 'NoTypeInformation', 'Parent', 'PassThru', 'Qualifier', 'Quiet',
+    'Raw', 'ReadOnly', 'Recurse', 'Relative', 'Resolve', 'RunAs32', 'SimpleMatch', 'SkipLimitCheck', 'System',
+    'Update', 'UseBrowser', 'UseCulture', 'UseMinimalHeader', 'Verbose', 'Wait', 'WhatIf'
 )
 
 function Find-SplatKey

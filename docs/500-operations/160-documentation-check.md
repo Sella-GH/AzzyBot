@@ -4,7 +4,7 @@ type: reference
 summary: The parameters, rules and notices of Test-Documentation.ps1, the links into neighbouring repositories, the files that it treats differently, the waiver for a line and the markers of the index.
 audience: [agent, human]
 covers: [scripts/Test-Documentation.ps1, scripts/DocsCheck*.psm1]
-last_reviewed: 2026-12-26
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -28,7 +28,7 @@ It exits with 0 when it is clean, with 1 when it has findings and with 2 when it
 
 | Rule | Finds |
 |---|---|
-| `links` | A relative link to a missing file or folder, a link in the wrong letter case, one that leaves the repository, or an anchor that no heading has. Links to the web are not opened, and links with another scheme (`mailto:`, `xref:`) and the tabs of DocFX (`#tab/<id>`) are skipped |
+| `links` | A relative link to a missing file or folder, a link in the wrong letter case, one that leaves the repository, or an anchor that no heading, no `id` of a tag and no `name` of an `<a>` gives. Links to the web are not opened, and links with another scheme (`mailto:`, `xref:`) and the tabs of DocFX (`#tab/<id>`) are skipped |
 | `neighbours` | With `-Neighbours`, a link or a path in code into a neighbour whose file or folder is missing or in another letter case, or whose heading is gone |
 | `front-matter` | A document under [docs/](../) or a [further folder](#further-folders-of-documents) without its front matter, with a missing, unknown or repeated key, with a value outside the standard, with a title unlike its heading, or with a review date in the future. Front matter in a file of the root |
 | `covers` | An entry of the `covers` list that matches no file, with the letter case of the file. A page whose number ends in 0, a template and a record are left out, because a general page also names files that this project may not have |

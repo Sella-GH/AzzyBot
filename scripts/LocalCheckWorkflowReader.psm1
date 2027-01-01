@@ -12,7 +12,8 @@ $script:Dash = [regex]::new('^-(?:\s+|\z)', 'CultureInvariant')
 $script:BlockHeader = [regex]::new('^[|>][+\-0-9]*\s*(?:#\s*(?<comment>.*?))?\s*\z', 'CultureInvariant')
 $script:Comment = [regex]::new('(?:^|\s)#\s*(?<comment>.*?)\s*\z', 'CultureInvariant')
 $script:DoubleQuoted = [regex]::new('^"(?<body>(?:[^"\\]|\\.)*)"(?<after>.*)\z', 'CultureInvariant, Singleline')
-$script:SingleQuoted = [regex]::new('^''(?<body>(?:[^'']|'''')*)''(?<after>.*)\z', 'CultureInvariant, Singleline')
+# The first of two quotes never closes, also where the value goes on in the next line
+$script:SingleQuoted = [regex]::new('^''(?<body>(?:[^'']|'''')*)''(?!'')(?<after>.*)\z', 'CultureInvariant, Singleline')
 # The parts of a collection in braces or brackets. A colon separates only where a space, a bracket or a quoted key is beside it.
 $script:FlowToken = [regex]::new(
     '\G(?:(?<space>\s+|#[^\n]*)|(?<punct>[\[\]{},]|:(?=[\s,\[\]{}]|\z)|(?<=["''\]}]):)|' +
@@ -658,6 +659,23 @@ function Get-WorkflowJob
     }
 }
 
+function Test-WorkflowStepList
+{
+    <#
+    .SYNOPSIS
+    Whether the steps of a job, of an action or of a group with parallel stand at a path.
+    #>
+    [OutputType([bool])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Path
+    )
+
+    return $Path -cmatch '^(?:jobs/[^/]+|runs)/steps(?:/[0-9]+/parallel)?\z'
+}
+
 function Get-WorkflowStep
 {
     <#
@@ -677,7 +695,7 @@ function Get-WorkflowStep
 
     foreach ($entry in $Document.Entry)
     {
-        if ($entry.IsItem -and $entry.Parent -cmatch '^(?:jobs/[^/]+|runs)/steps(?:/[0-9]+/parallel)?\z')
+        if ($entry.IsItem -and (Test-WorkflowStepList -Path $entry.Parent))
         {
             $entry
         }
@@ -715,4 +733,4 @@ function Get-WorkflowEvent
 }
 
 Export-ModuleMember -Function Read-WorkflowDocument, Get-WorkflowEntry, Get-WorkflowChild, Get-WorkflowJob,
-Get-WorkflowStep, Get-WorkflowEvent
+Test-WorkflowStepList, Get-WorkflowStep, Get-WorkflowEvent

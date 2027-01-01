@@ -150,6 +150,7 @@ function Get-LocalCheckMergeBase
     .SYNOPSIS
     The commit from which the change of a run is measured.
     .DESCRIPTION
+    One question is enough where origin/<Base> exists, and the others follow only without an answer.
     Resolve-GitBase of GitBase.psm1 gives the ref of the base: origin/<Base>, or the local branch <Base> in a repository without a remote.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Ref, the ref of the base, and Commit, its merge base with Head, or an empty text without one.
@@ -168,9 +169,13 @@ function Get-LocalCheckMergeBase
         [string]$Base
     )
 
-    $ref = (Resolve-GitBase -Path $Root -Base $Base).Ref
+    $ref = "origin/$Base"
     $found = if ($Head) { Invoke-Git -Path $Root -ArgumentList @('merge-base', $ref, $Head) -OnFailure Null }
-    else { $null }
+    if (-not $found)
+    {
+        $ref = (Resolve-GitBase -Path $Root -Base $Base).Ref
+        $found = if ($Head) { Invoke-Git -Path $Root -ArgumentList @('merge-base', $ref, $Head) -OnFailure Null }
+    }
 
     return [pscustomobject]@{ Ref = $ref; Commit = $found ? "$(@($found)[0])" : '' }
 }
@@ -268,7 +273,7 @@ function Get-LocalCheckNeededPart
     The base is the branch that the pull request of a layer targets, main for an ordinary one.
     An empty change, a missing base and a git that cannot list the paths need every automatic part and every folder.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts that the change needs, tests/scripts for all of them, and Source, a phrase that says why.
+    System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts that the change needs, tests/scripts for all of them, Source, a phrase that says why, and MergeBase, the commit that the change starts from, or an empty text.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -294,6 +299,7 @@ function Get-LocalCheckNeededPart
             Part = [string[]]@(Add-LocalCheckRequiredPart -Definition $Definition -Part $automatic)
             Pester = [string[]]@($script:TestRoot)
             Source = $Reason
+            MergeBase = $mergeBase.Commit
         }
     }
     $mergeBase = Get-LocalCheckMergeBase -Root $Root -Head $Head -Base $Base
@@ -312,7 +318,12 @@ function Get-LocalCheckNeededPart
         return & $every "the commit changes nothing against $ref"
     }
 
-    return [pscustomobject]@{ Part = $need.Part; Pester = $need.Pester; Source = "the change against $ref" }
+    return [pscustomobject]@{
+        Part = $need.Part
+        Pester = $need.Pester
+        Source = "the change against $ref"
+        MergeBase = $mergeBase.Commit
+    }
 }
 
 function Resolve-LocalCheckRequest
@@ -329,6 +340,7 @@ function Resolve-LocalCheckRequest
     A name that is not a part, or no name at all, throws too.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts to run, Named, the parts that -Part names itself with those that they need, and Source, a phrase that says where they came from.
+    MergeBase is that of Get-LocalCheckNeededPart, or $null without auto, when nothing asked for it.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -365,12 +377,14 @@ function Resolve-LocalCheckRequest
     $folder = [System.Collections.Generic.List[string]]::new()
     $source = [System.Collections.Generic.List[string]]::new()
     $named = @()
+    $mergeBase = $null
     if ('auto' -in $names)
     {
         $needed = Get-LocalCheckNeededPart -Definition $Definition -Root $Root -Head $Head -Base $Base
         $chosen.AddRange([string[]]@($needed.Part))
         $folder.AddRange([string[]]@($needed.Pester))
         $source.Add($needed.Source)
+        $mergeBase = $needed.MergeBase
     }
     $explicit = @($names | Where-Object { $_ -ne 'auto' })
     if ($explicit.Count -gt 0)
@@ -396,6 +410,7 @@ function Resolve-LocalCheckRequest
         Pester = [string[]]@($folder)
         Named = [string[]]$named
         Source = $source -join ', and '
+        MergeBase = $mergeBase
     }
 }
 

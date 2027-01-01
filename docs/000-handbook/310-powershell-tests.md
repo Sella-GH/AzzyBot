@@ -4,7 +4,7 @@ type: rules
 summary: What the Pester tests of the scripts cover, how a test file is built, and the rules for its names, examples, assertions, mocks and skipped tests.
 audience: [agent, human]
 covers: [scripts/Invoke-ScriptTest.ps1, scripts/LocalCheckPester.psm1, tests/scripts/TestHelpers.ps1]
-last_reviewed: 2026-12-25
+last_reviewed: 2027-01-01
 status: current
 ---
 
@@ -38,6 +38,13 @@ How a script itself is written is in the [PowerShell rules](170-powershell.md).
    The keyword `foreach` generates no tests, and `Describe` and `Context` are written out.
 5. **A test whose list of examples may be empty says so with `-AllowNullOrEmptyForEach`.**
    The check for an empty list stays on for the run, because a function that no longer finds its examples would otherwise pass.
+6. **The set-up of a test runs Git with `Invoke-RepositoryGit` of `TestHelpers.ps1`,** because a plain call that fails is noticed only later, as the wrong result of a check.
+   The function throws with the output of Git and with what exists in the repository at that moment and a second later, which tells a file that is gone from one that could not be read for a moment.
+   Nothing repeats the call, because the cause of the failure would then stay hidden.
+7. **A test that needs a repository with a commit takes it from `New-Repository` or `New-RepositoryWithOrigin` of `TestHelpers.ps1`,** because they run Git only for the first repository with the same files in a test file and copy it for the others.
+   A helper that adds commits or a branch to it gives its steps to `New-RepositoryCopy`, with a key that names everything they depend on.
+   A start of Git costs more than all files of such a copy, above all on Windows, where the virus scanner looks at each start.
+   A test that needs no repository makes none.
 
 ## Assertions
 
