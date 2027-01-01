@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 
+using DSharpPlus.Entities;
+
 namespace AzzyBot.Bot.IntegrationTests.Discord;
 
 /// <summary>
@@ -16,6 +18,11 @@ internal sealed record class SlashCommandCall
     public ulong ServerId { get; init; } = FakeServer.ServerId;
     public required ulong UserId { get; init; }
     public required ulong ChannelId { get; init; }
+
+    /// <summary>
+    /// Gets what the bot may do in the channel.
+    /// </summary>
+    public DiscordPermissions BotPermissions { get; init; } = DiscordPermissions.All;
     public IReadOnlyDictionary<string, JsonNode> Options { get; init; } = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
 
     /// <summary>

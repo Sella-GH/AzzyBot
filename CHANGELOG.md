@@ -39,6 +39,10 @@
 - A song with a very long title, or without a title and artist, no longer takes away all the song suggestions, and every long name in the suggestions is shortened
 - The command `dj delete-song-request` gets the number of a suggested request as a number
 - A file that is too big for Discord, such as a log, a playlist export or a song list, gets an answer that says so, and the now playing message comes without an artwork that is too big
+- The command `azuracast station-nowplaying-embed` offers only channels that can hold messages
+- The `player` commands name the permissions that the bot misses, and say so when the bot may not connect to the voice channel
+- An address that does not start with `http://` or `https://` gets an answer that says so instead of an unexpected error
+- The command `core help` says when a command is only for administrators instead of reporting an unexpected error
 - The buttons of `legals accept-legals` and `config reset-settings` answer the click, so Discord no longer shows it as failed
 - The command `azuracast stop-station` stops the music only when it plays that station, not one whose name starts the same
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path

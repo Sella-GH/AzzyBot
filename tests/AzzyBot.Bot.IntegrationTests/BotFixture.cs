@@ -149,9 +149,23 @@ public sealed class BotFixture : IAsyncLifetime
     /// Brings the bot to a new server on which nobody has accepted the legal terms yet.
     /// </summary>
     internal async Task<ulong> AddServerWithoutLegalTermsAsync(CancellationToken cancellationToken)
+        => await AddServerAsync(FakeServer.CreateServer, cancellationToken);
+
+    /// <summary>
+    /// Brings the bot to a new server that accepted the legal terms, and that has a voice channel with a listener.
+    /// </summary>
+    internal async Task<ulong> AddServerWithVoiceAsync(CancellationToken cancellationToken)
+    {
+        ulong serverId = await AddServerAsync(FakeServer.CreateServerWithVoice, cancellationToken);
+        await AcceptLegalTermsAsync(serverId, cancellationToken);
+
+        return serverId;
+    }
+
+    private async Task<ulong> AddServerAsync(Func<ulong, JsonObject> create, CancellationToken cancellationToken)
     {
         ulong serverId = ulong.Parse(_discord.CreateId(), CultureInfo.InvariantCulture);
-        await _gateway.DispatchAsync("GUILD_CREATE", FakeServer.CreateServer(serverId), cancellationToken);
+        await _gateway.DispatchAsync("GUILD_CREATE", create(serverId), cancellationToken);
         // The bot creates the same record when it finds the server, and whoever comes second changes nothing.
         await DbActions.CreateGuildAsync(serverId, cancellationToken);
 

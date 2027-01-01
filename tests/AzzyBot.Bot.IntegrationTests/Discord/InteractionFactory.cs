@@ -3,8 +3,6 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 
-using DSharpPlus.Entities;
-
 namespace AzzyBot.Bot.IntegrationTests.Discord;
 
 /// <summary>
@@ -70,7 +68,7 @@ internal static class InteractionFactory
             ["member"] = FakeServer.CreateMember(userId),
             ["locale"] = "en-GB",
             ["guild_locale"] = "en-GB",
-            ["app_permissions"] = DiscordPermissions.All.ToString(),
+            ["app_permissions"] = call.BotPermissions.ToString(),
             ["entitlements"] = new JsonArray(),
             ["context"] = 0,
             ["data"] = data
@@ -97,7 +95,11 @@ internal static class InteractionFactory
         JsonArray values = [];
         foreach ((string name, JsonNode value) in call.Options)
         {
-            int type = (int)FindOption(command, name)["type"]!;
+            JsonObject definition = FindOption(command, name);
+            int type = (int)definition["type"]!;
+            if (type is ChannelOptionType)
+                RequireOfferedChannel(definition, value);
+
             JsonObject option = new() { ["name"] = name, ["type"] = type, ["value"] = value.DeepClone() };
             if (string.Equals(name, call.TypedOption, StringComparison.Ordinal))
                 option["focused"] = true;
@@ -122,6 +124,18 @@ internal static class InteractionFactory
         return (missing.Length is 0 || call.TypedOption is not null)
             ? values
             : throw new ArgumentException($"Discord sends no command without its required options: {string.Join(", ", missing)}.", nameof(call));
+    }
+
+    /// <summary>
+    /// Fails when Discord does not offer the channel, because the option names other types.
+    /// </summary>
+    /// <exception cref="ArgumentException">The option takes no channel of this type.</exception>
+    private static void RequireOfferedChannel(JsonObject definition, JsonNode value)
+    {
+        int type = (int)FakeServer.CreateChannel(ulong.Parse($"{value}", CultureInfo.InvariantCulture))["type"]!;
+        JsonArray types = definition["channel_types"]?.AsArray() ?? [];
+        if (types.Count is not 0 && !types.Any(offered => (int)offered! == type))
+            throw new ArgumentException($"Discord offers no channel of the type {type.ToString(CultureInfo.InvariantCulture)} for the option {definition["name"]}.", nameof(value));
     }
 
     /// <summary>

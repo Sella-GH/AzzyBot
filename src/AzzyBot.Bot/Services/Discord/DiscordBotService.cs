@@ -354,6 +354,15 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
             return;
         }
 
+        // For a slash command the library looks only at the permissions of the bot, and its text does not name them.
+        RequirePermissionsAttribute? permissionCheck = exception.Errors.Select(static e => e.ContextCheckAttribute).OfType<RequirePermissionsAttribute>().FirstOrDefault();
+        if (permissionCheck is not null)
+        {
+            builder.WithContent($"I don't have the required permissions to execute this command!\nI need these Discord permissions in this channel: {string.Join(", ", permissionCheck.BotPermissions.AsEnumerable())}.");
+            await AnswerFailureAsync(context, builder);
+            return;
+        }
+
         // These return the text for the user, and none needs an AzuraCast instance.
         ContextCheckFailedData? memberCheck = exception.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is DiscordAdministratorCheckAttribute or DiscordAttachFilesCheckAttribute or StationRoleOrAdministratorCheckAttribute);
         if (memberCheck is not null)
@@ -412,6 +421,24 @@ internal sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOpti
         }
 
         await AcknowledgeExceptionAsync(context);
+    }
+
+    public Task RespondToInvalidAddressAsync(string optionName, SlashCommandContext context)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(optionName);
+        ArgumentNullException.ThrowIfNull(context);
+
+        return RespondToInvalidAddressCoreAsync(optionName, context);
+    }
+
+    private static async Task RespondToInvalidAddressCoreAsync(string optionName, SlashCommandContext context)
+    {
+        DiscordMessageBuilder builder = new()
+        {
+            Content = GeneralTextConstants.AddressInvalid.Replace("{OPTION}", optionName, StringComparison.Ordinal)
+        };
+
+        await AnswerFailureAsync(context, builder);
     }
 
     public Task<bool> SendMessageAsync(ulong channelId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, ReadOnlyMemory<IMention>? mentions = null)

@@ -117,6 +117,12 @@ internal sealed class CoreGroup(ILogger<CoreGroup> logger, IOptions<AzzyBotSetti
                 IsApprovedDebug = approvedDebug,
                 Member = member
             };
+            if (AzzyHelp.IsHidden(context.Extension.Commands, command, viewer))
+            {
+                await context.EditResponseAsync(GeneralTextConstants.CommandForAdministrators);
+                return;
+            }
+
             CommandHelp helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, viewer);
             DiscordEmbed embed = HelpEmbeds.BuildAzzyHelpEmbed(helpCommand);
             embeds.Add(embed);
