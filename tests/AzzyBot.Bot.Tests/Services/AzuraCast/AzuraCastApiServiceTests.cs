@@ -52,9 +52,9 @@ public sealed class AzuraCastApiServiceTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.Forbidden, "/api/admin/updates")]
-    [InlineData(HttpStatusCode.InternalServerError, "")]
-    public async Task TheNoticeAboutPermissionsNamesOnlyARefusedEndpointAsync(HttpStatusCode updatesStatus, string expected)
+    [InlineData(HttpStatusCode.Forbidden, "/api/admin/updates", 1)]
+    [InlineData(HttpStatusCode.InternalServerError, "", 0)]
+    public async Task TheNoticeAboutPermissionsNamesOnlyARefusedEndpointAsync(HttpStatusCode updatesStatus, string expectedEndpoints, int expectedMessages)
     {
         using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(updatesStatus)]);
         IDiscordBotService mockBot = DispatchProxy.Create<IDiscordBotService, FakeSendingBotService>();
@@ -70,8 +70,8 @@ public sealed class AzuraCastApiServiceTests
 
         IList<string> messages = Assert.IsType<FakeSendingBotService>(mockBot, exactMatch: false).Messages;
         IEnumerable<string> endpoints = messages.SelectMany(static message => message.Split(Environment.NewLine)).Where(static line => line.StartsWith("/api/", StringComparison.Ordinal));
-        Assert.Equal(expected, string.Join(' ', endpoints));
-        Assert.Equal(expected.Length is 0, messages.Count is 0);
+        Assert.Equal(expectedEndpoints, string.Join(' ', endpoints));
+        Assert.Equal(expectedMessages, messages.Count);
     }
 
     [Fact]

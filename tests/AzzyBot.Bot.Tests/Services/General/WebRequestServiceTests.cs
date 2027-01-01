@@ -125,7 +125,7 @@ public sealed class WebRequestServiceTests
         Assert.Equal(urls[4..6], refused);
         FakeLogRecord[] failures = [.. _mockLogger.Collector.GetSnapshot().Where(static record => record.Level is >= LogLevel.Warning)];
         Assert.All(failures, static record => Assert.Equal(LogLevel.Warning, record.Level));
-        Assert.Equal(urls[..4].Select(static url => url.ToString()), failures.Select(static record => record.GetStructuredStateValue("Uri")));
+        Assert.Equal(urls[..4].Select(static url => url.ToString()), failures.Select(static record => record.GetStructuredStateValue("Uri")), StringComparer.Ordinal);
     }
 
     [Fact]
