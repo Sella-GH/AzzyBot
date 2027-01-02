@@ -10,5 +10,7 @@
 -tests/AzzyBot.Bot.Tests/Services/General/FakeResponseSequence.cs:cs/local-not-disposed =1
 # The connected socket goes to the stream that is returned, and only one without a connection is released here (2026-12-28).
 -src/SharedCode/Network/AddressConnectionUtils.cs:cs/missed-using-statement =1
+# The condition of the loop also deletes the file, which a filter would hide in a predicate (2027-01-02).
+-src/SharedCode/Logging/DailyLogFileUtils.cs:cs/linq/missed-where =1
 # Every failure of a new instance means that it cannot be reached, and the log names the kind (2026-12-28).
 -src/AzzyBot.Bot/Commands/General/ConfigGroup.cs:cs/catch-of-all-exceptions =1
