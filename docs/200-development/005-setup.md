@@ -3,7 +3,7 @@ title: Set up a development machine
 type: guide
 summary: Clone the repository, start a database and Lavalink, write the settings and run the bot, on the machine or in Docker.
 audience: [agent, human]
-covers: [global.json, Nuget.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, docker-compose.yml, docker-compose.dev.yml, ubuntu.Dockerfile, .githooks/**]
+covers: [global.json, NuGet.config, src/AzzyBot.Bot/Settings/AzzyBotSettings.json, docker-compose.yml, docker-compose.dev.yml, ubuntu.Dockerfile, .githooks/**]
 last_reviewed: 2026-12-28
 status: current
 ---
@@ -35,10 +35,8 @@ git config core.hooksPath .githooks
 ### Restore the packages
 
 ```bash
-dotnet restore AzzyBot.slnx --configfile Nuget.config
+dotnet restore AzzyBot.slnx
 ```
-
-Name the file, because NuGet finds [Nuget.config](../../Nuget.config) by itself only where the case of a file name does not matter.
 
 ### Start a database and Lavalink
 

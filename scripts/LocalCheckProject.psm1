@@ -49,7 +49,7 @@ function Get-LocalCheckProject
             @{
                 Pattern = @(
                     'src/*', 'tests/AzzyBot.*', '.config/dotnet-tools.json',
-                    '*.slnx', '*.props', '*.targets', 'global.json', 'Nuget.config'
+                    '*.slnx', '*.props', '*.targets', 'global.json', 'NuGet.config'
                 )
                 Part = 'build'
             }
@@ -67,8 +67,7 @@ function Get-LocalCheckProject
                 Part = 'build'
                 Action = {
                     param($Context, $Log)
-                    # NuGet finds a file called Nuget.config by itself only where the case of a file name does not matter
-                    $arguments = @('--configfile', 'Nuget.config', '-warnaserror') + $script:Allowed.Arguments
+                    $arguments = @('-warnaserror') + $script:Allowed.Arguments
                     Invoke-DotnetRestoreStep $Context $Log @script:Build -Arguments $arguments
                 }
             }
@@ -93,7 +92,7 @@ function Get-LocalCheckProject
                 Part = 'build'
                 Action = {
                     param($Context, $Log)
-                    $arguments = 'tool', 'restore', '--configfile', 'Nuget.config'
+                    $arguments = 'tool', 'restore'
                     $restore = Invoke-DotnetStep $Context $Log @script:Build -Arguments $arguments
                     if ($restore.Status -ne 'PASS')
                     {
@@ -120,7 +119,7 @@ function Get-LocalCheckProject
                     {
                         throw [System.NotSupportedException]::new('AZZYBOT_TEST_DATABASE names no PostgreSQL server')
                     }
-                    $arguments = @('--configfile', '../../Nuget.config', '-warnaserror') + $script:Allowed.Arguments
+                    $arguments = @('-warnaserror') + $script:Allowed.Arguments
                     $restore = Invoke-DotnetRestoreStep $Context $Log @script:IntegrationTest -Arguments $arguments
                     if ($restore.Status -ne 'PASS')
                     {

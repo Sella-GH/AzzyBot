@@ -40,7 +40,7 @@ Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 4. Build and test once, so you know that your machine is ready:
 
    ```bash
-   dotnet restore AzzyBot.slnx --configfile Nuget.config
+   dotnet restore AzzyBot.slnx
    dotnet build AzzyBot.slnx -c Debug
    dotnet test --solution AzzyBot.slnx -c Debug
    pwsh scripts/Invoke-ScriptTest.ps1

@@ -34,7 +34,7 @@ The solution has the configurations `Debug` and `Release`, and the program is ca
 ## Build
 
 ```bash
-dotnet restore AzzyBot.slnx --configfile Nuget.config
+dotnet restore AzzyBot.slnx
 dotnet build AzzyBot.slnx -c Debug
 ```
 
@@ -90,5 +90,4 @@ docker stop azzybot-test-database
 | What you see | What to do |
 |---|---|
 | `NETSDK1045`, or a message that no SDK fits [global.json](../../global.json) | Install the SDK that `global.json` names. Never lower the version in the file to fit your machine |
-| A restore that finds no package | Restore with `--configfile Nuget.config`, which holds the source |
 | A warning that only one configuration shows | Look for `#if DEBUG` around the reported line |
