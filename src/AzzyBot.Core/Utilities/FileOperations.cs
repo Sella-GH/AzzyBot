@@ -72,7 +72,9 @@ public static class FileOperations
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        File.Delete(path);
+        // File.Delete accepts a missing file but not a missing folder
+        if (File.Exists(path))
+            File.Delete(path);
     }
 
     public static void DeleteFiles(IEnumerable<string> paths)
@@ -89,6 +91,9 @@ public static class FileOperations
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(startingName);
+
+        if (!Directory.Exists(path))
+            return;
 
         foreach (string file in Directory.EnumerateFiles(path, $"{startingName}*"))
         {

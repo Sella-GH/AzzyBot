@@ -163,6 +163,10 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     public async Task<DiscordMember?> GetDiscordMemberAsync(ulong guildId, ulong userId = 0)
     {
+        // The user of the bot is unknown before its first connection to Discord
+        if (userId is 0 && _client.CurrentUser is null)
+            return null;
+
         DiscordGuild? guild = await _client.GetGuildAsync(guildId);
         DiscordMember? member = null;
 
@@ -668,7 +672,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         string arch = HardwareStats.GetSystemOsArch;
         string botName = SoftwareStats.GetAppName;
         string botVersion = SoftwareStats.GetAppVersion;
-        string botIconUrl = _client.CurrentUser.AvatarUrl;
+        // The user of the bot is unknown before its first connection to Discord
+        string? botIconUrl = _client.CurrentUser?.AvatarUrl;
 
         DiscordEmbedBuilder builder = new()
         {
