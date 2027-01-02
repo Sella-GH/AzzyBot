@@ -1,16 +1,16 @@
 ---
 title: The .NET steps of the local check
 type: reference
-summary: The ready-made steps that restore, build, test and measure the coverage of a .NET solution in the local check, their parameters, and how a script reads a property of MSBuild.
+summary: The ready-made steps that restore, build and test a .NET solution in the local check, their parameters, and how a script reads a property of MSBuild.
 audience: [agent, human]
-covers: [scripts/LocalCheckDotnet.psm1, scripts/LocalCheckCoverage.psm1, scripts/DotnetCommand.psm1]
-last_reviewed: 2026-12-25
+covers: [scripts/LocalCheckDotnet.psm1, scripts/DotnetCommand.psm1]
+last_reviewed: 2027-01-02
 status: current
 ---
 
 # The .NET steps of the local check
 
-[LocalCheckDotnet.psm1](../../scripts/LocalCheckDotnet.psm1) and [LocalCheckCoverage.psm1](../../scripts/LocalCheckCoverage.psm1) hold the steps for .NET that [the project module](030-local-check.md#the-project-module) puts into [the local check](030-local-check.md).
+[LocalCheckDotnet.psm1](../../scripts/LocalCheckDotnet.psm1) holds the steps for .NET that [the project module](030-local-check.md#the-project-module) puts into [the local check](030-local-check.md).
 
 ## The steps
 
@@ -19,7 +19,6 @@ status: current
 | `Invoke-DotnetRestoreStep` | `dotnet restore` | Nothing |
 | `Invoke-DotnetBuildStep` | `dotnet build` with `--no-restore --no-incremental -warnaserror`. A project that is up to date would hide its warnings, so every project is compiled again. [A file-based app](#a-file-based-app) takes two properties in place of the last switch | The restore |
 | `Invoke-DotnetTestStep` | `dotnet test` with `--no-build` and [the hang limit](#the-hang-limit) | The build of the same configuration |
-| `Invoke-CoverageStep` | `dotnet test` with `--no-build`, [the hang limit](#the-hang-limit) and [the coverage](#the-coverage) | The build of the same configuration |
 
 Each one takes the context and the log of the action and these parameters:
 
@@ -27,7 +26,7 @@ Each one takes the context and the log of the action and these parameters:
 |---|---|
 | `-Project` | The solution, the project or the file-based app, relative to the root of the repository |
 | `-Configuration` | The configuration to build or test, such as `Release`. The restore has none |
-| `-HangTimeout` | [The hang limit](#the-hang-limit) of a test run, such as `2m`. The two steps that run tests need it |
+| `-HangTimeout` | [The hang limit](#the-hang-limit) of a test run, such as `2m`. The step that runs tests needs it |
 | `-Platform` | The value of the MSBuild property `Platform`, such as `x64`. Without it the command names no platform |
 | `-Arguments` | More arguments for the command, such as `-warnnotaserror:NU1901` |
 | `-OperatingSystem` | `Windows`, `Linux` or `MacOS`, one or several, when the project builds only there |
@@ -46,13 +45,12 @@ The build step therefore passes `-p:TreatWarningsAsErrors=true` for the warnings
 
 ## The project module for .NET
 
-This is [scripts/LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) for one solution with two configurations and coverage:
+This is [scripts/LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) for one solution with two configurations:
 
 ```powershell
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot 'LocalCheckCoverage.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckDotnet.psm1')
 
 # What every .NET step takes
@@ -72,7 +70,6 @@ function Get-LocalCheckProject
         Name = 'sample'
         Part = @(
             @{ Name = 'build' }
-            @{ Name = 'coverage'; Needs = 'build'; OnRequest = $true }
         )
         Path = @(
             @{ Pattern = 'src/*', 'tests/*'; Exclude = 'tests/scripts/*', 'tests/githooks/*'; Part = 'build' }
@@ -116,14 +113,6 @@ function Get-LocalCheckProject
                     Invoke-DotnetTestStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m
                 }
             }
-            @{
-                Name = 'Coverage'
-                Part = 'coverage'
-                Action = {
-                    param($Context, $Log)
-                    Invoke-CoverageStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m
-                }
-            }
         )
     }
 }
@@ -140,7 +129,7 @@ A test run in which no test starts or ends for the time of `-HangTimeout` is sto
 - The limit counts the time in which no test starts or ends, so a long run of short tests passes, and one test that takes longer is stopped even when it works.
   Choose about four times what the slowest test needs, because a slow machine must not end a run that works.
 - The run leaves [a dump](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-crash-hang-dumps) of the process and the names of the tests that were still running, also after a crash.
-  They are in the folder `TestResults` beside the test program, in `artifacts/test/` when the project uses the artifacts folder, or in the results folder of the coverage.
+  They are in the folder `TestResults` beside the test program, or in `artifacts/test/` when the project uses the artifacts folder.
 - Delete the dumps that you have read, because each one takes more than 100 MB, and on macOS several GB.
 - On a Mac whose developer mode is off, the dump opens a prompt of the system for Touch ID or the password, because one program then reads the memory of another.
   The run goes on after the answer (2027-01-01).
@@ -149,21 +138,8 @@ A test run in which no test starts or ends for the time of `-HangTimeout` is sto
 
 ## The coverage
 
-The part `coverage` waits for its name, because it runs the tests a second time and only measures: `-Part auto,coverage` adds it to what the change needs.
-
-| Subject | Fact |
-|---|---|
-| Package | Every test project of `-Project` references `Microsoft.Testing.Extensions.CodeCoverage`. One without it refuses the arguments, and the step fails |
-| What counts | The assemblies that `tests/code-coverage.xml` names, or the file of `-SettingsFile`, in the form of [its documentation](https://github.com/microsoft/codecoverage/blob/main/docs/configuration.md) |
-| Configuration | One that writes symbols. With `DebugType` set to `none` the report holds no line, so take `Debug` when the release build has none |
-| Report | One Cobertura report for all test projects and target frameworks, in `artifacts/coverage/coverage.cobertura.xml` or the file of `-Report`. Its paths are relative to the repository, so a report tool that runs in the root finds the files. A path that the build changed with `PathMap` to `./<project>/<file>` or `./<path from the root>` is changed back |
-| Result | The table shows the share of the covered lines. A low share does not fail the step |
-| Fails when | A test fails, the settings are missing or match no assembly, the assemblies have no symbols, or the report names a file outside the repository or a changed path that fits no file or several |
-| Reports of each test project | In the log folder of the run |
-
-A test that measures allocated memory gives another result with coverage, because the measured code allocates more.
-Give such tests a trait and leave them out with `-Arguments '--filter-not-trait', 'Category=Allocation'`.
-The test step still runs them.
+Which lines the tests run is measured by a step of its own, `Invoke-CoverageStep`.
+Only a project that measures its coverage has this step and the page *The coverage of the local check*, which describes it.
 
 ## A property of MSBuild
 
