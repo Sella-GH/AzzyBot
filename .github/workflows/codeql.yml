@@ -27,6 +27,7 @@ jobs:
     with:
       language: actions
       category: /language:actions
+      runner: ubuntu-24.04
 
   csharp:
     name: C# code
@@ -37,6 +38,7 @@ jobs:
     with:
       language: csharp
       category: /language:csharp
+      runner: ubuntu-24.04
       queries: security-and-quality
       build: dotnet build AzzyBot.slnx -c Release --no-incremental
       filter: .github/codeql/sarif-filter.txt
