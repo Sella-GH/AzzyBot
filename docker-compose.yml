@@ -100,11 +100,11 @@ services:
             *) ip route add unreachable "$$network" ;;
           esac
         done
-        # An unreachable route would also stop the answers to the ARP requests of the gateway, so its traffic goes to a MAC address that nobody has.
+        # An unreachable route would also stop the answers to the ARP requests of the gateway, so its traffic goes to a reserved MAC address, which the bridge of the network drops.
         case " $$ALLOWED_PRIVATE_ADDRESSES " in
           *" $$gateway "*) ;;
           *)
-            arp -i "$$interface" -s 192.0.2.1 02:00:00:00:00:01
+            arp -i "$$interface" -s 192.0.2.1 01:80:c2:00:00:01
             ip route add "$$gateway" via 192.0.2.1 dev "$$interface" onlink
             ;;
         esac
