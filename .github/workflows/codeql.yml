@@ -10,84 +10,33 @@ on:
 permissions:
   contents: read
 
+# Only a schedule or a person starts this workflow, so what CodeQL puts into the cache for later runs comes from no stranger
+cache-mode: write
+
 concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  analyze:
-    name: Analyse (${{ matrix.language }})
-    # More speed than ubuntu-slim has, and more time than its limit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    # Only a schedule or a person starts this workflow, so what CodeQL puts into the cache for later runs comes from no stranger
-    cache-mode: write
+  actions:
+    name: Workflows
     permissions:
       contents: read
       security-events: write # uploads the results of the analysis
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: actions
-            build-mode: none
-          - language: csharp
-            build-mode: manual
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+    uses: $/.github/workflows/codeql-analysis.yml
+    with:
+      language: actions
+      category: /language:actions
 
-      - name: Initialise CodeQL
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          config-file: ./.github/codeql/codeql-config.yml
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-          queries: ${{ case(matrix.language == 'csharp', 'security-and-quality', '') }}
-
-      - name: Set up .NET
-        if: matrix.build-mode == 'manual'
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-
-      # NuGet finds a file called Nuget.config by itself only where the case of a file name does not matter, so the restore names it.
-      # The warning NU1900 says that nuget.org gave no list of known weaknesses. It says nothing about the code and fails nothing.
-      - name: Restore
-        if: matrix.build-mode == 'manual'
-        run: dotnet restore AzzyBot.slnx --configfile Nuget.config
-
-      - name: Build
-        if: matrix.build-mode == 'manual'
-        run: dotnet build AzzyBot.slnx -c Release --no-incremental
-
-      - name: Analyse the workflows
-        if: matrix.language == 'actions'
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          category: "/language:${{ matrix.language }}"
-
-      - name: Analyse the C# code
-        if: matrix.language == 'csharp'
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          category: "/language:${{ matrix.language }}"
-          output: sarif-results
-          upload: failure-only
-
-      # The functions of the local check read the same filter file, with its comments and counts
-      - name: Filter the SARIF results
-        if: matrix.language == 'csharp'
-        shell: pwsh
-        run: |
-          Import-Module ./scripts/SarifFilter.psm1
-          $filter = @(Read-SarifFilter -Path .github/codeql/sarif-filter.txt)
-          $null = Update-SarifResult -Path sarif-results/csharp.sarif -Filter $filter
-
-      - name: Upload the SARIF results
-        if: matrix.language == 'csharp'
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: sarif-results/csharp.sarif
+  csharp:
+    name: C# code
+    permissions:
+      contents: read
+      security-events: write # uploads the results of the analysis
+    uses: $/.github/workflows/codeql-analysis.yml
+    with:
+      language: csharp
+      category: /language:csharp
+      queries: security-and-quality
+      build: dotnet build AzzyBot.slnx -c Release --no-incremental
+      filter: .github/codeql/sarif-filter.txt
