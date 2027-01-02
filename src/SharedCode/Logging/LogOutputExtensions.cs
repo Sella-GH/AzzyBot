@@ -76,6 +76,7 @@ internal static class LogOutputExtensions
         DateTimeOffset now = options.TimeProvider.GetLocalNow();
         string firstLine = options.FormatFirstLine?.Invoke(message, now)
             ?? string.Create(CultureInfo.InvariantCulture, $"[{now:yyyy-MM-dd HH:mm:ss}] [{message.LogLevel}]: {message.LogName}[{message.EventId.Id}] {message.Message}");
+
         string? exception = message.Exception?.ToString();
 
         if (options.CleanText)

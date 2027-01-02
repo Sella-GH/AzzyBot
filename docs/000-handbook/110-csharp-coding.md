@@ -124,7 +124,9 @@ A repository with these analysers also has the page *The RUL analysers for C#*, 
    It fits when the whole line, indentation included, has at most 120 characters, because a diff and two editors side by side still show such a line without scrolling.
    A nested conditional never fits.
    One inside an interpolation or a larger expression that would wrap moves into a local first.
-7. **A blank line follows a statement that holds a wrapped conditional expression,** unless it is the last one of its block, because the blank line sets the block apart from the next statement (RUL0009).
+7. **A blank line follows a wrapped statement whose end nothing marks,** unless it is the last one of its block, because the next statement would otherwise read as one more line of it (RUL0009).
+   That is a statement whose last line begins with an operator such as `??`, with the dot of a call chain, or with an argument or value of its own, one that ends with a string over several lines, and every statement that holds a wrapped conditional expression.
+   One whose last line begins with a closing bracket needs none, because that line marks the end.
 8. **Join the parts of a path with `Path.Join`, never `Path.Combine`,** because `Path.Combine` drops every part before one that is rooted, so a name from outside can point outside the folder.
    Where a rooted path is meant to win, say so with `Path.GetFullPath(<path>, <base path>)`.
 9. **A `switch` over an enum names every member,** also beside a `default` or a discard arm (IDE0010, IDE0072), so a new member shows every place that has to decide about it.

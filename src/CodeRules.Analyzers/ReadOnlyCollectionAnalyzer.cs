@@ -148,6 +148,7 @@ internal sealed class ReadOnlyCollectionAnalyzer : DiagnosticAnalyzer
             .Where(static attribute => IsNamed(attribute.AttributeClass, JsonSerializableName) && attribute.ConstructorArguments.Length is > 0)
             .Select(static attribute => attribute.ConstructorArguments[0].Value)
             .OfType<INamedTypeSymbol>();
+
         foreach (INamedTypeSymbol registeredType in registeredTypes)
         {
             registered.Add(registeredType.OriginalDefinition);
