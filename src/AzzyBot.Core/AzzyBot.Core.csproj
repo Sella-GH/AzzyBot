@@ -5,6 +5,13 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
 
+  <!-- The bot reaches the internal types of these sources, which this assembly alone compiles. -->
+  <ItemGroup>
+    <Compile Include="../../src/SharedCode/Logging/*.cs" LinkBase="SharedCode/Logging" />
+    <Compile Include="../../src/SharedCode/Network/*.cs" LinkBase="SharedCode/Network" />
+    <InternalsVisibleTo Include="AzzyBot" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Dameng.SepEx" />
     <PackageReference Include="DSharpPlus" />

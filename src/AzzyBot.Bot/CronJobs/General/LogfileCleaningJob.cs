@@ -1,17 +1,18 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Services.Discord;
+using AzzyBot.Core.Utilities.General;
 
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using NCronJob;
+
+using SharedCode.Logging;
 
 namespace AzzyBot.Bot.CronJobs.General;
 
@@ -35,20 +36,13 @@ internal sealed class LogfileCleaningJob(ILogger<LogfileCleaningJob> logger, IDi
 
         try
         {
-            if (!Directory.Exists(_logsDirectory))
-                Directory.CreateDirectory(_logsDirectory);
-
             if (context.Parameter is not int logDays)
                 throw new InvalidOperationException($"{nameof(LogfileCleaningJob)} requires a parameter of type int.");
 
-            List<string> files = [.. Directory.EnumerateFiles(_logsDirectory).Where(f => Path.GetFileName(f).Contains("AzzyBot_", StringComparison.OrdinalIgnoreCase) && _timeProvider.GetUtcNow() - new DateTimeOffset(File.GetLastWriteTimeUtc(f)) > TimeSpan.FromDays(logDays))];
-            foreach (string file in files)
-            {
-                token.ThrowIfCancellationRequested();
-                File.Delete(file);
-            }
+            token.ThrowIfCancellationRequested();
+            int deleted = DailyLogFileUtils.DeleteOldFiles(_logsDirectory, LogFileUtils.Prefix, logDays, _timeProvider);
 
-            _logger.LogfileCleanupComplete(files.Count);
+            _logger.LogfileCleanupComplete(deleted);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !token.IsCancellationRequested)
         {

@@ -283,7 +283,7 @@ internal sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSet
         else
         {
             fileDate = _timeProvider.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            logfile = FileSharedUtils.GetFilesInDirectory(_logsDirectory, latest: true).First();
+            logfile = LogFileUtils.GetLogFiles(_logsDirectory).First().FullName;
         }
 
         // The bot still writes to its newest log, and the answer deletes its file, so it gets a copy.
@@ -291,7 +291,9 @@ internal sealed class AdminGroup(ILogger<AdminGroup> logger, IOptions<AzzyBotSet
         string copyPath = Path.Join(folder.FullName, "bot.log");
         await CopyLogAsync(logfile, copyPath);
 
-        string shownDate = (DateOnly.TryParseExact(fileDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+        // A further file of the same day has its number after the date.
+        string day = fileDate[..int.Min(fileDate.Length, "yyyy-MM-dd".Length)];
+        string shownDate = (DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
             ? date.ToString("d", CultureConstants.UserText)
             : fileDate;
 

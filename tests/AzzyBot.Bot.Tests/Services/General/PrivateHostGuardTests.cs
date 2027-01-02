@@ -68,6 +68,20 @@ public sealed class PrivateHostGuardTests
     }
 
     [Fact]
+    public async Task A6To4AddressNeedsItsEntryAlsoAroundAPublicAddressAsync()
+    {
+        // The address holds the public IPv4 address 93.184.215.14.
+        const string Address = "2002:5db8:d70e::1";
+        PrivateHostGuard strictGuard = CreateGuard([]);
+        PrivateHostGuard allowingGuard = CreateGuard([Address]);
+
+        await Assert.ThrowsAsync<PrivateHostException>(async () => await strictGuard.ResolveAsync(Address, cancellationToken: TestContext.Current.CancellationToken));
+        IReadOnlyList<IPAddress> addresses = await allowingGuard.ResolveAsync(Address, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(IPAddress.Parse(Address), Assert.Single(addresses));
+    }
+
+    [Fact]
     public async Task AnAllowedHostAnswersOverTheCheckedConnectionAsync()
     {
         PrivateHostGuard guard = CreateGuard(["127.0.0.1"]);
