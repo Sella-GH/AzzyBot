@@ -154,6 +154,9 @@ public static partial class LoggerActions
     [LoggerMessage(LogLevel.Warning, "Unable to send message to default channel in guild {guildId} to notify about creation.")]
     public static partial void UnableToNotifyGuildCreated(this ILogger<DiscordGuildsHandler> logger, ulong guildId);
 
+    [LoggerMessage(LogLevel.Warning, "Could not check the API permission for {uri}: {ex}")]
+    public static partial void ApiPermissionUnknown(this ILogger<WebRequestService> logger, Uri uri, string ex);
+
     [LoggerMessage(LogLevel.Warning, "Bot is ratelimited on uri: {uri} retrying in {time} seconds")]
     public static partial void BotRatelimited(this ILogger<WebRequestService> logger, Uri uri, int time);
 

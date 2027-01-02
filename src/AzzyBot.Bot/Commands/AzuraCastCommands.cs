@@ -164,7 +164,7 @@ public sealed class AzuraCastCommands
 
             _logger.CommandRequested(nameof(ForceApiPermissionCheckAsync), context.User.Username);
 
-            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadPrefs: true, loadStations: true, loadStationChecks: true);
+            AzuraCastEntity? dAzuraCast = await _dbActions.ReadAzuraCastAsync(context.Guild.Id, loadChecks: true, loadPrefs: true, loadStations: true, loadStationChecks: true);
             if (dAzuraCast is null)
             {
                 _logger.DatabaseAzuraCastNotFound(context.Guild.Id);
@@ -231,7 +231,7 @@ public sealed class AzuraCastCommands
 
             await context.EditResponseAsync((station is not null)
                 ? "I initiated the cache refresh for the selected station."
-                : "I initiated the cache refresh for all stations.");
+                : "I initiated the cache refresh for every station that has the automatic check **File Changes** enabled. To refresh another station, select it in the command.");
         }
 
         [Command("force-online-check"), Description("Force the bot to check if the AzuraCast instance is online."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.InstanceAdminGroup])]

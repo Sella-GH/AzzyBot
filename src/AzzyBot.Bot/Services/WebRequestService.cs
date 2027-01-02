@@ -45,41 +45,40 @@ public sealed class WebRequestService : IWebRequestService
         _logger.Http3QuicSupport(QuicConnection.IsSupported);
     }
 
-    public async Task<IReadOnlyList<bool>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
+    public async Task<IReadOnlyList<Uri>> CheckForApiPermissionsAsync(IReadOnlyList<Uri> urls, IReadOnlyDictionary<string, string> headers)
     {
         ArgumentNullException.ThrowIfNull(urls);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(urls.Count);
 
         using HttpClient client = _factory.CreateClient(HttpClientName);
 
-        List<bool> results = new(urls.Count);
+        List<Uri> refused = new(urls.Count);
         foreach (Uri url in urls)
         {
-            bool success = false;
-
             try
             {
                 using HttpRequestMessage request = new(HttpMethod.Get, url);
                 PrepareRequests(request, headers, acceptJson: true, noCache: true);
 
-                using HttpResponseMessage? response = await client.SendAsync(request);
-                success = response.IsSuccessStatusCode;
-            }
-            catch (InvalidOperationException)
-            {
-                _logger.WebInvalidUri(url);
-                success = false;
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-            {
-                _logger.WebRequestFailed(HttpMethod.Get, ex.Message, url);
-                success = false;
-            }
+                using HttpResponseMessage response = await client.SendAsync(request);
 
-            results.Add(success);
+                // Every other failure, such as an error of the server, says nothing about the permissions of the key
+                if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    refused.Add(url);
+                }
+                else
+                {
+                    response.EnsureSuccessStatusCode();
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+            {
+                _logger.ApiPermissionUnknown(url, ex.Message);
+            }
         }
 
-        return results;
+        return refused;
     }
 
     public async Task DeleteAsync(Uri uri, IReadOnlyDictionary<string, string>? headers = null, bool acceptJson = false, bool noCache = true)
