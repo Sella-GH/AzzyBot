@@ -6,16 +6,19 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace CodeRules.Analyzers;
 
 /// <summary>
-/// RUL0009: reports a statement that holds a multi-line conditional expression and is not followed by a blank line.
-/// The three lines of the conditional read as a block, and the blank line sets the block apart from the next statement.
+/// RUL0009: reports a wrapped statement with an open end, or with a multi-line conditional expression, that is not followed by a blank line.
+/// The lines of such a statement read as a block whose end nothing marks, and the blank line sets the block apart from the next statement.
 /// </summary>
 /// <remarks>
 /// The statements checked are an expression statement, a local declaration, <c language="csharp">return</c>, <c language="csharp">throw</c> and <c language="csharp">yield return</c>.
-/// A conditional of a nested statement, such as the body of a lambda, belongs to that statement.
+/// The end is open when the last line begins with an operator, the dot of a call chain, or an argument or value of its own, or when a string over several lines ends on it.
+/// A last line that begins with a closing bracket, or that holds only the semicolon, marks the end itself.
+/// A conditional counts wherever it stands in the statement, but one of a nested statement, such as the body of a lambda, belongs to that statement.
 /// The last statement of a block or a switch section needs no blank line, because the closing brace or the next label follows.
 /// Top-level statements are checked like those of a block, and the last one of them needs none.
 /// An expression-bodied member, a field and a property initialiser are not statements, and the blank line between members (RCS0010) already sets them apart.
@@ -23,17 +26,17 @@ namespace CodeRules.Analyzers;
 /// A conditional on one line needs no blank line, and RUL0008 says which one stands on one line.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-internal sealed class ConditionalBlankLineAnalyzer : DiagnosticAnalyzer
+internal sealed class WrappedStatementBlankLineAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor Rule = new
     (
-        DiagnosticIds.ConditionalBlankLine,
-        "Blank line after a conditional",
-        "Put a blank line after this statement, which holds a conditional expression",
+        DiagnosticIds.WrappedStatementBlankLine,
+        "Blank line after a wrapped statement",
+        "Put a blank line after this statement, which is wrapped over several lines",
         DiagnosticIds.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A statement that holds a conditional expression over three lines is followed by a blank line, unless it is the last statement of its block."
+        description: "A statement over several lines is followed by a blank line when no closing bracket begins its last line, or when it holds a conditional expression over three lines, unless it is the last statement of its block."
     );
 
     /// <inheritdoc/>
@@ -58,7 +61,10 @@ internal sealed class ConditionalBlankLineAnalyzer : DiagnosticAnalyzer
 
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {
-        if (context.Node is not StatementSyntax statement || !HoldsMultiLineConditional(statement, context.CancellationToken))
+        if (context.Node is not StatementSyntax statement || LineSpans.IsOnOneLine(statement, context.CancellationToken))
+            return;
+
+        if (!HasOpenEnd(statement, context.CancellationToken) && !HoldsMultiLineConditional(statement, context.CancellationToken))
             return;
 
         if (!IsFollowedByStatement(statement))
@@ -70,6 +76,30 @@ internal sealed class ConditionalBlankLineAnalyzer : DiagnosticAnalyzer
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, last.GetLocation()));
     }
+
+    private static bool HasOpenEnd(StatementSyntax statement, CancellationToken cancellationToken)
+    {
+#pragma warning disable MA0045 // The callback of an analyser is synchronous, and the text of a parsed tree is in memory (2027-01-02).
+        SourceText text = statement.SyntaxTree.GetText(cancellationToken);
+#pragma warning restore MA0045
+        int lineStart = text.Lines.GetLineFromPosition(statement.Span.End).Start;
+        // In a string over several lines this is a token of the string, so a bracket in its text closes nothing.
+        SyntaxToken first = statement.FindToken(lineStart);
+
+        return IsInInterpolation(in first, statement)
+            || (!first.IsKind(SyntaxKind.CloseParenToken)
+                && !first.IsKind(SyntaxKind.CloseBraceToken)
+                && !first.IsKind(SyntaxKind.CloseBracketToken)
+                && !first.IsKind(SyntaxKind.SemicolonToken));
+    }
+
+    /// <summary>
+    /// Tells whether the token stands in a value of an interpolated string, where a bracket closes a part of the string and not the statement.
+    /// </summary>
+    private static bool IsInInterpolation(in SyntaxToken token, StatementSyntax statement)
+        => token.Parent?.AncestorsAndSelf()
+            .TakeWhile(node => node != statement)
+            .Any(static node => node is InterpolationSyntax) is true;
 
     private static bool HoldsMultiLineConditional(StatementSyntax statement, CancellationToken cancellationToken)
         => statement.DescendantNodes(child => child == statement || child is not StatementSyntax)

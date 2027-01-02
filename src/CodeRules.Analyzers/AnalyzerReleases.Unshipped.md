@@ -13,7 +13,7 @@ RUL0005 | Style | Warning | TupleResultAnalyzer
 RUL0006 | Style | Warning | ParenthesisLayoutAnalyzer
 RUL0007 | Style | Warning | BracesNotNeededAnalyzer
 RUL0008 | Style | Warning | ConditionalLayoutAnalyzer
-RUL0009 | Style | Warning | ConditionalBlankLineAnalyzer
+RUL0009 | Style | Warning | WrappedStatementBlankLineAnalyzer
 RUL0010 | Style | Warning | AsyncArgumentCheckAnalyzer
 RUL0011 | Style | Warning | TokenOrderAnalyzer
 RUL0012 | Style | Warning | ReturnedTaskAnalyzer

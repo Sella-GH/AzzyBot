@@ -12,11 +12,18 @@
     <GlobalPackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- The packages of xunit ask for each other in exactly one version, and Dependabot changes this property for all of them -->
+    <XunitPackageVersion>4.0.4</XunitPackageVersion>
+  </PropertyGroup>
+
   <!-- A test project names the ones that it uses, without a version -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
-    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3" Version="$(XunitPackageVersion)" />
+    <PackageVersion Include="xunit.v3.assert" Version="$(XunitPackageVersion)" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="$(XunitPackageVersion)" />
   </ItemGroup>
 </Project>

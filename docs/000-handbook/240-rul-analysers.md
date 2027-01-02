@@ -25,6 +25,14 @@ This page says what each one reports and skips, and those pages give the reasons
 - The project takes only [Shared.Build.props](../../Shared.Build.props) from the root folder.
   Its packages and versions stand in its own project file, and a central list of versions does not apply to it.
 
+**No formatter such as [CSharpier](https://csharpier.com) runs beside the analysers** (decided on 2027-01-02 after a trial of version 1.4.3), because it has no switch for a single rule and works against three of them:
+
+- It puts the opening parenthesis of a wrapped list at the end of a line, which RUL0006 reports.
+- It removes the blank lines between the groups of `using` directives, which RCS0015 asks for.
+- It adds no blank line after a wrapped statement, which RUL0009 asks for.
+
+What it would bring is that it wraps long lines by itself.
+
 ## Braces, patterns and collections
 
 | Rule | Reports | Skips |
@@ -231,10 +239,15 @@ It asks for one line when the whole line has at most 120 characters, and for thr
 
 It checks neither the indentation nor what follows the tokens.
 
-### RUL0009: The blank line after a wrapped conditional
+### RUL0009: The blank line after a wrapped statement
 
-It reports a statement with a conditional expression over three lines that no blank line follows.
+It reports a statement over several lines that no blank line follows, when its end is open or when it holds a conditional expression over three lines.
 
+- The end is open when the last line begins with an operator, with the `.` or `?.` of a call chain, or with an argument or value of its own.
+- It is open too when a raw string or another string over several lines ends on the last line, also as the last argument (`""");`) or with a call behind it.
+  A bracket that closes a value inside an interpolated string belongs to the string.
+- A last line that begins with `)`, `]` or `}`, or that holds only the semicolon, closes the statement.
+  Such a statement is reported only for a wrapped conditional.
 - It covers an expression statement, a local declaration, `return`, `throw` and `yield return`, and a conditional in the block of a lambda belongs to the statement inside the lambda.
 - The last statement of a block, a switch section or a file with top-level statements needs no blank line.
 - An expression-bodied member and the initialiser of a field or a property are no statements, because RCS0010 already asks for a blank line between members over several lines.

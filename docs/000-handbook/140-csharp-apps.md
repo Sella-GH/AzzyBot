@@ -38,6 +38,7 @@ The rules for a database are in the page *SQL and databases*, in a project with 
 
 1. **A limit, a threshold or a tuning value that more than one type could need goes into an `<Area>Constants` class in `Constants/`,** and not into a type beside its first user.
    All values of an area can then be read and changed in one place.
+   The sources of the page *Ready-made sources*, in a project that has them, keep such a value in the class that owns it (decided on 2027-01-02), because the project names each file that it compiles in, and a file of constants would be one more to name.
 
 ## XML documentation
 

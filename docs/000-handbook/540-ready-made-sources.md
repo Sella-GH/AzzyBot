@@ -55,6 +55,7 @@ No project of their own is made for them, which would add an assembly to the pro
 1. **One assembly of a program compiles a file.**
    A second copy of the same type gives the warning CS0436 wherever both are seen.
    The projects above that one see the types through `InternalsVisibleTo`.
+   They then also see the class `ThisAssembly` that the package of this name generates there, which clashes with their own, so that assembly sets the property `ThisAssemblyNamespace` to a namespace of its own.
 2. **A project can take single files,** and then takes what they use too:
    - `FileSaveUtils` uses `FileRetryUtils`, and `ArchiveEntryUtils` uses `FolderPathUtils`.
    - `LogOutputExtensions` uses the three other files of `Logging`, and needs the packages `NReco.Logging.File` and `Microsoft.Extensions.Logging.Console`.

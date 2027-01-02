@@ -51,9 +51,9 @@ internal static class DiagnosticIds
     internal const string ConditionalLayout = "RUL0008";
 
     /// <summary>
-    /// A statement that holds a conditional expression over several lines is followed by a blank line, see <see cref="ConditionalBlankLineAnalyzer"/>.
+    /// A wrapped statement with an open end or a conditional expression over several lines is followed by a blank line, see <see cref="WrappedStatementBlankLineAnalyzer"/>.
     /// </summary>
-    internal const string ConditionalBlankLine = "RUL0009";
+    internal const string WrappedStatementBlankLine = "RUL0009";
 
     /// <summary>
     /// A method that checks an argument is not <see langword="async"/>, see <see cref="AsyncArgumentCheckAnalyzer"/>.
