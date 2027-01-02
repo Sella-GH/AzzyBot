@@ -1,9 +1,9 @@
 ## 2.11.4 - 2027-01-02
 ### Before you update
-- Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file again, enter your own changes again, such as the addresses in `ALLOWED_PRIVATE_ADDRESSES`, and run `docker compose up -d`. The block now uses a reserved MAC address for the gateway of its network, so that Lavalink opens nothing there
+- Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file again, enter your own changes again, such as the addresses in `ALLOWED_PRIVATE_ADDRESSES`, and run `docker compose up -d`. The block now uses a reserved MAC address, which makes it stricter
 
 ### Fixes
-Please update, because only the new block keeps Lavalink away from the gateway in every case.
+Please update, and copy the block as described above.
 - The bot in the Alpine image no longer crashes with exit code 139 when it opens two connections to the database at the same time
 - A station whose now playing message fails no longer stops the messages of the other stations
 - An error while the bot joins or leaves a server, such as an owner who takes no direct messages, no longer stops the steps after it and is reported in the error channel
