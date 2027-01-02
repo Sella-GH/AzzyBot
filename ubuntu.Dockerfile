@@ -3,7 +3,7 @@
 # The Ubuntu image of the bot. The build argument CONFIG chooses the configuration, Release or Debug.
 # docs/500-operations/045-images.md describes the images.
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute@sha256:7de6e0973ac8baa9af23acc32c63d6de85604c5ca4371b5af729264520033bd8 AS build
 WORKDIR /build
 
 # Only a change of these files repeats the restore
@@ -25,7 +25,7 @@ FROM scratch AS packages
 ADD --checksum=sha256:b2e7c6b9328e0c6a68bfe5d0045be90ceb192b32e0ca906c6c529b9012726f39 \
     https://packages.microsoft.com/config/ubuntu/26.04/packages-microsoft-prod.deb /packages-microsoft-prod.deb
 
-FROM mcr.microsoft.com/dotnet/runtime:11.0-resolute@sha256:1799541dc189be2b0f17890bfa9900572769342657518de4d0fc2ceba36e76c1 AS runner
+FROM mcr.microsoft.com/dotnet/runtime:11.0-resolute@sha256:fad8d840dd222027dff2ce6e01386f2d4b436e01d001670c7d0e5b54aa30a5af AS runner
 
 # The cache mounts keep the package lists and the downloads out of the image
 RUN --mount=type=bind,from=packages,source=/packages-microsoft-prod.deb,target=/tmp/packages-microsoft-prod.deb \
