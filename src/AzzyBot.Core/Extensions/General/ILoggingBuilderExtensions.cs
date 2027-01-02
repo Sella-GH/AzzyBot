@@ -14,7 +14,9 @@ namespace AzzyBot.Core.Extensions.General;
 [SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "https://github.com/dotnet/sdk/issues/51681")]
 public static class ILoggingBuilderExtensions
 {
-    // Below the largest file that the bot sends to Discord, so the command that shows a log can send every one.
+    /// <summary>
+    /// Below the largest file that the bot sends to Discord, so the command that shows a log can send every one.
+    /// </summary>
     private const long FileSizeLimitBytes = 9 * 1024 * 1024;
     private const int MaxFilesPerDay = 30;
 
