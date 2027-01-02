@@ -40,6 +40,9 @@ public static class IServiceCollectionExtensions
                 builder.Password = password;
                 builder.Database = database;
 
+                // The driver otherwise tries Kerberos at each new connection, and the library for it on Alpine crashes the process when two connections open at the same time.
+                builder.GssEncryptionMode = GssEncryptionMode.Disable;
+
                 if (useSsl)
                 {
                     builder.SslMode = sslMode;
