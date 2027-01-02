@@ -3,7 +3,7 @@ title: Review a dependency bump
 type: runbook
 summary: The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check.
 audience: [agent, human]
-covers: [Directory.Packages.props, Directory.Build.props, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
+covers: [Directory.Packages.props, Shared.Packages.props, Directory.Build.props, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml]
 last_reviewed: 2026-12-28
 status: current
 ---

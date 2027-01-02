@@ -3,7 +3,7 @@ title: Build and test
 type: reference
 summary: The two build configurations and what each one changes, the commands that build the bot, what the tests cover and what to do when a build fails.
 audience: [agent, human]
-covers: [AzzyBot.slnx, tests/AzzyBot.*/**, Directory.Build.props, Directory.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
+covers: [AzzyBot.slnx, tests/AzzyBot.*/**, Directory.Build.props, Directory.Packages.props, Shared.Packages.props, Shared.Build.*, .editorconfig, src/AzzyBot.Bot/AzzyBot.Bot.csproj, scripts/LocalCheckProject.psm1, scripts/Invoke-ScriptTest.ps1]
 last_reviewed: 2026-12-28
 status: current
 ---
@@ -39,7 +39,7 @@ dotnet build AzzyBot.slnx -c Debug
 ```
 
 The output lies in `artifacts/`, not in a `bin` folder beside each project.
-The analysers of [Directory.Packages.props](../../Directory.Packages.props) and those in [src/CodeRules.Analyzers](../../src/CodeRules.Analyzers) run in every build.
+The analysers of [Shared.Packages.props](../../Shared.Packages.props) and those in [src/CodeRules.Analyzers](../../src/CodeRules.Analyzers) run in every build.
 The rules that the code does not follow yet are switched off at the end of [.editorconfig](../../.editorconfig), each with its count, and a change that corrects the code switches its rule on again.
 
 [Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) hold the general settings.

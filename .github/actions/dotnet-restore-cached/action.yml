@@ -18,6 +18,7 @@ runs:
         cache-dependency-path: |
           **/*.csproj
           Directory.Packages.props
+          Shared.Packages.props
           Directory.Build.props
 
     - name: Restore
