@@ -34,6 +34,13 @@ The sources come without their tests, because the same bytes give the same resul
 | `TaskTracker` | `Tasks` | Keeps the tasks that nobody awaits, hands their failures to the program and waits for them at its end |
 | `PublicAddressUtils` | `Network` | Tells whether an IP address is on the public internet, by a list that errs on the side of refusing |
 | `AddressConnectionUtils` | `Network` | Connects to the first of some checked addresses that answers, and never resolves a name |
+| `ErrorReportUtils`, `ErrorReport`, `ReportedException`, `ErrorReportContext` | `Errors` | Turns an exception, its inner ones and the versions of the program and the system into a JSON text that the user can read and save. The caller decides what the dialogue says and where the file goes |
+| `SequentialRunner` | `Threading` | Runs one piece of asynchronous work at a time, such as a dialogue, and ends the turn also when the work fails. Work that asks the same runner for a turn never ends |
+| `ReportingSynchronizationContext` | `Threading` | Reports what an asynchronous command throws on the thread of a window, which would otherwise end the program. The caller gives the queue and the report |
+| `AppInstanceUtils` | `WinUi` | Hands a second start over to the instance that runs already. The key stays the same in every version |
+| `ContentLoadUtils` | `WinUi` | Waits until the content of a window is on the screen, which a dialogue needs |
+| `WindowThemeUtils` | `WinUi` | Gives the content of a window and the buttons in its title bar the same theme |
+| `GenericDialogue` | `WinUi` | A dialogue of a title, a text and buttons in the default style |
 | `TemporaryFolder` | `Testing` | A folder of one test, which goes with its read-only files and never through a link |
 | `FolderLink` | `Testing` | Creates a link to a folder that needs no extra right |
 | `FakeHttpHandler`, `HttpSeenRequest` | `Testing` | A handler that records each request and answers as the test says |
@@ -62,6 +69,11 @@ No project of their own is made for them, which would add an assembly to the pro
      `DailyLogOptions` needs `NReco.Logging.File` too.
      `DailyLogFileUtils` and `LogTextUtils` need nothing beyond the framework.
    - `SentryScrubUtils` needs the package `Sentry`, so a project without it takes the other files of `Telemetry` one by one.
+   - The four files of `Errors` belong together.
+     Those of `Threading` need nothing beyond the framework, and each of them can be taken alone.
+   - The folder `WinUi` needs the package `Microsoft.WindowsAppSDK.WinUI`, so the project of the application compiles it.
+     `GenericDialogue` is a view with a second file, which needs a line of its own in the project file.
+     The handbook page with the rules for WinUI shows it.
    - `FakeHttpHandler` uses `HttpSeenRequest`.
      `FakeHttpClientFactory` needs the package `Microsoft.Extensions.Http`.
 3. **The SDK of .NET 11 or later compiles them.**
