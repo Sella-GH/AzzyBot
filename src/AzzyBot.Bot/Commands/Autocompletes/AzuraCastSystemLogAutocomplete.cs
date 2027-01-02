@@ -71,7 +71,7 @@ public sealed class AzuraCastSystemLogAutocomplete(ILogger<AzuraCastSystemLogAut
             if (!string.IsNullOrWhiteSpace(search) && !log.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            results.Add(new(log.Name, log.Key));
+            results.Add(AutocompleteChoices.Create(log.Name, log.Key));
         }
 
         return results;

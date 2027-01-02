@@ -85,11 +85,11 @@ public sealed class AzuraCastPlaylistAutocomplete(ILogger<AzuraCastPlaylistAutoc
 
             if (needState)
             {
-                results.Add(new($"{playlist.Name} ({Misc.GetReadableBool(playlist.IsEnabled, ReadableBool.EnabledDisabled, true)})", playlist.Id));
+                results.Add(AutocompleteChoices.Create($"{playlist.Name} ({Misc.GetReadableBool(playlist.IsEnabled, ReadableBool.EnabledDisabled, true)})", playlist.Id));
             }
             else
             {
-                results.Add(new(playlist.Name, playlist.Id));
+                results.Add(AutocompleteChoices.Create(playlist.Name, playlist.Id));
             }
         }
 
