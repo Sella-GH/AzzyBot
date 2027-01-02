@@ -9,6 +9,7 @@ function Invoke-Process
     Runs a program and returns what it wrote and how it ended.
     .DESCRIPTION
     Throws when the program cannot be started, and a nonzero exit code is the caller's to judge.
+    On macOS a program that the system ended at its start is started a second time.
     WorkingDirectory is absolute or relative to the current location.
     .PARAMETER TimeoutSeconds
     The time after which the program and every process that it started are killed, and 0 for no limit.
@@ -61,73 +62,84 @@ function Invoke-Process
         $info.ArgumentList.Add($argument)
     }
 
-    $process = [System.Diagnostics.Process]::Start($info)
-    try
+    # macOS rarely ends a program with a trap at its start, in pthread_jit_write_protect_np: https://github.com/oven-sh/bun/issues/42687
+    $startTrap = 133
+    for ($attempt = 1; $attempt -le 2; $attempt++)
     {
-        $output = $process.StandardOutput.ReadToEndAsync()
-        $errors = $process.StandardError.ReadToEndAsync()
-        # Behind the reads, so that a program that writes while it reads is never stuck on a full pipe
-        if ($info.RedirectStandardInput)
+        $process = [System.Diagnostics.Process]::Start($info)
+        try
         {
-            try
+            $output = $process.StandardOutput.ReadToEndAsync()
+            $errors = $process.StandardError.ReadToEndAsync()
+            # Behind the reads, so that a program that writes while it reads is never stuck on a full pipe
+            if ($info.RedirectStandardInput)
             {
-                if ($hasInput)
+                try
                 {
-                    $process.StandardInput.Write($InputText)
+                    if ($hasInput)
+                    {
+                        $process.StandardInput.Write($InputText)
+                    }
+                    $process.StandardInput.Close()
                 }
-                $process.StandardInput.Close()
+                catch [System.IO.IOException]
+                {
+                    # A program that ended before it read everything, which its exit code and its error report
+                    Write-Verbose "$FilePath closed its input: $($_.Exception.Message)"
+                }
             }
-            catch [System.IO.IOException]
+            $timedOut = $false
+            if ($TimeoutSeconds -gt 0)
             {
-                # A program that ended before it read everything, which its exit code and its error report
-                Write-Verbose "$FilePath closed its input: $($_.Exception.Message)"
+                $all = [System.Threading.Tasks.Task[]]@($process.WaitForExitAsync(), $output, $errors)
+                $watch = [System.Diagnostics.Stopwatch]::StartNew()
+                # Short waits, because a stop of the pipeline cannot break into one long wait
+                while (-not $timedOut -and -not [System.Threading.Tasks.Task]::WaitAll($all, 200))
+                {
+                    $timedOut = $watch.Elapsed.TotalSeconds -ge $TimeoutSeconds
+                }
+                if ($timedOut)
+                {
+                    $process.Kill($true)
+                    # A process that left the tree can hold a stream open for ever
+                    $null = [System.Threading.Tasks.Task]::WaitAll($all, 5000)
+                }
+            }
+            else
+            {
+                $process.WaitForExit()
+            }
+
+            $outputText = if (-not $timedOut -or $output.IsCompleted) { $output.GetAwaiter().GetResult() } else { '' }
+            $errorText = if (-not $timedOut -or $errors.IsCompleted) { $errors.GetAwaiter().GetResult() } else { '' }
+            # A method, because a pipeline over the lines of a long output takes seconds
+            $breaks = [string[]]@("`r`n", "`n")
+            $lines = ($outputText + "`n" + $errorText).Split($breaks, [System.StringSplitOptions]::RemoveEmptyEntries)
+
+            $result = [pscustomobject]@{
+                ExitCode = $process.ExitCode
+                Output = $outputText
+                Error = $errorText
+                Lines = $lines
+                TimedOut = $timedOut
             }
         }
-        $timedOut = $false
-        if ($TimeoutSeconds -gt 0)
+        finally
         {
-            $all = [System.Threading.Tasks.Task[]]@($process.WaitForExitAsync(), $output, $errors)
-            $watch = [System.Diagnostics.Stopwatch]::StartNew()
-            # Short waits, because a stop of the pipeline cannot break into one long wait
-            while (-not $timedOut -and -not [System.Threading.Tasks.Task]::WaitAll($all, 200))
-            {
-                $timedOut = $watch.Elapsed.TotalSeconds -ge $TimeoutSeconds
-            }
-            if ($timedOut)
+            # A stop of the pipeline ends the wait while the program still runs
+            if ($TimeoutSeconds -gt 0 -and -not $process.HasExited)
             {
                 $process.Kill($true)
-                # A process that left the tree can hold a stream open for ever
-                $null = [System.Threading.Tasks.Task]::WaitAll($all, 5000)
             }
+            $process.Dispose()
         }
-        else
+        if (-not $IsMacOS -or $result.ExitCode -ne $startTrap -or $result.TimedOut -or $result.Output -or $result.Error)
         {
-            $process.WaitForExit()
-        }
-
-        $outputText = if (-not $timedOut -or $output.IsCompleted) { $output.GetAwaiter().GetResult() } else { '' }
-        $errorText = if (-not $timedOut -or $errors.IsCompleted) { $errors.GetAwaiter().GetResult() } else { '' }
-        # A method, because a pipeline over the lines of a long output takes seconds
-        $breaks = [string[]]@("`r`n", "`n")
-        $lines = ($outputText + "`n" + $errorText).Split($breaks, [System.StringSplitOptions]::RemoveEmptyEntries)
-
-        return [pscustomobject]@{
-            ExitCode = $process.ExitCode
-            Output = $outputText
-            Error = $errorText
-            Lines = $lines
-            TimedOut = $timedOut
+            break
         }
     }
-    finally
-    {
-        # A stop of the pipeline ends the wait while the program still runs
-        if ($TimeoutSeconds -gt 0 -and -not $process.HasExited)
-        {
-            $process.Kill($true)
-        }
-        $process.Dispose()
-    }
+
+    return $result
 }
 
 Export-ModuleMember -Function Invoke-Process
