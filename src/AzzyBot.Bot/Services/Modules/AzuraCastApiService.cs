@@ -423,16 +423,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         return GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraNowPlayingDataModel, CreateHeader(apiKey), noLogging);
     }
 
-    public Task<AzuraPlaylistModel?> GetPlaylistAsync(Uri baseUrl, string apiKey, int stationId, int playlistId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stationId);
-
-        string endpoint = $"{AzuraApiEndpoints.Station}/{stationId}/{AzuraApiEndpoints.Playlist}/{playlistId}";
-
-        return GetFromApiAsync(baseUrl, endpoint, JsonSourceGen.Default.AzuraPlaylistModel, CreateHeader(apiKey));
-    }
-
     public Task<IEnumerable<AzuraPlaylistModel>?> GetPlaylistsAsync(Uri baseUrl, string apiKey, int stationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
@@ -809,6 +799,11 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         if (playlists is null)
             return null;
 
+        // Before every change, so that a wrong id leaves all playlists as they are
+        AzuraPlaylistModel? current = playlists.FirstOrDefault(p => p.Id == playlistId);
+        if (current is null)
+            return [];
+
         List<AzuraPlaylistStateModel> states = new(1);
 
         if (removeOld)
@@ -820,7 +815,6 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
             }
         }
 
-        AzuraPlaylistModel current = playlists.FirstOrDefault(p => p.Id == playlistId) ?? throw new InvalidOperationException($"Playlist with id {playlistId} not found.");
         await TogglePlaylistAsync(baseUrl, apiKey, stationId, current.Id);
         states.Add(new(current.Name, !current.IsEnabled));
 

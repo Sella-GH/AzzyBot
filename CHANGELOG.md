@@ -20,6 +20,8 @@ Please update, and copy the block as described above.
 - `azuracast force-cache-refresh` without a station says that it refreshes every station with the file change check switched on, and that you can select another station in the command
 - An error before the first connection to Discord is written to the log with its cause
 - Deleting a station or an AzuraCast instance works before the bot has created its folder `Modules/AzuraCast/Files`
+- `dj switch-playlist` and `music get-songs-in-playlist` say when a playlist does not exist, and `dj switch-playlist` then leaves all the other playlists as they are
+- When AzuraCast refuses the API key during a command, the notice reaches your notification channel instead of ending in an unexpected error
 
 ## 2.11.3 - 2026-12-28
 ### Before you update
