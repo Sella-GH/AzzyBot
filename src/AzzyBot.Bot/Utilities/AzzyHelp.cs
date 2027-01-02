@@ -58,6 +58,7 @@ public static class AzzyHelp
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentException.ThrowIfNullOrWhiteSpace(commandName);
+        ArgumentNullException.ThrowIfNull(member);
 
         string groupName = commandName.Split(' ')[0];
         Command? group = commands.Values.FirstOrDefault(c => c.Subcommands.Count > 0 && c.Name == groupName);
