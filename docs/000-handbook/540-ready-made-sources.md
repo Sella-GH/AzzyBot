@@ -73,7 +73,7 @@ No project of their own is made for them, which would add an assembly to the pro
      Those of `Threading` need nothing beyond the framework, and each of them can be taken alone.
    - The folder `WinUi` needs the package `Microsoft.WindowsAppSDK.WinUI`, so the project of the application compiles it.
      `GenericDialogue` is a view with a second file, which needs a line of its own in the project file.
-     The handbook page with the rules for WinUI shows it.
+     A project with WinUI has a handbook page with the rules for it, and that page shows the line.
    - `FakeHttpHandler` uses `HttpSeenRequest`.
      `FakeHttpClientFactory` needs the package `Microsoft.Extensions.Http`.
 3. **The SDK of .NET 11 or later compiles them.**
