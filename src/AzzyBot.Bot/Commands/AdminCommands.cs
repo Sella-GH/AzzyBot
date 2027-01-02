@@ -247,11 +247,7 @@ public sealed class AdminCommands
                 logfile = FileOperations.GetFilesInDirectory("Logs", true).First();
             }
 
-            await using FileStream fileStream = new(logfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            DiscordMessageBuilder builder = new();
-            builder.WithContent($"Here are the logs from **{dateTime}**.");
-            builder.AddFile($"{dateTime}.log", fileStream);
-            await context.EditResponseAsync(builder);
+            await FileAnswer.SendAsync(context, $"Here are the logs from **{dateTime}**.", logfile, $"{dateTime}.log");
         }
 
         private async ValueTask SendMessageAsync(IReadOnlyDictionary<ulong, DiscordGuild> guilds, string message)

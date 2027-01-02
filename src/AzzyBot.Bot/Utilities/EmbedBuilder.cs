@@ -190,7 +190,8 @@ public static class EmbedBuilder
 
         const string title = "Now Playing";
         string? message = null;
-        string thumbnailUrl = (!string.IsNullOrEmpty(data.Live.Art)) ? data.Live.Art : data.NowPlaying.Song.Art;
+        string art = (!string.IsNullOrEmpty(data.Live.Art)) ? data.Live.Art : data.NowPlaying.Song.Art;
+        string? thumbnailUrl = (!string.IsNullOrEmpty(art)) ? art : null;
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(8)
         {

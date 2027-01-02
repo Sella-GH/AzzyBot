@@ -135,21 +135,26 @@ public sealed class AzuraCastCommands
                 Directory.Delete(tempDir, recursive: true);
             }
 
-            filePaths.Add(Path.Combine(_azuraCastApi.FilePath, zFileName));
+            string zipPath = Path.Combine(_azuraCastApi.FilePath, zFileName);
+            filePaths.Add(zipPath);
 
-            await using FileStream fileStream = new(Path.Combine(_azuraCastApi.FilePath, zFileName), FileMode.Open, FileAccess.Read, FileShare.None, bufferSize: 4096, FileOptions.DeleteOnClose);
-            DiscordMessageBuilder builder = new();
-            AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
-            if (azuraStation is null)
+            try
             {
-                await context.EditResponseAsync(GeneralStrings.PermissionIssue);
-                await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
-                return;
-            }
+                AzuraStationModel? azuraStation = await _azuraCastApi.GetStationAsync(baseUrl, apiKey, station);
+                if (azuraStation is null)
+                {
+                    await context.EditResponseAsync(GeneralStrings.PermissionIssue);
+                    await _botService.SendMessageAsync(ac.Preferences.NotificationChannelId, $"I don't have the permission to access the **station** endpoint on station {station}.\n{_azuraCastApi.AzuraCastPermissionsWiki}");
+                    return;
+                }
 
-            string message = ((filePaths.Count > 1) ? "Here are the playlists " : "Here is your desired playlist ") + $"from station **{azuraStation.Name}**";
-            builder.WithContent(message).AddFile(zFileName, fileStream, AddFileOptions.CloseStream);
-            await context.EditResponseAsync(builder);
+                string message = ((filePaths.Count > 1) ? "Here are the playlists " : "Here is your desired playlist ") + $"from station **{azuraStation.Name}**";
+                await FileAnswer.SendAsync(context, message, zipPath, zFileName);
+            }
+            finally
+            {
+                FileOperations.DeleteFile(zipPath);
+            }
         }
 
         [Command("force-api-permission-check"), Description("Force the bot to check if the entered api key has access to all required permissions."), AzuraCastDiscordPermCheck([AzuraCastDiscordPerm.StationAdminGroup, AzuraCastDiscordPerm.InstanceAdminGroup]), AzuraCastOnlineCheck]
@@ -305,13 +310,7 @@ public sealed class AzuraCastCommands
 
             string fileName = $"{ac.Id}_{logName}_{DateTimeOffset.Now:yyyy-MM-dd_hh-mm-ss-fffffff}.log";
             string filePath = await FileOperations.CreateTempFileAsync(systemLog.Content, fileName);
-            await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-            DiscordMessageBuilder builder = new()
-            {
-                Content = $"Here is the requested system log ({logName})."
-            };
-            builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-            await context.EditResponseAsync(builder);
+            await FileAnswer.SendAsync(context, $"Here is the requested system log ({logName}).", filePath, fileName);
 
             FileOperations.DeleteFile(filePath);
         }
@@ -356,13 +355,7 @@ public sealed class AzuraCastCommands
 
             string fileName = $"{ac.Id}-{acStation.Id}-{acStation.StationId}_{logName}_{DateTimeOffset.Now:yyyy-MM-dd_hh-mm-ss-fffffff}.log";
             string filePath = await FileOperations.CreateTempFileAsync(stationLog.Content, fileName);
-            await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-            DiscordMessageBuilder builder = new()
-            {
-                Content = $"Here is the requested station log ({logName})."
-            };
-            builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-            await context.EditResponseAsync(builder);
+            await FileAnswer.SendAsync(context, $"Here is the requested station log ({logName}).", filePath, fileName);
 
             FileOperations.DeleteFile(filePath);
         }
@@ -1011,11 +1004,7 @@ public sealed class AzuraCastCommands
 
             string fileName = $"{ac.GuildId}-{ac.Id}-{acStation.Id}-{acStation.StationId}_SongHistory_{dateStringFile}.csv";
             string filePath = FileOperations.CreateCsvFile(exportHistory, fileName);
-            await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-            DiscordMessageBuilder builder = new();
-            builder.WithContent($"Here is the song history for station **{azuraStation.Name}** on **{dateString}**.");
-            builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-            await context.EditResponseAsync(builder);
+            await FileAnswer.SendAsync(context, $"Here is the song history for station **{azuraStation.Name}** on **{dateString}**.", filePath, fileName);
 
             FileOperations.DeleteFile(filePath);
         }
@@ -1085,11 +1074,7 @@ public sealed class AzuraCastCommands
 
             string fileName = $"{ac.GuildId}-{ac.Id}-{acStation.Id}-{acStation.StationId}_PlaylistSongs_{playlist.ShortName}.csv";
             string filePath = FileOperations.CreateCsvFile(songs, fileName);
-            await using FileStream fileStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-            DiscordMessageBuilder builder = new();
-            builder.WithContent($"Here are the songs in playlist **{playlist.Name}**.");
-            builder.AddFile(fileName, fileStream, AddFileOptions.CloseStream);
-            await context.EditResponseAsync(builder);
+            await FileAnswer.SendAsync(context, $"Here are the songs in playlist **{playlist.Name}**.", filePath, fileName);
 
             FileOperations.DeleteFile(filePath);
         }
@@ -1175,10 +1160,18 @@ public sealed class AzuraCastCommands
             string fileName = artId + Path.GetExtension(filePath);
 
             FileStream artStream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
-            builder.AddFile(fileName, artStream);
+            bool isAttached = artStream.Length <= FileSizes.DiscordFileSize;
+            if (isAttached)
+            {
+                builder.AddFile(fileName, artStream);
+            }
+            else
+            {
+                builder.WithContent(GeneralStrings.ArtworkTooBigForDiscord);
+            }
 
-            // Also replace it in the embed to get the right file name
-            nowPlaying.NowPlaying.Song.Art = $"attachment://{fileName}";
+            // Discord cannot open the address of a private station, so the embed shows the attached file or no picture
+            nowPlaying.NowPlaying.Song.Art = (isAttached) ? $"attachment://{fileName}" : string.Empty;
             embed = EmbedBuilder.BuildAzuraCastMusicNowPlayingEmbed(nowPlaying, playlistName);
             builder.AddEmbed(embed);
 
