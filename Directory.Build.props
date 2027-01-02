@@ -25,7 +25,7 @@
     <Product Condition="'$(Configuration)' == 'Debug'">AzzyBot-Dev</Product>
     <RepositoryType>Git</RepositoryType>
     <RepositoryUrl>https://github.com/Sella-GH/AzzyBot</RepositoryUrl>
-    <Version>2.11.3</Version>
+    <Version>2.11.4</Version>
   </PropertyGroup>
 
   <PropertyGroup>

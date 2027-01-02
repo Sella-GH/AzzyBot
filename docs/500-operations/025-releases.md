@@ -14,7 +14,7 @@ Use this runbook to release AzzyBot and to carry a fix to a release branch.
 Follow it from the top and skip no check.
 The rules behind it are in the [working rules](../000-handbook/010-working-rules.md#releases).
 
-**Last run:** 2026-12-28, version 2.11.3 from `release/2.11.x`, every job passed at the first try.
+**Last run:** 2027-01-02, version 2.11.4 from `release/2.11.x`, every job passed at the first try, released without the trial on the real Discord.
 
 ## The version scheme
 
