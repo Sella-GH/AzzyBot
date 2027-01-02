@@ -19,16 +19,29 @@ public sealed class UriArgumentConverter : ISlashArgumentConverter<Uri>
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        string? value = context.Argument?.ToString();
-
-        if (string.IsNullOrWhiteSpace(value))
+        string value = $"{context.Argument}".Trim();
+        if (value.Length is 0)
             return Task.FromResult(Optional.FromNoValue<Uri>());
 
-        if (!value.Contains("https://", StringComparison.OrdinalIgnoreCase) && !value.Contains("http://", StringComparison.OrdinalIgnoreCase))
+        if (!StartsWithScheme(value))
             value = $"https://{value}";
 
-        return (Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out Uri? uri))
+        return (Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
             ? Task.FromResult(Optional.FromValue(uri))
             : Task.FromResult(Optional.FromNoValue<Uri>());
+    }
+
+    private static bool StartsWithScheme(string value)
+    {
+        int colon = value.IndexOf(':', StringComparison.Ordinal);
+        if (colon < 1 || !Uri.CheckSchemeName(value[..colon]))
+            return false;
+
+        // "localhost:8080" and "example.com:8000" are a host and a port, although the name before the colon could also be a scheme
+        ReadOnlySpan<char> rest = value.AsSpan(colon + 1);
+        int end = rest.IndexOfAny('/', '?', '#');
+        ReadOnlySpan<char> port = (end is -1) ? rest : rest[..end];
+
+        return port.IsEmpty || port.ContainsAnyExceptInRange('0', '9');
     }
 }

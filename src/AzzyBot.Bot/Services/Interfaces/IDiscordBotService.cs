@@ -23,6 +23,7 @@ public interface IDiscordBotService
     Task DeleteResponseWithKeyAsync(SlashCommandContext context);
     Task LogExceptionAsync(Exception ex, DateTimeOffset timestamp, SlashCommandContext? ctx = null, string? jsonMessage = null);
     Task RespondToChecksExceptionAsync(ChecksFailedException ex, SlashCommandContext context);
+    Task RespondToInvalidAddressAsync(string optionName, SlashCommandContext context);
     Task<bool> SendMessageAsync(ulong channelId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, IMention[]? mentions = null);
     Task<bool> SendMessageToOwnerAsync(ulong guildId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null);
     Task SetBotStatusAsync(int status, int type, string doing, Uri? url = null, bool reset = false);
