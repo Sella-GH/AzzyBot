@@ -36,9 +36,10 @@ public sealed class AzuraCheckApiPermissionsJob(IAzuraCastApiService apiService,
                     return;
             }
 
+            // Checks and StationChecks needed to know which endpoints the switched on checks use
             // Preferences needed to send messages to the guilds channel
             // Stations needed to check the api permissions
-            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadPrefs: true, loadStations: true);
+            IReadOnlyList<AzuraCastEntity> azuraCasts = await _dbActions.ReadAzuraCastsAsync(loadChecks: true, loadPrefs: true, loadStations: true, loadStationChecks: true);
             if (azuraCasts.Count is 0)
                 return;
 

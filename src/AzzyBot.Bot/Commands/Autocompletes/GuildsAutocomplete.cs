@@ -42,7 +42,7 @@ public sealed class GuildsAutocomplete(IOptions<AzzyBotSettings> settings, IDisc
             if (guild.Id == _settings.ServerId && commandName is not "get-joined-server")
                 continue;
 
-            results.Add(new($"{guild.Name} ({guild.Id})", guild.Id.ToString(CultureInfo.InvariantCulture)));
+            results.Add(AutocompleteChoices.Create($"{guild.Name} ({guild.Id})", guild.Id.ToString(CultureInfo.InvariantCulture)));
         }
 
         return ValueTask.FromResult(results.AsEnumerable());

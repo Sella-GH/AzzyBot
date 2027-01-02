@@ -163,6 +163,10 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
 
     public async Task<DiscordMember?> GetDiscordMemberAsync(ulong guildId, ulong userId = 0)
     {
+        // The user of the bot is unknown before its first connection to Discord
+        if (userId is 0 && _client.CurrentUser is null)
+            return null;
+
         DiscordGuild? guild = await _client.GetGuildAsync(guildId);
         DiscordMember? member = null;
 
@@ -322,6 +326,15 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
             return;
         }
 
+        // For a slash command the library looks only at the permissions of the bot, and its text does not name them
+        RequirePermissionsAttribute? permissionCheck = ex.Errors.Select(static e => e.ContextCheckAttribute).OfType<RequirePermissionsAttribute>().FirstOrDefault();
+        if (permissionCheck is not null)
+        {
+            builder.WithContent($"I don't have the required permissions to execute this command!\nI need these Discord permissions in this channel: {string.Join(", ", permissionCheck.BotPermissions.AsEnumerable())}.");
+            await AnswerFailureAsync(context, builder);
+            return;
+        }
+
         ContextCheckFailedData? administratorCheck = ex.Errors.FirstOrDefault(static e => e.ContextCheckAttribute is AdministratorCheckAttribute);
         if (administratorCheck is not null)
         {
@@ -403,6 +416,19 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         }
 
         await AcknowledgeExceptionAsync(context);
+    }
+
+    public async Task RespondToInvalidAddressAsync(string optionName, SlashCommandContext context)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(optionName);
+        ArgumentNullException.ThrowIfNull(context);
+
+        DiscordMessageBuilder builder = new()
+        {
+            Content = GeneralStrings.AddressInvalid.Replace("{OPTION}", optionName, StringComparison.Ordinal)
+        };
+
+        await AnswerFailureAsync(context, builder);
     }
 
     public Task<bool> SendMessageAsync(ulong channelId, string? content = null, IReadOnlyList<DiscordEmbed>? embeds = null, IReadOnlyList<string>? filePaths = null, IMention[]? mentions = null)
@@ -646,7 +672,8 @@ public sealed class DiscordBotService(ILogger<DiscordBotService> logger, IOption
         string arch = HardwareStats.GetSystemOsArch;
         string botName = SoftwareStats.GetAppName;
         string botVersion = SoftwareStats.GetAppVersion;
-        string botIconUrl = _client.CurrentUser.AvatarUrl;
+        // The user of the bot is unknown before its first connection to Discord
+        string? botIconUrl = _client.CurrentUser?.AvatarUrl;
 
         DiscordEmbedBuilder builder = new()
         {

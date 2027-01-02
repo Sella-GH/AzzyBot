@@ -138,15 +138,9 @@ public sealed class AzuraCastApiService(ILogger<AzuraCastApiService> logger, IDi
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(apis.Count);
 
-        IReadOnlyList<bool> checks = await _webService.CheckForApiPermissionsAsync(apis, CreateHeader(apiKey));
-        List<string> missing = new(apis.Count);
-        for (int i = 0; i < checks.Count; i++)
-        {
-            if (!checks[i])
-                missing.Add(apis[i].AbsolutePath);
-        }
+        IReadOnlyList<Uri> refused = await _webService.CheckForApiPermissionsAsync(apis, CreateHeader(apiKey));
 
-        return missing;
+        return [.. refused.Select(static api => api.AbsolutePath)];
     }
 
     private async Task DeleteToApiAsync(Uri baseUrl, string endpoint, Dictionary<string, string>? headers = null)

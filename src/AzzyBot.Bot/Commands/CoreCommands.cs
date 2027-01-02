@@ -91,7 +91,19 @@ public sealed class CoreCommands
             }
             else
             {
-                AzzyHelpModel helpCommand = AzzyHelp.GetSingleCommand(context.Extension.Commands, command, adminServer, approvedDebug, member);
+                if (AzzyHelp.IsHidden(context.Extension.Commands, command, adminServer, approvedDebug, member))
+                {
+                    await context.EditResponseAsync(GeneralStrings.CommandForAdministrators);
+                    return;
+                }
+
+                AzzyHelpModel? helpCommand = AzzyHelp.FindCommand(context.Extension.Commands, command, adminServer, approvedDebug, member);
+                if (helpCommand is null)
+                {
+                    await context.EditResponseAsync(GeneralStrings.CommandNotFound);
+                    return;
+                }
+
                 DiscordEmbed embed = EmbedBuilder.BuildAzzyHelpEmbed(helpCommand);
                 embeds.Add(embed);
             }

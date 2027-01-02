@@ -37,7 +37,10 @@ public static class AzzyHelp
         return GetCommandGroups(commands, adminServer, approvedDebug, member);
     }
 
-    public static AzzyHelpModel GetSingleCommand(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
+    /// <summary>
+    /// Returns <see langword="null"/> when the member sees no command with this name.
+    /// </summary>
+    public static AzzyHelpModel? FindCommand(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfZero(commands.Count);
@@ -45,7 +48,22 @@ public static class AzzyHelp
 
         string[] parts = commandName.Split(' ');
 
-        return GetCommandGroups(commands, adminServer, approvedDebug, member, true).Where(c => c.Key == parts[0]).SelectMany(static r => r.Value).FirstOrDefault(c => c.Name == commandName) ?? throw new InvalidOperationException($"Command not found: {commandName}");
+        return GetCommandGroups(commands, adminServer, approvedDebug, member, true).Where(c => c.Key == parts[0]).SelectMany(static r => r.Value).FirstOrDefault(c => c.Name == commandName);
+    }
+
+    /// <summary>
+    /// Says whether the command belongs to a group that the help does not show to this member.
+    /// </summary>
+    public static bool IsHidden(IReadOnlyDictionary<string, Command> commands, string commandName, bool adminServer, bool approvedDebug, DiscordMember member)
+    {
+        ArgumentNullException.ThrowIfNull(commands);
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandName);
+        ArgumentNullException.ThrowIfNull(member);
+
+        string groupName = commandName.Split(' ')[0];
+        Command? group = commands.Values.FirstOrDefault(c => c.Subcommands.Count > 0 && c.Name == groupName);
+
+        return group is not null && !CheckIfMemberHasPermission(adminServer, approvedDebug, member, group.Name);
     }
 
     private static Dictionary<string, List<AzzyHelpModel>> GetCommandGroups(IReadOnlyDictionary<string, Command> commands, bool adminServer, bool approvedDebug, DiscordMember member, bool singleCommand = false)

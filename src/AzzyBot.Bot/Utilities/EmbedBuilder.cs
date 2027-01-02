@@ -190,7 +190,8 @@ public static class EmbedBuilder
 
         const string title = "Now Playing";
         string? message = null;
-        string thumbnailUrl = (!string.IsNullOrEmpty(data.Live.Art)) ? data.Live.Art : data.NowPlaying.Song.Art;
+        string art = (!string.IsNullOrEmpty(data.Live.Art)) ? data.Live.Art : data.NowPlaying.Song.Art;
+        string? thumbnailUrl = (!string.IsNullOrEmpty(art)) ? art : null;
 
         Dictionary<string, AzzyDiscordEmbedModel> fields = new(8)
         {
@@ -249,7 +250,7 @@ public static class EmbedBuilder
             fields.Add("Duration", new($"{progressBar} `[{songElapsed} / {songDuration}]`"));
         }
 
-        return CreateBasicEmbed(title, message, DiscordColor.Aquamarine, thumbnailUrl: new(thumbnailUrl), fields: fields);
+        return CreateBasicEmbed(title, message, DiscordColor.Aquamarine, thumbnailUrl: thumbnailUrl, fields: fields);
     }
 
     public static DiscordEmbed BuildAzuraCastMusicSearchSongEmbed(AzuraRequestModel song, bool isQueued, bool isPlayed)

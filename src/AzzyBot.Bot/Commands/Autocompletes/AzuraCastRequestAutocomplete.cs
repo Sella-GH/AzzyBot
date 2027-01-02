@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Models.AzuraCast;
@@ -55,7 +54,6 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
         string? search = context.UserInput;
         string apiKey = (string.IsNullOrEmpty(station.ApiKey)) ? Crypto.Decrypt(station.AzuraCast.AdminApiKey) : Crypto.Decrypt(station.ApiKey);
         Uri baseUrl = new(Crypto.Decrypt(station.AzuraCast.BaseUrl));
-        StringBuilder songResult = new();
         List<DiscordAutoCompleteChoice> results = new(25);
         void AddResultsFromSong<T>(IEnumerable<T> songs)
         {
@@ -69,26 +67,25 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
 
                 string title = string.Empty;
                 string artist = string.Empty;
-                string uniqueId = string.Empty;
-                int requestId = 0;
+                object value;
                 switch (song)
                 {
                     case AzuraRequestModel request:
                         title = request.Song.Title ?? string.Empty;
                         artist = request.Song.Artist ?? string.Empty;
-                        uniqueId = request.Song.SongId ?? string.Empty;
+                        value = request.Song.SongId;
                         break;
 
                     case AzuraFilesModel file:
                         title = file.Title ?? string.Empty;
                         artist = file.Artist ?? string.Empty;
-                        uniqueId = file.SongId ?? string.Empty;
+                        value = file.SongId;
                         break;
 
                     case AzuraRequestQueueItemModel requestQueueItem:
                         title = requestQueueItem.Track.Title ?? string.Empty;
                         artist = requestQueueItem.Track.Artist ?? string.Empty;
-                        requestId = requestQueueItem.Id;
+                        value = requestQueueItem.Id;
                         break;
 
                     default:
@@ -98,12 +95,9 @@ public sealed class AzuraCastRequestAutocomplete(ILogger<AzuraCastRequestAutocom
                 if (!string.IsNullOrWhiteSpace(search) && (!title.Contains(search, StringComparison.OrdinalIgnoreCase) && !artist.Contains(search, StringComparison.OrdinalIgnoreCase)))
                     continue;
 
-                songResult.Append(title);
-                if (!string.IsNullOrEmpty(artist))
-                    songResult.Append(CultureInfo.InvariantCulture, $" - {artist}");
+                string name = (string.IsNullOrEmpty(artist)) ? title : $"{title} - {artist}";
 
-                results.Add(new(songResult.ToString(), (string.IsNullOrEmpty(uniqueId)) ? requestId.ToString(CultureInfo.InvariantCulture) : uniqueId));
-                songResult.Clear();
+                results.Add(AutocompleteChoices.Create(name, value));
             }
         }
 

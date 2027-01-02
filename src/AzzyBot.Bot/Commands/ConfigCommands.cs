@@ -729,6 +729,9 @@ public sealed class ConfigCommands
                 return;
             }
 
+            // Discord shows the click as failed without an answer of its own
+            await result.Result.Interaction.CreateResponseAsync(DiscordInteractionResponseType.DeferredMessageUpdate);
+
             await _dbActions.DeleteGuildAsync(context.Guild.Id);
             await _dbActions.CreateGuildAsync(context.Guild.Id);
 
@@ -800,6 +803,9 @@ public sealed class ConfigCommands
                 await context.EditResponseAsync("You haven't accepted the legal terms within the given time. Please accept them to continue using the bot.");
                 return;
             }
+
+            // Discord shows the click as failed without an answer of its own
+            await result.Result.Interaction.CreateResponseAsync(DiscordInteractionResponseType.DeferredMessageUpdate);
 
             await _dbActions.UpdateGuildAsync(context.Guild.Id, legalsAccepted: true);
 

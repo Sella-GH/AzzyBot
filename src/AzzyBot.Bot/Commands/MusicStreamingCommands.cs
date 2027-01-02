@@ -21,6 +21,7 @@ using AzzyBot.Data.Logging;
 using AzzyBot.Data.Services.Interfaces;
 
 using DSharpPlus.Commands;
+using DSharpPlus.Commands.ArgumentModifiers;
 using DSharpPlus.Commands.ContextChecks;
 using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
@@ -427,7 +428,7 @@ public sealed class MusicStreamingCommands
         public async ValueTask StreamingNowPlayingEmbedAsync
         (
             SlashCommandContext context,
-            [Description("The channel where the now playing embed should be sent.")] DiscordChannel? channel = null
+            [Description("The channel where the now playing embed should be sent."), ChannelTypes(DiscordChannelType.Text, DiscordChannelType.News, DiscordChannelType.Voice, DiscordChannelType.Stage, DiscordChannelType.NewsThread, DiscordChannelType.PublicThread, DiscordChannelType.PrivateThread)] DiscordChannel? channel = null
         )
         {
             ArgumentNullException.ThrowIfNull(context);

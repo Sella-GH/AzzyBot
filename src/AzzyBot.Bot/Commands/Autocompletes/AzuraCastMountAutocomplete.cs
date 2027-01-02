@@ -105,7 +105,7 @@ public sealed class AzuraCastMountAutocomplete(ILogger<AzuraCastMountAutocomplet
             if (mount.IsDefault && !stationModel.HlsIsDefault)
                 name.Append(" (Default)");
 
-            results.Add(new(name.ToString(), mount.Id));
+            results.Add(AutocompleteChoices.Create(name.ToString(), mount.Id));
         }
 
         if ((string.IsNullOrWhiteSpace(search) || search.Contains("hls", StringComparison.OrdinalIgnoreCase)) && stationModel.HlsEnabled)
