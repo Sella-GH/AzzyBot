@@ -37,17 +37,6 @@
 ### Fixes
 - The files of a playlist export are named after the id and the short name of each playlist
 - Commands for admins and DJs suggest values only to members who may run them
-- A song with a very long title, or without a title and artist, no longer takes away all the song suggestions, and every long name in the suggestions is shortened
-- The command `dj delete-song-request` gets the number of a suggested request as a number
-- A file that is too big for Discord, such as a log, a playlist export or a song list, gets an answer that says so, and the now playing message comes without an artwork that is too big
-- The commands `azuracast station-nowplaying-embed` and `player streaming-nowplaying-embed` offer only channels that can hold messages
-- The `player` commands name the permissions that the bot misses, and say so when the bot may not connect to the voice channel
-- An address that does not start with `http://` or `https://` gets an answer that says so instead of an unexpected error
-- The command `core help` says when a command is only for administrators or does not exist instead of reporting an unexpected error
-- A station whose now playing message fails no longer stops the messages of the other stations
-- Deleting a station or an AzuraCast instance works before the bot has created its folder `Modules/AzuraCast/Files`
-- An error while the bot joins or leaves a server, such as an owner who takes no direct messages, no longer stops the steps after it and is reported in the error channel
-- The buttons of `legals accept-legals` and `config reset-settings` answer the click, so Discord no longer shows it as failed
 - The command `azuracast stop-station` stops the music only when it plays that station, not one whose name starts the same
 - The name of an uploaded file can no longer point to a folder outside of the temporary folder or the configured upload path
 - The file change check and the file upload work again for AzuraCast files without an album, genre or ISRC
@@ -56,7 +45,6 @@
 - The bot keeps waiting for the database at startup instead of crashing after about a minute when the database is not reachable yet
 - Errors that stop the bot are logged again instead of being hidden behind a follow-up error
 - Stopping the bot (for example with `docker stop`) no longer ends in a crash with exit code 139
-- The bot in the Alpine image no longer crashes with exit code 139 when it opens two connections to the database at the same time
 - The IPv6 address lookup is no longer skipped when the IPv4 lookup fails
 - The release archive now holds the empty folders for backups, certificates, logs and AzuraCast files
 - The Docker images start without a mounted `Logs` folder
@@ -66,11 +54,9 @@
 - The now playing messages also work at the very start of a song or when its length is unknown, and the marker stays on the progress bar when a song runs longer than expected
 - The now playing message of a live stream shows since when the stream is live instead of a wrong date
 - The AzuraCast hardware stats also work on servers with many processor cores, and say how many cores they leave out
-- An address that you enter without `http://` or `https://` gets `https://`, also when it holds another address, and an address with another scheme such as `ftp://` is refused
 - The command `azuracast export-playlists` speaks of one playlist when you export one
 - A command that you lack the role for names the role to contact instead of showing `{0}` or not answering at all
 - The `azuracast`, `dj` and `music` commands now say that the AzuraCast module is not activated on a server that has not added AzuraCast
-- When AzzyBot lacks a permission on AzuraCast, commands such as `azuracast start-station`, `dj switch-playlist` and `music search-song` send the notice about it to your notification channel instead of failing
 - The mount suggestions also work for a station that has HLS switched on but no HLS mount
 - The message about a wrong stream address in the settings names the setting `StreamUrl`
 - The address of an instance is treated like an API key when a command is refused or fails: only you see the answer, and the error report says only that it was set
@@ -93,8 +79,6 @@
 - With the status check switched off, an installation that counts as offline is asked every 15 minutes whether it is back, and also when somebody uses a command that needs it. Your outages channel gets one message when it is back. The new options `server-status-while-offline` and `server-status-on-command` of `config modify-azuracast-checks` switch each of the two off
 - `config get-settings` lists the stations also while the instance is offline, and says that it is offline. A station whose name the bot cannot read is listed with its number
 - The suggestions for mounts, playlists and logs notice when the instance is offline
-- The check of the API keys also covers the endpoint for AzuraCast updates while the update check is switched on, and the files of a station while its file change check is switched on
-- The check of the API keys reports an endpoint only when AzuraCast refuses the key. An endpoint that fails for another reason, such as an error of the server, is only written to the log
 - Commands and suggestions speak of a missing permission only when AzuraCast refuses the key. When AzuraCast does not find something or receives too many requests, or a file is too large for the server, the message says so
 - An upload of a song no longer ends with an error after AzuraCast already took the file, only because the name of the station could not be read
 - The log names every host that the bot refused to connect to, not only the first 25, which your notification channel still gets
@@ -112,12 +96,35 @@
 - `dj skip-song` skips one song when several DJs use it at the same moment. When a skip fails, the 30 seconds until the next one count too
 - `azuracast get-station-logs` and `get-system-logs` say that a log does not exist when its name is not in the list
 - A command whose check runs into an error says that an unexpected error occurred, and the bot reports the error
-- `azuracast force-cache-refresh` without a station says that it refreshes every station with the file change check switched on, and that you can select another station in the command
 - `@everyone` can no longer be chosen as the admin role of the bot, an instance or a station, or as a DJ role
-- `dj switch-playlist` with a wrong playlist id says that the playlist does not exist and changes no playlist
 - The hardware statistics of the bot no longer count memory that the system can release as used
 - `music upload-files` asks for the Discord permission Attach Files in the upload channel, and its answer names the permission when you lack it
 - The bot also starts when Discord does not give it the list of its servers, and writes the error to its log
+
+## 2.11.4 - 2027-01-02
+### Before you update
+- Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file again, enter your own changes again, such as the addresses in `ALLOWED_PRIVATE_ADDRESSES`, and run `docker compose up -d`. The block now uses a reserved MAC address, which makes it stricter
+
+### Fixes
+Please update, and copy the block as described above.
+- The bot in the Alpine image no longer crashes with exit code 139 when it opens two connections to the database at the same time
+- A station whose now playing message fails no longer stops the messages of the other stations
+- An error while the bot joins or leaves a server, such as an owner who takes no direct messages, no longer stops the steps after it and is reported in the error channel
+- A song with a very long title, or without a title and artist, no longer takes away all the song suggestions, and every long name in the suggestions is shortened
+- The command `dj delete-song-request` gets the number of a suggested request as a number
+- The buttons of `legals accept-legals` and `config reset-settings` answer the click, so Discord no longer shows it as failed
+- The check of the API keys reports an endpoint only when AzuraCast refuses the key. An endpoint that fails for another reason, such as an error of the server, is only written to the log
+- The check of the API keys also covers the endpoint for AzuraCast updates while the update check is switched on, and the files of a station while its file change check is switched on
+- A file that is too big for Discord, such as a log, a playlist export or a song list, gets an answer that says so, and the now playing message comes without an artwork that is too big
+- The `player` commands name the permissions that the bot misses, and say so when the bot may not connect to the voice channel
+- An address that you enter without `http://` or `https://` gets `https://`, and an address with another scheme such as `ftp://` gets an answer that says so instead of an unexpected error
+- The command `core help` says when a command is only for administrators or does not exist instead of reporting an unexpected error
+- The commands `azuracast station-nowplaying-embed` and `player streaming-nowplaying-embed` offer only channels that can hold messages
+- `azuracast force-cache-refresh` without a station says that it refreshes every station with the file change check switched on, and that you can select another station in the command
+- An error before the first connection to Discord is written to the log with its cause
+- Deleting a station or an AzuraCast instance works before the bot has created its folder `Modules/AzuraCast/Files`
+- `dj switch-playlist` and `music get-songs-in-playlist` say when a playlist does not exist, and `dj switch-playlist` then leaves all the other playlists as they are
+- When AzuraCast refuses the API key during a command, the notice reaches your notification channel instead of ending in an unexpected error
 
 ## 2.11.3 - 2026-12-28
 ### Before you update
