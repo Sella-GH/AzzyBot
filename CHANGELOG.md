@@ -1,3 +1,26 @@
+## 2.11.4 - 2027-01-02
+### Before you update
+- Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file again, enter your own changes again, such as the addresses in `ALLOWED_PRIVATE_ADDRESSES`, and run `docker compose up -d`. The block now uses a reserved MAC address for the gateway of its network, so that Lavalink opens nothing there
+
+### Fixes
+Please update, because only the new block keeps Lavalink away from the gateway in every case.
+- The bot in the Alpine image no longer crashes with exit code 139 when it opens two connections to the database at the same time
+- A station whose now playing message fails no longer stops the messages of the other stations
+- An error while the bot joins or leaves a server, such as an owner who takes no direct messages, no longer stops the steps after it and is reported in the error channel
+- A song with a very long title, or without a title and artist, no longer takes away all the song suggestions, and every long name in the suggestions is shortened
+- The command `dj delete-song-request` gets the number of a suggested request as a number
+- The buttons of `legals accept-legals` and `config reset-settings` answer the click, so Discord no longer shows it as failed
+- The check of the API keys reports an endpoint only when AzuraCast refuses the key. An endpoint that fails for another reason, such as an error of the server, is only written to the log
+- The check of the API keys also covers the endpoint for AzuraCast updates while the update check is switched on, and the files of a station while its file change check is switched on
+- A file that is too big for Discord, such as a log, a playlist export or a song list, gets an answer that says so, and the now playing message comes without an artwork that is too big
+- The `player` commands name the permissions that the bot misses, and say so when the bot may not connect to the voice channel
+- An address that you enter without `http://` or `https://` gets `https://`, and an address with another scheme such as `ftp://` gets an answer that says so instead of an unexpected error
+- The command `core help` says when a command is only for administrators or does not exist instead of reporting an unexpected error
+- The commands `azuracast station-nowplaying-embed` and `player streaming-nowplaying-embed` offer only channels that can hold messages
+- `azuracast force-cache-refresh` without a station says that it refreshes every station with the file change check switched on, and that you can select another station in the command
+- An error before the first connection to Discord is written to the log with its cause
+- Deleting a station or an AzuraCast instance works before the bot has created its folder `Modules/AzuraCast/Files`
+
 ## 2.11.3 - 2026-12-28
 ### Before you update
 - Copy the whole block of the service `AzzyBot-Ms` from `docker-compose.yml` into your own file. Without it the bot works, but only the link itself is checked and not where it leads
