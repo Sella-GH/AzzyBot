@@ -20,6 +20,8 @@ AzzyBot is one program that connects to Discord, answers slash commands, watches
 | [AzzyBot.Core](../../src/AzzyBot.Core) | [Encryption](../../src/AzzyBot.Core/Services/General/Crypto.cs), [logging](../../src/AzzyBot.Core/Extensions/General/ILoggingBuilderExtensions.cs), files and system statistics | Nothing of the others |
 | [AzzyBot.Data](../../src/AzzyBot.Data) | Entities, migrations and database access with Entity Framework Core | Core |
 
+`AzzyBot.Core` also compiles the [ready-made sources](../000-handbook/540-ready-made-sources.md) of the folders `Logging` and `Network` in [src/SharedCode/](../../src/SharedCode), whose types `AzzyBot.Bot` sees too.
+
 Outside the program there are Discord, a PostgreSQL database, a Lavalink server and the AzuraCast instances of the servers that use the bot.
 The bot reads the releases of its own repository on GitHub to announce a newer version.
 
@@ -31,6 +33,8 @@ The bot reads the releases of its own repository on GitHub to announce a newer v
    In a container the variables `LOG_LEVEL` and `LOG_RETENTION_DAYS` count, and elsewhere the argument `-LogLevel=<level>`.
 2. In a container it waits 30 seconds for the database, unless `SKIP_WAITING` is `true`.
 3. It builds an empty host whose content root is the folder of the program, and adds the logging to the console and to a file for each day in `Logs/`.
+   A file of 9 MB goes on in a further one of the same day, and after 30 files of a day the oldest one makes room.
+   It stays below the largest file that the bot sends to Discord, so `/admin view-logs` can send each of them.
 4. It reads the settings file of the configuration from `Settings/` ([the configurations](../200-development/015-build-and-test.md#the-configurations)).
    `Settings/`, `Logs/` and `Certificates/` lie below the content root, so the folder from which somebody starts the bot does not matter.
 5. It registers the services and validates every section of the settings.

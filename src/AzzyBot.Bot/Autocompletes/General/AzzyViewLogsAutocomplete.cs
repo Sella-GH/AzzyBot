@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 
 using AzzyBot.Core.Constants;
@@ -25,12 +24,11 @@ internal sealed class AzzyViewLogsAutocomplete(IHostEnvironment environment) : I
 
         string? search = context.UserInput;
         List<DiscordAutoCompleteChoice> results = [with(25)];
-        foreach (string file in FileSharedUtils.GetFilesInDirectory(_logsDirectory).OrderDescending(StringComparer.Ordinal))
+        foreach (FileInfo fileInfo in LogFileUtils.GetLogFiles(_logsDirectory))
         {
             if (results.Count is 25)
                 break;
 
-            FileInfo fileInfo = new(file);
             if (!string.IsNullOrWhiteSpace(search) && !fileInfo.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 continue;
 

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -73,13 +72,11 @@ public static class FileSharedUtils
     private static async Task<string> GetFileContentCoreAsync(string path, CancellationToken cancellationToken)
         => await File.ReadAllTextAsync(path, cancellationToken);
 
-    public static IEnumerable<string> GetFilesInDirectory(string path, bool latest = false)
+    public static IEnumerable<string> GetFilesInDirectory(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        return (!latest)
-            ? Directory.EnumerateFiles(path)
-            : Directory.EnumerateFiles(path).OrderDescending(StringComparer.Ordinal);
+        return Directory.EnumerateFiles(path);
     }
 
     public static Task WriteToFileAsync(string path, string content, CancellationToken cancellationToken = default)

@@ -7,8 +7,8 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute@sha256:d50f6bd1a60bcc7a16eb0ea54
 WORKDIR /build
 
 # Only a change of these files repeats the restore
-COPY --parents ./*.props ./*.targets ./Nuget.config ./global.json ./src/*/*.csproj ./src/*/Directory.Build.props ./
-RUN dotnet restore ./src/AzzyBot.Bot/AzzyBot.Bot.csproj --configfile ./Nuget.config --ucr
+COPY --parents ./*.props ./*.targets ./NuGet.config ./global.json ./src/*/*.csproj ./src/*/Directory.Build.props ./
+RUN dotnet restore ./src/AzzyBot.Bot/AzzyBot.Bot.csproj --ucr
 
 COPY ./ ./
 

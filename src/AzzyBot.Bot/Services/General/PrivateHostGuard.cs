@@ -1,22 +1,21 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzzyBot.Bot.Logging.General;
 using AzzyBot.Bot.Services.Discord;
 using AzzyBot.Bot.Settings;
-using AzzyBot.Core.Utilities.General;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+
+using SharedCode.Network;
 
 namespace AzzyBot.Bot.Services.General;
 
@@ -85,26 +84,12 @@ internal sealed class PrivateHostGuard : IPrivateHostGuard
         return ResolveCoreAsync(host, reportsRefusal, cancellationToken);
     }
 
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned stream owns the socket (2026-12-28).")]
     private async ValueTask<Stream> ConnectCoreAsync(DnsEndPoint endPoint, CancellationToken cancellationToken)
     {
         // Connect to the checked addresses and never to the name again, because the next answer for it can be another one.
         IReadOnlyList<IPAddress> addresses = await ResolveAsync(endPoint.Host, cancellationToken: cancellationToken);
 
-        Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        bool isConnected = false;
-        try
-        {
-            await socket.ConnectAsync([.. addresses], endPoint.Port, cancellationToken);
-            isConnected = true;
-
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        finally
-        {
-            if (!isConnected)
-                socket.Dispose();
-        }
+        return await AddressConnectionUtils.ConnectAsync(addresses, endPoint.Port, cancellationToken);
     }
 
     private async Task<IReadOnlyList<IPAddress>> ResolveCoreAsync(string host, bool reportsRefusal, CancellationToken cancellationToken)
@@ -116,7 +101,7 @@ internal sealed class PrivateHostGuard : IPrivateHostGuard
         if (_allowedNames.Contains(NormalizeName(host)))
             return addresses;
 
-        IPAddress[] refused = [.. addresses.Where(a => !PublicAddress.IsPublic(a) && !_allowedAddresses.Contains(Unmap(a)))];
+        IPAddress[] refused = [.. addresses.Where(a => !PublicAddressUtils.IsPublic(a) && !_allowedAddresses.Contains(Unmap(a)))];
         if (refused.Length is 0)
             return addresses;
 

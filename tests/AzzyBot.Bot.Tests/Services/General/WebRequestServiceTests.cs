@@ -18,6 +18,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
+using SharedCode.Testing;
+
 using Xunit;
 
 namespace AzzyBot.Bot.Tests.Services.General;
@@ -41,7 +43,7 @@ public sealed class WebRequestServiceTests
     private static async Task<string?> WithLimitAsync(Task<string?> request)
         => await request.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, TestContext.Current.CancellationToken);
 
-    private WebRequestService CreateService(FakeHttpMessageHandler handler, IPrivateHostGuard? guard = null)
+    private WebRequestService CreateService(FakeHttpHandler handler, IPrivateHostGuard? guard = null)
     {
         FakeHttpClientFactory stubFactory = new(handler);
 
@@ -100,7 +102,7 @@ public sealed class WebRequestServiceTests
     [InlineData(nameof(WebRequestService.UploadAsync))]
     public async Task ACancelledRequestEndsWithoutAFailureInTheLogAsync(string method)
     {
-        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.OK), new(HttpStatusCode.OK)]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([new(HttpStatusCode.OK), new(HttpStatusCode.OK)]);
         using CancellationTokenSource stop = new();
         await stop.CancelAsync();
         WebRequestService service = CreateService(stubHandler, CreateGuard(["127.0.0.1"]));
@@ -115,7 +117,7 @@ public sealed class WebRequestServiceTests
     {
         FakeResponse lost = new(default) { Failure = new HttpRequestException("The connection was lost.") };
         FakeResponse late = new(default) { Failure = new TaskCanceledException() };
-        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.InternalServerError), new(HttpStatusCode.NotFound), lost, late, new(HttpStatusCode.Unauthorized), new(HttpStatusCode.Forbidden), Ok()]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([new(HttpStatusCode.InternalServerError), new(HttpStatusCode.NotFound), lost, late, new(HttpStatusCode.Unauthorized), new(HttpStatusCode.Forbidden), Ok()]);
         string[] names = ["error", "not-found", "lost", "late", "unauthorised", "forbidden", "allowed"];
         Uri[] urls = [.. names.Select(static name => new Uri(Url, name))];
         Dictionary<string, string> headers = [with(StringComparer.Ordinal)];
@@ -131,18 +133,19 @@ public sealed class WebRequestServiceTests
     [Fact]
     public async Task NoRequestMayChangeToHttp3Async()
     {
-        using FakeHttpMessageHandler mockHandler = new([Ok()]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([Ok()]);
 
         await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Equal(HttpVersion.Version20, mockHandler.LastRequest?.Version);
-        Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, mockHandler.LastRequest?.VersionPolicy);
+        HttpSeenRequest request = Assert.Single(mockHandler.Seen);
+        Assert.Equal(HttpVersion.Version20, request.Version);
+        Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, request.VersionPolicy);
     }
 
     [Fact]
     public async Task ThePingAsksTheGuardAboutItsHostAsync()
     {
-        using FakeHttpMessageHandler stubHandler = new([]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([]);
         WebRequestService service = CreateService(stubHandler, CreateGuard([]));
 
         await Assert.ThrowsAsync<PrivateHostException>(async () => await service.GetPingAsync(new("http://127.0.0.1/"), TestContext.Current.CancellationToken));
@@ -151,7 +154,7 @@ public sealed class WebRequestServiceTests
     [Fact]
     public async Task AServerErrorThrowsWithItsStatusAsync()
     {
-        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.BadGateway)]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([new(HttpStatusCode.BadGateway)]);
 
         HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(async () => await WithLimitAsync(CreateService(stubHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken)));
 
@@ -164,14 +167,14 @@ public sealed class WebRequestServiceTests
     [InlineData("Wed, 16 Dec 2026 12:00:30 GMT", 30)]
     public async Task ARetryAfterHeaderSetsTheWaitUpToALimitAsync(string retryAfter, int expectedSeconds)
     {
-        using FakeHttpMessageHandler mockHandler = new([TooManyRequests(RetryConditionHeaderValue.Parse(retryAfter)), Ok()]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([TooManyRequests(RetryConditionHeaderValue.Parse(retryAfter)), Ok()]);
         Task<string?> request = CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken);
 
         IReadOnlyList<double> seconds = await AdvanceThroughWaitsAsync(1);
 
         Assert.Equal(expectedSeconds, Assert.Single(seconds));
         Assert.Equal("content", await WithLimitAsync(request));
-        Assert.Equal(2, mockHandler.RequestCount);
+        Assert.Equal(2, mockHandler.Seen.Count);
         FakeLogRecord warning = Assert.Single(_mockLogger.Collector.GetSnapshot(), static record => record.Level is LogLevel.Warning);
         Assert.Equal(expectedSeconds.ToString(CultureInfo.InvariantCulture), warning.GetStructuredStateValue("Time"));
     }
@@ -179,19 +182,19 @@ public sealed class WebRequestServiceTests
     [Fact]
     public async Task ARetryAfterDateInThePastRetriesAtOnceAsync()
     {
-        using FakeHttpMessageHandler mockHandler = new([TooManyRequests(new(Start.AddSeconds(-10))), Ok()]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([TooManyRequests(new(Start.AddSeconds(-10))), Ok()]);
 
         string? content = await WithLimitAsync(CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("content", content);
-        Assert.Equal(2, mockHandler.RequestCount);
+        Assert.Equal(2, mockHandler.Seen.Count);
     }
 
     [Fact]
     public async Task AStopEndsTheWaitForTheNextRetryAsync()
     {
         using CancellationTokenSource stop = new();
-        using FakeHttpMessageHandler stubHandler = new([TooManyRequests()]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([TooManyRequests()]);
         Task<string?> request = CreateService(stubHandler).GetWebAsync(Url, cancellationToken: stop.Token);
         await _mockTime.NextTimerDueTimeAsync();
 
@@ -203,7 +206,7 @@ public sealed class WebRequestServiceTests
     [Fact]
     public async Task AfterSevenRetriesTheLastRateLimitedResponseGivesNullAsync()
     {
-        using FakeHttpMessageHandler mockHandler = new(RateLimited(8));
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering(RateLimited(8));
         Task<string?> request = CreateService(mockHandler).GetWebAsync(Url, cancellationToken: TestContext.Current.CancellationToken);
 
         IReadOnlyList<double> seconds = await AdvanceThroughWaitsAsync(7);
@@ -211,6 +214,6 @@ public sealed class WebRequestServiceTests
         double[] expected = [1, 2, 4, 8, 16, 32, 60];
         Assert.Equal(expected, seconds);
         Assert.Null(await WithLimitAsync(request));
-        Assert.Equal(8, mockHandler.RequestCount);
+        Assert.Equal(8, mockHandler.Seen.Count);
     }
 }

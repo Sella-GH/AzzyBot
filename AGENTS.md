@@ -17,7 +17,7 @@ Run every command from the root of the repository.
 - Build both [configurations](docs/200-development/015-build-and-test.md#the-configurations) as the gate does: `pwsh scripts/Invoke-LocalCheck.ps1 -Part build`
 - Run CodeQL, only when you want it: `pwsh scripts/Invoke-LocalCheck.ps1 -Part codeql`
 - Once in each clone: `git config core.hooksPath .githooks`
-- Restore: `dotnet restore AzzyBot.slnx --configfile Nuget.config`
+- Restore: `dotnet restore AzzyBot.slnx`
 - Build one configuration: `dotnet build AzzyBot.slnx -c Debug`
 - [Test](docs/200-development/015-build-and-test.md#test) the bot and the analysers, after a build of the same configuration: `dotnet test --solution AzzyBot.slnx -c Debug`
 - Test the scripts: `pwsh scripts/Invoke-ScriptTest.ps1`

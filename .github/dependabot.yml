@@ -11,6 +11,7 @@ updates:
     # This project does not change these general workflows, and their next version brings the new pins
     exclude-paths:
       - ".github/workflows/backports.yml"
+      - ".github/workflows/codeql-analysis.yml"
       - ".github/workflows/links.yml"
       - ".github/workflows/pull-request-text.yml"
       - ".github/workflows/site.yml"

@@ -6,10 +6,6 @@ inputs:
     description: "Path to the solution or project to restore"
     required: false
     default: "./AzzyBot.slnx"
-  nuget-config-path:
-    description: "Path to Nuget.config"
-    required: false
-    default: "./Nuget.config"
 
 runs:
   using: "composite"
@@ -28,5 +24,4 @@ runs:
       shell: bash
       env:
         PROJECT_PATH: ${{ inputs.project-path }}
-        NUGET_CONFIG_PATH: ${{ inputs.nuget-config-path }}
-      run: dotnet restore "${PROJECT_PATH}" --configfile "${NUGET_CONFIG_PATH}"
+      run: dotnet restore "${PROJECT_PATH}"

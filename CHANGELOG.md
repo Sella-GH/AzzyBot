@@ -33,6 +33,10 @@
 - The song history command reads a date with the day first, so 03/04/2026 is 3 April, and a date such as 2026-12-16 still works
 - The log files and the console write their times in ISO 8601 with the offset of the time zone
 - The bot shows its name as `AzzyBot` instead of the name of one of its parts
+- A log file that holds 9 MB goes on in a further one of the same day, and after 30 files of a day the oldest one makes room
+- A line break or another control character in a text from outside no longer starts a line of its own in a log file: the bot replaces it with a space and indents the lines of an error
+- The bot no longer waits for a console that cannot keep up: the console then misses a line, while the log file keeps it
+- The bot counts every 6to4 address (`2002::/16`) as not public, also one that holds a public IPv4 address, so it connects to such a host only when `AllowedPrivateHosts` lists it
 
 ### Fixes
 - The files of a playlist export are named after the id and the short name of each playlist

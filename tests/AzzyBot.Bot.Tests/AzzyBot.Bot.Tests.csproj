@@ -4,6 +4,13 @@
     <ProjectReference Include="../../src/AzzyBot.Bot/AzzyBot.Bot.csproj" />
   </ItemGroup>
 
+  <!-- The HTTP doubles, each file by name, because the whole folder also holds a TemporaryFolder beside the one of the bot. -->
+  <ItemGroup>
+    <Compile Include="../../src/SharedCode/Testing/FakeHttpClientFactory.cs" LinkBase="SharedCode/Testing" />
+    <Compile Include="../../src/SharedCode/Testing/FakeHttpHandler.cs" LinkBase="SharedCode/Testing" />
+    <Compile Include="../../src/SharedCode/Testing/HttpSeenRequest.cs" LinkBase="SharedCode/Testing" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Lifts Entity Framework Core to the version that the bot builds against, which its private design package brings there. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />

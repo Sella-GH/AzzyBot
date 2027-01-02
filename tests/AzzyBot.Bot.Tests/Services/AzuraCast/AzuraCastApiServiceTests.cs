@@ -20,6 +20,8 @@ using AzzyBot.Data.Entities;
 
 using Microsoft.Extensions.Logging.Testing;
 
+using SharedCode.Testing;
+
 using Xunit;
 
 namespace AzzyBot.Bot.Tests.Services.AzuraCast;
@@ -49,7 +51,7 @@ public sealed class AzuraCastApiServiceTests
         await call;
     }
 
-    private static AzuraCastApiService CreateService(FakeHttpMessageHandler handler, IDiscordBotService? botService = null)
+    private static AzuraCastApiService CreateService(FakeHttpHandler handler, IDiscordBotService? botService = null)
     {
         WebRequestService webService = new(new FakeHttpClientFactory(handler), new FakeLogger<WebRequestService>(), TimeProvider.System, DispatchProxy.Create<IPrivateHostGuard, FakeUnusedService>());
 
@@ -69,7 +71,7 @@ public sealed class AzuraCastApiServiceTests
     [InlineData(HttpStatusCode.InternalServerError, "", 0)]
     public async Task TheNoticeAboutPermissionsNamesOnlyARefusedEndpointAsync(HttpStatusCode updatesStatus, string expectedEndpoints, int expectedMessages)
     {
-        using FakeHttpMessageHandler stubHandler = new([new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(updatesStatus)]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(HttpStatusCode.OK), new(updatesStatus)]);
         IDiscordBotService mockBot = DispatchProxy.Create<IDiscordBotService, FakeSendingBotService>();
         AzuraCastEntity azuraCast = new()
         {
@@ -92,7 +94,7 @@ public sealed class AzuraCastApiServiceTests
     [InlineData(HttpStatusCode.Forbidden)]
     public async Task ARefusedKeyGivesNoAnswerAsync(HttpStatusCode status)
     {
-        using FakeHttpMessageHandler stubHandler = new([new(status), new(status)]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([new(status), new(status)]);
         AzuraCastApiService service = CreateService(stubHandler);
 
         Assert.Null(await service.GetStationAsync(BaseUrl, "key", 7, TestContext.Current.CancellationToken));
@@ -107,7 +109,7 @@ public sealed class AzuraCastApiServiceTests
     {
         // A date in the past lets the next attempt start at once.
         FakeResponse answer = new(status, new(DateTimeOffset.UnixEpoch));
-        using FakeHttpMessageHandler stubHandler = new(Enumerable.Repeat(answer, 8));
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering(Enumerable.Repeat(answer, 8));
         AzuraCastApiService service = CreateService(stubHandler);
         using TemporaryFolder folder = new();
         string uploadedFile = await WriteSongAsync(folder, TestContext.Current.CancellationToken);
@@ -125,7 +127,7 @@ public sealed class AzuraCastApiServiceTests
     [InlineData(HttpStatusCode.BadGateway, typeof(InvalidOperationException))]
     public async Task AnUploadFailsUnlessTheKeyIsRefusedAsync(HttpStatusCode status, Type? expectedFailure)
     {
-        using FakeHttpMessageHandler stubHandler = new([new(status)]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([new(status)]);
         AzuraCastApiService service = CreateService(stubHandler);
         using TemporaryFolder folder = new();
         string uploadedFile = await WriteSongAsync(folder, TestContext.Current.CancellationToken);
@@ -143,30 +145,30 @@ public sealed class AzuraCastApiServiceTests
     [InlineData(nameof(AzuraCastApiService.GetStationsAdminConfigAsync))]
     public async Task AReadWhoseCallerNeedsNoAnswerDoesNotFailAsync(string method)
     {
-        using FakeHttpMessageHandler mockHandler = new([new(HttpStatusCode.NotFound)]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([new(HttpStatusCode.NotFound)]);
 
         await ReadAsync(CreateService(mockHandler), method, "no-file", TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, mockHandler.RequestCount);
+        Assert.Single(mockHandler.Seen);
     }
 
     [Fact]
     public async Task ThePermissionCheckOfAMissingStationEndsWithoutAnErrorAsync()
     {
-        using FakeHttpMessageHandler mockHandler = new([new(HttpStatusCode.NotFound)]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([new(HttpStatusCode.NotFound)]);
         AzuraCastEntity azuraCast = new() { BaseUrl = Crypto.Encrypt("https://example.com/"), AdminApiKey = Crypto.Encrypt("key") };
         AzuraCastStationEntity station = new() { StationId = 7, AzuraCast = azuraCast };
 
         await CreateService(mockHandler).CheckForApiPermissionsAsync(station, TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, mockHandler.RequestCount);
+        Assert.Single(mockHandler.Seen);
     }
 
     [Fact]
     public async Task ATextOfAUserStaysOnePartOfTheAddressAsync()
     {
         FakeResponse songs = new(HttpStatusCode.OK) { Content = "[]" };
-        using FakeHttpMessageHandler mockHandler = new([new(HttpStatusCode.NotFound), new(HttpStatusCode.NotFound), songs]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([new(HttpStatusCode.NotFound), new(HttpStatusCode.NotFound), songs]);
         AzuraCastApiService service = CreateService(mockHandler);
         AzuraPlaylist playlist = new() { ShortName = "rock&roll#1" };
 
@@ -180,7 +182,7 @@ public sealed class AzuraCastApiServiceTests
             "https://example.com/api/admin/log/..%2Fusers%3Fall%23top",
             "https://example.com/api/station/7/files/list?searchPhrase=playlist:rock%26roll%231"
         ];
-        Assert.Equal(expected, mockHandler.Addresses);
+        Assert.Equal(expected, mockHandler.Seen.Select(static request => request.Uri.AbsoluteUri), StringComparer.Ordinal);
     }
 
     [Theory]
@@ -190,7 +192,7 @@ public sealed class AzuraCastApiServiceTests
     public async Task AnAnswerThatCannotBeReadIsNotRepeatedInTheErrorAsync(string method)
     {
         FakeResponse unreadable = new(HttpStatusCode.OK) { Content = Marker };
-        using FakeHttpMessageHandler stubHandler = new([unreadable]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([unreadable]);
         AzuraCastApiService service = CreateService(stubHandler);
         using TemporaryFolder folder = new();
         string uploadedFile = await WriteSongAsync(folder, TestContext.Current.CancellationToken);
@@ -203,7 +205,7 @@ public sealed class AzuraCastApiServiceTests
     [Fact]
     public async Task ALocalFileListThatCannotBeReadIsNotRepeatedInTheErrorAsync()
     {
-        using FakeHttpMessageHandler stubHandler = new([]);
+        using FakeHttpHandler stubHandler = FakeResponseSequence.Answering([]);
         AzuraCastApiService service = CreateService(stubHandler);
         Directory.CreateDirectory(service.FilePath);
         await File.WriteAllTextAsync(Path.Join(service.FilePath, "1-9001-9002-9003-files.json"), Marker, TestContext.Current.CancellationToken);
@@ -217,7 +219,7 @@ public sealed class AzuraCastApiServiceTests
     public async Task AnUnknownPlaylistChangesNothingAsync()
     {
         FakeResponse playlists = new(HttpStatusCode.OK) { Content = """[{"id":1,"name":"Rock","is_enabled":true}]""" };
-        using FakeHttpMessageHandler mockHandler = new([playlists]);
+        using FakeHttpHandler mockHandler = FakeResponseSequence.Answering([playlists]);
         AzuraCastApiService service = CreateService(mockHandler);
 
         IReadOnlyList<AzuraPlaylistState>? states = await service.SwitchPlaylistsAsync(BaseUrl, "key", 7, 3, removeOld: true, TestContext.Current.CancellationToken);
@@ -225,18 +227,18 @@ public sealed class AzuraCastApiServiceTests
         Assert.NotNull(states);
         Assert.Empty(states);
         string[] expected = ["https://example.com/api/station/7/playlists"];
-        Assert.Equal(expected, mockHandler.Addresses);
+        Assert.Equal(expected, mockHandler.Seen.Select(static request => request.Uri.AbsoluteUri), StringComparer.Ordinal);
     }
 
     [Fact]
     public async Task TheExportOfAPlaylistIsAskedFromTheInstanceAsync()
     {
-        using FakeHttpMessageHandler handler = new([new FakeResponse(HttpStatusCode.NotFound)]);
+        using FakeHttpHandler handler = FakeResponseSequence.Answering([new FakeResponse(HttpStatusCode.NotFound)]);
         AzuraCastApiService service = CreateService(handler);
 
         await Assert.ThrowsAsync<HttpRequestException>(async () => await service.DownloadPlaylistAsync(BaseUrl, "key", 7, 3, "pls", "no-file", TestContext.Current.CancellationToken));
 
         string[] expected = ["https://example.com/api/station/7/playlist/3/export/pls"];
-        Assert.Equal(expected, handler.Addresses);
+        Assert.Equal(expected, handler.Seen.Select(static request => request.Uri.AbsoluteUri), StringComparer.Ordinal);
     }
 }
