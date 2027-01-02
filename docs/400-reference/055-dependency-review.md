@@ -3,7 +3,7 @@ title: Dependency review
 type: reference
 summary: This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds.
 audience: [agent, human]
-covers: [Directory.Packages.props, Shared.Build.*, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml, .config/dotnet-tools.json]
+covers: [Directory.Packages.props, Shared.Packages.props, Shared.Build.*, global.json, ubuntu.Dockerfile, alpine.Dockerfile, docker-compose.yml, docker-compose.dev.yml, scripts/tool-pins.json, scripts/tool-pins-project.json, .github/workflows/**, .github/dependabot.yml, .github/codeql/codeql-config.yml, .config/dotnet-tools.json]
 last_reviewed: 2026-12-28
 status: current
 ---
@@ -36,7 +36,7 @@ Read [AGENTS.md](../../AGENTS.md) first, then [the code rules of the bot](../000
 | `Lavalink4NET.DSharpPlus.Nightly` | `Directory.Packages.props` | DSharpPlus, when the new version asks for a newer nightly |
 | `Microsoft.EntityFrameworkCore.*`, `Microsoft.Extensions.*` | `Directory.Packages.props` | Each other, and `dotnet-ef` in [.config/dotnet-tools.json](../../.config/dotnet-tools.json) |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `Directory.Packages.props` | The major version of Entity Framework Core |
-| The analysers | `Directory.Packages.props`, as `GlobalPackageReference` for every project | The `Roslynator` packages with each other |
+| The analysers and the test packages of [Shared.Packages.props](../../Shared.Packages.props) | That file, whose next version brings the new ones | The `Roslynator` packages with each other |
 | Every other package | `Directory.Packages.props` | Nothing |
 | The .NET SDK | [global.json](../../global.json) | The tags of the base images, on a new major version |
 | The base images of .NET | [ubuntu.Dockerfile](../../ubuntu.Dockerfile) and [alpine.Dockerfile](../../alpine.Dockerfile), each with its digest | The major version of .NET, and the version of Alpine in both stages |

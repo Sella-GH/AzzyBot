@@ -90,7 +90,7 @@ The [release runbook](https://github.com/Sella-GH/AzzyBot/blob/main/docs/500-ope
 - [PostgreSQL](https://www.postgresql.org/) with [Entity Framework Core](https://github.com/dotnet/efcore), the database.
 - [Docker](https://www.docker.com/), which runs the bot and its services.
 
-[Directory.Packages.props](https://github.com/Sella-GH/AzzyBot/blob/main/Directory.Packages.props) lists every package.
+[Directory.Packages.props](https://github.com/Sella-GH/AzzyBot/blob/main/Directory.Packages.props) lists every package, and [Shared.Packages.props](https://github.com/Sella-GH/AzzyBot/blob/main/Shared.Packages.props) the analysers and the test packages.
 
 ## Licence
 
