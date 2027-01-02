@@ -64,9 +64,6 @@ internal sealed class LengthLimits(SemanticModel model, SyntaxNode place, Cancel
             ? converted
             : model.GetConstantValue(expression, cancellationToken).Value;
 
-    /// <summary>
-    /// Gets the parts of a length that need a limit or have one by themselves.
-    /// </summary>
     private IEnumerable<ExpressionSyntax> GetParts(ExpressionSyntax length)
         => GetExpressions(length).Where(node => HoldsLimit(node) || (IsNumber(node) && !IsConstant(node)));
 

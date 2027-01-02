@@ -1,0 +1,109 @@
+# Analyses one language with CodeQL for a workflow of this repository, which says when it starts and how the code is built (docs/500-operations/060-codeql.md).
+name: CodeQL analysis
+
+on:
+  workflow_call:
+    inputs:
+      language:
+        description: The language, as CodeQL names it
+        type: string
+        required: true
+      category:
+        description: The name under which GitHub keeps the alerts. After a change it closes them and opens them again
+        type: string
+        required: true
+      queries:
+        description: The query suite, or nothing for the default one of the language
+        type: string
+      runner:
+        description: The label of the runner
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        description: The time limit of the analysis
+        type: number
+        default: 60
+      prepare:
+        description: The commands for Bash before the analysis starts, such as the install of a workload
+        type: string
+      build:
+        description: The commands for Bash that compile every file again, or nothing for an analysis without a build
+        type: string
+      filter:
+        description: The file with the results that are no findings, or nothing to upload every result
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # GitHub also tells analyses apart by the id of this job, so it stays
+  analyze:
+    name: Analyse
+    # Code scanning of a private repository needs a paid licence, so the upload would fail there
+    if: github.event.repository.private != true
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+      security-events: write # uploads the results of the analysis
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        if: inputs.language == 'csharp'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Prepare
+        if: inputs.prepare
+        shell: bash
+        env:
+          COMMANDS: ${{ inputs.prepare }}
+        run: eval "${COMMANDS}"
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          config-file: ./.github/codeql/codeql-config.yml
+          languages: ${{ inputs.language }}
+          build-mode: ${{ case(inputs.build != '', 'manual', 'none') }}
+          queries: ${{ inputs.queries }}
+
+      # CodeQL sees only what the compiler reads meanwhile
+      - name: Build
+        if: inputs.build
+        shell: bash
+        env:
+          COMMANDS: ${{ inputs.build }}
+        run: eval "${COMMANDS}"
+
+      - name: Analyse
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: ${{ inputs.category }}
+          output: sarif-results
+          upload: ${{ case(inputs.filter != '', 'failure-only', 'always') }}
+
+      # The local check reads the same file with the same functions, and also compares the counts
+      - name: Filter the results
+        if: inputs.filter
+        shell: pwsh
+        env:
+          FILTER: ${{ inputs.filter }}
+          RESULTS: sarif-results/${{ inputs.language }}.sarif
+        run: |
+          Import-Module ./scripts/SarifFilter.psm1
+          $filter = @(Read-SarifFilter -Path $env:FILTER)
+          $null = Update-SarifResult -Path $env:RESULTS -Filter $filter
+
+      - name: Upload the results
+        if: inputs.filter
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sarif-results/${{ inputs.language }}.sarif
+          category: ${{ inputs.category }}

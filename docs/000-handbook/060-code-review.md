@@ -70,6 +70,7 @@ These rules apply where Codex reviews the pull requests of the repository.
    Either the review has no findings, or every remaining one has been answered as something that a page of the handbook already settles.
 2. **Check each finding against the code.**
    Fix the real ones, and answer the false ones with the reason, because an unanswered finding comes back in the next round.
+   Then mark the finding as resolved on GitHub, because a pull request with an open one does not merge, whichever commit the finding is for.
 3. **After every push, comment `@codex review` once,** because a push alone starts no new review.
    Do the same once for a new pull request that Codex does not review by itself, such as one of a contributor.
 4. **A pull request that a workflow or a dependency bot opened needs no such review,** since nobody wrote its code here.
@@ -97,7 +98,7 @@ It carries a hidden line `<!-- codex-review-state:v1 {...} -->` that changes as 
 | `status` `completed`, `has_any_findings` `false` | Done without findings |
 | `status` `completed`, `has_any_findings` `true` | Done with findings as comments on the diff, and `has_unresolved_findings` says whether one is still open |
 
-[Test-PullRequestReady.ps1](../../scripts/Test-PullRequestReady.ps1) reads this state with everything else that a merge waits for: an open pull request without a conflict, the checks and the commit statuses of its head, and the status `local-check`.
+[Test-PullRequestReady.ps1](../../scripts/Test-PullRequestReady.ps1) reads this state with everything else that a merge waits for: an open pull request without a conflict, no open finding of any review, the checks and the commit statuses of its head, and the status `local-check`.
 It only reads, and prints each reason against the merge and the head commit.
 Run it in the background, where `-Wait` reads every 30 seconds until waiting cannot change the answer, for about 15 minutes at most:
 

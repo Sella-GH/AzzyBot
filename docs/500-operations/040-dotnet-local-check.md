@@ -120,6 +120,8 @@ function Get-LocalCheckProject
 Export-ModuleMember -Function Get-LocalCheckProject
 ```
 
+A Windows application takes its parts, paths and steps from one function instead, which the page *The local check of a Windows application* describes.
+
 ## The hang limit
 
 A test run in which no test starts or ends for the time of `-HangTimeout` is stopped and fails, because a test that waits for ever would otherwise hold the check for ever.
