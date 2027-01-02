@@ -1,4 +1,4 @@
-# The CodeQL step of the local check (the part codeql): the same analysis as .github/workflows/codeql.yml, run on this machine.
+# The CodeQL step of the local check (the part codeql): the same analysis as .github/workflows/codeql-analysis.yml, run on this machine.
 # docs/500-operations/060-codeql.md describes it.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

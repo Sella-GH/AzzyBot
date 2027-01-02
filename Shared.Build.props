@@ -22,6 +22,8 @@
     <PublishDocumentationFiles>false</PublishDocumentationFiles>
     <!-- Reports an SDK with a known vulnerability (NETSDK1238), one out of support (NETSDK1239) and one whose feature band gets no more releases (NETSDK1240): https://learn.microsoft.com/dotnet/core/tools/sdk-errors/netsdk1238 -->
     <CheckSdkVulnerabilities>true</CheckSdkVulnerabilities>
+    <!-- Visual Studio leaves the analysers out of a build that it starts on its own, such as before a run of the tests, also where warnings are errors, and the next build that somebody asks for runs them. "dotnet run" and "dotnet test" run them all the same: https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#optimizeimplicitlytriggeredbuild -->
+    <OptimizeImplicitlyTriggeredBuild>true</OptimizeImplicitlyTriggeredBuild>
   </PropertyGroup>
 
   <!-- A project whose name ends in .Tests or .IntegrationTests is a test project. The name decides, because the SDK reads the output type before Directory.Build.targets. -->

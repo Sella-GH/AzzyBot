@@ -155,6 +155,19 @@ function Get-CodexReviewReason
     }
 }
 
+function Get-ReviewThreadReason
+{
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([pscustomobject[]]$Thread = @())
+
+    if ($Thread.Count -gt 0)
+    {
+        $hint = 'Fix or answer each one, then mark it as resolved'
+        return ConvertTo-Reason "review findings that are not resolved: $($Thread.Count). ${hint}: $($Thread.Place -join ', ')"
+    }
+}
+
 function Get-PullRequestReadiness
 {
     <#
@@ -164,6 +177,7 @@ function Get-PullRequestReadiness
     Throws when an answer cannot be read, so that a failure is never an empty list of reasons.
     The head is read again at the end, and when it moved, that is the only reason.
     The review of Codex is not needed for a pull request that a bot opened, and a check run not where no workflow starts for a pull request.
+    An open finding counts in each of these cases, whoever wrote it and whichever commit it is for.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Head, the commit that was judged, and Reason, a list of objects with Text and Pending, which is true where waiting can remove the reason.
     #>
@@ -202,6 +216,8 @@ function Get-PullRequestReadiness
         {
             Get-CodexReviewReason -Review (Get-CodexReviewState @commit -PullRequestNumber $PullRequestNumber)
         }
+        # After the state of the review, so that a finding that it just brought is read too
+        Get-ReviewThreadReason -Thread @(Get-OpenReviewThread @pullRequest)
     )
 
     $after = Get-PullRequestState @pullRequest

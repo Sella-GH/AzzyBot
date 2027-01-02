@@ -15,8 +15,8 @@ The language version and its features are in [C# language features](100-csharp-l
 Folders and XML documentation differ between a published library and an app, and each kind that the repository holds has a page of its own.
 A rule that the build enforces is named with its diagnostic ID, and its severity comes from the analysis level, the build files or the [.editorconfig](../../.editorconfig).
 <!-- conventions-check: allow link-first-mention - The folder can be missing -->
-An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and the page *The RUL analysers for C#* says what each one skips.
-Where a project does not have them, the review checks these rules.
+An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`, and where a project does not have them, the review checks these rules.
+A repository with these analysers also has the page *The RUL analysers for C#*, which says what each one skips.
 
 ## Types and names
 

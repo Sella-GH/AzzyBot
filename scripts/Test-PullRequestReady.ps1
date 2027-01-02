@@ -8,6 +8,7 @@ Says whether a pull request on GitHub is ready to merge, and why not.
 .DESCRIPTION
 Judges the head commit: the pull request is open, no draft and without a merge conflict, each check run and commit status passed,
 the status local-check is there, and the Codex review of the head is done without an open finding.
+No finding of any review of the pull request is open either: each one is marked as resolved on GitHub, also one for an older commit.
 A pull request that a bot opened needs no Codex review, and a repository where no workflow starts for a pull request needs no check run.
 It only reads, with gh api, so gh needs a login or GH_TOKEN.
 Prints one line for each reason, and the head commit, which gh pr merge takes with --match-head-commit.
@@ -32,6 +33,7 @@ A check run that is there still has to pass.
 
 .PARAMETER WithoutCodex
 Asks for no Codex review.
+A finding that is there still has to be resolved.
 
 .PARAMETER WithoutLocalCheck
 Asks for no commit status local-check.

@@ -1,4 +1,4 @@
-# What GitHub answers about a pull request, read with gh: its state, the check runs and commit statuses of a commit and the state of the Codex review.
+# What GitHub answers about a pull request, read with gh: its state, its open review threads, the check runs and commit statuses of a commit and the state of the Codex review.
 # An answer that lacks what is read here throws, so that it never counts as a pass.
 # docs/000-handbook/060-code-review.md#knowing-when-the-review-is-done describes the state, and PullRequestReady.psm1 judges the answers.
 Set-StrictMode -Version Latest
@@ -8,6 +8,21 @@ Import-Module (Join-Path $PSScriptRoot 'GhCommand.psm1')
 
 # Only the comments of this account count, because anybody can write the line with the state
 $script:ReviewerLogin = 'chatgpt-codex-connector[bot]'
+
+# gh fills endCursor for each page after the first one
+$script:ThreadQuery = @'
+query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) {
+        totalCount
+        pageInfo { hasNextPage endCursor }
+        nodes { isResolved path comments(first: 1) { nodes { url } } }
+      }
+    }
+  }
+}
+'@
 
 function Get-AnswerValue
 {
@@ -287,4 +302,77 @@ function Get-CodexReviewState
     }
 }
 
-Export-ModuleMember -Function Get-PullRequestState, Get-LatestCheckRun, Get-LatestCommitStatus, Get-CodexReviewState
+function Get-OpenReviewThread
+{
+    <#
+    .SYNOPSIS
+    The review threads of a pull request that nobody has marked as resolved, from every page and every reviewer.
+    .DESCRIPTION
+    A thread stays open after a push that changes its line, because only the mark says that somebody dealt with it.
+    Throws when the pages hold fewer threads than GitHub counts.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Place, the address of the first comment, or the path of the file when the thread has none.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Repository,
+
+        [Parameter(Mandatory)]
+        [int]$PullRequestNumber,
+
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    $subject = "The answer about the review threads of $Repository#$PullRequestNumber"
+    $owner, $name = $Repository -split '/', 2
+    $arguments = @(
+        'api', 'graphql', '--paginate', '--slurp'
+        '-f', "owner=$owner", '-f', "name=$name", '-F', "number=$PullRequestNumber"
+        '-f', "query=$script:ThreadQuery"
+    )
+    $output = Invoke-GhOrThrow -Path $Path -ArgumentList $arguments
+    $pages = ConvertFrom-Json -InputObject $output -NoEnumerate
+    $total = 0
+    $threads = @(
+        foreach ($page in $pages)
+        {
+            $found = $page
+            foreach ($property in 'data', 'repository', 'pullRequest', 'reviewThreads')
+            {
+                $found = Get-AnswerValue -InputObject $found -Name $property
+            }
+            $count = Get-AnswerValue -InputObject $found -Name 'totalCount'
+            if ($count -isnot [long])
+            {
+                throw [System.InvalidOperationException]::new("$subject has no count.")
+            }
+            $total = [math]::Max($total, $count)
+            $found.nodes
+        }
+    )
+    if (@($pages).Count -eq 0 -or $threads.Count -lt $total)
+    {
+        throw [System.InvalidOperationException]::new("$subject holds $($threads.Count) of $total threads.")
+    }
+
+    foreach ($thread in $threads)
+    {
+        $isResolved = Get-AnswerValue -InputObject $thread -Name 'isResolved'
+        if ($isResolved -isnot [bool])
+        {
+            throw [System.InvalidOperationException]::new("$subject does not say whether a thread is resolved.")
+        }
+        if (-not $isResolved)
+        {
+            $comment = @($thread.comments.nodes)[0]
+            [pscustomobject]@{ Place = "$($null -ne $comment ? $comment.url : $thread.path)" }
+        }
+    }
+}
+
+Export-ModuleMember -Function @(
+    'Get-PullRequestState', 'Get-LatestCheckRun', 'Get-LatestCommitStatus', 'Get-CodexReviewState', 'Get-OpenReviewThread'
+)

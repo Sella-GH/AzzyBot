@@ -56,6 +56,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Security in C#](000-handbook/460-csharp-security.md) | The types and calls with which C# code keeps the security rules - secrets in memory and in records, encryption, comparisons, named pipes, paths, sizes, enums, patterns, strict decoding and metrics. |
 | [Unsafe code and native functions in C#](000-handbook/500-csharp-native-code.md) | When unsafe code is allowed, the limit for stackalloc, how long a method may use borrowed memory, and how a native function is declared and its error code read. |
 | [Guides and the site](000-handbook/510-guides-and-the-site.md) | How the guides and the hand-written pages of the DocFX site differ from other documents, with their form, length, addresses, versions, links, alerts, tabs and code blocks. |
+| [Ready-made sources](000-handbook/540-ready-made-sources.md) | The C# classes that a project compiles in from src/SharedCode instead of writing its own, how it compiles them in and what each of them needs. |
 
 ## Architecture
 

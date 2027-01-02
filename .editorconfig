@@ -44,6 +44,10 @@ generated_code = true
 [*.g.cs]
 generated_code = true
 
+# The sources in src/SharedCode, which a project compiles in and does not edit. A finding in them could not be corrected there, so they count as generated code.
+[src/SharedCode/**.cs]
+generated_code = true
+
 # C# files
 [*.cs]
 

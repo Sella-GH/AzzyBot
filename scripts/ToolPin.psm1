@@ -66,7 +66,7 @@ function Get-CodeQLActionVersion
     [OutputType([string])]
     [CmdletBinding()]
     param(
-        [string]$WorkflowPath = (Join-Path $script:Root '.github/workflows/codeql.yml')
+        [string]$WorkflowPath = (Join-Path $script:Root '.github/workflows/codeql-analysis.yml')
     )
 
     $match = [regex]::Match([System.IO.File]::ReadAllText($WorkflowPath), 'github/codeql-action/init@([0-9a-f]{40})')
