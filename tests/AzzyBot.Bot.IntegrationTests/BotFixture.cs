@@ -342,12 +342,6 @@ public sealed class BotFixture : IAsyncLifetime
     /// </summary>
     private async Task WriteSettingsAsync(NpgsqlConnectionStringBuilder server, CancellationToken cancellationToken)
     {
-#if DEBUG
-        const string FileName = "AzzyBotSettings-Dev.json";
-#else
-        const string FileName = "AzzyBotSettings.json";
-#endif
-
         JsonObject settings = new()
         {
             ["AzzyBotSettings"] = new JsonObject()
@@ -375,7 +369,21 @@ public sealed class BotFixture : IAsyncLifetime
 
         string directory = Path.Join(AppContext.BaseDirectory, "Settings");
         Directory.CreateDirectory(directory);
-        await File.WriteAllTextAsync(Path.Join(directory, FileName), settings.ToJsonString(), cancellationToken);
+        await File.WriteAllTextAsync(Path.Join(directory, GetSettingsFileName()), settings.ToJsonString(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets the name of the settings file that <see cref="Program"/> reads here, which is another one inside a container.
+    /// </summary>
+    private static string GetSettingsFileName()
+    {
+#if DEBUG
+        return "AzzyBotSettings-Dev.json";
+#else
+        bool isRunningInContainer = string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
+
+        return (isRunningInContainer) ? "AzzyBotSettings-Docker.json" : "AzzyBotSettings.json";
+#endif
     }
 
     /// <summary>
